@@ -67,12 +67,16 @@ The place source's forecast for the current hour.
 _Avoid_: now, current weather, observations
 
 **Hourly forecast**:
-The forecast in one-hour steps, about 48 hours ahead.
+The forecast in one-hour forecast intervals, about 48 hours ahead.
 _Avoid_: hourlies
 
 **Daily forecast**:
-The forecast day by day, for as many days as the source provides.
+The forecast day by day, for up to 10 days, or fewer if the source provides less.
 _Avoid_: long-range, 10-day
+
+**Forecast interval**:
+The stretch of time a source gives one set of values for: one hour early in the forecast, and 3, 6 or 12 hours further out. An amount such as precipitation is the total over the whole interval.
+_Avoid_: step, period, time slot
 
 **Observation**:
 A reading measured at a weather station, as opposed to a forecast.
