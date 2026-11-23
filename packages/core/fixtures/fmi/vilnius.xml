@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <wfs:FeatureCollection
-    timeStamp="2026-11-23T16:16:43Z"
+    timeStamp="2026-11-23T16:59:58Z"
     numberMatched="1"
     numberReturned="1"
     xmlns:wfs="http://www.opengis.net/wfs/2.0"
@@ -27,16 +27,16 @@
     http://xml.fmi.fi/namespace/om/atmosphericfeatures/1.1 https://xml.fmi.fi/schema/om/atmosphericfeatures/1.1/atmosphericfeatures.xsd">
 
     <wfs:member>
-        <omso:GridSeriesObservation gml:id="WFS-tIjfYD_YZ76UCPKkfEjwDU6klWGJTowpombbpdOs2_llx4efR06y5NPTLkdOu.XD00ZeTp1zx4d2TTuw9tOF064b9O7o6dbeuzpp4b9O7pj39svLDnywtLFlz6d1TTty2qv4Vbdgo4hMbHy51qRaFOO6dNGTVwzsu7JU07ctqr.FYlYKOITgzad2Sdlw8svPpWw7NOSQzM.Xfpyc6zGrlmxYtnRry.e._lkv7.2Xl35aemHFsyxNLZl7ZdlTzwy1MzZvx4dmWtTNpvxpK7r0zOGttw.Imnn0w7seWlauhAa23Tz56d2epl8dKxp2Gcytu_Jl2VvcMOy_z14d2TTuw9tOFlcMPLDtrWqZdvDLyw9OvLLWlGy5dnOZp15a1q.ndkp8MuXJNp1xSN_Xls8zcPjTt67Y_Xn0rar6d2SJp5ZcfTTv3VvUOWXHp4aemHpp37mOisahvoVoSOu3Tk09PNaFDll58.vLLW9U39MOyHs39ckPf2y8q1qe3Dy6U_O3Fv2Nzn038suTj1y8vN_TkrNEzbdLp1m38suPDz6OnWXJp6Zcjp13y4emjLydOuePDuyad2HtpwunXDfp3dHTrb12dNPDfp3dMe_tl5Yc.VodNO3LT6ZeE_ITQ6aduW1v3ZaxqtSGAA--">
+        <omso:GridSeriesObservation gml:id="WFS-djZQieR9e_Byzu88Xhiz6gBE8LSJTowpombbpdOs2_llx4efR06y5NPTLkdOu.XD00ZeTp1zx4d2TTuw9tOF064b9O7o6dbeuzpp4b9O7pj39svLDnywtLFlz6d1TTty2qv4VbZw30hMbHy51qRaFOO6dNGTVwzsu7JU07ctqr.FYkcN9ITgzad2Sdlw8svPpWw7NOSQzM.Xfpyc6zGrlmxYtnRry.e._lkv7.2Xl35aemHFsyxNLZl7ZdlTzwy1MzZvx4dmWtTNpvxpK7r0zOGttw.Imnn0w7seWlauhAa23Tz56d2epl8dKxp2Gcytu_Jl2VvcMOy_z14d2TTuw9tOFlcMPLDtrWqZdvDLyw9OvLLWlGy5dnOZp15a1q.ndkp8MuXJNp1xSN_Xls8zcPjTt67Y_Xn0rar6d2SJp5ZcfTTv3VvUOWXHp4aemHpp37mOisahvoVoSOu3Tk09PNaFDll58.vLLW9U39MOyHs39ckPf2y8q1qe3Dy6U_O3Fv2Nzn038suTj1y8vN_TkrNEzbdLp1m38suPDz6OnWXJp6Zcjp13y4emjLydOuePDuyad2HtpwunXDfp3dHTrb12dNPDfp3dMe_tl5Yc.VodNO3LT6ZeE_ITQ6aduW1v3ZaxqtSGAA--">
 	                 <om:phenomenonTime>
                 <gml:TimePeriod gml:id="time-interval-1-1">
-                    <gml:beginPosition>2026-11-23T16:00:00Z</gml:beginPosition>
-                    <gml:endPosition>2026-12-05T16:00:00Z</gml:endPosition>
+                    <gml:beginPosition>2026-11-22T15:00:00Z</gml:beginPosition>
+                    <gml:endPosition>2026-12-04T15:00:00Z</gml:endPosition>
                 </gml:TimePeriod>
             </om:phenomenonTime>
             <om:resultTime>
                 <gml:TimeInstant gml:id="time-1-1">
-                    <gml:timePosition>2026-11-23T15:59:06Z</gml:timePosition>
+                    <gml:timePosition>2026-11-23T16:44:44Z</gml:timePosition>
                 </gml:TimeInstant>
             </om:resultTime>
 
@@ -46,7 +46,7 @@
                     <om:name xlink:href="http://xml.fmi.fi/inspire/process/pal_skandinavia"/>
                     <om:value>
                         <gml:TimeInstant gml:id="analysis-time-1-1">
-                            <gml:timePosition>2026-11-23T15:40:00Z</gml:timePosition>
+                            <gml:timePosition>2026-11-23T16:40:00Z</gml:timePosition>
                         </gml:TimeInstant>
                     </om:value>
                 </om:NamedValue>
@@ -85,6 +85,31 @@
           <gml:domainSet>
             <gmlcov:SimpleMultiPoint gml:id="mp-1-1" srsName="http://xml.fmi.fi/gml/crs/compoundCRS.php?crs=4258&amp;time=unixtime" srsDimension="3">
               <gmlcov:positions>
+                54.68720 25.27970  1795359600
+                54.68720 25.27970  1795363200
+                54.68720 25.27970  1795366800
+                54.68720 25.27970  1795370400
+                54.68720 25.27970  1795374000
+                54.68720 25.27970  1795377600
+                54.68720 25.27970  1795381200
+                54.68720 25.27970  1795384800
+                54.68720 25.27970  1795388400
+                54.68720 25.27970  1795392000
+                54.68720 25.27970  1795395600
+                54.68720 25.27970  1795399200
+                54.68720 25.27970  1795402800
+                54.68720 25.27970  1795406400
+                54.68720 25.27970  1795410000
+                54.68720 25.27970  1795413600
+                54.68720 25.27970  1795417200
+                54.68720 25.27970  1795420800
+                54.68720 25.27970  1795424400
+                54.68720 25.27970  1795428000
+                54.68720 25.27970  1795431600
+                54.68720 25.27970  1795435200
+                54.68720 25.27970  1795438800
+                54.68720 25.27970  1795442400
+                54.68720 25.27970  1795446000
                 54.68720 25.27970  1795449600
                 54.68720 25.27970  1795453200
                 54.68720 25.27970  1795456800
@@ -349,31 +374,6 @@
                 54.68720 25.27970  1796389200
                 54.68720 25.27970  1796392800
                 54.68720 25.27970  1796396400
-                54.68720 25.27970  1796400000
-                54.68720 25.27970  1796403600
-                54.68720 25.27970  1796407200
-                54.68720 25.27970  1796410800
-                54.68720 25.27970  1796414400
-                54.68720 25.27970  1796418000
-                54.68720 25.27970  1796421600
-                54.68720 25.27970  1796425200
-                54.68720 25.27970  1796428800
-                54.68720 25.27970  1796432400
-                54.68720 25.27970  1796436000
-                54.68720 25.27970  1796439600
-                54.68720 25.27970  1796443200
-                54.68720 25.27970  1796446800
-                54.68720 25.27970  1796450400
-                54.68720 25.27970  1796454000
-                54.68720 25.27970  1796457600
-                54.68720 25.27970  1796461200
-                54.68720 25.27970  1796464800
-                54.68720 25.27970  1796468400
-                54.68720 25.27970  1796472000
-                54.68720 25.27970  1796475600
-                54.68720 25.27970  1796479200
-                54.68720 25.27970  1796482800
-                54.68720 25.27970  1796486400
                 </gmlcov:positions>
             </gmlcov:SimpleMultiPoint>
           </gml:domainSet>
@@ -381,15 +381,40 @@
             <gml:DataBlock>
               <gml:rangeParameters/>
               <gml:doubleOrNilReasonTupleList>
-                1.09 -2.383252 2.8 6.5 271.0 0.0 5.5 91.7 1005.7 99.9 107 
-                0.95 -2.525602 2.8 6.6 269.0 0.0 19.5 92.1 1005.7 99.9 107 
-                0.76 -2.787498 2.9 6.8 269.0 0.048 64.4 92.0 1005.8 99.8 147 
-                0.48 -3.070893 2.8 6.8 257.0 0.211 83.3 93.0 1005.9 99.6 157 
-                0.4 -3.137862 2.8 6.8 266.0 0.29 95.6 93.3 1006.1 99.6 157 
-                0.01 -3.479777 2.7 6.6 274.0 0.265 100.0 95.5 1006.2 100.0 157 
-                0.27 -3.233587 2.7 6.6 288.0 0.213 100.0 93.9 1006.4 100.0 157 
-                0.26 -3.05872 2.5 6.3 313.0 0.146 100.0 94.2 1006.5 100.0 157 
-                0.26 -2.975128 2.4 5.9 326.0 0.13 98.9 95.2 1006.5 100.0 157 
+                1.6 -1.254939 2.1 5.3 238.0 0.641 80.8 92.6 998.7 98.5 138 
+                1.26 -2.420975 3.1 7.5 250.0 0.09 77.5 92.7 998.9 100.0 147 
+                1.32 -1.106975 1.6 5.8 252.0 0.206 79.8 92.6 999.1 98.8 147 
+                1.16 -1.821017 2.2 4.9 255.0 0.075 69.9 92.8 999.2 100.0 147 
+                1.13 -2.139137 2.6 6.7 258.0 0.0 61.2 92.5 999.5 99.9 107 
+                1.2 -1.652516 2.1 4.1 280.0 0.0 59.1 92.9 1000.0 100.0 107 
+                1.16 -2.424181 3.0 5.0 271.0 0.024 59.2 92.6 1000.0 100.0 107 
+                1.19 -1.987329 2.4 5.4 257.0 0.0 46.3 93.1 1000.3 100.0 107 
+                1.15 -1.603724 2.0 4.9 253.0 0.0 24.7 92.8 1001.1 100.0 107 
+                0.97 -1.930757 2.1 4.1 255.0 0.007 27.3 92.3 1001.2 94.7 107 
+                0.74 -2.546982 2.5 6.6 262.0 0.0 20.2 92.3 1001.4 100.0 107 
+                0.71 -2.988372 3.1 6.0 273.0 0.071 74.2 92.5 1001.7 97.3 157 
+                0.78 -2.145266 2.1 5.0 279.0 0.0 32.7 92.4 1001.6 100.0 107 
+                0.74 -2.801086 2.8 5.3 285.0 0.003 34.4 92.2 1001.5 100.0 107 
+                0.68 -2.524152 2.4 5.3 282.0 0.0 49.9 92.0 1002.4 100.0 107 
+                0.62 -2.695605 2.6 5.5 280.0 0.0 47.4 91.4 1003.2 100.0 107 
+                0.64 -2.390722 2.2 5.0 286.0 0.057 64.4 91.9 1003.3 100.0 57 
+                0.79 -2.783457 2.9 5.5 300.0 0.022 61.6 92.0 1003.9 100.0 7 
+                0.96 -1.859507 2.0 3.8 308.0 0.006 50.2 92.3 1004.3 100.0 7 
+                1.28 -1.449937 1.9 4.6 301.0 0.0 40.0 91.9 1004.5 100.0 7 
+                1.66 -1.736275 2.8 5.3 297.0 0.0 45.9 90.4 1004.8 100.0 7 
+                1.79 -1.589905 2.8 6.4 304.0 0.029 61.1 90.2 1004.9 100.0 27 
+                1.8 -1.050216 2.1 5.6 299.0 0.075 55.4 89.8 1005.1 100.0 27 
+                1.57 -1.519845 2.4 6.6 295.0 0.0 18.1 89.7 1005.3 100.0 7 
+                1.42 -1.515058 2.2 4.2 298.0 0.005 19.5 90.5 1005.5 100.0 107 
+                1.31 -2.182775 2.9 6.2 285.0 0.0 10.6 90.2 1005.9 100.0 107 
+                0.95 -2.623881 2.9 7.4 268.0 0.035 47.1 93.5 1006.0 99.1 137 
+                0.75 -3.096391 3.3 7.7 265.0 0.164 80.0 93.4 1005.9 97.8 147 
+                0.61 -3.056308 3.0 7.5 266.0 0.269 83.3 93.5 1006.0 97.0 157 
+                0.52 -3.154239 3.0 7.3 278.0 0.227 95.6 93.5 1006.2 98.6 157 
+                0.12 -3.58637 3.0 7.1 279.0 0.197 100.0 95.2 1006.4 99.4 157 
+                0.25 -3.325974 2.8 6.9 288.0 0.179 100.0 93.9 1006.5 100.0 157 
+                0.28 -3.137762 2.6 6.6 308.0 0.126 100.0 94.4 1006.5 100.0 157 
+                0.26 -2.970135 2.4 5.9 323.0 0.16 98.9 95.3 1006.5 100.0 157 
                 0.3 -3.103231 2.6 5.8 336.0 0.123 94.7 94.6 1006.8 100.0 157 
                 0.25 -3.268607 2.8 6.3 344.0 0.086 97.6 94.9 1007.3 100.0 157 
                 0.27 -3.144847 2.6 6.3 345.0 0.065 91.0 95.3 1007.7 100.0 157 
@@ -606,31 +631,6 @@
                 -1.66 -5.658336 3.1 6.9 210.0 0.017 15.8 93.6 1027.7 100.0 109 
                 -1.67 -5.660223 3.1 6.5 210.0 0.021 15.8 93.2 1027.7 100.0 109 
                 -1.69 -5.662058 3.1 6.0 213.0 0.026 15.8 92.7 1027.7 100.0 157 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
-                NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
                 NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
                 NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 
                 NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN NaN 

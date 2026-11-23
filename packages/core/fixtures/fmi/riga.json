@@ -3,10 +3,10 @@
     "lat": 56.9496,
     "lon": 24.1052
   },
-  "url": "https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature&storedquery_id=fmi%3A%3Aforecast%3A%3Aedited%3A%3Aweather%3A%3Ascandinavia%3A%3Apoint%3A%3Amultipointcoverage&latlon=56.9496%2C24.1052&parameters=Temperature%2CFeelsLike%2CWindSpeedMS%2CHourlyMaximumGust%2CWindDirection%2CPrecipitation1h%2CPoP%2CHumidity%2CPressure%2CTotalCloudCover%2CSmartSymbol&timestep=60&starttime=2026-11-23T16%3A00%3A00Z&endtime=2026-12-05T16%3A00%3A00Z",
+  "url": "https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature&storedquery_id=fmi%3A%3Aforecast%3A%3Aedited%3A%3Aweather%3A%3Ascandinavia%3A%3Apoint%3A%3Amultipointcoverage&latlon=56.9496%2C24.1052&parameters=Temperature%2CFeelsLike%2CWindSpeedMS%2CHourlyMaximumGust%2CWindDirection%2CPrecipitation1h%2CPoP%2CHumidity%2CPressure%2CTotalCloudCover%2CSmartSymbol&timestep=60&starttime=2026-11-22T15%3A00%3A00Z&endtime=2026-12-04T15%3A00%3A00Z",
   "status": 200,
   "headers": {
     "cache-control": "public, max-age=21600, stale-while-revalidate=60, stale-if-error=86400"
   },
-  "recordedAt": "2026-11-23T16:16:43.430Z"
+  "recordedAt": "2026-11-23T16:59:58.006Z"
 }
