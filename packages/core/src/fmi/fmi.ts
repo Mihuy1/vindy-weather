@@ -68,6 +68,8 @@ async function fetchFmiForecast(coordinates: Coordinates, ctx: FetchContext): Pr
   }
 
   if (isOutOfCoverage(status, body)) throw new OutOfCoverageError("fmi");
+  // Any other 400 means the request itself is wrong: a bug here, not an FMI outage.
+  if (status === 400) throw new Error(`FMI rejected the request: ${body.slice(0, 500)}`);
   if (status < 200 || status >= 300) {
     throw new SourceUnavailableError("fmi", `FMI answered with HTTP ${status}`);
   }

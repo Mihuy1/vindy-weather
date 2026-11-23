@@ -333,6 +333,15 @@ describe("GET /api/forecast: errors", () => {
     expect(await res.json()).toEqual({ error: "FMI isn't responding", source: "fmi" });
   });
 
+  it("answers 500 when FMI rejects the request for a reason other than coverage", async () => {
+    // FMI's answer to a bad parameter: the same exception report as out of coverage, without "No data available".
+    const report = fixtures["new-york"].body.replace(/No data available[^<]*/, "Invalid parameter value");
+    expect(report).not.toContain("No data available");
+    const res = await getForecast(placeQuery("helsinki"), async () => new Response(report, { status: 400 }));
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "Something went wrong" });
+  });
+
   it("answers 500 for anything else, without leaking details", async () => {
     // A forecast entirely in the past is a bug, not a source failure.
     const res = await getForecast(placeQuery("helsinki"), undefined, new Date("2027-01-01T00:00:00Z"));
