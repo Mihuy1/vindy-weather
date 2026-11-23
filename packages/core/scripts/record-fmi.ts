@@ -1,21 +1,15 @@
-// Records real FMI forecast responses into fixtures/fmi/, for tests that use a fake fetch.
-// Usage (from packages/core): CONTACT=<your email or URL> pnpm record:fmi
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { userAgent } from "../src/etiquette.ts";
 import { fmiForecastUrl } from "../src/fmi/fmi.ts";
 import type { Coordinates } from "../src/types.ts";
 
-/** The places recorded, by fixture name. */
 const PLACES: Record<string, Coordinates> = {
   helsinki: { lat: 60.1699, lon: 24.9384 },
-  // Lapland, for night hours (polar night in winter).
   utsjoki: { lat: 69.9077, lon: 27.0262 },
-  // Open sea between Gotland and Bornholm: covered, but FMI gives it no country.
   "baltic-sea": { lat: 55.5, lon: 17.0 },
   riga: { lat: 56.9496, lon: 24.1052 },
   vilnius: { lat: 54.6872, lon: 25.2797 },
-  // Out of coverage: FMI answers HTTP 400 "No data available".
   "new-york": { lat: 40.7128, lon: -74.006 },
 };
 

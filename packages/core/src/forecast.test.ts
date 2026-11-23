@@ -53,20 +53,17 @@ describe("buildForecast", () => {
   });
 
   it("keeps today's past hours in today's daily row", () => {
-    // 08:00Z on 2026-01-15 is 10:00 in Helsinki; temperature counts up from 0 by hour. Today runs to 21:00Z.
     const forecast = buildForecast(forecastSource, "Europe/Helsinki", new Date("2026-01-15T18:30:00Z"));
     expect(forecast.current.time).toBe("2026-01-15T18:00:00.000Z");
     expect(forecast.daily[0]).toMatchObject({ date: "2026-01-15", temperatureMin: 0, temperatureMax: 13 });
   });
 
   it("drops a whole past day from the daily forecast", () => {
-    // 2026-01-15T22:00Z is midnight in Helsinki, so 2026-01-15 is entirely in the past.
     const forecast = buildForecast(forecastSource, "Europe/Helsinki", new Date("2026-01-15T22:00:00Z"));
     expect(forecast.daily[0]!.date).toBe("2026-01-16");
   });
 
   it("gives every remaining day in the place's time zone", () => {
-    // Hours run to 2026-01-19T11:00Z: 13:00 in Helsinki, 00:00 on 2026-01-20 in Auckland.
     const forecast = buildForecast(forecastSource, "Pacific/Auckland", new Date("2026-01-15T10:30:00Z"));
     expect(forecast.daily.map((d) => d.date)).toEqual([
       "2026-01-15",
@@ -91,7 +88,6 @@ describe("buildForecast", () => {
   });
 
   it("throws when the whole forecast is in the past", () => {
-    // The last hour starts 2026-01-15T17:00Z and ends 18:00Z.
     const old = source("2026-01-15T08:00:00Z", 10);
     expect(() => buildForecast(old, "Europe/Helsinki", new Date("2026-01-15T18:00:00Z"))).toThrow(Error);
     expect(buildForecast(old, "Europe/Helsinki", new Date("2026-01-15T17:59:00Z")).current.time).toBe(

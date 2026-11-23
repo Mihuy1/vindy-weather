@@ -2,18 +2,16 @@ import { severity } from "./conditions.ts";
 import type { Condition } from "./conditions.ts";
 import type { DailyPoint, HourlyPoint } from "./types.ts";
 
-/** The daily condition is taken from hours starting 06:00 up to and including 17:00 local time (06:00–18:00). */
 const DAYTIME_FIRST_HOUR = 6;
 const DAYTIME_LAST_HOUR = 17;
 
 interface LocalTime {
-  date: string; // YYYY-MM-DD
-  hour: number; // 0–23
+  date: string;
+  hour: number;
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
-/** Throws a RangeError for an invalid IANA time zone. */
 function formatterFor(timeZone: string): Intl.DateTimeFormat {
   let formatter = formatters.get(timeZone);
   if (!formatter) {
@@ -36,15 +34,10 @@ function localTime(time: Date, formatter: Intl.DateTimeFormat): LocalTime {
   return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
 }
 
-/**
- * The local date (YYYY-MM-DD) of `time` in the IANA time zone, computed the same way as the days of `dailyFromHourly`.
- * Throws a RangeError for an invalid time zone.
- */
 export function localDate(time: Date, timeZone: string): string {
   return localTime(time, formatterFor(timeZone)).date;
 }
 
-/** The most common condition; ties go to the more severe condition. */
 function mostCommon(conditions: Condition[]): Condition {
   const counts = new Map<Condition, number>();
   for (const c of conditions) counts.set(c, (counts.get(c) ?? 0) + 1);
@@ -59,10 +52,6 @@ function mostCommon(conditions: Condition[]): Condition {
   return best;
 }
 
-/**
- * Removes float noise from summing hourly amounts (0.1 + 0.2 = 0.30000000000000004).
- * Sources publish precipitation to 0.1 mm, so the total is rounded to 0.1 mm.
- */
 function roundPrecipitation(mm: number): number {
   return Math.round(mm * 10) / 10;
 }
@@ -84,14 +73,6 @@ function toDailyPoint(date: string, hours: { point: HourlyPoint; hour: number }[
   return day;
 }
 
-/**
- * Turns hourly values into daily values, with days in the place's IANA time zone.
- * One day per local date that has at least one hour, so a partial first or last day contains what's there.
- * A partial day (the first, if the source lacks past hours, or the last) with no daytime hours takes its condition
- * from all of its hours.
- * Only calculations on the source's own numbers: a value is absent when no hour of the day has it.
- * Throws a RangeError for an invalid time zone.
- */
 export function dailyFromHourly(hours: HourlyPoint[], timeZone: string): DailyPoint[] {
   const formatter = formatterFor(timeZone);
   const days = new Map<string, { point: HourlyPoint; hour: number }[]>();

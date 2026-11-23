@@ -2,7 +2,6 @@ export interface Config {
   contact: string;
 }
 
-/** Reads the operator's settings. An instance refuses to run without CONTACT. */
 export function readConfig(env: { CONTACT?: string }): Config {
   const contact = env.CONTACT?.trim();
   if (!contact) {
