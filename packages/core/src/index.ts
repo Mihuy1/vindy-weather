@@ -13,5 +13,7 @@ export type {
 } from "./types.ts";
 export { CONDITIONS, isCondition, severity } from "./conditions.ts";
 export type { Condition } from "./conditions.ts";
+export { dailyFromHourly } from "./daily.ts";
+export { buildForecast } from "./forecast.ts";
 export { OutOfCoverageError, SourceUnavailableError } from "./errors.ts";
 export { roundCoordinates, userAgent } from "./etiquette.ts";
