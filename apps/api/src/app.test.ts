@@ -521,6 +521,124 @@ describe("GET /api/forecast: cache", () => {
   });
 });
 
+function deferred<T>() {
+  let resolve!: (value: T | PromiseLike<T>) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+describe("GET /api/forecast: in-flight coalescing", () => {
+  it("shares one source call for concurrent requests for the same source and coordinates", async () => {
+    const fake = fmiFake();
+    const gate = deferred<void>();
+    const started = deferred<void>();
+    const heldFetch: typeof fetch = async (input, init) => {
+      started.resolve();
+      await gate.promise;
+      return fake.fetch(input, init);
+    };
+    const client = testClient(
+      createApp({ config, fetch: heldFetch, cache: createMemoryCache(() => RECORDED_AT), now: () => RECORDED_AT }),
+    );
+    const query = { source: "fmi" as const, lat: "60.1699", lon: "24.9384", tz: "Europe/Helsinki" };
+
+    const first = client.api.forecast.$get({ query });
+    await started.promise;
+    const second = client.api.forecast.$get({ query });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    gate.resolve();
+    const [firstRes, secondRes] = await Promise.all([first, second]);
+
+    expect(firstRes.status).toBe(200);
+    expect(secondRes.status).toBe(200);
+    expect(fake.calls).toHaveLength(1);
+    expect(await firstRes.json()).toEqual(await secondRes.json());
+  });
+
+  it("shares one source call across different time zones and computes each daily forecast", async () => {
+    const fake = fmiFake();
+    const gate = deferred<void>();
+    const started = deferred<void>();
+    const heldFetch: typeof fetch = async (input, init) => {
+      started.resolve();
+      await gate.promise;
+      return fake.fetch(input, init);
+    };
+    const client = testClient(
+      createApp({ config, fetch: heldFetch, cache: createMemoryCache(() => RECORDED_AT), now: () => RECORDED_AT }),
+    );
+
+    const helsinki = client.api.forecast.$get({
+      query: { source: "fmi", lat: "60.1699", lon: "24.9384", tz: "Europe/Helsinki" },
+    });
+    await started.promise;
+    const auckland = client.api.forecast.$get({
+      query: { source: "fmi", lat: "60.1699", lon: "24.9384", tz: "Pacific/Auckland" },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    gate.resolve();
+    const [helsinkiRes, aucklandRes] = await Promise.all([helsinki, auckland]);
+
+    expect(helsinkiRes.status).toBe(200);
+    expect(aucklandRes.status).toBe(200);
+    expect(fake.calls).toHaveLength(1);
+
+    const helsinkiBody = (await helsinkiRes.json()) as Forecast;
+    const aucklandBody = (await aucklandRes.json()) as Forecast;
+    expect(helsinkiBody.timeZone).toBe("Europe/Helsinki");
+    expect(aucklandBody.timeZone).toBe("Pacific/Auckland");
+    expect(helsinkiBody.daily[0]?.date).toBe("2026-11-23");
+    expect(aucklandBody.daily[0]?.date).toBe("2026-11-24");
+  });
+
+  it("shares the error when a coalesced fetch fails and tries the source again next time", async () => {
+    const fake = fmiFake();
+    let fetchCount = 0;
+    let failNext = true;
+    const gate = deferred<void>();
+    const started = deferred<void>();
+    const flakyFetch: typeof fetch = async (input, init) => {
+      fetchCount += 1;
+      if (fetchCount === 1) {
+        started.resolve();
+        await gate.promise;
+      }
+      if (failNext) return new Response("Service Unavailable", { status: 503 });
+      return fake.fetch(input, init);
+    };
+    const client = testClient(
+      createApp({ config, fetch: flakyFetch, cache: createMemoryCache(() => RECORDED_AT), now: () => RECORDED_AT }),
+    );
+    const query = { source: "fmi" as const, lat: "60.1699", lon: "24.9384", tz: "Europe/Helsinki" };
+
+    const first = client.api.forecast.$get({ query });
+    await started.promise;
+    const second = client.api.forecast.$get({ query });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    gate.resolve();
+    const [firstRes, secondRes] = await Promise.all([first, second]);
+
+    expect(firstRes.status).toBe(502);
+    expect(secondRes.status).toBe(502);
+    expect(await firstRes.json()).toEqual({ error: "FMI isn't responding", source: "fmi" });
+    expect(await secondRes.json()).toEqual({ error: "FMI isn't responding", source: "fmi" });
+    expect(fetchCount).toBe(1);
+
+    failNext = false;
+    const retryRes = await client.api.forecast.$get({ query });
+    expect(retryRes.status).toBe(200);
+    expect(fetchCount).toBe(2);
+    expect(fake.calls).toHaveLength(1);
+  });
+});
+
 describe("the typed client", () => {
   it("infers the forecast response", async () => {
     const client = testClient(createApp({ config, fetch: fmiFake().fetch, now: () => RECORDED_AT }));

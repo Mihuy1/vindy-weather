@@ -13,7 +13,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { createMemoryCache, type ForecastCache } from "./cache.ts";
 import type { Config } from "./config.ts";
-import { getCachedForecast } from "./forecast-cache.ts";
+import { createForecastFetcher } from "./forecast-cache.ts";
 
 export interface AppDeps {
   config: Config;
@@ -70,6 +70,7 @@ export function createApp({
   cache = createMemoryCache(now),
 }: AppDeps) {
   const ctx: FetchContext = { fetch, userAgent: userAgent(config.contact), now };
+  const getForecast = createForecastFetcher(cache);
 
   return new Hono()
     .basePath("/api")
@@ -90,7 +91,7 @@ export function createApp({
         const { source, lat, lon, tz } = c.req.valid("query");
         const name = SOURCE_NAMES[source];
         try {
-          const sourceForecast = await getCachedForecast(cache, ADAPTERS[source], { lat, lon }, ctx);
+          const sourceForecast = await getForecast(ADAPTERS[source], { lat, lon }, ctx);
           return c.json(buildForecast(sourceForecast, tz, now()), 200);
         } catch (err) {
           if (err instanceof OutOfCoverageError) {
