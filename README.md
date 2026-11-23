@@ -1,6 +1,6 @@
 # Vindy Weather
 
-A free, ad-free weather app. You choose which official weather service your forecast comes from: FMI, SMHI, MET Norway, NWS, or Open-Meteo where no official source covers your place.
+A free, ad-free weather app. You choose which official weather service your forecast comes from: FMI, SMHI, MET Norway, NWS, or Open-Meteo for places in a country with no national source.
 
 It's one installable web app for iOS, Android and desktop, with a backend you can run on your own machine or on Cloudflare's free plan.
 

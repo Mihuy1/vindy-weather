@@ -72,7 +72,7 @@ export interface Forecast {
   timeZone: string; // IANA
   current: HourlyPoint;
   hourly: HourlyPoint[]; // the next 48 hours, starting with the current hour
-  daily: DailyPoint[]; // all remaining forecast days
+  daily: DailyPoint[]; // today (the whole local day, past hours included) and every later forecast day
   attribution: Attribution;
   fetchedAt: string;
   expiresAt: string;
