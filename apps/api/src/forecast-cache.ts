@@ -51,6 +51,11 @@ export function createForecastFetcher(cache: ForecastCache) {
   ): Promise<SourceForecast> {
     const rounded = roundCoordinates(coordinates);
     const key = forecastCacheKey(adapter.id, rounded);
+    const pendingBeforeLookup = inFlight.get(key);
+    if (pendingBeforeLookup) {
+      return pendingBeforeLookup;
+    }
+
     const existing = await cache.get(key);
     if (existing && ctx.now().getTime() < Date.parse(existing.expiresAt)) {
       return existing.value;
@@ -61,7 +66,10 @@ export function createForecastFetcher(cache: ForecastCache) {
       return pending;
     }
 
-    const previous = existing ? previousFromEntry(existing) : undefined;
+    const previous =
+      existing && ctx.now().getTime() < Date.parse(existing.retainUntil)
+        ? previousFromEntry(existing)
+        : undefined;
     const request = fetchAndStore(cache, adapter, rounded, key, ctx, previous);
     inFlight.set(key, request);
     try {

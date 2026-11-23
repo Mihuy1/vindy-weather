@@ -643,6 +643,56 @@ describe("GET /api/forecast: in-flight coalescing", () => {
     expect(fetchCount).toBe(2);
     expect(fake.calls).toHaveLength(1);
   });
+
+  it("coalesces concurrent requests even when both await an async cache lookup simultaneously", async () => {
+    const fake = fmiFake();
+    const backing = createMemoryCache(() => RECORDED_AT);
+    const lookupGate = deferred<void>();
+    const fetchGate = deferred<void>();
+    const fetchStarted = deferred<void>();
+    let getCount = 0;
+
+    const slowCache = {
+      async get(key: string) {
+        getCount += 1;
+        await lookupGate.promise;
+        return backing.get(key);
+      },
+      put: backing.put,
+      delete: backing.delete,
+    };
+
+    const heldFetch: typeof fetch = async (input, init) => {
+      fetchStarted.resolve();
+      await fetchGate.promise;
+      return fake.fetch(input, init);
+    };
+
+    const client = testClient(
+      createApp({ config, fetch: heldFetch, cache: slowCache, now: () => RECORDED_AT }),
+    );
+    const query = { source: "fmi" as const, lat: "60.1699", lon: "24.9384", tz: "Europe/Helsinki" };
+
+    const first = client.api.forecast.$get({ query });
+    const second = client.api.forecast.$get({ query });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(getCount).toBe(2);
+
+    lookupGate.resolve();
+    await fetchStarted.promise;
+
+    const third = client.api.forecast.$get({ query });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(getCount).toBe(2);
+
+    fetchGate.resolve();
+    const [firstRes, secondRes, thirdRes] = await Promise.all([first, second, third]);
+
+    expect(firstRes.status).toBe(200);
+    expect(secondRes.status).toBe(200);
+    expect(thirdRes.status).toBe(200);
+    expect(fake.calls).toHaveLength(1);
+  });
 });
 
 function cappedExpiry(fetchedAt: Date, headers: Headers): string {
