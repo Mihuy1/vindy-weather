@@ -37,7 +37,8 @@
 
 ### SmartSymbol
 - FMI's current source symbol is `SmartSymbol`, which replaces the older `WeatherSymbol3`. Code tables: https://www.ilmatieteenlaitos.fi/latauspalvelun-pikaohje and https://github.com/fmidev/opendata-resources/blob/master/symbols/SmartSymbol/README.md
-- **Day/night rule:** when the sun is below the horizon, FMI adds 100 to the code, but only for codes that have a night version. FMI does this itself, so a client must not add it again.
+- **Day/night rule:** when the sun is below the horizon, FMI adds 100 to the code. FMI does this itself, so a client must not add it again.
+- The code tables list a night version only for some codes (below), but live responses on 2026-11-23 also contained 107, 109, 111, 117, 127, 137, 138, 147, 157 and 158. In practice every code can come with +100.
 - Codes (day / night):
 
   | Day | Night | Meaning |
@@ -68,11 +69,12 @@
   | 71, 74 | 171, 174 | Isolated / scattered thundershowers |
   | 77 | – (177, see below) | Thundershowers |
 
-- **Unverified:** whether 148 and 177 exist. The two sources above disagree.
+- **Unverified:** whether 148 and 177 occur. The two tables disagree, and neither appeared in the saved responses. Given the codes above, they very likely do.
 
 ### Coverage (probe)
 - Irregular, not a rectangle. Covered points: Finland, Tallinn, Oslo, Stockholm, Copenhagen, Minsk and northern Germany. Not covered: Berlin, Iceland, Svalbard.
-- **Unverified:** Latvia and Lithuania (Riga, Vilnius), and whether every edge of Sweden and Norway is covered.
+- Riga, Vilnius and an open-sea point between Gotland and Bornholm (55.5, 17.0) are covered (saved responses, 2026-11-23). For the sea point FMI gives an empty country.
+- **Unverified:** whether every edge of Sweden and Norway is covered.
 - **Out-of-coverage response:** HTTP 400 with an OWS ExceptionReport, exception code `OperationParsingFailed` and the text "No data available" (e.g. New York). FMI uses the same exception code for bad parameters, so only the "No data available" text tells them apart.
 
 ### Freshness (probe)
