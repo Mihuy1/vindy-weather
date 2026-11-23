@@ -3,6 +3,7 @@ import { testClient } from "hono/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Forecast } from "@vindy/core";
 import { createApp, type ErrorBody } from "./app.ts";
+import { createMemoryCache } from "./cache.ts";
 import { readConfig } from "./config.ts";
 
 const config = { contact: "test@example.com" };
@@ -403,6 +404,120 @@ describe("GET /api/forecast: errors", () => {
     const text = await res.text();
     expect(JSON.parse(text)).toEqual({ error: "Something went wrong" });
     expect(text).not.toMatch(/at |\.ts/);
+  });
+});
+
+describe("GET /api/forecast: cache", () => {
+  it("makes one source call for repeated requests within expiry and preserves expiresAt", async () => {
+    let current = new Date(RECORDED_AT);
+    const { fetch, calls } = fmiFake();
+    const client = testClient(
+      createApp({ config, fetch, cache: createMemoryCache(() => current), now: () => current }),
+    );
+    const query = { source: "fmi" as const, lat: "60.1699", lon: "24.9384", tz: "Europe/Helsinki" };
+
+    const firstRes = await client.api.forecast.$get({ query });
+    expect(firstRes.status).toBe(200);
+    const first = (await firstRes.json()) as Forecast;
+
+    current = new Date(RECORDED_AT.getTime() + 10 * 60_000);
+    const secondRes = await client.api.forecast.$get({ query });
+    expect(secondRes.status).toBe(200);
+    const second = (await secondRes.json()) as Forecast;
+
+    expect(calls).toHaveLength(1);
+    expect(second.expiresAt).toBe(first.expiresAt);
+    expect(second.fetchedAt).toBe(first.fetchedAt);
+    expect(second.current).toEqual(first.hourly[1]);
+  });
+
+  it("reuses one cached fetch across different time zones and computes each daily forecast", async () => {
+    const current = new Date(RECORDED_AT);
+    const { fetch, calls } = fmiFake();
+    const client = testClient(
+      createApp({ config, fetch, cache: createMemoryCache(() => current), now: () => current }),
+    );
+
+    const helsinkiRes = await client.api.forecast.$get({
+      query: { source: "fmi", lat: "60.1699", lon: "24.9384", tz: "Europe/Helsinki" },
+    });
+    const aucklandRes = await client.api.forecast.$get({
+      query: { source: "fmi", lat: "60.1699", lon: "24.9384", tz: "Pacific/Auckland" },
+    });
+
+    expect(helsinkiRes.status).toBe(200);
+    expect(aucklandRes.status).toBe(200);
+    expect(calls).toHaveLength(1);
+
+    const helsinki = (await helsinkiRes.json()) as Forecast;
+    const auckland = (await aucklandRes.json()) as Forecast;
+    expect(helsinki.daily[0]?.date).toBe("2026-11-23");
+    expect(auckland.daily[0]?.date).toBe("2026-11-24");
+  });
+
+  it("shares a cache entry for coordinates that round to the same 4 decimals", async () => {
+    const current = new Date(RECORDED_AT);
+    const { fetch, calls } = fmiFake();
+    const client = testClient(
+      createApp({ config, fetch, cache: createMemoryCache(() => current), now: () => current }),
+    );
+
+    const first = await client.api.forecast.$get({
+      query: { source: "fmi", lat: "60.169912", lon: "24.938376", tz: "Europe/Helsinki" },
+    });
+    const second = await client.api.forecast.$get({
+      query: { source: "fmi", lat: "60.16994", lon: "24.93844", tz: "Europe/Helsinki" },
+    });
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("calls the source again once expiresAt has passed", async () => {
+    let current = new Date(RECORDED_AT);
+    const { fetch, calls } = fmiFake();
+    const client = testClient(
+      createApp({ config, fetch, cache: createMemoryCache(() => current), now: () => current }),
+    );
+    const query = { source: "fmi" as const, lat: "60.1699", lon: "24.9384", tz: "Europe/Helsinki" };
+
+    const firstRes = await client.api.forecast.$get({ query });
+    expect(firstRes.status).toBe(200);
+    const first = (await firstRes.json()) as Forecast;
+
+    current = new Date(Date.parse(first.expiresAt));
+    const secondRes = await client.api.forecast.$get({ query });
+    expect(secondRes.status).toBe(200);
+    const second = (await secondRes.json()) as Forecast;
+
+    expect(calls).toHaveLength(2);
+    expect(second.fetchedAt).toBe(current.toISOString());
+    expect(second.expiresAt).toBe(new Date(current.getTime() + HOUR_MS).toISOString());
+  });
+
+  it("answers 502 instead of serving an expired forecast when the source fails after expiry", async () => {
+    let current = new Date(RECORDED_AT);
+    const fake = fmiFake();
+    let failNext = false;
+    const flakyFetch: typeof fetch = async (input, init) => {
+      if (failNext) return new Response("Service Unavailable", { status: 503 });
+      return fake.fetch(input, init);
+    };
+    const client = testClient(
+      createApp({ config, fetch: flakyFetch, cache: createMemoryCache(() => current), now: () => current }),
+    );
+    const query = { source: "fmi" as const, lat: "60.1699", lon: "24.9384", tz: "Europe/Helsinki" };
+
+    const firstRes = await client.api.forecast.$get({ query });
+    expect(firstRes.status).toBe(200);
+    const first = (await firstRes.json()) as Forecast;
+
+    failNext = true;
+    current = new Date(Date.parse(first.expiresAt));
+    const secondRes = await client.api.forecast.$get({ query });
+    expect(secondRes.status).toBe(502);
+    expect(await secondRes.json()).toEqual({ error: "FMI isn't responding", source: "fmi" });
   });
 });
 

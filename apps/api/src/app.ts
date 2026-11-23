@@ -11,11 +11,14 @@ import {
 } from "@vindy/core";
 import { Hono } from "hono";
 import { z } from "zod";
+import { createMemoryCache, type ForecastCache } from "./cache.ts";
 import type { Config } from "./config.ts";
+import { getCachedForecast } from "./forecast-cache.ts";
 
 export interface AppDeps {
   config: Config;
   fetch: typeof fetch;
+  cache?: ForecastCache;
   now?: () => Date;
 }
 
@@ -60,7 +63,12 @@ const forecastQuery = z.object({
   tz: z.string().refine(isTimeZone, "must be an IANA time zone"),
 });
 
-export function createApp({ config, fetch, now = () => new Date() }: AppDeps) {
+export function createApp({
+  config,
+  fetch,
+  now = () => new Date(),
+  cache = createMemoryCache(now),
+}: AppDeps) {
   const ctx: FetchContext = { fetch, userAgent: userAgent(config.contact), now };
 
   return new Hono()
@@ -82,7 +90,7 @@ export function createApp({ config, fetch, now = () => new Date() }: AppDeps) {
         const { source, lat, lon, tz } = c.req.valid("query");
         const name = SOURCE_NAMES[source];
         try {
-          const sourceForecast = await ADAPTERS[source].fetchForecast({ lat, lon }, ctx);
+          const sourceForecast = await getCachedForecast(cache, ADAPTERS[source], { lat, lon }, ctx);
           return c.json(buildForecast(sourceForecast, tz, now()), 200);
         } catch (err) {
           if (err instanceof OutOfCoverageError) {

@@ -159,7 +159,7 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 
 ### Deployment interfaces
 
-`app.ts` only uses these interfaces. Each entry point supplies its own implementations. The app factory is `createApp({ config, fetch, now? })`: each entry point passes the real `fetch` (the Worker wraps it so it isn't called unbound), and tests pass a fake `fetch` and pin `now`.
+`app.ts` only uses these interfaces. Each entry point supplies its own implementations. The app factory is `createApp({ config, fetch, cache?, now? })`: each entry point passes the real `fetch` (the Worker wraps it so it isn't called unbound) and its cache implementation, and tests pass a fake `fetch`, an in-memory cache and a pinned `now`.
 
 | Interface                              | Node (self-hosted) | Cloudflare                                         |
 | -------------------------------------- | ------------------ | -------------------------------------------------- |
