@@ -65,7 +65,7 @@ const forecastQuery = z.object({
   tz: z.string().refine(isTimeZone, "must be an IANA time zone"),
 });
 
-/** Routes, independent of the deployment. Each entry point supplies the config and each deployment's interfaces. */
+/** Routes, the same for every deployment. Each entry point supplies the config and its own interfaces. */
 export function createApp({ config, fetch, now = () => new Date() }: AppDeps) {
   const ctx: FetchContext = { fetch, userAgent: userAgent(config.contact), now };
 
