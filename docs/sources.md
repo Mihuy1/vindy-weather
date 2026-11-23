@@ -1,11 +1,11 @@
-# Weather providers: research notes
+# Sources: research notes
 
 > Facts checked 2026-11-23 against official docs, plus direct probes of the endpoints. "Probe" means verified by a live request that day. Items marked **Unverified** still need confirming.
-> These are facts, not decisions. Which providers ship is decided in the PRD.
+> These are facts, not decisions. Which sources ship is decided in the PRD. Terms follow [GLOSSARY.md](GLOSSARY.md).
 
 ## Summary
 
-| Provider | Coverage | Format | Key | CORS (web direct) | License | Warnings | Radar |
+| Source | Coverage | Format | Key | CORS (web direct) | License | Warnings | Radar |
 |---|---|---|---|---|---|---|---|
 | FMI | Scandinavia and nearby | WFS 2.0 XML/GML only | No | Yes (`*`) | CC BY 4.0 | Yes (CAP) | Yes (WMS) |
 | MET Norway | Global (best in the Nordics) | JSON | No, but identifying User-Agent required | Simple GET only, "under review" | NLOD 2.0 / CC BY 4.0 | Norway only | No (Nowcast is 2 h, Nordics) |

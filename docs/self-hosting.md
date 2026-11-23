@@ -1,12 +1,12 @@
 # Self-hosting
 
-> The project ships an app that serves plain HTTP inside its container. **How it's exposed is up to whoever runs it.** These are recipes, not part of the product.
+> The project ships an app that serves plain HTTP inside its container. **How it's exposed is up to the operator.** These are recipes, not part of the product.
 
 ## Requirements
 
 - Any machine that stays on, such as an old laptop or a Raspberry Pi. Turn off sleep when the lid is closed.
 - Docker with Docker Compose.
-- **HTTPS in front of it.** Installing the app to the home screen, offline support, location and push notifications only work over HTTPS.
+- **HTTPS in front of it.** Installing the app to the home screen, offline support, current location and push notifications only work over HTTPS.
 
 ## Run
 
@@ -15,7 +15,7 @@ cp .env.example .env     # set CONTACT (required) — see below
 docker compose up -d
 ```
 
-- `CONTACT` is **required**. MET Norway and NWS need a User-Agent header with the contact details of whoever runs that copy, so use your own email address or a URL. The server refuses to start without it.
+- `CONTACT` is **required**. MET Norway and NWS need a User-Agent header with the contact details of the operator of that instance, so use your own email address or a URL. The server refuses to start without it.
 - Data (the cache, plus push subscriptions after v1) is stored in a single SQLite file in the mounted `./data` folder. Back it up by copying that file.
 
 ## Exposing it
