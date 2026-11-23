@@ -29,7 +29,7 @@ vindy-weather/
 │       ├── src/node.ts       entry point: @hono/node-server + serveStatic + SQLite
 │       └── src/worker.ts     entry point: Cloudflare Worker + static assets + Cache API/KV
 ├── packages/
-│   └── core/             source adapters, common types, weather-condition mapping, coverage
+│   └── core/             source adapters, common types, conditions, daily calculation, coverage
 ├── docker-compose.yml
 ├── Dockerfile
 └── docs/
@@ -39,34 +39,71 @@ vindy-weather/
 
 Plain TypeScript with no runtime-specific APIs, so it runs on Node, Workers and in the browser.
 
+The shared contract lives in `src/types.ts`, `src/conditions.ts` and `src/errors.ts`. In short:
+
 ```ts
 export type SourceId = "fmi" | "smhi" | "metno" | "nws" | "openmeteo";
+
+// What coverage is checked against: a place's country and coordinates.
+export interface PlaceRef {
+  country: string; // ISO 3166-1 alpha-2
+  coordinates: Coordinates; // { lat, lon }
+}
 
 export interface SourceAdapter {
   id: SourceId;
   kind: "official" | "aggregator";
-  covers(coordinates: Coordinates): boolean;
-  fetchForecast(coordinates: Coordinates, ctx: FetchContext): Promise<Forecast>;
+  attribution: Attribution; // { text, url }
+  covers(place: PlaceRef): boolean;
+  // Throws OutOfCoverageError or SourceUnavailableError, never anything HTTP-specific.
+  fetchForecast(coordinates: Coordinates, ctx: FetchContext): Promise<SourceForecast>;
 }
 
-export interface Forecast {
+// What an adapter returns: every forecast hour, with no time zone,
+// so it can be cached by source and coordinates alone.
+export interface SourceForecast {
   source: SourceId;
-  coordinates: Coordinates; // { lat, lon }, rounded to 4 decimals
-  current: HourlyPoint;
-  hourly: HourlyPoint[]; // about 48 h
-  daily: DailyPoint[]; // as many days as the source provides
-  attribution: { text: string; url: string };
+  coordinates: Coordinates; // rounded to 4 decimals
+  hours: HourlyPoint[]; // every forecast hour, in order
+  attribution: Attribution;
   fetchedAt: string;
   expiresAt: string; // from the source's cache headers
 }
-// HourlyPoint / DailyPoint: every field except time and condition is optional.
+
+// What the route returns: buildForecast(sourceForecast, timeZone, now).
+export interface Forecast {
+  source: SourceId;
+  coordinates: Coordinates;
+  timeZone: string; // the place's IANA time zone
+  current: HourlyPoint; // the current hour
+  hourly: HourlyPoint[]; // the next 48 hours, starting with the current hour
+  daily: DailyPoint[]; // all remaining forecast days
+  attribution: Attribution;
+  fetchedAt: string;
+  expiresAt: string;
+}
+// HourlyPoint: time and condition are required. isDaylight and every other field
+// (temperature, feelsLike, wind, precipitation, humidity, pressure, cloudCover) are optional.
+// DailyPoint: date and condition are required. temperatureMin/Max and precipitation are optional.
 // A field is absent if the source doesn't provide it. Never estimate it (PRD principle 6).
 ```
 
-- **Conditions:** each adapter converts its source symbols into a `Condition`, which the app draws with Meteocons. The source symbols are FMI WeatherSymbol3, MET Norway symbol_code, SMHI's symbol codes, NWS icon descriptions and WMO codes (Open-Meteo).
-- **Defaults and coverage:** `defaultSource(country)` and `coveringSources(lat, lon)` drive the `/api/sources` route.
+- **Units and times:** metric only (°C, m/s, mm, hPa, %), and every time is a UTC ISO string. The app converts to the user's unit system and the place's time zone. The backend never converts.
+- **Conditions:** one shared condition list, based on FMI's SmartSymbol codes and the Meteocons icon set and ordered from least to most severe. It grows only when a source needs a condition it lacks. Each adapter converts its source symbols into a `Condition`. The source symbols are FMI SmartSymbol, MET Norway symbol_code, SMHI's symbol codes, NWS icon descriptions and WMO codes (Open-Meteo). Every source symbol maps to exactly one condition. An unknown source symbol is a parsing failure, never a guess.
+- **Daylight:** day and night are not separate conditions. Each hour carries a daylight flag (`isDaylight`), and the app picks the day or night Meteocons icon for the condition. Where a source marks night in its source symbol (FMI adds 100 to the code, MET Norway ends it with `_night`), the adapter maps the symbol to the day condition and sets daylight to false.
+- **Daily calculation:** `dailyFromHourly`, shared by every source with no daily values of its own, starting with FMI. It groups hours into days in the place's time zone and gives, for each day, the minimum and maximum temperature, the total precipitation and the daily condition: the most common condition between 06:00 and 18:00 local time, with ties going to the more severe one. A source that publishes its own daily or period symbol, such as Open-Meteo or MET Norway, uses that for the daily condition instead. These are calculations on the source's own numbers, not estimates (PRD principle 6). There is no published standard for a daily condition: Open-Meteo uses the most severe, FMI's website the symbol at 15:00, NWS gives precipitation priority. "Most common" was chosen because "most severe" makes a mostly fine day look bad.
+- **Coverage by place:** `covers(place)` takes the place's country and coordinates, not just coordinates, because some coverage follows countries rather than a shape on the map. FMI, for example, covers places in FI, SE, NO, DK, EE, LV and LT. If the source itself answers that it has no data for a point near the edge, the adapter still throws an out-of-coverage error.
+- **Defaults:** `defaultSource(country)` and `coveringSources(place)` drive the `/api/sources` route.
+- **Errors:** adapters know nothing about HTTP status codes. They throw only two typed errors: `OutOfCoverageError` when the source doesn't cover the place, and `SourceUnavailableError` when the source is down, times out or returns a response that can't be parsed.
 - **Warnings adapters:** each country's adapter returns warnings in one format, parsed from the source's CAP feed or API.
 - **`FetchContext`** carries `fetch` and the User-Agent, built from the required `CONTACT` setting.
+
+### FMI adapter
+
+- Requests FMI's meteorologist-edited Scandinavian point forecast in its **`multipointcoverage`** format: about 42 KB for the full forecast, against about 2.2 MB for the `simple` format, and it includes the place name and time zone. One request covers the start of the current hour to the end of FMI's forecast, in hourly steps, with only the parameters the common format needs. SmartSymbol is the source symbol. Details in [sources.md](sources.md#fmi-finnish-meteorological-institute).
+- Parsed by a **hand-written scanner, not an XML library.** fast-xml-parser took about 39 ms on the `simple` response, against about 1 ms for a small scanner.
+- Two parts: a pure parser that turns the FMI response and coordinates into a `SourceForecast` without touching the network, and a thin fetch step that builds the request and passes the response to the parser.
+- FMI returns `NaN` after its last forecast hour. Those hours are dropped. Any other `NaN` means that field is absent.
 
 ## API (apps/api)
 
@@ -74,16 +111,30 @@ Hono, with requests validated by zod. The frontend calls it through Hono's typed
 
 | Route                              | Purpose                                                                    |
 | ---------------------------------- | -------------------------------------------------------------------------- |
-| `GET /api/forecast?source&lat&lon` | Forecast from the requested source, in the common format                       |
-| `GET /api/sources?lat&lon`         | Sources that cover this point, plus its default source                     |
+| `GET /api/forecast?source&lat&lon&tz` | Forecast from the requested source, in the common format                |
+| `GET /api/sources?country&lat&lon` | Sources that cover this place, plus its default source                     |
 | `GET /api/warnings?lat&lon`        | Official warnings from the national source of the point's country         |
 | `GET /api/search?q`                | Place search through Open-Meteo geocoding, results include each place's time zone |
 
 **Every forecast, warnings and search request goes through the backend.** The browser never calls a weather source directly, except radar tiles after v1.
 
+### Forecast route
+
+- `source`, `lat`, `lon` and `tz` are all required. `tz` is the place's IANA time zone, which the app always knows: search returns it, and the browser provides it for the current location.
+- The route validates the query, calls the adapter, then builds the forecast with `buildForecast(sourceForecast, timeZone, now)`: the current hour, the next 48 hours, and the daily forecast from the shared daily calculation. It returns the forecast as JSON.
+- The daily calculation runs **after** the cache (once there is one), so the cache stays keyed by source and coordinates only, whatever the place's time zone.
+- Adapters throw typed errors, and only the route turns them into status codes:
+
+  | Status | When |
+  |---|---|
+  | 400 | The query is invalid: missing or out-of-range coordinates, an unknown source or an invalid time zone. |
+  | 422 | The adapter throws `OutOfCoverageError`. |
+  | 502 | The adapter throws `SourceUnavailableError`: the source is down, times out, or returns a response that can't be parsed. |
+  | 500 | Anything else, which is a bug. |
+
 ### Runtime interfaces
 
-`app.ts` only uses these interfaces. Each entry point supplies its own implementations.
+`app.ts` only uses these interfaces. Each entry point supplies its own implementations. The app factory, `createApp`, takes `fetch` alongside the config: each entry point passes the real `fetch`, and tests pass a fake one.
 
 | Interface                              | Node (self-hosted) | Cloudflare                                         |
 | -------------------------------------- | ------------------ | -------------------------------------------------- |
@@ -96,7 +147,7 @@ Hono, with requests validated by zod. The frontend calls it through Hono's typed
 ### Caching and source etiquette
 
 - Coordinates are rounded to **4 decimal places** before fetching and before building the cache key (MET Norway rejects more precise coordinates).
-- Cache entries live until the source's `Expires` / `Cache-Control` time. Requests send `If-Modified-Since` where the source supports it.
+- Cache entries live until the source's `Expires` / `Cache-Control` time. Requests send `If-Modified-Since` where the source supports it. Open question for the cache task: FMI's `Cache-Control` (6 hours) is much longer than how often its forecast changes (about hourly), see [sources.md](sources.md#fmi-finnish-meteorological-institute).
 - Every outgoing request sends a User-Agent built from the **required `CONTACT` setting**, and the server refuses to start without it. The code never contains anyone's contact details.
 
 ## Web app (apps/web)
@@ -117,11 +168,13 @@ Hono, with requests validated by zod. The frontend calls it through Hono's typed
 ## Testing
 
 - Vitest.
-- Each adapter is tested against **saved real responses** from its source, so a test fails if the source changes its format.
-- Route tests run against `app.ts` with in-memory versions of the interfaces.
+- Each adapter is tested against **saved real responses** from its source, so a test fails if the source changes its format. A script re-downloads them into the core package's test fixtures.
+- Route tests run against `app.ts` with in-memory versions of the interfaces and a fake `fetch` that returns the saved responses. They go through the forecast route (request in, response out), not the parser's internals.
+- The shared daily calculation is tested on its own with hand-made hours: time zones far from UTC, the day the clocks change, ties, the 06:00–18:00 window, a partial last day and missing values.
+- A benchmark parses the saved Helsinki full-forecast response from FMI and fails if the median parse time exceeds 5 ms.
 
 ## Known risks
 
-1. **FMI XML on the Workers free plan:** converting the XML may exceed the 10 ms CPU limit per request. This doesn't affect self-hosting. Measure it early. Options if it does: request fewer fields, cache the converted result, or use the paid plan.
+1. **FMI XML on the Workers free plan:** converting the XML could exceed the 10 ms CPU limit per request. This doesn't affect self-hosting. Largely addressed: the `multipointcoverage` format is about 50 times smaller than `simple`, and a hand-written scanner took about 1 ms even on the large `simple` response, against about 39 ms for fast-xml-parser. The parser benchmark (median under 5 ms) guards it. It is a guide, not a Cloudflare measurement, because local `wrangler dev` doesn't enforce CPU limits. A real measurement on Cloudflare is done only if the operator decides to run the Cloudflare deployment. Options if it's ever too slow: request fewer fields, cache the converted result, or use the paid plan.
 2. **SMHI** retired PMP3g on 2026-03-31. Use SNOW1g v1. Its older docs are out of date.
 3. **Sources changing their terms or formats.** The saved-response tests catch format changes. Each source sits behind its own adapter so it can be replaced.
