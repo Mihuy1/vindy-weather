@@ -6,7 +6,7 @@ Source of truth for what we're building and why.
 |---|---|---|
 | [PRD.md](PRD.md) | What the product is, who it's for, what's in scope and what's **out of scope** | Agreed |
 | [architecture.md](architecture.md) | How it's built: repo layout, adapters, API, runtimes, deployment, risks | Agreed |
-| [../GLOSSARY.md](../GLOSSARY.md) | The agreed terms: what each word means and which words to avoid. Code names are in [architecture.md](architecture.md#code-names) | Agreed |
+| [../GLOSSARY.md](../GLOSSARY.md) | The agreed terms: what each word means and which words to avoid. | Agreed |
 | [sources.md](sources.md) | Facts about each weather and radar source: API, coverage, terms, attribution, quirks | Research, 2026-11-23 |
 | [self-hosting.md](self-hosting.md) | Running your own copy and exposing it | Agreed |
 | [adr/](adr/) | Architecture Decision Records, one file per decision | 0001–0004 |

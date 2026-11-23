@@ -68,34 +68,6 @@ export interface Forecast {
 - **Warnings adapters:** each country's adapter returns warnings in one format, parsed from the source's CAP feed or API.
 - **`FetchContext`** carries `fetch` and the User-Agent, built from the required `CONTACT` setting.
 
-## Code names
-
-How the glossary terms appear in code. The glossary stays free of implementation details, so this table is where terms are mapped to code.
-
-| Glossary term | Code |
-|---|---|
-| Source | `SourceId`, `SourceAdapter` |
-| Official source / Aggregator | `kind: "official" \| "aggregator"` |
-| National source | `nationalSource(country)` |
-| Default source | `defaultSource(place)` |
-| Place / Current location | `Place`, `Place.isCurrentLocation` |
-| Place source | `place.source` |
-| Coordinates | `Coordinates { lat, lon }`, always rounded to 4 decimals |
-| Coverage | `covers(coordinates)` |
-| Forecast, current conditions, hourly/daily forecast | `Forecast`, `.current`, `.hourly`, `.daily` |
-| Warning | `Warning`, `WarningAdapter` |
-| Source symbol / Condition | `sourceSymbol`, `Condition` |
-| Unit system | `UnitSystem` |
-| Expiry | `expiresAt` |
-| Radar map / frame / loop | `RadarMap`, `RadarFrame`, `RadarLoop` |
-| Self-hosted / Cloudflare deployment | `apps/api/src/node.ts`, `apps/api/src/worker.ts` |
-
-Other implementation terms:
-- **Adapter:** the code for one source that fetches its data and converts it to the common format.
-- **Common format:** the `Forecast` and `Warning` types that every adapter returns.
-- **Runtime interfaces:** `Cache`, `Store` and `Scheduler`, which each deployment implements.
-- **`CONTACT`:** the required operator setting used in the User-Agent header. An instance refuses to start without it.
-
 ## API (apps/api)
 
 Hono, with requests validated by zod. The frontend calls it through Hono's typed client, `hc<AppType>`, so request and response types are shared with the server.
@@ -104,7 +76,7 @@ Hono, with requests validated by zod. The frontend calls it through Hono's typed
 | ---------------------------------- | -------------------------------------------------------------------------- |
 | `GET /api/forecast?source&lat&lon` | Forecast from the requested source, in the common format                       |
 | `GET /api/sources?lat&lon`         | Sources that cover this point, plus its default source                     |
-| `GET /api/warnings?lat&lon`        | Official warnings from the national service of the point's country         |
+| `GET /api/warnings?lat&lon`        | Official warnings from the national source of the point's country         |
 | `GET /api/search?q`                | Place search through Open-Meteo geocoding, results include each place's time zone |
 
 **Every forecast, warnings and search request goes through the backend.** The browser never calls a weather source directly, except radar tiles after v1.
