@@ -24,7 +24,7 @@ pnpm workspaces. No Turborepo or Nx.
 vindy-weather/
 ├── apps/
 │   ├── web/              React + Vite + TypeScript + vite-plugin-pwa
-│   └── api/              Hono app
+│   └── api/              Hono app, run by Node straight from TypeScript (no build step)
 │       ├── src/app.ts        routes, runtime-agnostic, exports AppType
 │       ├── src/node.ts       entry point: @hono/node-server + serveStatic + SQLite
 │       └── src/worker.ts     entry point: Cloudflare Worker + static assets + Cache API/KV

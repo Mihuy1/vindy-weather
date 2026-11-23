@@ -9,6 +9,18 @@ It's one installable web app for iOS, Android and desktop, with a backend you ca
 - How it's built: [docs/architecture.md](docs/architecture.md)
 - Running your own copy: [docs/self-hosting.md](docs/self-hosting.md)
 
-Status: planning. No code yet.
+Status: project skeleton. No weather sources yet.
+
+## Development
+
+Needs Node 24 or later and pnpm (`npm install -g pnpm`).
+
+```sh
+pnpm install
+cp .env.example .env   # set CONTACT
+pnpm dev               # web app on http://localhost:5173, API on :8787
+pnpm test
+pnpm typecheck
+```
 
 License: [MIT](LICENSE)
