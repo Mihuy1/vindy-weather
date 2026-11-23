@@ -1,13 +1,8 @@
-import { dailyFromHourly } from "./daily.ts";
+import { dailyFromHourly, localDate } from "./daily.ts";
 import type { Forecast, SourceForecast } from "./types.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
 const HOURLY_LENGTH = 48;
-
-/** YYYY-MM-DD in the time zone. */
-function localDate(date: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
-}
 
 /**
  * Turns an adapter's forecast into the common format for a place's time zone at the time `now`.

@@ -30,10 +30,18 @@ function formatterFor(timeZone: string): Intl.DateTimeFormat {
   return formatter;
 }
 
-function localTime(time: string, formatter: Intl.DateTimeFormat): LocalTime {
+function localTime(time: Date, formatter: Intl.DateTimeFormat): LocalTime {
   const parts: Record<string, string> = {};
-  for (const part of formatter.formatToParts(new Date(time))) parts[part.type] = part.value;
+  for (const part of formatter.formatToParts(time)) parts[part.type] = part.value;
   return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
+}
+
+/**
+ * The local date (YYYY-MM-DD) of `time` in the IANA time zone, computed the same way as the days of `dailyFromHourly`.
+ * Throws a RangeError for an invalid time zone.
+ */
+export function localDate(time: Date, timeZone: string): string {
+  return localTime(time, formatterFor(timeZone)).date;
 }
 
 /** The most common condition; ties go to the more severe condition. */
@@ -79,6 +87,8 @@ function toDailyPoint(date: string, hours: { point: HourlyPoint; hour: number }[
 /**
  * Turns hourly values into daily values, with days in the place's IANA time zone.
  * One day per local date that has at least one hour, so a partial first or last day contains what's there.
+ * A partial day (the first, if the source lacks past hours, or the last) with no daytime hours takes its condition
+ * from all of its hours.
  * Only calculations on the source's own numbers: a value is absent when no hour of the day has it.
  * Throws a RangeError for an invalid time zone.
  */
@@ -86,7 +96,7 @@ export function dailyFromHourly(hours: HourlyPoint[], timeZone: string): DailyPo
   const formatter = formatterFor(timeZone);
   const days = new Map<string, { point: HourlyPoint; hour: number }[]>();
   for (const point of hours) {
-    const { date, hour } = localTime(point.time, formatter);
+    const { date, hour } = localTime(new Date(point.time), formatter);
     let day = days.get(date);
     if (!day) {
       day = [];
