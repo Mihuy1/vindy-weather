@@ -1,0 +1,141 @@
+# Vindy Weather
+
+A free, ad-free weather app where the user chooses which weather service each forecast comes from.
+
+## Language
+
+### Sources
+
+**Source**:
+A weather service that Vindy Weather can get forecasts from, such as FMI or Open-Meteo.
+_Avoid_: provider, API, service, data provider
+
+**Official source**:
+A source run by a government weather service, such as FMI, SMHI, MET Norway or NWS. The app labels it "Official · *Country*".
+_Avoid_: government service, national institute, met office
+
+**Aggregator**:
+A source that repackages official weather models, allowed only where no official source covers a place. The app labels it "Aggregator".
+_Avoid_: fallback, third-party source
+
+**National source**:
+The official source responsible for a particular country, such as FMI for Finland. Some countries have none.
+_Avoid_: home source, country source
+
+**Country with a national source**:
+The phrase to use when the rules depend on whether a place's country has a national source.
+_Avoid_: launch area, supported country, fallback area, rest of world
+
+**Coverage**:
+The area where a source provides forecasts. A source **covers** a place when the place is inside its coverage.
+_Avoid_: supported area, region
+
+**Attribution**:
+The credit and link that a source's license requires wherever its data is shown.
+_Avoid_: credits, copyright line
+
+### Places
+
+**Place**:
+An entry in the user's list, with a name, coordinates, country, time zone and place source.
+_Avoid_: location, saved location, city
+
+**Current location**:
+The place whose coordinates come from the user's device, only with the user's permission.
+_Avoid_: my location, GPS place
+
+**Coordinates**:
+A latitude and longitude point.
+_Avoid_: location, position, latlon
+
+**Default source**:
+The source a place gets automatically when it's added: its national source if there is one, otherwise an aggregator.
+_Avoid_: fallback source, built-in default
+
+**Place source**:
+The source a place currently uses. It starts as the default source, and the user can switch it to any source that covers the place.
+_Avoid_: chosen source, selected source, current source, preferred source
+
+### Weather
+
+**Forecast**:
+Everything one source says about one place's weather at a given moment: the current conditions, the hourly forecast and the daily forecast.
+_Avoid_: weather data, report
+
+**Current conditions**:
+The place source's forecast for the current hour.
+_Avoid_: now, current weather, observations
+
+**Hourly forecast**:
+The forecast in one-hour steps, about 48 hours ahead.
+_Avoid_: hourlies
+
+**Daily forecast**:
+The forecast day by day, for as many days as the source provides.
+_Avoid_: long-range, 10-day
+
+**Observation**:
+A reading measured at a weather station, as opposed to a forecast.
+_Avoid_: current conditions
+
+**Warning**:
+An official notice about dangerous weather from a place's national source.
+_Avoid_: alert, advisory, notice
+
+**Source symbol**:
+A source's own code describing the weather, such as FMI's `31` or MET Norway's `lightrainshowers_day`.
+_Avoid_: weather code, icon
+
+**Condition**:
+One of Vindy Weather's own weather states, such as light rain showers, each shown with one icon. Every source symbol maps to one condition.
+_Avoid_: weather code, icon, symbol
+
+**Unit system**:
+Metric or imperial.
+_Avoid_: units setting, measurement system
+
+### Radar
+
+**Radar map**:
+The map screen showing where it's raining, drawn from the place source's radar.
+_Avoid_: rain map (fine in the app's own text, not in docs)
+
+**Radar frame**:
+One radar image at one moment.
+_Avoid_: tile set, snapshot
+
+**Radar loop**:
+The radar frames from about the last 30 minutes up to the latest, played in order.
+_Avoid_: animation, timeline
+
+### Freshness
+
+**Cached forecast**:
+The last forecast kept for a place, used until its expiry and shown when offline.
+_Avoid_: old data, saved forecast
+
+**Expiry**:
+The time the source says its forecast should be refreshed.
+_Avoid_: stale, TTL
+
+### Running Vindy Weather
+
+**Instance**:
+One running copy of Vindy Weather.
+_Avoid_: server, install, host
+
+**Operator**:
+The person who runs an instance and decides how it's reached.
+_Avoid_: host, admin, owner
+
+**User**:
+A person using the app. The same person can also be an operator, but the two roles are kept separate.
+_Avoid_: customer, visitor
+
+**Deployment**:
+One way of running an instance. There are two: the **self-hosted deployment** on the operator's own machine and the **Cloudflare deployment**.
+_Avoid_: target, platform, environment, runtime
+
+**Platform**:
+A kind of device the app runs on: iOS, Android or desktop.
+_Avoid_: target

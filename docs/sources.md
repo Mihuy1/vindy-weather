@@ -1,7 +1,7 @@
 # Sources: research notes
 
 > Facts checked 2026-11-23 against official docs, plus direct probes of the endpoints. "Probe" means verified by a live request that day. Items marked **Unverified** still need confirming.
-> These are facts, not decisions. Which sources ship is decided in the PRD. Terms follow [GLOSSARY.md](GLOSSARY.md).
+> These are facts, not decisions. Which sources ship is decided in the PRD. Terms follow [GLOSSARY.md](../GLOSSARY.md).
 
 ## Summary
 
