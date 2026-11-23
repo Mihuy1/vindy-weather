@@ -18,6 +18,8 @@ export interface PlaceRef {
 export interface FetchContext {
   fetch: typeof fetch;
   userAgent: string;
+  /** The clock: the time the forecast is requested from and fetched at. */
+  now: () => Date;
 }
 
 export interface Attribution {

@@ -94,7 +94,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  vi.useRealTimers();
 });
 
 describe("app", () => {
@@ -167,7 +166,6 @@ describe("GET /api/forecast: query validation", () => {
 
 describe("GET /api/forecast: the FMI request", () => {
   it("asks FMI for the stored query from the current hour, with the rounded coordinates and parameters", async () => {
-    vi.useFakeTimers({ toFake: ["Date"], now: RECORDED_AT });
     const { fetch, calls } = fmiFake();
     const res = await getForecast({ ...placeQuery("helsinki"), lat: "60.169912", lon: "24.938376" }, fetch);
     expect(res.status).toBe(200);
@@ -188,7 +186,6 @@ describe("GET /api/forecast: the FMI request", () => {
   });
 
   it("takes the forecast's expiry from FMI's Cache-Control", async () => {
-    vi.useFakeTimers({ toFake: ["Date"], now: RECORDED_AT });
     const body = await forecastJson(getForecast(placeQuery("helsinki")));
     expect(body.fetchedAt).toBe("2026-11-23T16:16:43.303Z");
     expect(body.expiresAt).toBe("2026-11-23T22:16:43.303Z"); // max-age=21600

@@ -21,7 +21,7 @@ const TIMEOUT_MS = 10_000;
 const DEFAULT_MAX_AGE_S = 60 * 60;
 
 /** The FMI request URL for a forecast from the start of the current UTC hour to the end of FMI's forecast. */
-export function fmiForecastUrl(coordinates: Coordinates, now: Date = new Date()): string {
+export function fmiForecastUrl(coordinates: Coordinates, now: Date): string {
   const { lat, lon } = roundCoordinates(coordinates);
   const start = Math.floor(now.getTime() / HOUR_MS) * HOUR_MS;
   const url = new URL(ENDPOINT);
@@ -50,7 +50,7 @@ function maxAgeSeconds(cacheControl: string | null): number {
 }
 
 async function fetchFmiForecast(coordinates: Coordinates, ctx: FetchContext): Promise<SourceForecast> {
-  const fetchedAt = new Date();
+  const fetchedAt = ctx.now();
   const rounded = roundCoordinates(coordinates);
   let status: number;
   let body: string;

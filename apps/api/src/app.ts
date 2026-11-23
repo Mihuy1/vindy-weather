@@ -5,6 +5,7 @@ import {
   OutOfCoverageError,
   SourceUnavailableError,
   userAgent,
+  type FetchContext,
   type SourceAdapter,
   type SourceId,
 } from "@vindy/core";
@@ -66,7 +67,7 @@ const forecastQuery = z.object({
 
 /** Routes, independent of the deployment. Each entry point supplies the config and the runtime interfaces. */
 export function createApp({ config, fetch, now = () => new Date() }: AppDeps) {
-  const ctx = { fetch, userAgent: userAgent(config.contact) };
+  const ctx: FetchContext = { fetch, userAgent: userAgent(config.contact), now };
 
   return new Hono()
     .basePath("/api")

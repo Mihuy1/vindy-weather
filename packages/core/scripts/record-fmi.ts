@@ -29,7 +29,7 @@ const dir = fileURLToPath(new URL("../fixtures/fmi/", import.meta.url));
 await mkdir(dir, { recursive: true });
 
 for (const [name, coordinates] of Object.entries(PLACES)) {
-  const url = fmiForecastUrl(coordinates);
+  const url = fmiForecastUrl(coordinates, new Date());
   const response = await fetch(url, { headers: { "User-Agent": userAgent(contact) } });
   const body = await response.text();
   const meta = {
