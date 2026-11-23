@@ -96,7 +96,7 @@
 - Attribution "Data from MET Norway". The app must not look like Yr/NRK/MET. https://api.met.no/doc/License
 
 ## SMHI
-- **PMP3g v2 was retired on 31 Mar 2026.** Use **SNOW1g v1**. The docs at opendata.smhi.se/apidocs are stale. https://opendata.smhi.se/metfcst/snow1gv1/
+- **PMP3g v2 was retired on 31 Mar 2026.** Use **SNOW1g v1**. The docs at opendata.smhi.se/apidocs are out of date. https://opendata.smhi.se/metfcst/snow1gv1/
 - Endpoint: `/api/category/snow1g/version/1/geotype/point/lon/{lon}/lat/{lat}/data.json`. Schema: flat `data` object, time key `time`.
 - About 10 days (84 steps). Area covers Helsinki and Berlin. `Cache-Control: max-age=3600`.
 - Warnings (CAP) and radar are separate APIs.
@@ -124,13 +124,13 @@
 ## Daily condition: how others choose one
 
 There is no published standard for turning hourly source symbols into one daily condition.
-- **Open-Meteo:** the daily `weather_code` is the most severe code of the day. https://open-meteo.com/en/docs
-- **FMI's website:** shows the symbol at 15:00.
-- **MET Norway:** no daily symbol. Locationforecast gives `next_6_hours` and `next_12_hours` symbols for periods.
+- **Open-Meteo:** the daily `weather_code` (a WMO code) is the most severe one of the day. https://open-meteo.com/en/docs
+- **FMI's website:** shows the source symbol at 15:00.
+- **MET Norway:** no daily source symbol. Locationforecast gives source symbols for periods, `next_6_hours` and `next_12_hours`.
 - **NWS:** 12-hour day and night periods, with precipitation taking priority.
 - **Apple Weather, Google, Yr:** undocumented.
 
-## Geocoding (location search)
+## Geocoding (place search)
 - **Nominatim (OSMF):** at most 1 req/s across *all* app users, no autocomplete, identifying UA required. A proxy with caching is recommended. ODbL attribution. https://operations.osmfoundation.org/policies/nominatim/
 - **Open-Meteo Geocoding:** GeoNames-based, prefix match from 3 characters (works for search-as-you-type), CORS `*`. Same non-commercial terms as the forecast API. **Unverified:** whether autocomplete use is explicitly allowed. https://open-meteo.com/en/docs/geocoding-api
 - **Not verified:** Photon (komoot, OSM-based, autocomplete) and the free on-device geocoders from Apple (CLGeocoder/MapKit) and Android.
@@ -150,5 +150,5 @@ There is no published standard for turning hourly source symbols into one daily 
 | EUMETNET OPERA (MeteoGate) | Europe, about 170 radars | 24 h rolling cache | ODIM HDF5. Needs a decode + reproject + tile pipeline | n/a | CC BY 4.0. **Unverified:** current endpoint |
 | DWD WMS | Germany | 5 min / about 3 days, plus nowcast | WMS layer `Niederschlagsradar` | `*` | © DWD |
 
-- Only RainViewer covers all four launch countries from one source, but it's blurry at city scale and its terms have tightened twice in about a year. Keep it behind an adapter.
+- Only RainViewer covers all four v1 countries with a national source from one source, but it's blurry at city scale and its terms have tightened twice in about a year. Keep it behind an adapter.
 - Sharp radar is easy in Finland (FMI WMS) and the US (IEM tiles). Sweden and Norway at high resolution need an offline tiling job, which can't run on Workers.

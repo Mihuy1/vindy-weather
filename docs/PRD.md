@@ -122,5 +122,5 @@ Decided **not** to do:
 ## 10. Success criteria (v1)
 
 - The author uses it every day instead of their current weather app for **two weeks**.
-- Every v1 source returns a valid forecast for its home region.
+- Every v1 source returns a valid forecast for its own country.
 - **$0 spent.**
