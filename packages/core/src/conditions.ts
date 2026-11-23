@@ -1,5 +1,7 @@
 /**
- * Vindy Weather's conditions, ordered from least to most severe.
+ * Vindy Weather's conditions, ordered from least to most severe: intensity first (light < moderate < heavy), then
+ * type at the same intensity (rain < sleet < snow, because snow affects travel most), with the hazards (hail, ice,
+ * thunder) on top. The order only breaks ties for the daily condition.
  * Based on FMI SmartSymbol and the Meteocons icon set. Extend only when a source needs a condition that's missing,
  * and insert it at its place in the severity order.
  * Day and night are not separate conditions: each hour carries an isDaylight flag.
@@ -14,25 +16,25 @@ export const CONDITIONS = [
   "drizzle",
   "light-rain-showers",
   "light-rain",
-  "rain-showers",
-  "rain",
-  "heavy-rain-showers",
-  "heavy-rain",
-  "freezing-drizzle",
-  "freezing-rain",
   "light-sleet-showers",
   "light-sleet",
-  "sleet-showers",
-  "sleet",
-  "heavy-sleet-showers",
-  "heavy-sleet",
   "light-snow-showers",
   "light-snow",
+  "rain-showers",
+  "rain",
+  "sleet-showers",
+  "sleet",
   "snow-showers",
   "snow",
+  "heavy-rain-showers",
+  "heavy-rain",
+  "heavy-sleet-showers",
+  "heavy-sleet",
   "heavy-snow-showers",
   "heavy-snow",
   "hail-showers",
+  "freezing-drizzle",
+  "freezing-rain",
   "thundershowers",
 ] as const;
 

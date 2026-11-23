@@ -52,10 +52,11 @@ describe("buildForecast", () => {
     expect(forecast.hourly).toHaveLength(8);
   });
 
-  it("drops past hours from the daily forecast", () => {
-    // 08:00Z on 2026-01-15 is 10:00 in Helsinki; temperature counts up from 0 by hour.
-    const forecast = buildForecast(forecastSource, "Europe/Helsinki", new Date("2026-01-15T10:30:00Z"));
-    expect(forecast.daily[0]).toMatchObject({ date: "2026-01-15", temperatureMin: 2, temperatureMax: 13 });
+  it("keeps today's past hours in today's daily row", () => {
+    // 08:00Z on 2026-01-15 is 10:00 in Helsinki; temperature counts up from 0 by hour. Today runs to 21:00Z.
+    const forecast = buildForecast(forecastSource, "Europe/Helsinki", new Date("2026-01-15T18:30:00Z"));
+    expect(forecast.current.time).toBe("2026-01-15T18:00:00.000Z");
+    expect(forecast.daily[0]).toMatchObject({ date: "2026-01-15", temperatureMin: 0, temperatureMax: 13 });
   });
 
   it("drops a whole past day from the daily forecast", () => {

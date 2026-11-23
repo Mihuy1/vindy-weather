@@ -11,19 +11,28 @@ const STORED_QUERY = "fmi::forecast::edited::weather::scandinavia::point::multip
 const COVERED_COUNTRIES = new Set(["FI", "SE", "NO", "DK", "EE", "LV", "LT"]);
 
 /**
+ * How far back the request starts: far enough to cover today's local midnight in any time zone, even on a 25-hour
+ * day, so today's row in the daily forecast covers the whole day. It doesn't depend on the place's time zone, so a
+ * cache can stay keyed by source and coordinates. FMI returns its forecast for past hours too.
+ */
+const PAST_HOURS = 25;
+/**
  * How far past the start the request asks for. Without an endtime FMI returns only 72 hours; the edited forecast
  * ends about 9.4 days out, so 12 days reaches its end. The hours past it come back as NaN and are dropped.
  */
 const REQUEST_SPAN_MS = 12 * 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const TIMEOUT_MS = 10_000;
-/** Used when FMI sends no Cache-Control max-age (it normally sends 6 hours). */
-const DEFAULT_MAX_AGE_S = 60 * 60;
+/**
+ * The longest a forecast stays fresh. FMI sends max-age=21600 (6 hours), but it regenerates the first ~9 hours of its
+ * forecast about hourly, so expiry is FMI's time capped at one hour (and one hour if FMI sends none).
+ */
+const MAX_AGE_CAP_S = 60 * 60;
 
-/** The FMI request URL for a forecast from the start of the current UTC hour to the end of FMI's forecast. */
+/** The FMI request URL: from 25 hours before the current UTC hour to the end of FMI's forecast. */
 export function fmiForecastUrl(coordinates: Coordinates, now: Date): string {
   const { lat, lon } = roundCoordinates(coordinates);
-  const start = Math.floor(now.getTime() / HOUR_MS) * HOUR_MS;
+  const start = (Math.floor(now.getTime() / HOUR_MS) - PAST_HOURS) * HOUR_MS;
   const url = new URL(ENDPOINT);
   url.search = new URLSearchParams({
     service: "WFS",
@@ -46,7 +55,7 @@ function isOutOfCoverage(status: number, body: string): boolean {
 
 function maxAgeSeconds(cacheControl: string | null): number {
   const match = cacheControl?.match(/(?:^|[,\s])max-age=(\d+)/i);
-  return match ? Number(match[1]) : DEFAULT_MAX_AGE_S;
+  return match ? Math.min(Number(match[1]), MAX_AGE_CAP_S) : MAX_AGE_CAP_S;
 }
 
 async function fetchFmiForecast(coordinates: Coordinates, ctx: FetchContext): Promise<SourceForecast> {

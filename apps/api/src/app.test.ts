@@ -165,17 +165,17 @@ describe("GET /api/forecast: query validation", () => {
 });
 
 describe("GET /api/forecast: the FMI request", () => {
-  it("asks FMI for the stored query from the current hour, with the rounded coordinates and parameters", async () => {
+  it("asks FMI for the stored query from 25 hours before the current hour, with the rounded coordinates and parameters", async () => {
     const { fetch, calls } = fmiFake();
     const res = await getForecast({ ...placeQuery("helsinki"), lat: "60.169912", lon: "24.938376" }, fetch);
     expect(res.status).toBe(200);
     expect(calls).toHaveLength(1);
-    // The recorded URL: storedquery_id, latlon=60.1699,24.9384, the parameters, timestep=60, starttime 16:00Z.
-    expect(calls[0]!.url).toBe(fixtures.helsinki.url);
     const params = new URL(calls[0]!.url).searchParams;
     expect(params.get("storedquery_id")).toBe("fmi::forecast::edited::weather::scandinavia::point::multipointcoverage");
     expect(params.get("latlon")).toBe("60.1699,24.9384");
-    expect(params.get("starttime")).toBe("2026-11-23T16:00:00Z");
+    expect(params.get("starttime")).toBe("2026-11-22T15:00:00Z"); // 25 hours before 16:00Z, to cover today's midnight
+    expect(params.get("endtime")).toBe("2026-12-04T15:00:00Z");
+    expect(params.get("timestep")).toBe("60");
     expect(params.get("parameters")?.split(",")).toContain("SmartSymbol");
   });
 
@@ -185,10 +185,20 @@ describe("GET /api/forecast: the FMI request", () => {
     expect(calls[0]!.headers.get("User-Agent")).toContain("test@example.com");
   });
 
-  it("takes the forecast's expiry from FMI's Cache-Control", async () => {
+  it("caps FMI's Cache-Control expiry at one hour", async () => {
     const body = await forecastJson(getForecast(placeQuery("helsinki")));
     expect(body.fetchedAt).toBe("2026-11-23T16:16:43.303Z");
-    expect(body.expiresAt).toBe("2026-11-23T22:16:43.303Z"); // max-age=21600
+    expect(body.expiresAt).toBe("2026-11-23T17:16:43.303Z"); // FMI sends max-age=21600
+  });
+
+  it("keeps FMI's expiry when it is shorter than one hour", async () => {
+    const fake = fmiFake();
+    const shortLived: typeof fetch = async (input, init) => {
+      const res = await fake.fetch(input, init);
+      return new Response(await res.text(), { status: res.status, headers: { "Cache-Control": "public, max-age=600" } });
+    };
+    const body = await forecastJson(getForecast(placeQuery("helsinki"), shortLived));
+    expect(body.expiresAt).toBe("2026-11-23T16:26:43.303Z");
   });
 });
 
