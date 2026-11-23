@@ -56,8 +56,8 @@ export interface SourceAdapter {
   attribution: Attribution; // { text, url }
   covers(place: PlaceRef): boolean;
   // Throws OutOfCoverageError or SourceUnavailableError, never anything HTTP-specific.
-  // previous: the cache's expired entry, for a "changed since?" request (ADR 0009). Sources without one ignore it.
-  fetchForecast(coordinates: Coordinates, ctx: FetchContext, previous?: CachedForecast): Promise<SourceForecast>;
+  // previous: the expired SourceForecast from the cache, for a "changed since?" request (ADR 0009). Sources without one ignore it.
+  fetchForecast(coordinates: Coordinates, ctx: FetchContext, previous?: SourceForecast): Promise<SourceForecast>;
 }
 
 // What an adapter returns: every forecast interval, with no time zone,
@@ -159,7 +159,7 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 
 ### Deployment interfaces
 
-`app.ts` only uses these interfaces. Each entry point supplies its own implementations. The app factory is `createApp({ config, fetch, cache?, now? })`: each entry point passes the real `fetch` (the Worker wraps it so it isn't called unbound) and its cache implementation, and tests pass a fake `fetch`, an in-memory cache and a pinned `now`.
+`app.ts` only uses these interfaces. Each entry point supplies its own implementations. The app factory is `createApp({ config, fetch, cache?, now?, adapters? })`: each entry point passes the real `fetch` (the Worker wraps it so it isn't called unbound) and its cache implementation, and tests pass a fake `fetch`, an in-memory cache, a pinned `now`, and custom source adapters when needed.
 
 | Interface                              | Node (self-hosted) | Cloudflare                                         |
 | -------------------------------------- | ------------------ | -------------------------------------------------- |

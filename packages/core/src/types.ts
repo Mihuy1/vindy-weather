@@ -53,6 +53,7 @@ export interface SourceForecast {
   source: SourceId;
   coordinates: Coordinates;
   hours: HourlyPoint[];
+  lastModified?: string;
   attribution: Attribution;
   fetchedAt: string;
   expiresAt: string;
@@ -75,5 +76,5 @@ export interface SourceAdapter {
   kind: SourceKind;
   attribution: Attribution;
   covers(place: PlaceRef): boolean;
-  fetchForecast(coordinates: Coordinates, ctx: FetchContext): Promise<SourceForecast>;
+  fetchForecast(coordinates: Coordinates, ctx: FetchContext, previous?: SourceForecast): Promise<SourceForecast>;
 }

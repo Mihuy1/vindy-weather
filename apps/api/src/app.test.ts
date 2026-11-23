@@ -1,9 +1,15 @@
 import { readFileSync } from "node:fs";
 import { testClient } from "hono/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Forecast } from "@vindy/core";
+import {
+  SourceUnavailableError,
+  type Forecast,
+  type HourlyPoint,
+  type SourceAdapter,
+  type SourceForecast,
+} from "@vindy/core";
 import { createApp, type ErrorBody } from "./app.ts";
-import { createMemoryCache } from "./cache.ts";
+import { RETENTION_MS, createMemoryCache } from "./cache.ts";
 import { readConfig } from "./config.ts";
 
 const config = { contact: "test@example.com" };
@@ -636,6 +642,285 @@ describe("GET /api/forecast: in-flight coalescing", () => {
     expect(retryRes.status).toBe(200);
     expect(fetchCount).toBe(2);
     expect(fake.calls).toHaveLength(1);
+  });
+});
+
+function cappedExpiry(fetchedAt: Date, headers: Headers): string {
+  const maxExpiry = fetchedAt.getTime() + HOUR_MS;
+  const expiresHeader = headers.get("Expires");
+  if (expiresHeader) {
+    const parsed = Date.parse(expiresHeader);
+    if (!Number.isNaN(parsed)) {
+      return new Date(Math.min(parsed, maxExpiry)).toISOString();
+    }
+  }
+  const match = headers.get("Cache-Control")?.match(/(?:^|[,\s])max-age=(\d+)/i);
+  if (match) {
+    return new Date(Math.min(fetchedAt.getTime() + Number(match[1]) * 1000, maxExpiry)).toISOString();
+  }
+  return new Date(maxExpiry).toISOString();
+}
+
+function syntheticHours(temperature: number): HourlyPoint[] {
+  const start = Date.parse("2026-11-22T15:00:00.000Z");
+  return Array.from({ length: 120 }, (_, i) => ({
+    time: new Date(start + i * HOUR_MS).toISOString(),
+    condition: "clear",
+    isDaylight: false,
+    temperature,
+  }));
+}
+
+const fakeConditionalMetno: SourceAdapter = {
+  id: "metno",
+  kind: "official",
+  attribution: { text: "MET Norway, CC BY 4.0", url: "https://api.met.no/doc/License" },
+  covers: () => true,
+  async fetchForecast(coordinates, ctx, previous) {
+    const fetchedAt = ctx.now();
+    const headers: Record<string, string> = { "User-Agent": ctx.userAgent };
+    if (previous?.lastModified) {
+      headers["If-Modified-Since"] = previous.lastModified;
+    }
+    const response = await ctx.fetch("https://example.test/metno", { headers });
+    const expiresAt = cappedExpiry(fetchedAt, response.headers);
+
+    if (response.status === 304) {
+      if (!previous) throw new SourceUnavailableError("metno", "Unexpected 304");
+      const lastModified = response.headers.get("Last-Modified") ?? previous.lastModified;
+      const refreshed: SourceForecast = {
+        ...previous,
+        fetchedAt: fetchedAt.toISOString(),
+        expiresAt,
+      };
+      if (lastModified !== undefined) refreshed.lastModified = lastModified;
+      return refreshed;
+    }
+
+    if (response.status !== 200) {
+      throw new SourceUnavailableError("metno", `HTTP ${response.status}`);
+    }
+
+    const body = (await response.json()) as { temperature: number };
+    const forecast: SourceForecast = {
+      source: "metno",
+      coordinates,
+      hours: syntheticHours(body.temperature),
+      attribution: fakeConditionalMetno.attribution,
+      fetchedAt: fetchedAt.toISOString(),
+      expiresAt,
+    };
+    const lastModified = response.headers.get("Last-Modified");
+    if (lastModified !== null) forecast.lastModified = lastModified;
+    return forecast;
+  },
+};
+
+describe("GET /api/forecast: conditional requests", () => {
+  const query = { source: "metno" as const, lat: "60.1699", lon: "24.9384", tz: "Europe/Helsinki" };
+
+  it("sends If-Modified-Since after expiry, reuses the stored forecast on 304 with capped expiry, and skips source calls until the new expiry", async () => {
+    let current = new Date(RECORDED_AT);
+    const seenIfModifiedSince: (string | null)[] = [];
+    const lastModified = "Mon, 23 Nov 2026 16:55:00 GMT";
+    let step = 0;
+
+    const fetch: typeof globalThis.fetch = async (_input, init) => {
+      const headers = new Headers(init?.headers);
+      seenIfModifiedSince.push(headers.get("If-Modified-Since"));
+      step += 1;
+      if (step === 1) {
+        return new Response(JSON.stringify({ temperature: 3.5 }), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            "Last-Modified": lastModified,
+            "Cache-Control": "public, max-age=1800",
+          },
+        });
+      }
+      return new Response(null, {
+        status: 304,
+        headers: {
+          "Cache-Control": "public, max-age=7200",
+        },
+      });
+    };
+
+    const cache = createMemoryCache(() => current);
+    const client = testClient(
+      createApp({
+        config,
+        fetch,
+        cache,
+        now: () => current,
+        adapters: { metno: fakeConditionalMetno },
+      }),
+    );
+
+    const firstRes = await client.api.forecast.$get({ query });
+    expect(firstRes.status).toBe(200);
+    const first = (await firstRes.json()) as Forecast;
+    expect(first.current.temperature).toBe(3.5);
+    expect(seenIfModifiedSince).toEqual([null]);
+
+    const storedAfterFirst = await cache.get("metno:60.1699,24.9384");
+    expect(storedAfterFirst?.lastModified).toBe(lastModified);
+
+    current = new Date(Date.parse(first.expiresAt));
+    const secondRes = await client.api.forecast.$get({ query });
+    expect(secondRes.status).toBe(200);
+    const second = (await secondRes.json()) as Forecast;
+
+    expect(seenIfModifiedSince).toEqual([null, lastModified]);
+    expect(second.current.temperature).toBe(3.5);
+    expect(second.fetchedAt).toBe(current.toISOString());
+    expect(second.expiresAt).toBe(new Date(current.getTime() + HOUR_MS).toISOString());
+
+    const storedAfterRefresh = await cache.get("metno:60.1699,24.9384");
+    expect(storedAfterRefresh?.lastModified).toBe(lastModified);
+
+    current = new Date(current.getTime() + 30 * 60_000);
+    const thirdRes = await client.api.forecast.$get({ query });
+    expect(thirdRes.status).toBe(200);
+    const third = (await thirdRes.json()) as Forecast;
+
+    expect(seenIfModifiedSince).toHaveLength(2);
+    expect(third.fetchedAt).toBe(second.fetchedAt);
+    expect(third.expiresAt).toBe(second.expiresAt);
+  });
+
+  it("replaces the stored forecast when the source answers 200 after expiry", async () => {
+    let current = new Date(RECORDED_AT);
+    const seenIfModifiedSince: (string | null)[] = [];
+    const firstLastModified = "Mon, 23 Nov 2026 16:55:00 GMT";
+    const secondLastModified = "Mon, 23 Nov 2026 17:55:00 GMT";
+    let step = 0;
+
+    const fetch: typeof globalThis.fetch = async (_input, init) => {
+      const headers = new Headers(init?.headers);
+      seenIfModifiedSince.push(headers.get("If-Modified-Since"));
+      step += 1;
+      if (step === 1) {
+        return new Response(JSON.stringify({ temperature: 2.0 }), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            "Last-Modified": firstLastModified,
+            "Cache-Control": "public, max-age=1800",
+          },
+        });
+      }
+      if (step === 2) {
+        return new Response(JSON.stringify({ temperature: 7.5 }), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            "Last-Modified": secondLastModified,
+            "Cache-Control": "public, max-age=1800",
+          },
+        });
+      }
+      return new Response(null, {
+        status: 304,
+        headers: {
+          "Cache-Control": "public, max-age=1800",
+        },
+      });
+    };
+
+    const client = testClient(
+      createApp({
+        config,
+        fetch,
+        cache: createMemoryCache(() => current),
+        now: () => current,
+        adapters: { metno: fakeConditionalMetno },
+      }),
+    );
+
+    const first = (await (await client.api.forecast.$get({ query })).json()) as Forecast;
+    expect(first.current.temperature).toBe(2.0);
+
+    current = new Date(Date.parse(first.expiresAt));
+    const second = (await (await client.api.forecast.$get({ query })).json()) as Forecast;
+    expect(second.current.temperature).toBe(7.5);
+    expect(second.fetchedAt).toBe(current.toISOString());
+
+    current = new Date(Date.parse(second.expiresAt));
+    const third = (await (await client.api.forecast.$get({ query })).json()) as Forecast;
+    expect(third.current.temperature).toBe(7.5);
+
+    expect(seenIfModifiedSince).toEqual([null, firstLastModified, secondLastModified]);
+  });
+
+  it("sends no If-Modified-Since when the expired entry has no lastModified", async () => {
+    let current = new Date(RECORDED_AT);
+    const seenIfModifiedSince: (string | null)[] = [];
+
+    const fetch: typeof globalThis.fetch = async (_input, init) => {
+      const headers = new Headers(init?.headers);
+      seenIfModifiedSince.push(headers.get("If-Modified-Since"));
+      return new Response(JSON.stringify({ temperature: 4.0 }), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "public, max-age=1800",
+        },
+      });
+    };
+
+    const client = testClient(
+      createApp({
+        config,
+        fetch,
+        cache: createMemoryCache(() => current),
+        now: () => current,
+        adapters: { metno: fakeConditionalMetno },
+      }),
+    );
+
+    const first = (await (await client.api.forecast.$get({ query })).json()) as Forecast;
+    current = new Date(Date.parse(first.expiresAt));
+    const secondRes = await client.api.forecast.$get({ query });
+
+    expect(secondRes.status).toBe(200);
+    expect(seenIfModifiedSince).toEqual([null, null]);
+  });
+
+  it("sends no If-Modified-Since once the 24-hour retention period has passed", async () => {
+    let current = new Date(RECORDED_AT);
+    const seenIfModifiedSince: (string | null)[] = [];
+
+    const fetch: typeof globalThis.fetch = async (_input, init) => {
+      const headers = new Headers(init?.headers);
+      seenIfModifiedSince.push(headers.get("If-Modified-Since"));
+      return new Response(JSON.stringify({ temperature: 4.0 }), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+          "Last-Modified": "Mon, 23 Nov 2026 16:55:00 GMT",
+          "Cache-Control": "public, max-age=1800",
+        },
+      });
+    };
+
+    const client = testClient(
+      createApp({
+        config,
+        fetch,
+        cache: createMemoryCache(() => current),
+        now: () => current,
+        adapters: { metno: fakeConditionalMetno },
+      }),
+    );
+
+    const first = (await (await client.api.forecast.$get({ query })).json()) as Forecast;
+    current = new Date(Date.parse(first.expiresAt) + RETENTION_MS);
+    const secondRes = await client.api.forecast.$get({ query });
+
+    expect(secondRes.status).toBe(200);
+    expect(seenIfModifiedSince).toEqual([null, null]);
   });
 });
 

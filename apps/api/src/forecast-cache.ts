@@ -6,11 +6,18 @@ import {
   type SourceForecast,
   type SourceId,
 } from "@vindy/core";
-import { retainUntilFromExpiry, type ForecastCache } from "./cache.ts";
+import { retainUntilFromExpiry, type CacheEntry, type ForecastCache } from "./cache.ts";
 
 export function forecastCacheKey(source: SourceId, coordinates: Coordinates): string {
   const rounded = roundCoordinates(coordinates);
   return `${source}:${rounded.lat.toFixed(4)},${rounded.lon.toFixed(4)}`;
+}
+
+function previousFromEntry(entry: CacheEntry): SourceForecast {
+  if (entry.value.lastModified !== undefined || entry.lastModified === undefined) {
+    return entry.value;
+  }
+  return { ...entry.value, lastModified: entry.lastModified };
 }
 
 async function fetchAndStore(
@@ -19,13 +26,18 @@ async function fetchAndStore(
   coordinates: Coordinates,
   key: string,
   ctx: FetchContext,
+  previous?: SourceForecast,
 ): Promise<SourceForecast> {
-  const forecast = await adapter.fetchForecast(coordinates, ctx);
-  await cache.put(key, {
+  const forecast = await adapter.fetchForecast(coordinates, ctx, previous);
+  const entry: CacheEntry = {
     value: forecast,
     expiresAt: forecast.expiresAt,
     retainUntil: retainUntilFromExpiry(forecast.expiresAt),
-  });
+  };
+  if (forecast.lastModified !== undefined) {
+    entry.lastModified = forecast.lastModified;
+  }
+  await cache.put(key, entry);
   return forecast;
 }
 
@@ -49,7 +61,8 @@ export function createForecastFetcher(cache: ForecastCache) {
       return pending;
     }
 
-    const request = fetchAndStore(cache, adapter, rounded, key, ctx);
+    const previous = existing ? previousFromEntry(existing) : undefined;
+    const request = fetchAndStore(cache, adapter, rounded, key, ctx, previous);
     inFlight.set(key, request);
     try {
       return await request;
