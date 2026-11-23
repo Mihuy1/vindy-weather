@@ -1,4 +1,3 @@
-// Cloudflare deployment (alternative). Set CONTACT with: wrangler secret put CONTACT
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "vindy-weather",

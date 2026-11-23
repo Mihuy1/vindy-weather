@@ -3,7 +3,6 @@ import type { Coordinates, HourlyPoint, SourceForecast } from "../types.ts";
 import { FMI_ATTRIBUTION } from "./attribution.ts";
 import { mapSmartSymbol } from "./smartSymbol.ts";
 
-/** FMI parameter names and the HourlyPoint field each fills. SmartSymbol becomes the condition and daylight flag. */
 const FIELDS = {
   Temperature: "temperature",
   FeelsLike: "feelsLike",
@@ -20,7 +19,6 @@ const FIELDS = {
 type FmiParameter = keyof typeof FIELDS | "SmartSymbol";
 type NumericField = (typeof FIELDS)[keyof typeof FIELDS];
 
-/** The parameters requested from FMI: only what the HourlyPoint fields need. */
 export const FMI_PARAMETERS: readonly FmiParameter[] = [...(Object.keys(FIELDS) as FmiParameter[]), "SmartSymbol"];
 
 export interface FmiForecastTimes {
@@ -28,12 +26,6 @@ export interface FmiForecastTimes {
   expiresAt: Date;
 }
 
-/**
- * Turns an FMI `multipointcoverage` forecast response into a source forecast, without touching the network.
- * Hours before the start or after the end of FMI's forecast (leading or trailing rows with every value NaN) are
- * dropped; any other NaN leaves that field absent. Throws on a missing or garbled structure, an all-NaN row between
- * forecast hours, or an unknown SmartSymbol code.
- */
 export function parseFmiForecast(xml: string, coordinates: Coordinates, times: FmiForecastTimes): SourceForecast {
   const fieldNames = readFieldNames(xml);
   const columns = fieldNames.length;
@@ -44,7 +36,6 @@ export function parseFmiForecast(xml: string, coordinates: Coordinates, times: F
     if (Object.hasOwn(FIELDS, name)) numericColumns.push([column, FIELDS[name as keyof typeof FIELDS]]);
   });
 
-  // Each position is "lat lon unixtime"; only the time is used.
   const positions = tokens(between(xml, "<gmlcov:positions>", "</gmlcov:positions>"));
   if (positions.length === 0 || positions.length % 3 !== 0) throw new Error("FMI response has garbled positions");
   const hourCount = positions.length / 3;
@@ -56,7 +47,7 @@ export function parseFmiForecast(xml: string, coordinates: Coordinates, times: F
 
   const hours: HourlyPoint[] = [];
   const row = new Array<number>(columns);
-  let endOfForecast: number | undefined; // the first all-NaN row after a forecast hour
+  let endOfForecast: number | undefined;
   for (let hour = 0; hour < hourCount; hour++) {
     let allNaN = true;
     for (let column = 0; column < columns; column++) {
@@ -65,7 +56,6 @@ export function parseFmiForecast(xml: string, coordinates: Coordinates, times: F
       if (!Number.isNaN(value)) allNaN = false;
     }
     if (allNaN) {
-      // Before the start of FMI's forecast, or after its end if every later row is all NaN too.
       if (hours.length > 0) endOfForecast ??= hour;
       continue;
     }
@@ -103,7 +93,6 @@ function readFieldNames(xml: string): string[] {
   return names;
 }
 
-/** The text between the first `open` tag and the following `close` tag. */
 function between(xml: string, open: string, close: string): string {
   const start = xml.indexOf(open);
   if (start === -1) throw new Error(`FMI response has no ${open}`);
@@ -117,7 +106,6 @@ function tokens(text: string): string[] {
   return trimmed === "" ? [] : trimmed.split(/\s+/);
 }
 
-/** Parses a number token. "NaN" is FMI's missing value; anything else that isn't a number is garbled. */
 function toNumber(token: string): number {
   if (token === "NaN") return NaN;
   const value = Number(token);

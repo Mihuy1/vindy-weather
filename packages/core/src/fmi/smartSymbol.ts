@@ -1,14 +1,5 @@
 import type { Condition } from "../conditions.ts";
 
-/**
- * FMI's SmartSymbol day codes and the condition each maps to.
- * Sources: https://www.ilmatieteenlaitos.fi/latauspalvelun-pikaohje and
- * https://github.com/fmidev/opendata-resources/blob/master/symbols/SmartSymbol/README.md
- *
- * When the sun is below the horizon FMI adds 100 to the code itself. The docs list night variants for only some
- * codes, but live responses also contain night codes for the others (107, 109, 111, 117, 127, 137, 138, 147, 157
- * and 158 were all seen), so every day code here accepts its +100 night code.
- */
 export const SMART_SYMBOL_DAY_CODES: Readonly<Record<number, Condition>> = {
   1: "clear",
   2: "mostly-clear",
@@ -62,7 +53,6 @@ export interface SmartSymbolMapping {
   isDaylight: boolean;
 }
 
-/** Maps a SmartSymbol source symbol to a condition. Throws on a code FMI doesn't document: an unknown code is a parsing failure, not a guess. */
 export function mapSmartSymbol(code: number): SmartSymbolMapping {
   const isDaylight = code < 100;
   const condition = SMART_SYMBOL_DAY_CODES[isDaylight ? code : code - 100];

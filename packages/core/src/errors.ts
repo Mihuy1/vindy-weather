@@ -1,6 +1,5 @@
 import type { SourceId } from "./types.ts";
 
-/** The source doesn't cover the requested place. */
 export class OutOfCoverageError extends Error {
   override name = "OutOfCoverageError";
   readonly source: SourceId;
@@ -10,7 +9,6 @@ export class OutOfCoverageError extends Error {
   }
 }
 
-/** The source is down, timed out, or returned something that can't be parsed. */
 export class SourceUnavailableError extends Error {
   override name = "SourceUnavailableError";
   readonly source: SourceId;

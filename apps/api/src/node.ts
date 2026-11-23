@@ -1,4 +1,3 @@
-// Entry point for the self-hosted deployment.
 import path from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";

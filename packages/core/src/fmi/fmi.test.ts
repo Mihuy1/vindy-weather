@@ -21,7 +21,6 @@ describe("FMI coverage", () => {
 });
 
 describe("SmartSymbol source symbols", () => {
-  // The day codes FMI documents, listed here rather than read from the mapping so a dropped code fails the test.
   const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
   const DOCUMENTED_DAY_CODES = [
     1, 2, 4, 6, 7, 9, 11, 14, 17, 21, 24, 27, ...range(31, 39), ...range(41, 49), ...range(51, 59),

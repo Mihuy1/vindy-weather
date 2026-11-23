@@ -13,21 +13,17 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Config } from "./config.ts";
 
-/** What each entry point supplies: the operator's config and each deployment's interfaces. */
 export interface AppDeps {
   config: Config;
   fetch: typeof fetch;
-  /** The clock. Defaults to the real time; tests pin it. */
   now?: () => Date;
 }
 
-/** An error response body. `source` is set when a source caused the error. */
 export interface ErrorBody {
   error: string;
   source?: SourceId;
 }
 
-/** The sources that have an adapter. Other source ids are rejected as invalid queries. */
 const ADAPTERS = { fmi } satisfies Partial<Record<SourceId, SourceAdapter>>;
 type AdapterId = keyof typeof ADAPTERS;
 const ADAPTER_IDS = Object.keys(ADAPTERS) as [AdapterId, ...AdapterId[]];
@@ -40,7 +36,6 @@ const SOURCE_NAMES: Record<SourceId, string> = {
   openmeteo: "Open-Meteo",
 };
 
-/** A decimal number in a range. Rejects empty strings, hex, exponents and Infinity, which `Number()` would accept. */
 function coordinate(min: number, max: number) {
   return z
     .string()
@@ -65,7 +60,6 @@ const forecastQuery = z.object({
   tz: z.string().refine(isTimeZone, "must be an IANA time zone"),
 });
 
-/** Routes, the same for every deployment. Each entry point supplies the config and its own interfaces. */
 export function createApp({ config, fetch, now = () => new Date() }: AppDeps) {
   const ctx: FetchContext = { fetch, userAgent: userAgent(config.contact), now };
 
