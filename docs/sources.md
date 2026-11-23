@@ -9,8 +9,8 @@
 |---|---|---|---|---|---|---|---|
 | FMI | Nordics, Baltics and nearby, irregular | WFS 2.0 XML/GML only | No | Yes (`*`) | CC BY 4.0 | Yes (CAP) | Yes (WMS) |
 | MET Norway | Global (best in the Nordics) | JSON | No, but identifying User-Agent required | Simple GET only, "under review" | NLOD 2.0 / CC BY 4.0 | Norway only | No (Nowcast is 2 h, Nordics) |
-| SMHI (SNOW1g v1) | About lon -18…54, lat 50…75 | JSON | No | Yes (`*`) | CC BY 4.0 | Yes (CAP) | Yes |
-| NWS | US only | GeoJSON | No, but User-Agent with contact details required | Yes (`*`) | Public domain / open | Yes | Separate NOAA map services |
+| SMHI (SNOW1g v1) | Irregular shape within lon -18.1…54.2, lat 49.8…75.2 | JSON | No | Yes (`*`) | CC BY 4.0 | Yes (CAP) | Yes |
+| NWS | US and territories (PR, GU confirmed) | GeoJSON | No, but User-Agent with contact details required | Yes (`*`) | Public domain / open | Yes | Separate NOAA map services |
 | Open-Meteo | Global | JSON | No | Yes (`*`) | CC BY 4.0, **free tier non-commercial** | No | No |
 | DWD | Germany-focused stations and models | Raw files (KMZ/XML, GRIB2, HDF5) | No | **No** | CC BY 4.0 | CAP files | RADOLAN files |
 
@@ -98,16 +98,32 @@
   - **Browsers and mobile apps "should not contact the API directly"; a caching proxy is recommended.**
 - Attribution "Data from MET Norway". The app must not look like Yr/NRK/MET. https://api.met.no/doc/License
 
+### Locationforecast in practice (probe, 2026-11-23)
+- The first interval is the current, already-started hour. Nordic points: 55 one-hour intervals (about 54 h), then 6-hour intervals, about 9.75 days in all. Elsewhere: 61 one-hour intervals (about 60 h), then 6-hour. The Nordic forecast is updated hourly.
+- `/complete` adds `apparent_air_temperature` (in live responses but **not in MET's data-model docs**), gusts (Nordic points, one-hour intervals only), percentiles and the probability of precipitation (Nordics). `next_6_hours` has `air_temperature_max/min`. Sizes: `/complete` about 90 KB (5.7 KB gzipped) in the Nordics, `/compact` about 38 KB (2.4 KB).
+- Headers: `Expires` about 30 minutes after `Last-Modified`. No `Cache-Control` or `ETag`. **`If-Modified-Since` gets a 304.**
+- 5-decimal coordinates returned 200 (rounded), despite the terms saying 403. Vindy rounds anyway. Out-of-range latitude or longitude gets 400. Poles and open sea return forecasts.
+- `symbol_code`: 41 base codes (official legend: github.com/metno/weathericons `weather/legend.csv`), showers and sky codes with `_day`, `_night` or `_polartwilight`. Every precipitation type has an "…andthunder" variant. Two codes carry an official typo: `lightssleetshowersandthunder`, `lightssnowshowersandthunder`. No drizzle, freezing or hail codes.
+
 ## SMHI
 - **PMP3g v2 was retired on 31 Mar 2026.** Use **SNOW1g v1**. The docs at opendata.smhi.se/apidocs are out of date. https://opendata.smhi.se/metfcst/snow1gv1/
 - Endpoint: `/api/category/snow1g/version/1/geotype/point/lon/{lon}/lat/{lat}/data.json`. Schema: flat `data` object, time key `time`.
-- About 10 days (84 steps). Area covers Helsinki and Berlin. `Cache-Control: max-age=3600`.
+- About 10 days: 80 intervals on 2026-11-23 (84 earlier, so the count varies). One-hour intervals for about 56 h, one 3-hour, then 6-hour, then 12-hour.
+- **`time` marks the end of an interval** (`intervalParametersStartTime` gives the start). The first interval is the current hour. Precipitation (`precipitation_amount_mean`, kg/m² = mm) is the total over the interval; other values are instantaneous. Missing value is 9999. Cloud cover is in **oktas** (0–8).
+- Weather symbol `symbol_code` (Wsymb2) 1–27, with no day/night version: 1–6 sky, 7 fog, 8–10 rain showers, 11 thunderstorm, 12–14 sleet showers, 15–17 snow showers, 18–20 rain, 21 thunder, 22–24 sleet, 25–27 snowfall. Freezing precipitation and hail appear only in `predominant_precipitation_type_at_surface`.
+- Area: an irregular shape (`geotype/polygon.json`, about 4,000 corners) covering Scandinavia, Finland, the Baltics, Denmark and northern Germany and Poland. **Out of area answers 404** `Requested point is out of bounds` (the docs say 400). 7-decimal coordinates also get 404.
+- Headers: `Cache-Control: max-age=3600`. `Last-Modified` is just the response time. No `ETag` and no 304. About 66 KB (4.3 KB gzipped).
 - Warnings (CAP) and radar are separate APIs.
 - License CC BY 4.0. Credit SMHI and note any changes. Impact-based warnings have their own terms. Only documented APIs may be used. **Unverified:** rate limits.
 
 ## NWS (api.weather.gov)
 - US only, grids of about 2.5 km. Getting a forecast takes two steps: `/points/{lat},{lon}`, then `/gridpoints/...`.
-- Hourly and 12-hour-period forecasts (about 7 days, **unverified**), observations, `/alerts/active`. No radar images in this API.
+- Hourly and 12-hour-period forecasts, observations, `/alerts/active`. No radar images in this API.
+- `/points` (probe): New York, Anchorage, Honolulu, San Juan PR and Guam all resolve. Toronto and the open Atlantic get 404 `InvalidPoint` ("Data Unavailable For Requested Point"). More than 4 decimals gets a 301 to the rounded point. `s-maxage=86400`.
+- `/forecast/hourly` (probe): 156 one-hour periods (6.5 days), starting with the current hour, times in the point's local offset. Integer temperature (°C with `?units=si`), probability of precipitation, dewpoint, humidity, wind speed as a **string** ("19 km/h"; no m/s option), compass wind direction, `isDaytime` (a fixed day/night split, not the sun), `icon` and `shortForecast`. **No precipitation amount, gusts, pressure or cloud cover.** About 165 KB. `Last-Modified` at the top of the hour, and **`If-Modified-Since` gets a 304**.
+- Icon codes (`/icons`, marked deprecated): skc, few, sct, bkn, ovc, wind_*, snow, rain_snow, rain_sleet, snow_sleet, fzra, rain_fzra, snow_fzra, sleet, rain, rain_showers, rain_showers_hi, tsra, tsra_sct, tsra_hi, tornado, hurricane, tropical_storm, dust, smoke, haze, hot, cold, blizzard, fog. No intensity; `shortForecast` says "Light" or "Heavy".
+- The raw `/gridpoints/{office}/{x},{y}` has numeric layers with intensity, gusts and precipitation amounts, each with its own interval lengths. Not used, see ADR 0010.
+- 82 probe requests all returned 200. Its reliability under load is **unverified**.
 - User-Agent with contact details required. API keys are planned. Rate limits are unpublished, and a shared proxy IP hits them more easily.
 - "Open data, free to use for any purpose." https://www.weather.gov/documentation/services-web-api
 
@@ -117,6 +133,11 @@
 - **Non-commercial only** on the free tier. A free, ad-free app with optional donations qualifies.
 - Attribution "Weather data by Open-Meteo.com", linked wherever the data is shown. https://open-meteo.com/en/licence
 - Gotcha: a shared proxy concentrates all traffic on one IP. Calling directly from each device is better.
+- In practice (probe, 2026-11-23): `forecast_days` 0–16. **Setting `past_hours` makes it ignore `forecast_days`**, so use `past_hours` with `forecast_hours` (max 384). The first hour is the current hour minus `past_hours`. With `timeformat=unixtime` all times are UTC, and `timezone` doesn't affect such a request.
+- Values become `null` only at the end, where the models run out (`weather_code` and `precipitation` 1–2 h before the rest). `is_day` is never null.
+- `precipitation` and `wind_gusts_10m` cover the preceding hour; other fields are instantaneous.
+- No `Cache-Control`, `Expires`, `Last-Modified` or `ETag`, and no 304. Rate-limit headers (`X-RateLimit-*`) are sent.
+- WMO codes: 0–3 sky, 45/48 fog, 51–57 drizzle (56–57 freezing), 61–67 rain (66–67 freezing), 71–77 snow, 80–82 rain showers, 85–86 snow showers, 95 thunderstorm, 96/99 with hail (ICON and UKMO only). **No sleet codes.**
 
 ## DWD (Deutscher Wetterdienst)
 - **No official point-forecast JSON API.** Only raw files: MOSMIX (KMZ/XML, nearest station), ICON GRIB2, CAP zips, RADOLAN HDF5. https://opendata.dwd.de/README.txt

@@ -9,7 +9,7 @@ Source of truth for what we're building and why.
 | [../GLOSSARY.md](../GLOSSARY.md) | The agreed terms: what each word means and which words to avoid. | Agreed |
 | [sources.md](sources.md) | Facts about each weather and radar source: API, coverage, terms, attribution, quirks | Research, 2026-11-23 |
 | [self-hosting.md](self-hosting.md) | Running your own copy and exposing it | Agreed |
-| [adr/](adr/) | Architecture Decision Records, one file per decision | 0001–0007 |
+| [adr/](adr/) | Architecture Decision Records, one file per decision | 0001–0010 |
 
 ## Decisions
 
@@ -20,6 +20,9 @@ Source of truth for what we're building and why.
 5. [0005: Shared condition taxonomy and daily weather aggregation](adr/0005-condition-taxonomy-and-daily-aggregation.md)
 6. [0006: Time-zone-independent source forecasts, coordinate rounding, and expiry capping](adr/0006-timezone-independent-caching-and-etiquette.md)
 7. [0007: FMI request window and SmartSymbol night-code handling](adr/0007-fmi-request-window-and-smartsymbol-night-codes.md)
+8. [0008: Forecast intervals, and daily values always calculated from them](adr/0008-forecast-intervals-and-calculated-daily-values.md)
+9. [0009: The backend cache keeps expired entries for conditional requests, but never serves them](adr/0009-cache-keeps-expired-entries-but-never-serves-them.md)
+10. [0010: NWS uses the hourly forecast, not the raw grid data](adr/0010-nws-hourly-forecast-not-raw-grid.md)
 
 ## Conventions
 

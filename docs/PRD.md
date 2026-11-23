@@ -45,7 +45,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
   | Finland | FMI |
   | Sweden | SMHI |
   | Norway | MET Norway |
-  | United States | NWS |
+  | United States and its territories (PR, VI, GU, AS, MP) | NWS |
   | Everywhere else | Open-Meteo |
 
 - The user can switch a place source to any source that covers the place. Sources that don't cover it are never shown. The default source itself can't be changed.
@@ -58,7 +58,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 **Forecast**
 - Current conditions, meaning the place source's forecast for the current hour (not observations)
 - Hourly forecast for about 48 hours
-- Daily forecast for as many days as the source provides
+- Daily forecast for up to 10 days, or fewer if the source provides less
 - Warnings, always from **the national source of the place's country**, whatever the place source is. Hidden where the country has no national source.
 - Source symbols converted into one shared set of conditions, drawn with one icon set (Meteocons, MIT)
 - Times shown in the **place's** time zone, with the zone labelled when it differs from the device's
