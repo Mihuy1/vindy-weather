@@ -1,10 +1,116 @@
-import { describe, expect, it } from "vitest";
-import { createApp } from "./app.ts";
+/// <reference types="node" />
+import { readFileSync } from "node:fs";
+import { testClient } from "hono/testing";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Forecast } from "@vindy/core";
+import { createApp, type ErrorBody } from "./app.ts";
 import { readConfig } from "./config.ts";
+
+const config = { contact: "test@example.com" };
+/** The saved FMI responses were recorded at 2026-11-23T16:59Z (18:59 in Helsinki). */
+const RECORDED_AT = new Date("2026-11-23T16:59:57.871Z");
+const HOUR_MS = 3_600_000;
+const FIXTURES = ["helsinki", "utsjoki", "baltic-sea", "riga", "vilnius", "new-york"] as const;
+type Place = (typeof FIXTURES)[number];
+
+interface Fixture {
+  coordinates: { lat: number; lon: number };
+  url: string;
+  status: number;
+  headers: { "cache-control": string | null };
+  body: string;
+}
+
+const fixtures = Object.fromEntries(
+  FIXTURES.map((place) => {
+    const dir = new URL(`../../../packages/core/fixtures/fmi/`, import.meta.url);
+    const meta = JSON.parse(readFileSync(new URL(`${place}.json`, dir), "utf8"));
+    return [place, { ...meta, body: readFileSync(new URL(`${place}.xml`, dir), "utf8") }];
+  }),
+) as Record<Place, Fixture>;
+
+/** A fake fetch serving the saved FMI response whose latlon matches the request. Records every call. */
+function fmiFake() {
+  const calls: { url: string; headers: Headers }[] = [];
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    calls.push({ url, headers: new Headers(init?.headers) });
+    const latlon = new URL(url).searchParams.get("latlon");
+    const fixture = Object.values(fixtures).find((f) => new URL(f.url).searchParams.get("latlon") === latlon);
+    if (!fixture) throw new Error(`No saved FMI response for latlon=${latlon}`);
+    const headers = new Headers({ "Content-Type": "text/xml" });
+    if (fixture.headers["cache-control"]) headers.set("Cache-Control", fixture.headers["cache-control"]);
+    return new Response(fixture.body, { status: fixture.status, headers });
+  };
+  return { fetch, calls };
+}
+
+/** The index of the saved Helsinki response's value row for `time`: rows are hourly from the request's start time. */
+function helsinkiRow(time: string): number {
+  const start = new URL(fixtures.helsinki.url).searchParams.get("starttime")!;
+  return (Date.parse(time) - Date.parse(start)) / HOUR_MS;
+}
+
+/** The local date (YYYY-MM-DD) of a UTC ISO time in Helsinki. */
+function helsinkiDate(time: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Helsinki" }).format(new Date(time));
+}
+
+/** A fetch serving the saved Helsinki response with its value rows (one per hour, in order) changed by `edit`. */
+function editedHelsinki(edit: (rows: string[][]) => void): typeof fetch {
+  const open = "<gml:doubleOrNilReasonTupleList>";
+  const close = "</gml:doubleOrNilReasonTupleList>";
+  const { body } = fixtures.helsinki;
+  const start = body.indexOf(open) + open.length;
+  const end = body.indexOf(close, start);
+  const rows = body
+    .slice(start, end)
+    .trim()
+    .split("\n")
+    .map((line) => line.trim().split(/\s+/));
+  edit(rows);
+  const edited = `${body.slice(0, start)}\n${rows.map((row) => row.join(" ")).join("\n")}\n${body.slice(end)}`;
+  const fake = fmiFake();
+  return async (input, init) => {
+    const res = await fake.fetch(input, init);
+    return new Response(edited, { status: res.status, headers: res.headers });
+  };
+}
+
+function forecastPath(query: Record<string, string>): string {
+  return `/api/forecast?${new URLSearchParams(query)}`;
+}
+
+function placeQuery(place: Place, tz = "Europe/Helsinki"): Record<string, string> {
+  const { lat, lon } = fixtures[place].coordinates;
+  return { source: "fmi", lat: String(lat), lon: String(lon), tz };
+}
+
+/** The response body as a forecast, for the tests that expect one. */
+async function forecastJson(res: Response | Promise<Response>): Promise<Forecast> {
+  return (await (await res).json()) as Forecast;
+}
+
+async function errorJson(res: Response): Promise<ErrorBody> {
+  return (await res.json()) as ErrorBody;
+}
+
+async function getForecast(query: Record<string, string>, fetch = fmiFake().fetch, now = RECORDED_AT) {
+  return createApp({ config, fetch, now: () => now }).request(forecastPath(query));
+}
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("app", () => {
   it("answers the health check", async () => {
-    const res = await createApp({ contact: "test@example.com" }).request("/api/health");
+    const res = await createApp({ config, fetch: fmiFake().fetch }).request("/api/health");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
   });
@@ -14,5 +120,316 @@ describe("readConfig", () => {
   it("refuses to run without CONTACT", () => {
     expect(() => readConfig({})).toThrow(/CONTACT/);
     expect(() => readConfig({ CONTACT: "  " })).toThrow(/CONTACT/);
+  });
+});
+
+describe("GET /api/forecast: query validation", () => {
+  const valid = placeQuery("helsinki");
+  const invalid: [string, Record<string, string>][] = [
+    ["no source", { lat: valid.lat!, lon: valid.lon!, tz: valid.tz! }],
+    ["no lat", { source: "fmi", lon: valid.lon!, tz: valid.tz! }],
+    ["no lon", { source: "fmi", lat: valid.lat!, tz: valid.tz! }],
+    ["no tz", { source: "fmi", lat: valid.lat!, lon: valid.lon! }],
+    ["an unknown source", { ...valid, source: "bogus" }],
+    ["a known source without an adapter", { ...valid, source: "smhi" }],
+    ["lat above 90", { ...valid, lat: "90.1" }],
+    ["lat below -90", { ...valid, lat: "-91" }],
+    ["lon above 180", { ...valid, lon: "180.5" }],
+    ["lon below -180", { ...valid, lon: "-181" }],
+    ["a lat that isn't a number", { ...valid, lat: "north" }],
+    ["an empty lon", { ...valid, lon: "" }],
+    ["a lat in exponent notation", { ...valid, lat: "6e1" }],
+    ["a lon of Infinity", { ...valid, lon: "Infinity" }],
+    ["an invalid time zone", { ...valid, tz: "Mars/Olympus_Mons" }],
+    ["an empty time zone", { ...valid, tz: "" }],
+  ];
+
+  it.each(invalid)("rejects %s with 400 without calling the source", async (_case, query) => {
+    const { fetch, calls } = fmiFake();
+    const res = await getForecast(query, fetch);
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body).toEqual({ error: expect.stringMatching(/^Invalid query/) });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("names the invalid parameter", async () => {
+    const res = await getForecast({ ...valid, tz: "Mars/Olympus_Mons" });
+    expect((await errorJson(res)).error).toMatch(/tz/);
+  });
+
+  it("accepts the coordinate and time zone limits", async () => {
+    for (const query of [
+      { ...valid, tz: "UTC" },
+      { ...valid, tz: "America/Argentina/Buenos_Aires" },
+      { ...valid, lat: "60", lon: "25" },
+    ]) {
+      const fake = fmiFake();
+      const res = await getForecast(query, async (input, init) => {
+        // Serve Helsinki for any coordinates: only validation is under test here.
+        const url = new URL(String(input));
+        url.searchParams.set("latlon", "60.1699,24.9384");
+        return fake.fetch(url, init);
+      });
+      expect(res.status).toBe(200);
+    }
+  });
+});
+
+describe("GET /api/forecast: the FMI request", () => {
+  it("asks FMI for the stored query from 25 hours before the current hour, with the rounded coordinates and parameters", async () => {
+    const { fetch, calls } = fmiFake();
+    const res = await getForecast({ ...placeQuery("helsinki"), lat: "60.169912", lon: "24.938376" }, fetch);
+    expect(res.status).toBe(200);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe(fixtures.helsinki.url);
+    const params = new URL(calls[0]!.url).searchParams;
+    expect(params.get("storedquery_id")).toBe("fmi::forecast::edited::weather::scandinavia::point::multipointcoverage");
+    expect(params.get("latlon")).toBe("60.1699,24.9384");
+    expect(params.get("starttime")).toBe("2026-11-22T15:00:00Z"); // 25 hours before 16:00Z, to cover today's midnight
+    expect(params.get("endtime")).toBe("2026-12-04T15:00:00Z");
+    expect(params.get("timestep")).toBe("60");
+    expect(params.get("parameters")?.split(",")).toContain("SmartSymbol");
+  });
+
+  it("sends a User-Agent containing the operator's contact", async () => {
+    const { fetch, calls } = fmiFake();
+    await getForecast(placeQuery("helsinki"), fetch);
+    expect(calls[0]!.headers.get("User-Agent")).toContain("test@example.com");
+  });
+
+  it("caps FMI's Cache-Control expiry at one hour", async () => {
+    const body = await forecastJson(getForecast(placeQuery("helsinki")));
+    expect(body.fetchedAt).toBe("2026-11-23T16:59:57.871Z");
+    expect(body.expiresAt).toBe("2026-11-23T17:59:57.871Z"); // FMI sends max-age=21600
+  });
+
+  it("keeps FMI's expiry when it is shorter than one hour", async () => {
+    const fake = fmiFake();
+    const shortLived: typeof fetch = async (input, init) => {
+      const res = await fake.fetch(input, init);
+      return new Response(await res.text(), { status: res.status, headers: { "Cache-Control": "public, max-age=600" } });
+    };
+    const body = await forecastJson(getForecast(placeQuery("helsinki"), shortLived));
+    expect(body.expiresAt).toBe("2026-11-23T17:09:57.871Z");
+  });
+
+  it("expires one hour after fetching when FMI sends no Cache-Control", async () => {
+    const fake = fmiFake();
+    const uncached: typeof fetch = async (input, init) => {
+      const res = await fake.fetch(input, init);
+      return new Response(await res.text(), { status: res.status, headers: { "Content-Type": "text/xml" } });
+    };
+    const body = await forecastJson(getForecast(placeQuery("helsinki"), uncached));
+    expect(Date.parse(body.expiresAt) - Date.parse(body.fetchedAt)).toBe(HOUR_MS);
+    expect(body.expiresAt).toBe("2026-11-23T17:59:57.871Z");
+  });
+});
+
+describe("GET /api/forecast: the forecast", () => {
+  it("returns Helsinki's forecast in the common format", async () => {
+    const res = await getForecast(placeQuery("helsinki"));
+    expect(res.status).toBe(200);
+    const body = await forecastJson(res);
+    expect(body).toMatchObject({
+      source: "fmi",
+      coordinates: { lat: 60.1699, lon: 24.9384 },
+      timeZone: "Europe/Helsinki",
+      attribution: {
+        text: "Finnish Meteorological Institute, CC BY 4.0",
+        url: "https://en.ilmatieteenlaitos.fi/open-data-licence",
+      },
+    });
+    expect(body.current).toEqual({
+      time: "2026-11-23T16:00:00.000Z",
+      condition: "mostly-cloudy",
+      isDaylight: false,
+      temperature: 1.73,
+      feelsLike: -3.990375,
+      windSpeed: 7.2,
+      windGust: 12.6,
+      windDirection: 15,
+      precipitation: 0,
+      precipitationProbability: 34.3,
+      humidity: 89.7,
+      pressure: 1009.1,
+      cloudCover: 90.2,
+    });
+  });
+
+  it("returns the next 48 hours, starting with the current hour", async () => {
+    const now = new Date("2026-11-23T18:30:00Z");
+    const body = await forecastJson(getForecast(placeQuery("helsinki"), undefined, now));
+    expect(body.current.time).toBe("2026-11-23T18:00:00.000Z");
+    expect(body.hourly).toHaveLength(48);
+    expect(body.hourly[0]).toEqual(body.current);
+    body.hourly.forEach((hour, i) => {
+      expect(Date.parse(hour.time)).toBe(Date.parse("2026-11-23T18:00:00Z") + i * HOUR_MS);
+    });
+  });
+
+  it("maps SmartSymbol to a condition and daylight", async () => {
+    const helsinki = await forecastJson(getForecast(placeQuery("helsinki")));
+    const noon = helsinki.hourly.find((h) => h.time === "2026-11-24T10:00:00.000Z");
+    expect(noon?.isDaylight).toBe(true); // 12:00 in Helsinki
+
+    const utsjoki = await forecastJson(getForecast(placeQuery("utsjoki")));
+    expect(utsjoki.current.condition).toBe("partly-cloudy");
+    const night = utsjoki.hourly.filter((h) => {
+      const hour = new Date(h.time).getUTCHours();
+      return hour >= 15 || hour < 7; // 17:00–09:00 in Utsjoki, dark in late November
+    });
+    expect(night.length).toBeGreaterThan(0);
+    for (const hour of night) expect(hour.isDaylight).toBe(false);
+    for (const hour of utsjoki.hourly) expect(hour.condition).toEqual(expect.any(String));
+  });
+
+  it("ends the forecast where FMI's ends, without empty trailing days", async () => {
+    // FMI's forecast ends at 2026-12-03T00:00Z; the later hours come back as NaN and are dropped.
+    const body = await forecastJson(getForecast(placeQuery("helsinki")));
+    const dates = body.daily.map((d) => d.date);
+    expect(dates[0]).toBe("2026-11-23");
+    expect(dates.at(-1)).toBe("2026-12-03"); // 02:00 in Helsinki
+    expect(dates).toHaveLength(11);
+    for (const day of body.daily) {
+      expect(day.condition).toEqual(expect.any(String));
+      expect(day.temperatureMin).toEqual(expect.any(Number));
+      expect(day.temperatureMax).toEqual(expect.any(Number));
+    }
+  });
+
+  it("starts today's daily row at local midnight, including the hours before the current hour", async () => {
+    const body = await forecastJson(getForecast(placeQuery("helsinki")));
+    const today = helsinkiDate(RECORDED_AT.toISOString());
+    expect(today).toBe("2026-11-23");
+    expect(body.daily[0]?.date).toBe(today);
+
+    // The same forecast from today's first hour has all of today's hours in its hourly forecast.
+    const midnight = new Date("2026-11-22T22:00:00Z"); // 00:00 in Helsinki
+    const fromMidnight = await forecastJson(getForecast(placeQuery("helsinki"), undefined, midnight));
+    const todayHours = fromMidnight.hourly.filter((h) => helsinkiDate(h.time) === today);
+    expect(todayHours).toHaveLength(24);
+    const temperatures = todayHours.map((h) => h.temperature!);
+    expect(body.daily[0]?.temperatureMin).toBe(Math.min(...temperatures));
+    expect(body.daily[0]?.temperatureMax).toBe(Math.max(...temperatures));
+
+    // The hours before the current hour change today's range in the saved response.
+    const fromNow = todayHours.filter((h) => h.time >= body.current.time).map((h) => h.temperature!);
+    expect([Math.min(...fromNow), Math.max(...fromNow)]).not.toEqual([
+      body.daily[0]?.temperatureMin,
+      body.daily[0]?.temperatureMax,
+    ]);
+  });
+
+  it("drops hours of only NaN before the start of FMI's forecast", async () => {
+    const unedited = await forecastJson(getForecast(placeQuery("helsinki")));
+    const fetch = editedHelsinki((rows) => {
+      for (let i = 0; i < 3; i++) rows[i] = rows[i]!.map(() => "NaN"); // yesterday 17:00–19:00 in Helsinki
+    });
+    const res = await getForecast(placeQuery("helsinki"), fetch);
+    expect(res.status).toBe(200);
+    expect(await forecastJson(res)).toEqual(unedited);
+  });
+
+  it("leaves out only the field whose value FMI sends as NaN", async () => {
+    const HUMIDITY = 7; // the Humidity column in the saved response
+    const fetch = editedHelsinki((rows) => {
+      rows[helsinkiRow("2026-11-23T18:00:00Z")]![HUMIDITY] = "NaN";
+    });
+    const body = await forecastJson(getForecast(placeQuery("helsinki"), fetch));
+    const hour = body.hourly[2]!;
+    expect(hour.time).toBe("2026-11-23T18:00:00.000Z");
+    expect(hour).not.toHaveProperty("humidity");
+    const fields = Object.keys(body.hourly[1]!).filter((key) => key !== "humidity");
+    expect(Object.keys(hour).sort()).toEqual(fields.sort());
+    expect(body.hourly[1]!.humidity).toEqual(expect.any(Number));
+    expect(body.hourly[3]!.humidity).toEqual(expect.any(Number));
+  });
+
+  it("splits the days in the requested time zone", async () => {
+    const auckland = await forecastJson(getForecast(placeQuery("helsinki", "Pacific/Auckland")));
+    expect(auckland.timeZone).toBe("Pacific/Auckland");
+    expect(auckland.daily[0]?.date).toBe("2026-11-24"); // 16:59Z is 05:59 the next day
+    expect(auckland.daily.at(-1)?.date).toBe("2026-12-03");
+
+    const westOfUtc = await forecastJson(getForecast(placeQuery("helsinki", "Etc/GMT+12")));
+    expect(westOfUtc.daily[0]?.date).toBe("2026-11-23");
+    expect(westOfUtc.daily.at(-1)?.date).toBe("2026-12-02"); // 00:00Z is noon the day before
+  });
+
+  it.each([
+    ["baltic-sea", "Europe/Stockholm", "light-rain-showers"],
+    ["riga", "Europe/Riga", "light-rain-showers"],
+    ["vilnius", "Europe/Vilnius", "overcast"],
+  ] as const)("parses %s", async (place, tz, condition) => {
+    const res = await getForecast(placeQuery(place, tz));
+    expect(res.status).toBe(200);
+    const body = await forecastJson(res);
+    expect(body.coordinates).toEqual(fixtures[place].coordinates);
+    expect(body.current.condition).toBe(condition);
+    expect(body.hourly).toHaveLength(48);
+    expect(body.daily.length).toBeGreaterThan(9);
+  });
+});
+
+describe("GET /api/forecast: errors", () => {
+  it("answers 422 for a place FMI doesn't cover", async () => {
+    const res = await getForecast(placeQuery("new-york", "America/New_York"));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ error: "FMI doesn't cover this place", source: "fmi" });
+  });
+
+  const failures: [string, typeof fetch][] = [
+    ["the fetch fails", async () => Promise.reject(new TypeError("fetch failed"))],
+    ["the request times out", async () => Promise.reject(new DOMException("timed out", "TimeoutError"))],
+    ["the request is aborted", async () => Promise.reject(new DOMException("aborted", "AbortError"))],
+    ["FMI answers with HTTP 500", async () => new Response("Internal Server Error", { status: 500 })],
+    ["FMI answers with a junk body", async () => new Response("<html>Service temporarily unavailable</html>")],
+    ["FMI answers with a cut-off body", async () => new Response(fixtures.helsinki.body.slice(0, 20_000))],
+    [
+      "FMI sends an hour of only NaN inside the forecast",
+      editedHelsinki((rows) => {
+        rows[5] = rows[5]!.map(() => "NaN");
+      }),
+    ],
+  ];
+
+  it.each(failures)("answers 502 when %s", async (_case, fetch) => {
+    const res = await getForecast(placeQuery("helsinki"), fetch);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "FMI isn't responding", source: "fmi" });
+  });
+
+  it("answers 500 when FMI rejects the request for a reason other than coverage", async () => {
+    // FMI's answer to a bad parameter: the same exception report as out of coverage, without "No data available".
+    const report = fixtures["new-york"].body.replace(/No data available[^<]*/, "Invalid parameter value");
+    expect(report).not.toContain("No data available");
+    const res = await getForecast(placeQuery("helsinki"), async () => new Response(report, { status: 400 }));
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "Something went wrong" });
+  });
+
+  it("answers 500 for anything else, without leaking details", async () => {
+    // A forecast entirely in the past is a bug, not a source failure.
+    const res = await getForecast(placeQuery("helsinki"), undefined, new Date("2027-01-01T00:00:00Z"));
+    expect(res.status).toBe(500);
+    const text = await res.text();
+    expect(JSON.parse(text)).toEqual({ error: "Something went wrong" });
+    expect(text).not.toMatch(/at |\.ts/);
+  });
+});
+
+describe("the typed client", () => {
+  it("infers the forecast response", async () => {
+    const client = testClient(createApp({ config, fetch: fmiFake().fetch, now: () => RECORDED_AT }));
+    const res = await client.api.forecast.$get({
+      query: { source: "fmi", lat: "60.1699", lon: "24.9384", tz: "Europe/Helsinki" },
+    });
+    if (res.status !== 200) throw new Error(`status ${res.status}`);
+    const body = await res.json();
+    const condition: string = body.current.condition;
+    const daylight: boolean | undefined = body.hourly[0]?.isDaylight;
+    expect(condition).toBe("mostly-cloudy");
+    expect(daylight).toBe(false);
   });
 });

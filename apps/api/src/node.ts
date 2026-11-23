@@ -11,7 +11,7 @@ const port = Number(process.env.PORT ?? 8787);
 const webDist = path.relative(process.cwd(), path.resolve(import.meta.dirname, "../../web/dist"));
 
 const server = new Hono()
-  .route("/", createApp(config))
+  .route("/", createApp({ config, fetch }))
   .all("/api/*", (c) => c.json({ error: "Not found" }, 404))
   .use("*", serveStatic({ root: webDist }))
   .get("*", serveStatic({ root: webDist, path: "index.html" }));

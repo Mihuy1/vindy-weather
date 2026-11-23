@@ -7,7 +7,7 @@
 
 | Source | Coverage | Format | Key | CORS (web direct) | License | Warnings | Radar |
 |---|---|---|---|---|---|---|---|
-| FMI | Scandinavia and nearby | WFS 2.0 XML/GML only | No | Yes (`*`) | CC BY 4.0 | Yes (CAP) | Yes (WMS) |
+| FMI | Nordics, Baltics and nearby, irregular | WFS 2.0 XML/GML only | No | Yes (`*`) | CC BY 4.0 | Yes (CAP) | Yes (WMS) |
 | MET Norway | Global (best in the Nordics) | JSON | No, but identifying User-Agent required | Simple GET only, "under review" | NLOD 2.0 / CC BY 4.0 | Norway only | No (Nowcast is 2 h, Nordics) |
 | SMHI (SNOW1g v1) | About lon -18…54, lat 50…75 | JSON | No | Yes (`*`) | CC BY 4.0 | Yes (CAP) | Yes |
 | NWS | US only | GeoJSON | No, but User-Agent with contact details required | Yes (`*`) | Public domain / open | Yes | Separate NOAA map services |
@@ -15,12 +15,76 @@
 | DWD | Germany-focused stations and models | Raw files (KMZ/XML, GRIB2, HDF5) | No | **No** | CC BY 4.0 | CAP files | RADOLAN files |
 
 ## FMI (Finnish Meteorological Institute)
-- Edited point forecast: `fmi::forecast::edited::weather::scandinavia::point::*`. Out-of-area queries (e.g. New York) return an ExceptionReport. HARMONIE, MEPS and ECMWF point queries also exist.
-- About 10 days of hourly forecast. Observations available. CAP warnings at alerts.fmi.fi. Radar via WMS.
+- Edited point forecast: `fmi::forecast::edited::weather::scandinavia::point::*`, edited by meteorologists. HARMONIE, MEPS and ECMWF point queries also exist.
+- Hourly forecast for about 9.4 days (probe): after the last forecast hour every value is `NaN`. Without an `endtime` the query returns only 72 hours, and a very late `endtime` returns thousands of `NaN` rows, so ask for a fixed span (Vindy asks for 12 days). Observations available. CAP warnings at alerts.fmi.fi. Radar via WMS.
 - **XML/GML only, no JSON.** Point queries use `latlon=` or `place=`. https://en.ilmatieteenlaitos.fi/open-data-manual
-- No API key since 2019. **Unverified:** current rate limits.
+- No API key since 2019.
 - License CC BY 4.0. https://en.ilmatieteenlaitos.fi/open-data-licence
-- Gotcha: verbose XML is costly to parse on mobile, so converting it to JSON on a proxy helps.
+- `access-control-allow-origin: *` (probe).
+
+### Formats and sizes (probe)
+- The same stored query comes in several formats. For the full forecast at one point:
+
+  | Format | Size | Notes |
+  |---|---|---|
+  | `simple` (`…::point::simple`) | about 2.2 MB | One XML element per parameter per hour. |
+  | `multipointcoverage` (`…::point::multipointcoverage`) | about 42 KB | Values as space-separated rows in one block. Includes the place name and time zone. |
+
+- Times are UTC.
+- A start time in the past works, so a request can start at the beginning of the current hour.
+- `multipointcoverage` doesn't report elevation. The requested coordinates are echoed back as given: the forecast is interpolated to that point, not snapped to a grid point.
+- Parsing cost: fast-xml-parser took about 39 ms on the full `simple` response, against about 1 ms for a small hand-written scanner. Relevant because the Cloudflare Workers free plan allows 10 ms of CPU per request.
+
+### SmartSymbol
+- FMI's current source symbol is `SmartSymbol`, which replaces the older `WeatherSymbol3`. Code tables: https://www.ilmatieteenlaitos.fi/latauspalvelun-pikaohje and https://github.com/fmidev/opendata-resources/blob/master/symbols/SmartSymbol/README.md
+- **Day/night rule:** when the sun is below the horizon, FMI adds 100 to the code. FMI does this itself, so a client must not add it again.
+- The code tables list a night version only for some codes (below), but live responses on 2026-11-23 also contained 107, 109, 111, 117, 127, 137, 138, 147, 157 and 158. In practice every code can come with +100.
+- Codes (day / night):
+
+  | Day | Night | Meaning |
+  |---|---|---|
+  | 1 | 101 | Clear |
+  | 2 | 102 | Mostly clear |
+  | 4 | 104 | Partly cloudy |
+  | 6 | 106 | Mostly cloudy |
+  | 7 | – | Overcast |
+  | 9 | – | Fog |
+  | 11 | – | Drizzle |
+  | 14 | – | Freezing drizzle |
+  | 17 | – | Freezing rain |
+  | 21 | 121 | Isolated showers |
+  | 24 | 124 | Scattered showers |
+  | 27 | – | Showers |
+  | 31, 32, 33 | 131, 132, 133 | Partly cloudy, periods of light / moderate / heavy rain |
+  | 34, 35, 36 | 134, 135, 136 | Mostly cloudy, periods of light / moderate / heavy rain |
+  | 37, 38, 39 | – | Light / moderate / heavy rain |
+  | 41, 42, 43 | 141, 142, 143 | Isolated light / moderate / heavy sleet showers |
+  | 44, 45, 46 | 144, 145, 146 | Scattered light / moderate / heavy sleet showers |
+  | 47, 48, 49 | – (148, see below) | Light / moderate / heavy sleet |
+  | 51, 52, 53 | 151, 152, 153 | Isolated light / moderate / heavy snow showers |
+  | 54, 55, 56 | 154, 155, 156 | Scattered light / moderate / heavy snow showers |
+  | 57, 58, 59 | – | Light / moderate / heavy snowfall |
+  | 61, 64 | 161, 164 | Isolated / scattered hail showers |
+  | 67 | – | Hail showers |
+  | 71, 74 | 171, 174 | Isolated / scattered thundershowers |
+  | 77 | – (177, see below) | Thundershowers |
+
+- **Unverified:** whether 148 and 177 occur. The two tables disagree, and neither appeared in the saved responses. Given the codes above, they very likely do.
+
+### Coverage (probe)
+- Irregular, not a rectangle. Covered points: Finland, Tallinn, Oslo, Stockholm, Copenhagen, Minsk and northern Germany. Not covered: Berlin, Iceland, Svalbard.
+- Riga, Vilnius and an open-sea point between Gotland and Bornholm (55.5, 17.0) are covered (saved responses, 2026-11-23). For the sea point FMI gives an empty country.
+- **Unverified:** whether every edge of Sweden and Norway is covered.
+- **Out-of-coverage response:** HTTP 400 with an OWS ExceptionReport, exception code `OperationParsingFailed` and the text "No data available" (e.g. New York). FMI uses the same exception code for bad parameters, so only the "No data available" text tells them apart.
+
+### Freshness (probe)
+- Response headers: `cache-control: max-age=21600` (6 hours). No `ETag`.
+- The edited forecast is updated twice a day, but its first roughly 9 hours come from FMI's nowcast and appear to be regenerated about hourly.
+- So the 6-hour header is much longer than how often the start of the forecast changes. Vindy caps every expiry at one hour.
+- A `starttime` 25 hours in the past returns FMI's forecast values for those past hours (checked 2026-11-23), which Vindy uses so today's daily row covers the whole day.
+
+### Rate limits (probe)
+- From the response headers: 1000 requests per 5 minutes and 50,000 per day. **Unverified:** whether they count per IP.
 
 ## MET Norway (api.met.no)
 - Locationforecast 2.0 is global with 9 days, JSON `/compact` or `/complete`, optional `altitude`.
@@ -35,7 +99,7 @@
 - Attribution "Data from MET Norway". The app must not look like Yr/NRK/MET. https://api.met.no/doc/License
 
 ## SMHI
-- **PMP3g v2 was retired on 31 Mar 2026.** Use **SNOW1g v1**. The docs at opendata.smhi.se/apidocs are stale. https://opendata.smhi.se/metfcst/snow1gv1/
+- **PMP3g v2 was retired on 31 Mar 2026.** Use **SNOW1g v1**. The docs at opendata.smhi.se/apidocs are out of date. https://opendata.smhi.se/metfcst/snow1gv1/
 - Endpoint: `/api/category/snow1g/version/1/geotype/point/lon/{lon}/lat/{lat}/data.json`. Schema: flat `data` object, time key `time`.
 - About 10 days (84 steps). Area covers Helsinki and Berlin. `Cache-Control: max-age=3600`.
 - Warnings (CAP) and radar are separate APIs.
@@ -60,7 +124,16 @@
 - CC BY 4.0, DWD credited as the source. **Unverified:** exact attribution wording.
 - Alternative: **Bright Sky** (https://brightsky.dev/), an unofficial third-party JSON wrapper with weather, alerts and radar. CORS `*`, free for all purposes. **Unverified:** its limits and SLA.
 
-## Geocoding (location search)
+## Daily condition: how others choose one
+
+There is no published standard for turning hourly source symbols into one daily condition.
+- **Open-Meteo:** the daily `weather_code` (a WMO code) is the most severe one of the day. https://open-meteo.com/en/docs
+- **FMI's website:** shows the source symbol at 15:00.
+- **MET Norway:** no daily source symbol. Locationforecast gives source symbols for periods, `next_6_hours` and `next_12_hours`.
+- **NWS:** 12-hour day and night periods, with precipitation taking priority.
+- **Apple Weather, Google, Yr:** undocumented.
+
+## Geocoding (place search)
 - **Nominatim (OSMF):** at most 1 req/s across *all* app users, no autocomplete, identifying UA required. A proxy with caching is recommended. ODbL attribution. https://operations.osmfoundation.org/policies/nominatim/
 - **Open-Meteo Geocoding:** GeoNames-based, prefix match from 3 characters (works for search-as-you-type), CORS `*`. Same non-commercial terms as the forecast API. **Unverified:** whether autocomplete use is explicitly allowed. https://open-meteo.com/en/docs/geocoding-api
 - **Not verified:** Photon (komoot, OSM-based, autocomplete) and the free on-device geocoders from Apple (CLGeocoder/MapKit) and Android.
@@ -80,5 +153,5 @@
 | EUMETNET OPERA (MeteoGate) | Europe, about 170 radars | 24 h rolling cache | ODIM HDF5. Needs a decode + reproject + tile pipeline | n/a | CC BY 4.0. **Unverified:** current endpoint |
 | DWD WMS | Germany | 5 min / about 3 days, plus nowcast | WMS layer `Niederschlagsradar` | `*` | © DWD |
 
-- Only RainViewer covers all four launch countries from one source, but it's blurry at city scale and its terms have tightened twice in about a year. Keep it behind an adapter.
+- Only RainViewer covers all four v1 countries with a national source from one source, but it's blurry at city scale and its terms have tightened twice in about a year. Keep it behind an adapter.
 - Sharp radar is easy in Finland (FMI WMS) and the US (IEM tiles). Sweden and Norway at high resolution need an offline tiling job, which can't run on Workers.

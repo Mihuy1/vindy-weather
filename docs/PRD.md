@@ -23,7 +23,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 3. **Simple.** One job: show the forecast for your places from the source you trust.
 4. **One app everywhere.** A single installable web app (PWA) that works well on iOS, Android and desktop.
 5. **Your choice of source.** The user decides where the forecast comes from.
-6. **Show what the source says.** Fields appear only when the place source provides them. Nothing is estimated or filled in.
+6. **Show what the source says.** Fields appear only when the place source provides them. Nothing is estimated or filled in. Calculating from the source's own numbers is fine when the source doesn't provide that value itself: a day's minimum, maximum and total precipitation from its hours, and its daily condition from the hours' conditions by one fixed rule. Estimating a value the source doesn't provide is not.
 7. **Open source and self-hostable.** MIT licensed. Runs on your own machine or on Cloudflare's free plan.
 8. **$0 to run.** No app store fees, no paid hosting, no paid domain.
 
@@ -36,7 +36,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 ## 5. Source policy
 
 - **Official sources are the core of the app.** v1: **FMI** (Finland), **SMHI** (Sweden), **MET Norway**, **NWS** (US). Each is the national source for its country.
-- **Aggregators are allowed only where no official source covers a place.** v1: **Open-Meteo**.
+- **Aggregators are allowed only for places in a country with no national source.** v1: **Open-Meteo**.
 - **The app labels every source's kind** with a badge: "Official · *Country*" or "Aggregator".
 - **Each place has its own place source.** It starts as the default source, which the app picks automatically:
 
@@ -122,5 +122,5 @@ Decided **not** to do:
 ## 10. Success criteria (v1)
 
 - The author uses it every day instead of their current weather app for **two weeks**.
-- Every v1 source returns a valid forecast for its home region.
+- Every v1 source returns a valid forecast for its own country.
 - **$0 spent.**

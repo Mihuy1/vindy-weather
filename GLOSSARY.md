@@ -15,7 +15,7 @@ A source run by a government weather service, such as FMI, SMHI, MET Norway or N
 _Avoid_: government service, national institute, met office
 
 **Aggregator**:
-A source that repackages official weather models, allowed only where no official source covers a place. The app labels it "Aggregator".
+A source that repackages official weather models, allowed only for places in a country with no national source. The app labels it "Aggregator".
 _Avoid_: fallback, third-party source
 
 **National source**:
@@ -87,8 +87,16 @@ A source's own code describing the weather, such as FMI's `31` or MET Norway's `
 _Avoid_: weather code, icon
 
 **Condition**:
-One of Vindy Weather's own weather states, such as light rain showers, each shown with one icon. Every source symbol maps to one condition.
-_Avoid_: weather code, icon, symbol
+One of Vindy Weather's own weather states, such as light rain showers, each shown with one icon in a day and a night version. Every source symbol maps to one condition.
+_Avoid_: weather code, icon, symbol, night condition
+
+**Daylight**:
+Whether the sun is up at the place during a given hour of the forecast. It decides whether a condition is shown with its day or night icon.
+_Avoid_: day/night variant, night symbol, is-day
+
+**Daily condition**:
+The one condition that stands for a whole day in the daily forecast.
+_Avoid_: daily symbol, day icon, summary condition
 
 **Unit system**:
 Metric or imperial.
@@ -115,7 +123,7 @@ The last forecast kept for a place, used until its expiry and shown when offline
 _Avoid_: old data, saved forecast
 
 **Expiry**:
-The time the source says its forecast should be refreshed.
+The time a forecast should be refreshed: the time the source says, but never more than one hour after it was fetched.
 _Avoid_: stale, TTL
 
 ### Running Vindy Weather
