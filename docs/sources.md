@@ -16,7 +16,7 @@
 
 ## FMI (Finnish Meteorological Institute)
 - Edited point forecast: `fmi::forecast::edited::weather::scandinavia::point::*`, edited by meteorologists. HARMONIE, MEPS and ECMWF point queries also exist.
-- Hourly forecast for about 9.4 days (probe): after the last forecast hour every value is `NaN`. Observations available. CAP warnings at alerts.fmi.fi. Radar via WMS.
+- Hourly forecast for about 9.4 days (probe): after the last forecast hour every value is `NaN`. Without an `endtime` the query returns only 72 hours, and a very late `endtime` returns thousands of `NaN` rows, so ask for a fixed span (Vindy asks for 12 days). Observations available. CAP warnings at alerts.fmi.fi. Radar via WMS.
 - **XML/GML only, no JSON.** Point queries use `latlon=` or `place=`. https://en.ilmatieteenlaitos.fi/open-data-manual
 - No API key since 2019.
 - License CC BY 4.0. https://en.ilmatieteenlaitos.fi/open-data-licence
