@@ -6,8 +6,8 @@ import type { Condition } from "../conditions.ts";
  * https://github.com/fmidev/opendata-resources/blob/master/symbols/SmartSymbol/README.md
  *
  * When the sun is below the horizon FMI adds 100 to the code itself. The docs list night variants for only some
- * codes, but live responses also contain night codes for the others (107, 111, 127, 137, 157 were all seen), so
- * every day code here accepts its +100 night code.
+ * codes, but live responses also contain night codes for the others (107, 109, 111, 117, 127, 137, 138, 147, 157
+ * and 158 were all seen), so every day code here accepts its +100 night code.
  */
 export const SMART_SYMBOL_DAY_CODES: Readonly<Record<number, Condition>> = {
   1: "clear",

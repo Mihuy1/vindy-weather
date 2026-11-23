@@ -12,7 +12,7 @@ const COVERED_COUNTRIES = new Set(["FI", "SE", "NO", "DK", "EE", "LV", "LT"]);
 
 /**
  * How far past the start the request asks for. Without an endtime FMI returns only 72 hours; the edited forecast
- * ends about 9.5 days out, so 12 days reaches its end. The hours past it come back as NaN and are dropped.
+ * ends about 9.4 days out, so 12 days reaches its end. The hours past it come back as NaN and are dropped.
  */
 const REQUEST_SPAN_MS = 12 * 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;

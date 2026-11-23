@@ -13,7 +13,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Config } from "./config.ts";
 
-/** What each entry point supplies: the operator's config and the runtime's interfaces. */
+/** What each entry point supplies: the operator's config and each deployment's interfaces. */
 export interface AppDeps {
   config: Config;
   fetch: typeof fetch;
@@ -65,7 +65,7 @@ const forecastQuery = z.object({
   tz: z.string().refine(isTimeZone, "must be an IANA time zone"),
 });
 
-/** Routes, independent of the deployment. Each entry point supplies the config and the runtime interfaces. */
+/** Routes, independent of the deployment. Each entry point supplies the config and each deployment's interfaces. */
 export function createApp({ config, fetch, now = () => new Date() }: AppDeps) {
   const ctx: FetchContext = { fetch, userAgent: userAgent(config.contact), now };
 
