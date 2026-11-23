@@ -8,6 +8,6 @@ interface Env {
 
 export default {
   fetch(request, env, ctx) {
-    return createApp(readConfig(env)).fetch(request, env, ctx);
+    return createApp({ config: readConfig(env), fetch: (input, init) => fetch(input, init) }).fetch(request, env, ctx);
   },
 } satisfies ExportedHandler<Env>;
