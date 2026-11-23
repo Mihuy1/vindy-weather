@@ -1,5 +1,5 @@
 import { createApp, type AppType } from "./app.ts";
-import { createMemoryCache } from "./cache.ts";
+import { createCloudflareCache } from "./cache-cloudflare.ts";
 import { readConfig } from "./config.ts";
 
 interface Env {
@@ -16,7 +16,7 @@ function getApp(env: Env): AppType {
       app: createApp({
         config,
         fetch: (input, init) => fetch(input, init),
-        cache: createMemoryCache(),
+        cache: createCloudflareCache(),
       }),
     };
   }

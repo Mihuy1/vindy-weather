@@ -163,7 +163,7 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 
 | Interface                              | Node (self-hosted) | Cloudflare                                         |
 | -------------------------------------- | ------------------ | -------------------------------------------------- |
-| `Cache` (get/put with expiry)          | SQLite table (`node:sqlite`) | Cache API (`caches.default`)             |
+| `Cache` (get/put with expiry)          | SQLite table (`node:sqlite`) | Cache API (`caches.default`); KV fallback if `workers.dev` does not cache |
 | `Store` (push subscriptions, after v1) | SQLite table       | KV                                                 |
 | `Scheduler` (warning checks, after v1) | `node-cron`        | Cron Triggers                                      |
 | Config / secrets                       | `.env`             | Worker vars and secrets                            |
