@@ -6,6 +6,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "record:fmi": "node scripts/record-fmi.ts"
   }
 }
