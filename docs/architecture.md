@@ -67,7 +67,7 @@ export interface SourceForecast {
   hours: HourlyPoint[]; // every forecast hour, in order
   attribution: Attribution;
   fetchedAt: string;
-  expiresAt: string; // from the source's cache headers (FMI: 1 hour if it sends no max-age)
+  expiresAt: string; // the source's cache headers, capped at 1 hour (1 hour if it sends none)
 }
 
 // What the route returns: buildForecast(sourceForecast, timeZone, now).
@@ -77,7 +77,7 @@ export interface Forecast {
   timeZone: string; // the place's IANA time zone
   current: HourlyPoint; // the current hour
   hourly: HourlyPoint[]; // the next 48 hours, starting with the current hour
-  daily: DailyPoint[]; // all remaining forecast days
+  daily: DailyPoint[]; // today (the whole day, past hours included) and every later forecast day
   attribution: Attribution;
   fetchedAt: string;
   expiresAt: string;
@@ -89,9 +89,9 @@ export interface Forecast {
 ```
 
 - **Units and times:** metric only (°C, m/s, mm, hPa, %), and every time is a UTC ISO string. The app converts to the user's unit system and the place's time zone. The backend never converts.
-- **Conditions:** one shared condition list, based on FMI's SmartSymbol codes and the Meteocons icon set and ordered from least to most severe. It grows only when a source needs a condition it lacks. Each adapter converts its source symbols into a `Condition`. The source symbols are FMI SmartSymbol, MET Norway symbol_code, SMHI's symbol codes, NWS icon descriptions and WMO codes (Open-Meteo). Every source symbol maps to exactly one condition. An unknown source symbol is a parsing failure, never a guess.
+- **Conditions:** one shared condition list, based on FMI's SmartSymbol codes and the Meteocons icon set and ordered from least to most severe: intensity first, then type at the same intensity (rain < sleet < snow), with hail, ice and thunder on top. The order only breaks ties for the daily condition. It grows only when a source needs a condition it lacks. Each adapter converts its source symbols into a `Condition`. The source symbols are FMI SmartSymbol, MET Norway symbol_code, SMHI's symbol codes, NWS icon descriptions and WMO codes (Open-Meteo). Every source symbol maps to exactly one condition. An unknown source symbol is a parsing failure, never a guess.
 - **Daylight:** day and night are not separate conditions. Each hour carries a daylight flag (`isDaylight`), and the app picks the day or night Meteocons icon for the condition. Where a source marks night in its source symbol (FMI adds 100 to the code, MET Norway ends it with `_night`), the adapter maps the symbol to the day condition and sets daylight to false.
-- **Daily calculation:** `dailyFromHourly`, shared by every source with no daily values of its own, starting with FMI. It groups hours into days in the place's time zone and gives, for each day, the minimum and maximum temperature, the total precipitation and the daily condition: the most common condition between 06:00 and 18:00 local time, with ties going to the more severe one. A partial day with no hours in that window (late evening today, or the last day) uses all of its hours instead. A source that publishes its own daily or period source symbol, such as Open-Meteo or MET Norway, uses that for the daily condition instead. These are calculations on the source's own numbers, not estimates (PRD principle 6). There is no published standard for a daily condition: Open-Meteo uses the most severe, FMI's website the source symbol at 15:00, NWS gives precipitation priority. "Most common" was chosen because "most severe" makes a mostly fine day look bad.
+- **Daily calculation:** `dailyFromHourly`, used **per value** for whatever the source doesn't provide itself: a source's own daily values always come first. FMI provides none, so all of its daily values are calculated. It groups hours into days in the place's time zone and gives, for each day, the minimum and maximum temperature, the total precipitation and the daily condition: the most common condition between 06:00 and 18:00 local time, with ties going to the more severe one. A partial last day with no hours in that window uses all of its hours instead. Whether MET Norway's 12-hour source symbol counts as its own daily condition is decided in the MET Norway task. These are calculations on the source's own numbers, not estimates (PRD principle 6). There is no published standard for a daily condition: Open-Meteo uses the most severe, FMI's website the source symbol at 15:00, NWS gives precipitation priority. "Most common" was chosen because "most severe" makes a mostly fine day look bad.
 - **Coverage by place:** `covers(place)` takes the place's country and coordinates, not just coordinates, because some coverage follows countries rather than a shape on the map. FMI, for example, covers places in FI, SE, NO, DK, EE, LV and LT. If the source itself answers that it has no data for a point near the edge, the adapter still throws an out-of-coverage error.
 - **Defaults:** `defaultSource(country)` and `coveringSources(place)` drive the `/api/sources` route.
 - **Errors:** adapters know nothing about HTTP status codes. They throw only two typed errors: `OutOfCoverageError` when the source doesn't cover the place, and `SourceUnavailableError` when the source is down, times out or returns a response that can't be parsed. Anything else they throw is a bug.
@@ -100,7 +100,7 @@ export interface Forecast {
 
 ### FMI adapter
 
-- Requests FMI's meteorologist-edited Scandinavian point forecast in its **`multipointcoverage`** format: about 42 KB for the full forecast, against about 2.2 MB for the `simple` format, and it includes the place name and time zone. One request covers the start of the current hour to the end of FMI's forecast (it asks for 12 days, because without an end time FMI returns only 72 hours; the hours past the forecast come back as `NaN`), in hourly steps, with only the parameters the common format needs. SmartSymbol is the source symbol. Details in [sources.md](sources.md#fmi-finnish-meteorological-institute).
+- Requests FMI's meteorologist-edited Scandinavian point forecast in its **`multipointcoverage`** format: about 42 KB for the full forecast, against about 2.2 MB for the `simple` format, and it includes the place name and time zone. One request covers 25 hours before the current hour to the end of FMI's forecast. The past hours make today's row in the daily forecast cover the whole local day in any time zone, without the request depending on the time zone. It asks for 12 days because without an end time FMI returns only 72 hours; the hours past the forecast come back as `NaN`, in hourly steps, with only the parameters the common format needs. SmartSymbol is the source symbol. Details in [sources.md](sources.md#fmi-finnish-meteorological-institute).
 - Parsed by a **hand-written scanner, not an XML library.** fast-xml-parser took about 39 ms on the `simple` response, against about 1 ms for a small scanner.
 - Two parts: a pure parser that turns the FMI response and coordinates into a `SourceForecast` without touching the network, and a thin fetch step that builds the request and passes the response to the parser.
 - FMI returns `NaN` after its last forecast hour. Those trailing hours are dropped. An all-`NaN` hour before the end is a parsing failure, and any other `NaN` means that field is absent.
@@ -122,7 +122,7 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 ### Forecast route
 
 - `source`, `lat`, `lon` and `tz` are all required. `tz` is the place's IANA time zone, which the app always knows: search returns it, and the browser provides it for the current location.
-- The route validates the query, calls the adapter, then builds the forecast with `buildForecast(sourceForecast, timeZone, now)`: the current hour, the next 48 hours, and the daily forecast from the shared daily calculation. It returns the forecast as JSON.
+- The route validates the query, calls the adapter, then builds the forecast with `buildForecast(sourceForecast, timeZone, now)`: the current hour, the next 48 hours, and the daily forecast from today (the whole local day) onward. It returns the forecast as JSON.
 - The daily calculation runs **after** the cache (once there is one), so the cache stays keyed by source and coordinates only, whatever the place's time zone.
 - Adapters throw typed errors, and only the route turns them into status codes:
 
@@ -150,7 +150,7 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 ### Caching and source etiquette
 
 - Coordinates are rounded to **4 decimal places** before fetching and before building the cache key (MET Norway rejects more precise coordinates).
-- Cache entries live until the source's `Expires` / `Cache-Control` time. Requests send `If-Modified-Since` where the source supports it. Open question for the cache task: FMI's `Cache-Control` (6 hours) is much longer than how often its forecast changes (about hourly), see [sources.md](sources.md#fmi-finnish-meteorological-institute).
+- Cache entries live until their expiry: the source's `Expires` / `Cache-Control` time, capped at **one hour**. The cap exists because FMI sends 6 hours but regenerates the start of its forecast about hourly, see [sources.md](sources.md#fmi-finnish-meteorological-institute). Requests send `If-Modified-Since` where the source supports it.
 - Every outgoing request sends a User-Agent built from the **required `CONTACT` setting**, and the backend refuses to start without it. The code never contains anyone's contact details.
 
 ## Web app (apps/web)

@@ -15,7 +15,7 @@ A source run by a government weather service, such as FMI, SMHI, MET Norway or N
 _Avoid_: government service, national institute, met office
 
 **Aggregator**:
-A source that repackages official weather models, allowed only where no official source covers a place. The app labels it "Aggregator".
+A source that repackages official weather models, allowed only for places in a country with no national source. The app labels it "Aggregator".
 _Avoid_: fallback, third-party source
 
 **National source**:
@@ -123,7 +123,7 @@ The last forecast kept for a place, used until its expiry and shown when offline
 _Avoid_: old data, saved forecast
 
 **Expiry**:
-The time the source says its forecast should be refreshed.
+The time a forecast should be refreshed: the time the source says, but never more than one hour after it was fetched.
 _Avoid_: stale, TTL
 
 ### Running Vindy Weather

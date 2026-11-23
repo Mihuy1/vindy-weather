@@ -80,7 +80,8 @@
 ### Freshness (probe)
 - Response headers: `cache-control: max-age=21600` (6 hours). No `ETag`.
 - The edited forecast is updated twice a day, but its first roughly 9 hours come from FMI's nowcast and appear to be regenerated about hourly.
-- Note for the cache task: the 6-hour header is much longer than how often the start of the forecast changes, so following the header alone would show outdated near-term hours.
+- So the 6-hour header is much longer than how often the start of the forecast changes. Vindy caps every expiry at one hour.
+- A `starttime` 25 hours in the past returns FMI's forecast values for those past hours (checked 2026-11-23), which Vindy uses so today's daily row covers the whole day.
 
 ### Rate limits (probe)
 - From the response headers: 1000 requests per 5 minutes and 50,000 per day. **Unverified:** whether they count per IP.
