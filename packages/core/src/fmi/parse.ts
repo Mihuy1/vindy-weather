@@ -30,8 +30,8 @@ export interface FmiForecastTimes {
 
 /**
  * Turns an FMI `multipointcoverage` forecast response into a source forecast, without touching the network.
- * Hours after the end of FMI's forecast (every value NaN) are dropped; any other NaN leaves that field absent.
- * Throws on a missing or garbled structure, or an unknown SmartSymbol code.
+ * Hours after the end of FMI's forecast (trailing rows with every value NaN) are dropped; any other NaN leaves that
+ * field absent. Throws on a missing or garbled structure, an all-NaN row before the end, or an unknown SmartSymbol code.
  */
 export function parseFmiForecast(xml: string, coordinates: Coordinates, times: FmiForecastTimes): SourceForecast {
   const fieldNames = readFieldNames(xml);
@@ -55,6 +55,7 @@ export function parseFmiForecast(xml: string, coordinates: Coordinates, times: F
 
   const hours: HourlyPoint[] = [];
   const row = new Array<number>(columns);
+  let endOfForecast: number | undefined; // the first all-NaN row
   for (let hour = 0; hour < hourCount; hour++) {
     let allNaN = true;
     for (let column = 0; column < columns; column++) {
@@ -62,7 +63,11 @@ export function parseFmiForecast(xml: string, coordinates: Coordinates, times: F
       row[column] = value;
       if (!Number.isNaN(value)) allNaN = false;
     }
-    if (allNaN) continue; // after the end of FMI's forecast
+    if (allNaN) {
+      endOfForecast ??= hour; // after the end of FMI's forecast, if every later row is all NaN too
+      continue;
+    }
+    if (endOfForecast !== undefined) throw new Error("FMI response has an empty hour inside the forecast");
 
     const unixTime = toNumber(positions[hour * 3 + 2]!);
     if (!Number.isFinite(unixTime)) throw new Error("FMI response has a garbled time");

@@ -44,6 +44,27 @@ function fmiFake() {
   return { fetch, calls };
 }
 
+/** A fetch serving the saved Helsinki response with its value rows (one per hour, in order) changed by `edit`. */
+function editedHelsinki(edit: (rows: string[][]) => void): typeof fetch {
+  const open = "<gml:doubleOrNilReasonTupleList>";
+  const close = "</gml:doubleOrNilReasonTupleList>";
+  const { body } = fixtures.helsinki;
+  const start = body.indexOf(open) + open.length;
+  const end = body.indexOf(close, start);
+  const rows = body
+    .slice(start, end)
+    .trim()
+    .split("\n")
+    .map((line) => line.trim().split(/\s+/));
+  edit(rows);
+  const edited = `${body.slice(0, start)}\n${rows.map((row) => row.join(" ")).join("\n")}\n${body.slice(end)}`;
+  const fake = fmiFake();
+  return async (input, init) => {
+    const res = await fake.fetch(input, init);
+    return new Response(edited, { status: res.status, headers: res.headers });
+  };
+}
+
 function forecastPath(query: Record<string, string>): string {
   return `/api/forecast?${new URLSearchParams(query)}`;
 }
@@ -246,6 +267,21 @@ describe("GET /api/forecast: the forecast", () => {
     }
   });
 
+  it("leaves out only the field whose value FMI sends as NaN", async () => {
+    const HUMIDITY = 7; // the Humidity column in the saved response
+    const fetch = editedHelsinki((rows) => {
+      rows[2]![HUMIDITY] = "NaN"; // 18:00Z
+    });
+    const body = await forecastJson(getForecast(placeQuery("helsinki"), fetch));
+    const hour = body.hourly[2]!;
+    expect(hour.time).toBe("2026-11-23T18:00:00.000Z");
+    expect(hour).not.toHaveProperty("humidity");
+    const fields = Object.keys(body.hourly[1]!).filter((key) => key !== "humidity");
+    expect(Object.keys(hour).sort()).toEqual(fields.sort());
+    expect(body.hourly[1]!.humidity).toEqual(expect.any(Number));
+    expect(body.hourly[3]!.humidity).toEqual(expect.any(Number));
+  });
+
   it("splits the days in the requested time zone", async () => {
     const auckland = await forecastJson(getForecast(placeQuery("helsinki", "Pacific/Auckland")));
     expect(auckland.timeZone).toBe("Pacific/Auckland");
@@ -286,6 +322,12 @@ describe("GET /api/forecast: errors", () => {
     ["FMI answers with HTTP 500", async () => new Response("Internal Server Error", { status: 500 })],
     ["FMI answers with a junk body", async () => new Response("<html>Service temporarily unavailable</html>")],
     ["FMI answers with a cut-off body", async () => new Response(fixtures.helsinki.body.slice(0, 20_000))],
+    [
+      "FMI sends an hour of only NaN inside the forecast",
+      editedHelsinki((rows) => {
+        rows[5] = rows[5]!.map(() => "NaN");
+      }),
+    ],
   ];
 
   it.each(failures)("answers 502 when %s", async (_case, fetch) => {
