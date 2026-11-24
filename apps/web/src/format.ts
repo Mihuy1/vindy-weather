@@ -69,6 +69,7 @@ export interface Formatter {
   time(isoTime: string, timeZone: string): string;
   day(isoDateOrTime: string, timeZone: string): string;
   weekday(isoTime: string, timeZone: string): string;
+  timeZoneName(timeZone: string): string;
   ago(fetchedAt: string, now: Date): string | undefined;
   country(code: string): string;
 }
@@ -330,6 +331,24 @@ export function formatWeekday(isoTime: string, timeZone: string, locale: string)
   return new Intl.DateTimeFormat(locale, { weekday: "short", timeZone }).format(new Date(isoTime));
 }
 
+export function formatTimeZoneName(timeZone: string): string {
+  const segment = timeZone.split("/").pop() ?? timeZone;
+  return segment.replaceAll("_", " ");
+}
+
+export function localDateKey(isoTime: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(isoTime));
+  const year = parts.find((part) => part.type === "year")?.value ?? "";
+  const month = parts.find((part) => part.type === "month")?.value ?? "";
+  const day = parts.find((part) => part.type === "day")?.value ?? "";
+  return `${year}-${month}-${day}`;
+}
+
 export function formatAgo(fetchedAt: string, now: Date, locale: string): string | undefined {
   const elapsed = now.getTime() - Date.parse(fetchedAt);
   if (!Number.isFinite(elapsed) || elapsed < MINUTE_MS) return undefined;
@@ -373,6 +392,7 @@ export function createFormatter({
     time: (isoTime, timeZone) => formatTime(isoTime, timeZone, locale),
     day: (isoDateOrTime, timeZone) => formatDay(isoDateOrTime, timeZone, locale),
     weekday: (isoTime, timeZone) => formatWeekday(isoTime, timeZone, locale),
+    timeZoneName: (timeZone) => formatTimeZoneName(timeZone),
     ago: (fetchedAt, now) => formatAgo(fetchedAt, now, locale),
     country: (code) => formatCountry(code, locale),
   };

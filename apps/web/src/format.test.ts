@@ -15,6 +15,7 @@ import {
   formatPressure,
   formatTemperature,
   formatTime,
+  formatTimeZoneName,
   formatWeekday,
   formatWindDirection,
   formatWindDirectionShort,
@@ -22,6 +23,7 @@ import {
   formatWindSpeedValue,
   formattingLocale,
   hpaToInHg,
+  localDateKey,
   mmToInches,
   msToKmh,
   msToMph,
@@ -319,6 +321,14 @@ describe("formatting locale and Intl formatting", () => {
     expect(formatDay("2026-11-25", "America/New_York", "en-US")).toBe("25 Wed");
     expect(formatDay("2026-11-25T02:00:00Z", "America/New_York", "en-FI")).toBe("Tue 24");
     expect(formatWeekday("2026-11-25T00:00:00Z", "Europe/Helsinki", "en-FI")).toBe("Wed");
+    expect(localDateKey("2026-11-24T22:00:00Z", "Europe/Helsinki")).toBe("2026-11-25");
+    expect(localDateKey("2026-11-24T21:00:00Z", "Europe/Helsinki")).toBe("2026-11-24");
+    expect(localDateKey("2026-11-25T04:00:00Z", "America/New_York")).toBe("2026-11-24");
+    expect(localDateKey("2026-11-25T05:00:00Z", "America/New_York")).toBe("2026-11-25");
+    expect(formatTimeZoneName("America/New_York")).toBe("New York");
+    expect(formatTimeZoneName("America/Argentina/Buenos_Aires")).toBe("Buenos Aires");
+    expect(formatTimeZoneName("Europe/Helsinki")).toBe("Helsinki");
+    expect(formatTimeZoneName("UTC")).toBe("UTC");
   });
 
   it("formats relative updated times and country names", () => {

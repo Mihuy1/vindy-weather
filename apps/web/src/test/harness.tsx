@@ -107,6 +107,7 @@ export function createTrackedStorage(): TrackedStorage {
 export interface RenderAppOptions {
   now?: Date | string;
   language?: string;
+  timeZone?: string;
   geolocation?: GeolocationSetting;
   offline?: boolean;
   stored?: Record<string, unknown>;
@@ -254,7 +255,8 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
   };
 
   async function mount(): Promise<RenderResult> {
-    const element = await startApp({ fetch, geolocation, now: clock.now, storage });
+    const timeZone = options.timeZone !== undefined ? () => options.timeZone! : undefined;
+    const element = await startApp({ fetch, geolocation, now: clock.now, timeZone, storage });
     let result: RenderResult | undefined;
     await act(async () => {
       result = render(element);

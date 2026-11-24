@@ -11,6 +11,7 @@ export interface AppServices {
   geolocation: Geolocation;
   places: PlacesStore;
   language: () => string;
+  timeZone: () => string;
   navigation: Navigation;
 }
 

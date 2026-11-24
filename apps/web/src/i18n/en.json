@@ -45,6 +45,18 @@
     "pressure": "Pressure",
     "cloudCover": "Cloud cover"
   },
+  "hourly": {
+    "heading": "Next 48 hours",
+    "headingWithZone": "Next 48 hours · {{zone}} time",
+    "now": "Now"
+  },
+  "daily": {
+    "heading_one": "{{count}} day",
+    "heading_other": "{{count}} days",
+    "today": "Today",
+    "low": "Low {{value}}",
+    "high": "High {{value}}"
+  },
   "conditions": {
     "clear": "Clear",
     "mostly-clear": "Mostly clear",
