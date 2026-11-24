@@ -93,8 +93,8 @@ export interface Forecast {
 ```
 
 - **Units and times:** metric only (°C, m/s, mm, hPa, %), and every time is a UTC ISO string. The app converts to the user's unit system and the place's time zone. The backend never converts.
-- **Conditions:** one shared condition list, based on FMI's SmartSymbol codes and the Meteocons icon set and ordered from least to most severe: intensity first, then type at the same intensity (rain < sleet < snow), with hail, ice and thunder on top. The order only breaks ties for the daily condition. It grows only when a source needs a condition it lacks. Each adapter converts its source symbols into a `Condition`. The source symbols are FMI SmartSymbol, MET Norway symbol_code, SMHI's symbol codes, NWS icon descriptions and WMO codes (Open-Meteo). Every source symbol maps to exactly one condition. An unknown source symbol is a parsing failure, never a guess.
-- **Daylight:** day and night are not separate conditions. Each hour carries a daylight flag (`isDaylight`), and the app picks the day or night Meteocons icon for the condition. Where a source marks night in its source symbol (FMI adds 100 to the code, MET Norway ends it with `_night`, Open-Meteo sends `is_day`), the adapter maps the symbol to the day condition and sets daylight from it. Where the source doesn't mark it (SMHI, NWS), the adapter uses core's `isDaylight(coordinates, time)`: the sun's elevation from the standard NOAA formula at the middle of the hour, daylight above −0.833°. That's astronomy, not an estimate of the weather.
+- **Conditions:** one shared condition list, based on FMI's SmartSymbol codes and the Meteocons icon set and ordered from least to most severe: sky cover, then visibility obscurations (haze, fog, dust, smoke), then intensity, then type at the same intensity (rain < sleet < snow), with hail, ice and thunder on top. The order only breaks ties for the daily condition. It grows only when a source needs a condition it lacks. Each adapter converts its source symbols into a `Condition`. The source symbols are FMI SmartSymbol, MET Norway symbol_code, SMHI's symbol codes, NWS icon descriptions and WMO codes (Open-Meteo). Every source symbol maps to exactly one condition. An unknown source symbol is a parsing failure, never a guess.
+- **Daylight:** day and night are not separate conditions. Each hour carries a daylight flag (`isDaylight`), and the app picks the day or night Meteocons icon for the condition. Where a source marks night in its source symbol (FMI adds 100 to the code, MET Norway ends it with `_night`, Open-Meteo sends `is_day`), the adapter maps the symbol to the day condition and sets daylight from it. Where the source doesn't mark it (SMHI, NWS, and MET Norway symbols without a `_day`, `_night` or `_polartwilight` suffix, such as `cloudy` or `rain`), the adapter uses core's `isDaylight(coordinates, time)` (`packages/core/src/daylight.ts`): the sun's elevation from the standard NOAA solar-position formula at the middle of the hour (`time + 30 minutes`), with daylight above −0.833°. That's astronomy, not an estimate of the weather.
 - **Source symbols without a matching condition:** each maps to the nearest condition that is still true. Every "…and thunder" variant (MET, SMHI 11 and 21, WMO 95–99) becomes `thundershowers`, because thunder outranks the precipitation type. A new condition is added only when no existing one is true (e.g. NWS `smoke`, `haze`, `dust`), at its place in the severity order. NWS's `hot`, `cold` and `wind_*` icons describe temperature or wind, so they map by their sky part. Each adapter's table is reviewed in its own PR.
 - **Daily calculation:** `dailyFromHourly` calculates **every** source's daily forecast from its forecast intervals. A source's own daily values are never used, see [ADR 0008](adr/0008-forecast-intervals-and-calculated-daily-values.md). It groups intervals into days in the place's time zone and gives, for each day, the minimum and maximum temperature, the total precipitation and the daily condition: the most common condition between 06:00 and 18:00 local time, with ties going to the more severe one. An interval counts once for each of its hours inside that window, its precipitation total goes to the day it starts in, and minimum and maximum come from the intervals' values only. A partial day (the first, if the source lacks past hours, or the last) with no hours in that window uses all of its intervals instead. The daily forecast has at most 10 days. These are calculations on the source's own numbers, not estimates (PRD principle 6). There is no published standard for a daily condition: Open-Meteo uses the most severe, FMI's website the source symbol at 15:00, NWS gives precipitation priority. "Most common" was chosen because "most severe" makes a mostly fine day look bad.
 - **Coverage by place:** `covers(place)` takes the place's country and coordinates, not just coordinates, because some coverage follows countries rather than a shape on the map. If the source itself answers that it has no data for a point near the edge, the adapter still throws an out-of-coverage error.
@@ -115,10 +115,10 @@ export interface Forecast {
 
 Each one follows the FMI pattern: a pure parser, a thin fetch step, saved real responses and a `record-<source>.ts` script. Facts in [sources.md](sources.md).
 
-- **MET Norway:** Locationforecast 2.0 `/complete`, without `altitude`. One-hour intervals for about 2.5 days, then 6-hour intervals. Feels-like comes from `apparent_air_temperature` when it's present (live responses have it, MET's docs don't). Sends `If-Modified-Since`.
+- **MET Norway:** Locationforecast 2.0 `/complete`, without `altitude`. One-hour intervals for about 2.5 days, then 6-hour intervals. Feels-like comes from `apparent_air_temperature` when it's present (live responses have it, MET's docs don't). `_night` and `_polartwilight` mean no daylight, `_day` means daylight, and symbols without a suffix take daylight from `isDaylight`. Trailing entries with only `instant` values are dropped. Sends `If-Modified-Since`.
 - **SMHI:** SNOW1g v1. Each `time` marks the **end** of its interval, so the adapter converts it to the start. Intervals run 1 h, then 3, 6 and 12 h. Cloud cover in oktas is converted to %. Daylight comes from `isDaylight`. Its 404 "out of bounds" becomes `OutOfCoverageError`.
 - **Open-Meteo:** `past_hours=25&forecast_hours=264`, unix times, wind in m/s, the default `best_match` models. Not `forecast_days`, which is ignored once `past_hours` is set. Trailing `null` hours are dropped. It sends no cache headers, so the expiry is one hour.
-- **NWS:** `/points` gives the place's forecast office grid cell (cached for 24 hours), then that cell's `/forecast/hourly`. The condition comes from the icon code, with the intensity from "Light" or "Heavy" in `shortForecast`. Wind is converted from km/h strings to m/s. No precipitation amount, gusts, pressure or cloud cover. See [ADR 0010](adr/0010-nws-hourly-forecast-not-raw-grid.md). Its 404 `InvalidPoint` becomes `OutOfCoverageError`.
+- **NWS:** `/points` gives the place's forecast office grid cell (cached for 24 hours under `nws:point:{lat},{lon}` in the same backend `Cache` via `FetchContext.lookupCache`), then that cell's `/forecast/hourly?units=si`. The condition comes from the icon code, with the intensity from "Light" or "Heavy" in `shortForecast`. Wind is converted from km/h strings to m/s. Daylight comes from `isDaylight`. No precipitation amount, gusts, pressure or cloud cover. Sends `If-Modified-Since`. See [ADR 0010](adr/0010-nws-hourly-forecast-not-raw-grid.md). Its 404 `InvalidPoint` becomes `OutOfCoverageError`.
 
 ### FMI adapter
 
@@ -150,12 +150,18 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 
   | Status | When |
   |---|---|
-  | 400 | The query is invalid: missing, out-of-range or non-decimal coordinates, a source with no adapter yet (today only `fmi` has one) or an invalid time zone. |
+  | 400 | The query is invalid: missing, out-of-range or non-decimal coordinates, an unknown or unregistered source, or an invalid time zone. |
   | 422 | The adapter throws `OutOfCoverageError`. |
   | 502 | The adapter throws `SourceUnavailableError`: the source is down, times out, or returns a response that can't be parsed. |
   | 500 | Anything else, which is a bug. |
 
 - Error bodies are `{ error, source? }`: a short message such as "FMI doesn't cover this place" or "FMI isn't responding", with `source` set on 422 and 502. The 500 body says only "Something went wrong", with no details.
+
+### Sources route
+
+- `GET /api/sources?country&lat&lon`: `country` (a two-letter ISO 3166-1 alpha-2 country code, case-insensitive), `lat` and `lon` are all required. Invalid queries return HTTP 400 with `{ error }`.
+- Returns `{ defaultSource, sources }`: `defaultSource` is the place's default source from `defaultSource(country)`, and `sources` is every registered adapter whose `covers(place)` is true, each with `{ id, name, kind, attribution }`.
+- With all v1 adapters registered, `defaultSource` is always one of the returned covering sources.
 
 ### Deployment interfaces
 
@@ -173,7 +179,7 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 
 - Coordinates are rounded to **4 decimal places** before fetching and before building the cache key (MET Norway rejects more precise coordinates).
 - Cache entries live until their expiry: the source's `Expires` / `Cache-Control` time, capped at **one hour**. The cap exists because FMI sends 6 hours but regenerates the start of its forecast about hourly, see [sources.md](sources.md#fmi-finnish-meteorological-institute).
-- The cache wraps `fetchForecast` in the route, keyed by source and rounded coordinates, and stores the `SourceForecast`. Adapters never see the cache. The daily calculation runs after it.
+- The cache wraps `fetchForecast` in the route, keyed by source and rounded coordinates, and stores the `SourceForecast`. For adapters that need a secondary lookup (NWS's 24-hour `/points` grid cell URL), `app.ts` exposes a minimal `LookupCache` (`get`/`put` of strings with expiry) on `FetchContext` backed by the same `Cache` under a distinct key prefix (`nws:point:{lat},{lon}`), so it works identically on memory, SQLite, and Cloudflare without coupling adapters to the forecast cache wrapper. The daily calculation runs after the forecast cache.
 - An expired entry is kept for 24 hours so MET Norway and NWS can be asked "changed since?" (`If-Modified-Since`). On a 304 the stored forecast gets a new expiry. An expired entry is never served: a failing source still gets 502. Requests for an entry already being fetched wait for that fetch. See [ADR 0009](adr/0009-cache-keeps-expired-entries-but-never-serves-them.md).
 - Every outgoing request sends a User-Agent built from the **required `CONTACT` setting**, and the backend refuses to start without it. The code never contains anyone's contact details.
 
@@ -197,7 +203,7 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 - Vitest.
 - Each adapter is tested against **saved real responses** from its source, so a test fails if the source changes its format. A script re-downloads them into the core package's test fixtures.
 - Route tests run against `app.ts` with in-memory versions of the interfaces and a fake `fetch` that returns the saved responses. They go through the forecast route (request in, response out), not the parser's internals.
-- The shared daily calculation is tested on its own with hand-made hours: time zones far from UTC, the day the clocks change, ties, the 06:00–18:00 window, a partial last day and missing values.
+- The shared daily calculation is tested on its own with hand-made forecast intervals: 1-, 3-, 6- and 12-hour intervals weighted by their hours inside 06:00–18:00, intervals crossing local midnight, precipitation assigned by interval start, the 10-day cap, time zones far from UTC, the day the clocks change, ties, a partial first or last day and missing values.
 - A benchmark parses the saved Helsinki full-forecast response from FMI and fails if the median parse time exceeds 5 ms.
 
 ## Known risks

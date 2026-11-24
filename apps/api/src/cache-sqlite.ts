@@ -1,7 +1,6 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { SourceForecast } from "@vindy/core";
 import type { CacheEntry, ForecastCache } from "./cache.ts";
 
 interface CacheRow {
@@ -61,7 +60,7 @@ export function createSqliteCache(
         return undefined;
       }
       const entry: CacheEntry = {
-        value: JSON.parse(row.value) as SourceForecast,
+        value: JSON.parse(row.value) as unknown,
         expiresAt: row.expires_at,
         retainUntil: row.retain_until,
       };

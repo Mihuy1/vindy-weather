@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SourceUnavailableError,
   type Forecast,
-  type HourlyPoint,
+  type ForecastInterval,
   type SourceAdapter,
   type SourceForecast,
 } from "@vindy/core";
@@ -131,7 +131,6 @@ describe("GET /api/forecast: query validation", () => {
     ["no lon", { source: "fmi", lat: valid.lat!, tz: valid.tz! }],
     ["no tz", { source: "fmi", lat: valid.lat!, lon: valid.lon! }],
     ["an unknown source", { ...valid, source: "bogus" }],
-    ["a known source without an adapter", { ...valid, source: "smhi" }],
     ["lat above 90", { ...valid, lat: "90.1" }],
     ["lat below -90", { ...valid, lat: "-91" }],
     ["lon above 180", { ...valid, lon: "180.5" }],
@@ -156,6 +155,19 @@ describe("GET /api/forecast: query validation", () => {
   it("names the invalid parameter", async () => {
     const res = await getForecast({ ...valid, tz: "Mars/Olympus_Mons" });
     expect((await errorJson(res)).error).toMatch(/tz/);
+  });
+
+  it("rejects a known source when its adapter is not registered", async () => {
+    const { fetch, calls } = fmiFake();
+    const res = await createApp({
+      config,
+      fetch,
+      now: () => RECORDED_AT,
+      adapters: {},
+    }).request(forecastPath({ ...valid, source: "nws" }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: expect.stringMatching(/^Invalid query/) });
+    expect(calls).toHaveLength(0);
   });
 
   it("accepts the coordinate and time zone limits", async () => {
@@ -283,12 +295,12 @@ describe("GET /api/forecast: the forecast", () => {
     for (const hour of utsjoki.hourly) expect(hour.condition).toEqual(expect.any(String));
   });
 
-  it("ends the forecast where FMI's ends, without empty trailing days", async () => {
+  it("caps the daily forecast at 10 days, without empty trailing days", async () => {
     const body = await forecastJson(getForecast(placeQuery("helsinki")));
     const dates = body.daily.map((d) => d.date);
     expect(dates[0]).toBe("2026-11-23");
-    expect(dates.at(-1)).toBe("2026-12-03");
-    expect(dates).toHaveLength(11);
+    expect(dates.at(-1)).toBe("2026-12-02");
+    expect(dates).toHaveLength(10);
     for (const day of body.daily) {
       expect(day.condition).toEqual(expect.any(String));
       expect(day.temperatureMin).toEqual(expect.any(Number));
@@ -711,10 +723,11 @@ function cappedExpiry(fetchedAt: Date, headers: Headers): string {
   return new Date(maxExpiry).toISOString();
 }
 
-function syntheticHours(temperature: number): HourlyPoint[] {
+function syntheticIntervals(temperature: number): ForecastInterval[] {
   const start = Date.parse("2026-11-22T15:00:00.000Z");
   return Array.from({ length: 120 }, (_, i) => ({
     time: new Date(start + i * HOUR_MS).toISOString(),
+    durationHours: 1,
     condition: "clear",
     isDaylight: false,
     temperature,
@@ -755,7 +768,7 @@ const fakeConditionalMetno: SourceAdapter = {
     const forecast: SourceForecast = {
       source: "metno",
       coordinates,
-      hours: syntheticHours(body.temperature),
+      intervals: syntheticIntervals(body.temperature),
       attribution: fakeConditionalMetno.attribution,
       fetchedAt: fetchedAt.toISOString(),
       expiresAt,
@@ -773,13 +786,13 @@ describe("GET /api/forecast: conditional requests", () => {
     let current = new Date(RECORDED_AT);
     const seenIfModifiedSince: (string | null)[] = [];
     const lastModified = "Mon, 23 Nov 2026 16:55:00 GMT";
-    let step = 0;
+    let calls = 0;
 
     const fetch: typeof globalThis.fetch = async (_input, init) => {
       const headers = new Headers(init?.headers);
       seenIfModifiedSince.push(headers.get("If-Modified-Since"));
-      step += 1;
-      if (step === 1) {
+      calls += 1;
+      if (calls === 1) {
         return new Response(JSON.stringify({ temperature: 3.5 }), {
           status: 200,
           headers: {
@@ -845,13 +858,13 @@ describe("GET /api/forecast: conditional requests", () => {
     const seenIfModifiedSince: (string | null)[] = [];
     const firstLastModified = "Mon, 23 Nov 2026 16:55:00 GMT";
     const secondLastModified = "Mon, 23 Nov 2026 17:55:00 GMT";
-    let step = 0;
+    let calls = 0;
 
     const fetch: typeof globalThis.fetch = async (_input, init) => {
       const headers = new Headers(init?.headers);
       seenIfModifiedSince.push(headers.get("If-Modified-Since"));
-      step += 1;
-      if (step === 1) {
+      calls += 1;
+      if (calls === 1) {
         return new Response(JSON.stringify({ temperature: 2.0 }), {
           status: 200,
           headers: {
@@ -861,7 +874,7 @@ describe("GET /api/forecast: conditional requests", () => {
           },
         });
       }
-      if (step === 2) {
+      if (calls === 2) {
         return new Response(JSON.stringify({ temperature: 7.5 }), {
           status: 200,
           headers: {
@@ -986,5 +999,185 @@ describe("the typed client", () => {
     const daylight: boolean | undefined = body.hourly[0]?.isDaylight;
     expect(condition).toBe("mostly-cloudy");
     expect(daylight).toBe(false);
+  });
+});
+
+const SMHI_FIXTURES = ["stockholm", "helsinki", "kiruna", "svalbard"] as const;
+type SmhiPlace = (typeof SMHI_FIXTURES)[number];
+
+interface SmhiFixture {
+  coordinates: { lat: number; lon: number };
+  url: string;
+  status: number;
+  headers: { "cache-control": string | null };
+  recordedAt: string;
+  body: string;
+}
+
+const smhiFixtures = Object.fromEntries(
+  SMHI_FIXTURES.map((place) => {
+    const dir = new URL(`../../../packages/core/fixtures/smhi/`, import.meta.url);
+    const meta = JSON.parse(readFileSync(new URL(`${place}.meta.json`, dir), "utf8"));
+    return [place, { ...meta, body: readFileSync(new URL(`${place}.body.txt`, dir), "utf8") }];
+  }),
+) as Record<SmhiPlace, SmhiFixture>;
+
+const SMHI_RECORDED_AT = new Date(smhiFixtures.stockholm.recordedAt);
+
+function smhiFake() {
+  const calls: { url: string; headers: Headers }[] = [];
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    calls.push({ url, headers: new Headers(init?.headers) });
+    const fixture = Object.values(smhiFixtures).find((f) => f.url === url);
+    if (!fixture) throw new Error(`No saved SMHI response for ${url}`);
+    const headers = new Headers({ "Content-Type": "application/json" });
+    if (fixture.headers["cache-control"]) headers.set("Cache-Control", fixture.headers["cache-control"]);
+    return new Response(fixture.body, { status: fixture.status, headers });
+  };
+  return { fetch, calls };
+}
+
+function smhiQuery(place: SmhiPlace, tz = "Europe/Stockholm"): Record<string, string> {
+  const { lat, lon } = smhiFixtures[place].coordinates;
+  return { source: "smhi", lat: String(lat), lon: String(lon), tz };
+}
+
+function editedStockholm(
+  edit: (payload: { timeSeries: { time: string; data: Record<string, unknown> }[] }) => void,
+): typeof fetch {
+  const payload = JSON.parse(smhiFixtures.stockholm.body) as {
+    timeSeries: { time: string; data: Record<string, unknown> }[];
+  };
+  edit(payload);
+  const edited = JSON.stringify(payload);
+  const fake = smhiFake();
+  return async (input, init) => {
+    const res = await fake.fetch(input, init);
+    return new Response(edited, { status: res.status, headers: res.headers });
+  };
+}
+
+async function getSmhiForecast(query: Record<string, string>, fetch = smhiFake().fetch, now = SMHI_RECORDED_AT) {
+  return createApp({ config, fetch, now: () => now }).request(forecastPath(query));
+}
+
+describe("GET /api/forecast: SMHI", () => {
+  it("rounds coordinates to 4 decimals in the SMHI request and sends the operator's contact in User-Agent", async () => {
+    const { fetch, calls } = smhiFake();
+    const res = await getSmhiForecast(
+      { source: "smhi", lat: "59.32934", lon: "18.06856", tz: "Europe/Stockholm" },
+      fetch,
+    );
+    expect(res.status).toBe(200);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe(
+      "https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/18.0686/lat/59.3293/data.json",
+    );
+    expect(calls[0]!.headers.get("User-Agent")).toContain("test@example.com");
+  });
+
+  it("returns Stockholm's full forecast with 48 hourly entries, daily forecast up to 10 days, attribution, and expiry", async () => {
+    const res = await getSmhiForecast(smhiQuery("stockholm"));
+    expect(res.status).toBe(200);
+    const body = await forecastJson(res);
+    expect(body).toMatchObject({
+      source: "smhi",
+      coordinates: { lat: 59.3293, lon: 18.0686 },
+      timeZone: "Europe/Stockholm",
+      attribution: {
+        text: "SMHI, CC BY 4.0",
+        url: "https://opendata.smhi.se/metfcst/snow1gv1/",
+      },
+      fetchedAt: SMHI_RECORDED_AT.toISOString(),
+      expiresAt: new Date(SMHI_RECORDED_AT.getTime() + HOUR_MS).toISOString(),
+    });
+    expect(body.hourly).toHaveLength(48);
+    expect(body.hourly[0]).toEqual(body.current);
+    expect(body.current.cloudCover).toBe(100);
+    expect(body.daily.length).toBeGreaterThanOrEqual(8);
+    expect(body.daily.length).toBeLessThanOrEqual(10);
+    expect(body.daily[0]?.date).toBe("2026-11-24");
+    expect(body.daily.at(-1)?.date).toBe("2026-12-03");
+    for (const day of body.daily) {
+      expect(day.condition).toEqual(expect.any(String));
+      expect(day.temperatureMin).toEqual(expect.any(Number));
+      expect(day.temperatureMax).toEqual(expect.any(Number));
+    }
+  });
+
+  it("caps Cache-Control expiry at one hour and respects shorter max-age", async () => {
+    const fake = smhiFake();
+    const longLived: typeof fetch = async (input, init) => {
+      const res = await fake.fetch(input, init);
+      return new Response(await res.text(), { status: res.status, headers: { "Cache-Control": "max-age=7200" } });
+    };
+    const capped = await forecastJson(getSmhiForecast(smhiQuery("stockholm"), longLived));
+    expect(capped.expiresAt).toBe(new Date(SMHI_RECORDED_AT.getTime() + HOUR_MS).toISOString());
+
+    const shortLived: typeof fetch = async (input, init) => {
+      const res = await fake.fetch(input, init);
+      return new Response(await res.text(), { status: res.status, headers: { "Cache-Control": "max-age=600" } });
+    };
+    const shorter = await forecastJson(getSmhiForecast(smhiQuery("stockholm"), shortLived));
+    expect(shorter.expiresAt).toBe(new Date(SMHI_RECORDED_AT.getTime() + 600_000).toISOString());
+  });
+
+  it("marks night hours as isDaylight: false and daytime hours as isDaylight: true", async () => {
+    const body = await forecastJson(getSmhiForecast(smhiQuery("stockholm")));
+    const midnight = body.hourly.find((h) => h.time === "2026-11-24T23:00:00.000Z");
+    const midday = body.hourly.find((h) => h.time === "2026-11-24T11:00:00.000Z");
+    expect(midnight?.isDaylight).toBe(false);
+    expect(midday?.isDaylight).toBe(true);
+    expect(body.hourly.some((h) => h.isDaylight === false)).toBe(true);
+    expect(body.hourly.some((h) => h.isDaylight === true)).toBe(true);
+  });
+
+  it("leaves out fields whose value SMHI sends as 9999", async () => {
+    const fetch = editedStockholm((payload) => {
+      payload.timeSeries[0]!.data.relative_humidity = 9999;
+      payload.timeSeries[0]!.data.cloud_area_fraction = 9999;
+      payload.timeSeries[0]!.data.wind_speed_of_gust = 9999;
+    });
+    const res = await getSmhiForecast(smhiQuery("stockholm"), fetch);
+    expect(res.status).toBe(200);
+    const body = await forecastJson(res);
+    expect(body.current).not.toHaveProperty("humidity");
+    expect(body.current).not.toHaveProperty("cloudCover");
+    expect(body.current).not.toHaveProperty("windGust");
+    expect(body.current.temperature).toEqual(expect.any(Number));
+    expect(body.hourly[1]?.humidity).toEqual(expect.any(Number));
+  });
+
+  it("answers 422 for a place outside SMHI's area", async () => {
+    const res = await getSmhiForecast(smhiQuery("svalbard", "Arctic/Longyearbyen"));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ error: "SMHI doesn't cover this place", source: "smhi" });
+  });
+
+  const failures: [string, typeof fetch][] = [
+    ["the fetch fails", async () => Promise.reject(new TypeError("fetch failed"))],
+    ["the request times out", async () => Promise.reject(new DOMException("timed out", "TimeoutError"))],
+    ["SMHI answers with HTTP 500", async () => new Response("Internal Server Error", { status: 500 })],
+    ["SMHI answers with a junk body", async () => new Response("<html>Service unavailable</html>")],
+    ["SMHI answers with cut-off JSON", async () => new Response(smhiFixtures.stockholm.body.slice(0, 500))],
+    [
+      "SMHI sends an unknown symbol_code",
+      editedStockholm((payload) => {
+        payload.timeSeries[0]!.data.symbol_code = 99;
+      }),
+    ],
+    [
+      "SMHI sends 9999 as symbol_code",
+      editedStockholm((payload) => {
+        payload.timeSeries[0]!.data.symbol_code = 9999;
+      }),
+    ],
+  ];
+
+  it.each(failures)("answers 502 when %s", async (_case, fetch) => {
+    const res = await getSmhiForecast(smhiQuery("stockholm"), fetch);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "SMHI isn't responding", source: "smhi" });
   });
 });

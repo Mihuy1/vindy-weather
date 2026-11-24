@@ -14,16 +14,24 @@ export interface PlaceRef {
   coordinates: Coordinates;
 }
 
+export interface LookupCache {
+  get(key: string): Promise<string | undefined>;
+  put(key: string, value: string, expiresAt: Date): Promise<void>;
+}
+
 export interface FetchContext {
   fetch: typeof fetch;
   userAgent: string;
   now: () => Date;
+  lookupCache?: LookupCache;
 }
 
 export interface Attribution {
   text: string;
   url: string;
 }
+
+export type IntervalDurationHours = 1 | 3 | 6 | 12;
 
 export interface HourlyPoint {
   time: string;
@@ -41,6 +49,10 @@ export interface HourlyPoint {
   cloudCover?: number;
 }
 
+export interface ForecastInterval extends HourlyPoint {
+  durationHours: IntervalDurationHours;
+}
+
 export interface DailyPoint {
   date: string;
   condition: Condition;
@@ -52,7 +64,7 @@ export interface DailyPoint {
 export interface SourceForecast {
   source: SourceId;
   coordinates: Coordinates;
-  hours: HourlyPoint[];
+  intervals: ForecastInterval[];
   lastModified?: string;
   attribution: Attribution;
   fetchedAt: string;

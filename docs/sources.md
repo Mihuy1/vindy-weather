@@ -98,30 +98,100 @@
   - **Browsers and mobile apps "should not contact the API directly"; a caching proxy is recommended.**
 - Attribution "Data from MET Norway". The app must not look like Yr/NRK/MET. https://api.met.no/doc/License
 
-### Locationforecast in practice (probe, 2026-11-23)
-- The first interval is the current, already-started hour. Nordic points: 55 one-hour intervals (about 54 h), then 6-hour intervals, about 9.75 days in all. Elsewhere: 61 one-hour intervals (about 60 h), then 6-hour. The Nordic forecast is updated hourly.
-- `/complete` adds `apparent_air_temperature` (in live responses but **not in MET's data-model docs**), gusts (Nordic points, one-hour intervals only), percentiles and the probability of precipitation (Nordics). `next_6_hours` has `air_temperature_max/min`. Sizes: `/complete` about 90 KB (5.7 KB gzipped) in the Nordics, `/compact` about 38 KB (2.4 KB).
+### Locationforecast in practice (probe, 2026-11-23 / 2026-11-24)
+- The first interval is the current, already-started hour. Nordic points (Oslo, Tromsø, Helsinki): 53–55 one-hour intervals, then 31 six-hour intervals, followed by one trailing entry containing only `instant` values (no `next_1_hours` or `next_6_hours`), about 9.75 days in all. Elsewhere (New York): 61–65 one-hour intervals, then 26 six-hour intervals, plus one trailing `instant`-only entry. The Nordic forecast is updated hourly.
+- `/complete` adds `apparent_air_temperature` globally (present in both Nordic and New York live responses, though **not in MET's data-model docs**), gusts (`wind_speed_of_gust`, Nordic points on one-hour intervals only; absent in New York), percentiles and `probability_of_precipitation` (Nordics only; absent in New York). `next_6_hours` has `air_temperature_max/min` (not used by Vindy, see ADR 0008). Sizes: `/complete` about 90 KB (5.7 KB gzipped) in the Nordics, about 64 KB in New York; `/compact` about 38 KB (2.4 KB).
 - Headers: `Expires` about 30 minutes after `Last-Modified`. No `Cache-Control` or `ETag`. **`If-Modified-Since` gets a 304.**
 - 5-decimal coordinates returned 200 (rounded), despite the terms saying 403. Vindy rounds anyway. Out-of-range latitude or longitude gets 400. Poles and open sea return forecasts.
-- `symbol_code`: 41 base codes (official legend: github.com/metno/weathericons `weather/legend.csv`), showers and sky codes with `_day`, `_night` or `_polartwilight`. Every precipitation type has an "…andthunder" variant. Two codes carry an official typo: `lightssleetshowersandthunder`, `lightssnowshowersandthunder`. No drizzle, freezing or hail codes.
+- `symbol_code`: 41 base codes (official legend: https://github.com/metno/weathericons `weather/legend.csv`). Sky and shower codes carry `_day`, `_night` or `_polartwilight` suffixes; `_night` and `_polartwilight` mean no daylight and `_day` means daylight. Codes without a suffix (`cloudy`, `fog`, `rain`, `snow`…) say nothing about daylight, so Vindy takes it from `isDaylight`. Every precipitation type has an `…andthunder` variant, all of which map to `thundershowers`. Two codes carry an official typo: `lightssleetshowersandthunder` and `lightssnowshowersandthunder`. No drizzle, freezing or hail codes.
+
+| Base `symbol_code` | Variants | Condition |
+|---|---|---|
+| `clearsky` | `_day`, `_night`, `_polartwilight` | `clear` |
+| `fair` | `_day`, `_night`, `_polartwilight` | `mostly-clear` |
+| `partlycloudy` | `_day`, `_night`, `_polartwilight` | `partly-cloudy` |
+| `cloudy` | none | `overcast` |
+| `fog` | none | `fog` |
+| `lightrainshowers` / `rainshowers` / `heavyrainshowers` | `_day`, `_night`, `_polartwilight` | `light-rain-showers` / `rain-showers` / `heavy-rain-showers` |
+| `lightsleetshowers` / `sleetshowers` / `heavysleetshowers` | `_day`, `_night`, `_polartwilight` | `light-sleet-showers` / `sleet-showers` / `heavy-sleet-showers` |
+| `lightsnowshowers` / `snowshowers` / `heavysnowshowers` | `_day`, `_night`, `_polartwilight` | `light-snow-showers` / `snow-showers` / `heavy-snow-showers` |
+| `lightrain` / `rain` / `heavyrain` | none | `light-rain` / `rain` / `heavy-rain` |
+| `lightsleet` / `sleet` / `heavysleet` | none | `light-sleet` / `sleet` / `heavy-sleet` |
+| `lightsnow` / `snow` / `heavysnow` | none | `light-snow` / `snow` / `heavy-snow` |
+| `lightrainshowersandthunder`, `rainshowersandthunder`, `heavyrainshowersandthunder` | `_day`, `_night`, `_polartwilight` | `thundershowers` |
+| `lightssleetshowersandthunder` *(sic)*, `sleetshowersandthunder`, `heavysleetshowersandthunder` | `_day`, `_night`, `_polartwilight` | `thundershowers` |
+| `lightssnowshowersandthunder` *(sic)*, `snowshowersandthunder`, `heavysnowshowersandthunder` | `_day`, `_night`, `_polartwilight` | `thundershowers` |
+| `lightrainandthunder`, `rainandthunder`, `heavyrainandthunder` | none | `thundershowers` |
+| `lightsleetandthunder`, `sleetandthunder`, `heavysleetandthunder` | none | `thundershowers` |
+| `lightsnowandthunder`, `snowandthunder`, `heavysnowandthunder` | none | `thundershowers` |
 
 ## SMHI
 - **PMP3g v2 was retired on 31 Mar 2026.** Use **SNOW1g v1**. The docs at opendata.smhi.se/apidocs are out of date. https://opendata.smhi.se/metfcst/snow1gv1/
-- Endpoint: `/api/category/snow1g/version/1/geotype/point/lon/{lon}/lat/{lat}/data.json`. Schema: flat `data` object, time key `time`.
-- About 10 days: 80 intervals on 2026-11-23 (84 earlier, so the count varies). One-hour intervals for about 56 h, one 3-hour, then 6-hour, then 12-hour.
-- **`time` marks the end of an interval** (`intervalParametersStartTime` gives the start). The first interval is the current hour. Precipitation (`precipitation_amount_mean`, kg/m² = mm) is the total over the interval; other values are instantaneous. Missing value is 9999. Cloud cover is in **oktas** (0–8).
-- Weather symbol `symbol_code` (Wsymb2) 1–27, with no day/night version: 1–6 sky, 7 fog, 8–10 rain showers, 11 thunderstorm, 12–14 sleet showers, 15–17 snow showers, 18–20 rain, 21 thunder, 22–24 sleet, 25–27 snowfall. Freezing precipitation and hail appear only in `predominant_precipitation_type_at_surface`.
-- Area: an irregular shape (`geotype/polygon.json`, about 4,000 corners) covering Scandinavia, Finland, the Baltics, Denmark and northern Germany and Poland. **Out of area answers 404** `Requested point is out of bounds` (the docs say 400). 7-decimal coordinates also get 404.
-- Headers: `Cache-Control: max-age=3600`. `Last-Modified` is just the response time. No `ETag` and no 304. About 66 KB (4.3 KB gzipped).
+- Endpoint: `https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/{lon}/lat/{lat}/data.json`. Schema: flat `data` object, time key `time`.
+- About 10 days: 79 intervals on 2026-11-24 (56 one-hour, 1 three-hour, 13 six-hour, 9 twelve-hour), 80 on 2026-11-23, 84 earlier, so the count varies.
+- **`time` marks the end of an interval** (`intervalParametersStartTime` gives the start; if omitted on a later entry, the previous entry's `time` is the start). The first interval is the current hour. Precipitation (`precipitation_amount_mean`, kg/m² = mm) is the total over the interval; other values are instantaneous. Missing value is `9999`. Cloud cover (`cloud_area_fraction`) is in **oktas** (0–8) and converted to %.
+- Weather symbol `symbol_code` (Wsymb2) 1–27, with no day/night version (daylight comes from `isDaylight`). Freezing precipitation and hail appear only in `predominant_precipitation_type_at_surface`.
+
+  | Code | SMHI meaning | Vindy condition |
+  |---|---|---|
+  | 1 | Clear sky | `clear` |
+  | 2 | Nearly clear sky | `mostly-clear` |
+  | 3 | Variable cloudiness | `partly-cloudy` |
+  | 4 | Halfclear sky | `partly-cloudy` |
+  | 5 | Cloudy sky | `mostly-cloudy` |
+  | 6 | Overcast | `overcast` |
+  | 7 | Fog | `fog` |
+  | 8 | Light rain showers | `light-rain-showers` |
+  | 9 | Moderate rain showers | `rain-showers` |
+  | 10 | Heavy rain showers | `heavy-rain-showers` |
+  | 11 | Thunderstorm | `thundershowers` |
+  | 12 | Light sleet showers | `light-sleet-showers` |
+  | 13 | Moderate sleet showers | `sleet-showers` |
+  | 14 | Heavy sleet showers | `heavy-sleet-showers` |
+  | 15 | Light snow showers | `light-snow-showers` |
+  | 16 | Moderate snow showers | `snow-showers` |
+  | 17 | Heavy snow showers | `heavy-snow-showers` |
+  | 18 | Light rain | `light-rain` |
+  | 19 | Moderate rain | `rain` |
+  | 20 | Heavy rain | `heavy-rain` |
+  | 21 | Thunder | `thundershowers` |
+  | 22 | Light sleet | `light-sleet` |
+  | 23 | Moderate sleet | `sleet` |
+  | 24 | Heavy sleet | `heavy-sleet` |
+  | 25 | Light snowfall | `light-snow` |
+  | 26 | Moderate snowfall | `snow` |
+  | 27 | Heavy snowfall | `heavy-snow` |
+
+- Area: an irregular shape (`geotype/polygon.json`, about 4,000 corners) covering Scandinavia, Finland, the Baltics, Denmark and northern Germany and Poland. **Out of area answers 404** `Requested point is out of bounds` (checked with Svalbard `78.2232, 15.6267` and New York `40.7128, -74.006`; the docs say 400). 7-decimal coordinates also get 404.
+- Headers: `Cache-Control: max-age=3600,public`. `Last-Modified` is just the response time. No `ETag` and no 304. About 65 KB (4.3 KB gzipped).
 - Warnings (CAP) and radar are separate APIs.
 - License CC BY 4.0. Credit SMHI and note any changes. Impact-based warnings have their own terms. Only documented APIs may be used. **Unverified:** rate limits.
 
 ## NWS (api.weather.gov)
 - US only, grids of about 2.5 km. Getting a forecast takes two steps: `/points/{lat},{lon}`, then `/gridpoints/...`.
 - Hourly and 12-hour-period forecasts, observations, `/alerts/active`. No radar images in this API.
-- `/points` (probe): New York, Anchorage, Honolulu, San Juan PR and Guam all resolve. Toronto and the open Atlantic get 404 `InvalidPoint` ("Data Unavailable For Requested Point"). More than 4 decimals gets a 301 to the rounded point. `s-maxage=86400`.
-- `/forecast/hourly` (probe): 156 one-hour periods (6.5 days), starting with the current hour, times in the point's local offset. Integer temperature (°C with `?units=si`), probability of precipitation, dewpoint, humidity, wind speed as a **string** ("19 km/h"; no m/s option), compass wind direction, `isDaytime` (a fixed day/night split, not the sun), `icon` and `shortForecast`. **No precipitation amount, gusts, pressure or cloud cover.** About 165 KB. `Last-Modified` at the top of the hour, and **`If-Modified-Since` gets a 304**.
-- Icon codes (`/icons`, marked deprecated): skc, few, sct, bkn, ovc, wind_*, snow, rain_snow, rain_sleet, snow_sleet, fzra, rain_fzra, snow_fzra, sleet, rain, rain_showers, rain_showers_hi, tsra, tsra_sct, tsra_hi, tornado, hurricane, tropical_storm, dust, smoke, haze, hot, cold, blizzard, fog. No intensity; `shortForecast` says "Light" or "Heavy".
+- `/points` (probe, recorded fixtures 2026-11-24): New York, Anchorage, Honolulu, San Juan PR and Guam all resolve. Toronto, Helsinki and the open Atlantic get 404 `InvalidPoint` (`"type": "https://api.weather.gov/problems/InvalidPoint"`, `"title": "Data Unavailable For Requested Point"`). More than 4 decimals gets a 301 to the rounded point. `s-maxage=86400`.
+- `/forecast/hourly?units=si` (probe, recorded fixtures 2026-11-24): 156 one-hour entries in `periods` (6.5 days), starting with the current hour, times in the point's local offset. Integer temperature (°C with `?units=si`), probability of precipitation, dewpoint, humidity, wind speed as a **string** ("22 km/h", "0 km/h"; no m/s option), compass wind direction (empty string `""` when wind speed is `0 km/h`, as seen in Anchorage; any other unrecognized value is a parsing failure), `isDaytime` (a fixed day/night split, not the sun; Vindy uses `isDaylight`), `icon` and `shortForecast`. **No precipitation amount, gusts, pressure or cloud cover.** About 163–166 KB. Sends `Cache-Control: public, max-age=3600`, `Expires`, and `Last-Modified` at the top of the hour; **`If-Modified-Since` gets a 304**.
+- Icon codes (`/icons`, marked deprecated; dual icon URLs like `.../rain,30/snow,40` use the first code). No intensity in the icon code; `shortForecast` supplies `"Light"` or `"Heavy"` (matched on whole words so `"Slight Chance ..."` stays moderate):
+
+  | NWS icon code | Condition |
+  |---|---|
+  | `skc`, `wind_skc`, `hot`, `cold` | `clear` |
+  | `few`, `wind_few` | `mostly-clear` |
+  | `sct`, `wind_sct` | `partly-cloudy` |
+  | `bkn`, `wind_bkn` | `mostly-cloudy` |
+  | `ovc`, `wind_ovc` | `overcast` |
+  | `haze` | `haze` |
+  | `fog` | `fog` |
+  | `dust` | `dust` |
+  | `smoke` | `smoke` |
+  | `rain` | `light-rain` / `rain` / `heavy-rain` |
+  | `rain_showers`, `rain_showers_hi` | `light-rain-showers` / `rain-showers` / `heavy-rain-showers` |
+  | `sleet`, `rain_snow`, `rain_sleet`, `snow_sleet` | `light-sleet` / `sleet` / `heavy-sleet` |
+  | `snow` | `light-snow` / `snow` / `heavy-snow` |
+  | `blizzard` | `heavy-snow` |
+  | `fzra`, `rain_fzra`, `snow_fzra` | `freezing-rain` |
+  | `tsra`, `tsra_sct`, `tsra_hi`, `tornado`, `hurricane`, `tropical_storm` | `thundershowers` |
 - The raw `/gridpoints/{office}/{x},{y}` has numeric layers with intensity, gusts and precipitation amounts, each with its own interval lengths. Not used, see ADR 0010.
 - 82 probe requests all returned 200. Its reliability under load is **unverified**.
 - User-Agent with contact details required. API keys are planned. Rate limits are unpublished, and a shared proxy IP hits them more easily.
@@ -133,11 +203,30 @@
 - **Non-commercial only** on the free tier. A free, ad-free app with optional donations qualifies.
 - Attribution "Weather data by Open-Meteo.com", linked wherever the data is shown. https://open-meteo.com/en/licence
 - Gotcha: a shared proxy concentrates all traffic on one IP. Calling directly from each device is better.
-- In practice (probe, 2026-11-23): `forecast_days` 0–16. **Setting `past_hours` makes it ignore `forecast_days`**, so use `past_hours` with `forecast_hours` (max 384). The first hour is the current hour minus `past_hours`. With `timeformat=unixtime` all times are UTC, and `timezone` doesn't affect such a request.
+- In practice (probe, 2026-11-23; recorded fixtures, 2026-11-24): `forecast_days` 0–16. **Setting `past_hours` makes it ignore `forecast_days`**, so use `past_hours` with `forecast_hours` (max 384). Vindy asks for `past_hours=25&forecast_hours=264` (289 one-hour intervals, about 17–18 KB JSON per point across Berlin, Tokyo, São Paulo and Sydney, with all 12 requested fields populated and no trailing `null` values in that window). The first hour is the current hour minus `past_hours`. With `timeformat=unixtime` all times are UTC, and `timezone` doesn't affect such a request.
 - Values become `null` only at the end, where the models run out (`weather_code` and `precipitation` 1–2 h before the rest). `is_day` is never null.
 - `precipitation` and `wind_gusts_10m` cover the preceding hour; other fields are instantaneous.
 - No `Cache-Control`, `Expires`, `Last-Modified` or `ETag`, and no 304. Rate-limit headers (`X-RateLimit-*`) are sent.
 - WMO codes: 0–3 sky, 45/48 fog, 51–57 drizzle (56–57 freezing), 61–67 rain (66–67 freezing), 71–77 snow, 80–82 rain showers, 85–86 snow showers, 95 thunderstorm, 96/99 with hail (ICON and UKMO only). **No sleet codes.**
+
+### WMO code mapping
+
+| WMO code | Meaning | Condition |
+|---|---|---|
+| 0 | Clear sky | `clear` |
+| 1 | Mainly clear | `mostly-clear` |
+| 2 | Partly cloudy | `partly-cloudy` |
+| 3 | Overcast | `overcast` |
+| 45, 48 | Fog / depositing rime fog | `fog` |
+| 51, 53, 55 | Light / moderate / dense drizzle | `drizzle` |
+| 56, 57 | Light / dense freezing drizzle | `freezing-drizzle` |
+| 61, 63, 65 | Slight / moderate / heavy rain | `light-rain` / `rain` / `heavy-rain` |
+| 66, 67 | Light / heavy freezing rain | `freezing-rain` |
+| 71, 73, 75 | Slight / moderate / heavy snowfall | `light-snow` / `snow` / `heavy-snow` |
+| 77 | Snow grains | `light-snow` |
+| 80, 81, 82 | Slight / moderate / violent rain showers | `light-rain-showers` / `rain-showers` / `heavy-rain-showers` |
+| 85, 86 | Slight / heavy snow showers | `light-snow-showers` / `heavy-snow-showers` |
+| 95, 96, 99 | Thunderstorm / with slight or heavy hail | `thundershowers` |
 
 ## DWD (Deutscher Wetterdienst)
 - **No official point-forecast JSON API.** Only raw files: MOSMIX (KMZ/XML, nearest station), ICON GRIB2, CAP zips, RADOLAN HDF5. https://opendata.dwd.de/README.txt

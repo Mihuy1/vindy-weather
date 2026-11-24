@@ -1,6 +1,12 @@
 import type { SourceForecast } from "@vindy/core";
 import { describe, expect, it } from "vitest";
-import { RETENTION_MS, retainUntilFromExpiry, type CacheEntry, type ForecastCache } from "./cache.ts";
+import {
+  RETENTION_MS,
+  createLookupCache,
+  retainUntilFromExpiry,
+  type CacheEntry,
+  type ForecastCache,
+} from "./cache.ts";
 
 export interface CacheFactoryResult {
   cache: ForecastCache;
@@ -11,9 +17,10 @@ function sampleForecast(temperature = 2.5, expiresAt = "2026-11-23T18:00:00.000Z
   return {
     source: "fmi",
     coordinates: { lat: 60.1699, lon: 24.9384 },
-    hours: [
+    intervals: [
       {
         time: "2026-11-23T17:00:00.000Z",
+        durationHours: 1,
         condition: "clear",
         isDaylight: false,
         temperature,
@@ -117,6 +124,33 @@ export function describeForecastCache(
 
         current = new Date(Date.parse(expiresAt) + RETENTION_MS);
         expect(await cache.get("fmi:60.1699,24.9384")).toBeUndefined();
+      } finally {
+        await close?.();
+      }
+    });
+
+    it("stores and expires string lookup entries through createLookupCache", async () => {
+      let current = new Date("2026-11-23T17:00:00.000Z");
+      const { cache, close } = await create(() => current);
+      try {
+        const lookup = createLookupCache(cache, () => current);
+        const expiresAt = new Date(current.getTime() + RETENTION_MS);
+        await lookup.put(
+          "nws:point:40.7128,-74.0060",
+          "https://api.weather.gov/gridpoints/OKX/33,42/forecast/hourly",
+          expiresAt,
+        );
+        expect(await lookup.get("nws:point:40.7128,-74.0060")).toBe(
+          "https://api.weather.gov/gridpoints/OKX/33,42/forecast/hourly",
+        );
+
+        current = new Date(expiresAt.getTime() - 1);
+        expect(await lookup.get("nws:point:40.7128,-74.0060")).toBe(
+          "https://api.weather.gov/gridpoints/OKX/33,42/forecast/hourly",
+        );
+
+        current = new Date(expiresAt.getTime());
+        expect(await lookup.get("nws:point:40.7128,-74.0060")).toBeUndefined();
       } finally {
         await close?.();
       }

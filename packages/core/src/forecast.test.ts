@@ -1,24 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { buildForecast } from "./forecast.ts";
-import type { HourlyPoint, SourceForecast } from "./types.ts";
+import type { ForecastInterval, SourceForecast } from "./types.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
 
-function source(start: string, count: number): SourceForecast {
-  const startMs = Date.parse(start);
-  const hours: HourlyPoint[] = Array.from({ length: count }, (_, i) => ({
-    time: new Date(startMs + i * HOUR_MS).toISOString(),
-    condition: "clear",
-    temperature: i,
-  }));
+function sourceFromIntervals(intervals: ForecastInterval[]): SourceForecast {
   return {
     source: "fmi",
     coordinates: { lat: 60.1699, lon: 24.9384 },
-    hours,
+    intervals,
     attribution: { text: "Finnish Meteorological Institute", url: "https://en.ilmatieteenlaitos.fi/" },
     fetchedAt: "2026-01-15T09:55:00.000Z",
     expiresAt: "2026-01-15T10:55:00.000Z",
   };
+}
+
+function source(start: string, count: number): SourceForecast {
+  const startMs = Date.parse(start);
+  const intervals: ForecastInterval[] = Array.from({ length: count }, (_, i) => ({
+    time: new Date(startMs + i * HOUR_MS).toISOString(),
+    durationHours: 1,
+    condition: "clear",
+    temperature: i,
+  }));
+  return sourceFromIntervals(intervals);
 }
 
 describe("buildForecast", () => {
@@ -40,16 +45,72 @@ describe("buildForecast", () => {
     expect(forecast.hourly[0]!.time).toBe("2026-01-15T08:00:00.000Z");
   });
 
-  it("gives 48 hours starting with the current hour", () => {
+  it("gives 48 hours starting with the current hour and omits durationHours from current and hourly", () => {
     const forecast = buildForecast(forecastSource, "Europe/Helsinki", new Date("2026-01-15T10:30:00Z"));
     expect(forecast.hourly).toHaveLength(48);
     expect(forecast.hourly[0]).toEqual(forecast.current);
     expect(forecast.hourly[47]!.time).toBe("2026-01-17T09:00:00.000Z");
+    expect(forecast.current).not.toHaveProperty("durationHours");
+    for (const point of forecast.hourly) {
+      expect(point).not.toHaveProperty("durationHours");
+    }
   });
 
   it("gives the hours that are left when fewer than 48 remain", () => {
-    const forecast = buildForecast(source("2026-01-15T08:00:00Z", 10), "Europe/Helsinki", new Date("2026-01-15T10:30:00Z"));
+    const forecast = buildForecast(
+      source("2026-01-15T08:00:00Z", 10),
+      "Europe/Helsinki",
+      new Date("2026-01-15T10:30:00Z"),
+    );
     expect(forecast.hourly).toHaveLength(8);
+  });
+
+  it("never includes intervals longer than one hour in current or hourly while keeping them in daily", () => {
+    const startMs = Date.parse("2026-01-15T08:00:00Z");
+    const oneHour: ForecastInterval[] = Array.from({ length: 10 }, (_, i) => ({
+      time: new Date(startMs + i * HOUR_MS).toISOString(),
+      durationHours: 1,
+      condition: "clear",
+      temperature: i,
+    }));
+    const multiHour: ForecastInterval[] = [
+      {
+        time: new Date(startMs + 10 * HOUR_MS).toISOString(),
+        durationHours: 3,
+        condition: "partly-cloudy",
+        temperature: 12,
+      },
+      {
+        time: new Date(startMs + 13 * HOUR_MS).toISOString(),
+        durationHours: 6,
+        condition: "rain",
+        temperature: 15,
+      },
+      {
+        time: new Date(startMs + 19 * HOUR_MS).toISOString(),
+        durationHours: 12,
+        condition: "snow",
+        temperature: 2,
+      },
+    ];
+    const forecast = buildForecast(
+      sourceFromIntervals([...oneHour, ...multiHour]),
+      "UTC",
+      new Date("2026-01-15T10:30:00Z"),
+    );
+    expect(forecast.current.time).toBe("2026-01-15T10:00:00.000Z");
+    expect(forecast.hourly).toHaveLength(8);
+    expect(forecast.hourly.at(-1)!.time).toBe("2026-01-15T17:00:00.000Z");
+    expect(forecast.daily.map((d) => d.date)).toEqual(["2026-01-15", "2026-01-16"]);
+    expect(forecast.daily[1]!.condition).toBe("snow");
+  });
+
+  it("throws when only intervals longer than one hour remain at or after now", () => {
+    const onlySixHour = sourceFromIntervals([
+      { time: "2026-01-15T06:00:00.000Z", durationHours: 6, condition: "clear", temperature: 1 },
+      { time: "2026-01-15T12:00:00.000Z", durationHours: 6, condition: "clear", temperature: 2 },
+    ]);
+    expect(() => buildForecast(onlySixHour, "UTC", new Date("2026-01-15T10:30:00Z"))).toThrow(Error);
   });
 
   it("keeps today's past hours in today's daily row", () => {
@@ -61,6 +122,14 @@ describe("buildForecast", () => {
   it("drops a whole past day from the daily forecast", () => {
     const forecast = buildForecast(forecastSource, "Europe/Helsinki", new Date("2026-01-15T22:00:00Z"));
     expect(forecast.daily[0]!.date).toBe("2026-01-16");
+  });
+
+  it("caps daily at 10 days including today even when past days are present", () => {
+    const thirteenDays = source("2026-01-14T00:00:00Z", 13 * 24);
+    const forecast = buildForecast(thirteenDays, "UTC", new Date("2026-01-15T10:30:00Z"));
+    expect(forecast.daily).toHaveLength(10);
+    expect(forecast.daily[0]!.date).toBe("2026-01-15");
+    expect(forecast.daily[9]!.date).toBe("2026-01-24");
   });
 
   it("gives every remaining day in the place's time zone", () => {
@@ -95,7 +164,7 @@ describe("buildForecast", () => {
     );
   });
 
-  it("throws when the source has no hours", () => {
+  it("throws when the source has no intervals", () => {
     expect(() => buildForecast(source("2026-01-15T08:00:00Z", 0), "Europe/Helsinki", new Date())).toThrow(Error);
   });
 });

@@ -14,9 +14,10 @@ function makeEntry(expiresAt: string, temperature = 3): CacheEntry {
   const value: SourceForecast = {
     source: "fmi",
     coordinates: { lat: 60.1699, lon: 24.9384 },
-    hours: [
+    intervals: [
       {
         time: "2026-11-23T17:00:00.000Z",
+        durationHours: 1,
         condition: "clear",
         isDaylight: false,
         temperature,

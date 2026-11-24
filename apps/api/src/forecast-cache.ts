@@ -13,7 +13,12 @@ export function forecastCacheKey(source: SourceId, coordinates: Coordinates): st
   return `${source}:${rounded.lat.toFixed(4)},${rounded.lon.toFixed(4)}`;
 }
 
-function previousFromEntry(entry: CacheEntry): SourceForecast {
+function isSourceForecast(value: unknown): value is SourceForecast {
+  if (typeof value !== "object" || value === null) return false;
+  return Array.isArray((value as { intervals?: unknown }).intervals);
+}
+
+function previousFromEntry(entry: CacheEntry<SourceForecast>): SourceForecast {
   if (entry.value.lastModified !== undefined || entry.lastModified === undefined) {
     return entry.value;
   }
@@ -56,7 +61,11 @@ export function createForecastFetcher(cache: ForecastCache) {
       return pendingBeforeLookup;
     }
 
-    const existing = await cache.get(key);
+    const rawExisting = await cache.get(key);
+    const existing =
+      rawExisting && isSourceForecast(rawExisting.value)
+        ? (rawExisting as CacheEntry<SourceForecast>)
+        : undefined;
     if (existing && ctx.now().getTime() < Date.parse(existing.expiresAt)) {
       return existing.value;
     }
