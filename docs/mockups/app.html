@@ -1,0 +1,232 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Vindy Weather mock-ups</title>
+<style>
+.wrap{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;padding:4px 0}
+.col{display:flex;flex-direction:column;align-items:center;gap:8px}
+.cap{font:600 12px var(--font-sans);color:var(--muted-foreground);text-align:center;max-width:330px}
+.phone{--bg:#f4f6f9;--fg:#14181f;--mut:#69717d;--card:#ffffff;--line:#e3e7ec;--acc:#2a6fdb;--accs:#e7effc;--warm:#e8913a;--cold:#4a8fe0;
+ width:330px;height:680px;border-radius:34px;border:8px solid #1b1e24;background:var(--bg);color:var(--fg);
+ font:14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.scroll{overflow-y:auto;flex:1;padding:12px 14px 16px;scrollbar-width:none}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 0}
+.dots{display:flex;gap:6px;align-items:center}
+.dot{width:6px;height:6px;border-radius:50%;background:#c3c9d1}.dot.on{background:var(--fg)}
+.loc{width:9px;height:9px}
+.iconbtn{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--fg)}
+h1{font-size:22px;margin:6px 0 2px;display:flex;align-items:center;gap:6px}
+.meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:12px}
+.badge{background:var(--accs);color:var(--acc);border-radius:99px;padding:2px 8px;font-weight:600;font-size:11px}
+.badge.agg{background:#f1ece2;color:#8a6a2c}
+.now{display:flex;align-items:center;gap:12px;margin:14px 0 4px}
+.big{font-size:64px;font-weight:300;letter-spacing:-2px;line-height:1}
+.cond{font-size:16px;font-weight:600}.sub{color:var(--mut);font-size:13px}
+.grid{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.grid .tile{flex:1 1 calc(50% - 4px);box-sizing:border-box}
+.tile{background:var(--card);border-radius:14px;padding:9px 11px}
+.tile .k{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.tile .v{font-size:16px;font-weight:600;display:flex;align-items:center;gap:5px}
+.tile .s{color:var(--mut);font-size:12px;font-weight:400}
+.card{background:var(--card);border-radius:16px;padding:10px 0;margin:10px 0}
+.card h2{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:0 12px 6px;font-weight:600}
+.hours{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 6px}
+.h{min-width:50px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px}
+.h .t{color:var(--mut)}.h .tp{font-weight:600;font-size:14px}
+.h .p{color:var(--acc);font-size:11px;min-height:14px}.h .w{color:var(--mut);font-size:11px;display:flex;align-items:center;gap:1px}
+.h.day{border-left:1px solid var(--line)}
+.d{display:grid;grid-template-columns:52px 26px 40px 30px 1fr 30px;align-items:center;gap:6px;padding:6px 12px;font-size:13px}
+.d+.d{border-top:1px solid var(--line)}
+.d .p{color:var(--acc);font-size:11px}.d .mn{color:var(--mut);text-align:right}.d .mx{font-weight:600}
+.bar{height:5px;border-radius:3px;background:var(--line);position:relative}
+.bar i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,var(--cold),var(--warm))}
+.foot{color:var(--mut);font-size:11px;text-align:center;margin-top:10px}
+.foot a{color:var(--acc);text-decoration:none}
+.err{background:#fdf1e4;color:#8a4b0f;border-radius:10px;padding:6px 10px;font-size:12px;margin-top:8px}
+.sect{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:16px 4px 6px;font-weight:600}
+.list{background:var(--card);border-radius:16px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.row+.row{border-top:1px solid var(--line)}
+.row .n{flex:1}.row .n b{display:block;font-weight:600}.row .n span{color:var(--mut);font-size:12px}
+.handle{color:#b4bbc4}
+.search{background:var(--card);border-radius:12px;padding:10px 12px;color:var(--mut);display:flex;gap:8px;align-items:center}
+.btn{background:var(--accs);color:var(--acc);border-radius:12px;padding:10px 12px;font-weight:600;display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px}
+.seg{display:flex;background:#e8ebef;border-radius:10px;padding:2px;font-size:13px}
+.seg span{flex:1;text-align:center;padding:5px 0;border-radius:8px;color:var(--mut)}
+.seg span.on{background:var(--card);color:var(--fg);font-weight:600;box-shadow:0 1px 2px #0002}
+.srow{padding:10px 12px}.srow+.srow{border-top:1px solid var(--line)}
+.srow .l{font-size:13px;margin-bottom:6px;display:flex;justify-content:space-between}
+.srow .l span{color:var(--mut);font-size:12px}
+.chev{color:#b4bbc4}
+.empty{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 22px;gap:4px;text-align:center}
+.empty h1{justify-content:center;font-size:24px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+ <defs>
+  <symbol id="sun" viewBox="0 0 32 32"><circle cx="16" cy="16" r="6" fill="#f5b12b"/><g stroke="#f5b12b" stroke-width="2" stroke-linecap="round"><path d="M16 3v4M16 25v4M3 16h4M25 16h4M6.8 6.8l2.8 2.8M22.4 22.4l2.8 2.8M6.8 25.2l2.8-2.8M22.4 9.6l2.8-2.8"/></g></symbol>
+  <symbol id="moon" viewBox="0 0 32 32"><path d="M20 5a11 11 0 1 0 7 17A9 9 0 0 1 20 5z" fill="#9aa8c7"/></symbol>
+  <symbol id="cloud" viewBox="0 0 32 32"><path d="M9 25h15a6 6 0 0 0 0-12 8 8 0 0 0-15 2 5 5 0 0 0 0 10z" fill="#aeb8c4"/></symbol>
+  <symbol id="pcloud" viewBox="0 0 32 32"><circle cx="12" cy="11" r="5" fill="#f5b12b"/><path d="M11 26h13a5 5 0 0 0 0-10 7 7 0 0 0-13 2 4 4 0 0 0 0 8z" fill="#c4ccd6"/></symbol>
+  <symbol id="ncloud" viewBox="0 0 32 32"><path d="M14 4a8 8 0 1 0 6 13A7 7 0 0 1 14 4z" fill="#9aa8c7"/><path d="M11 27h13a5 5 0 0 0 0-10 7 7 0 0 0-13 2 4 4 0 0 0 0 8z" fill="#c4ccd6"/></symbol>
+  <symbol id="rain" viewBox="0 0 32 32"><path d="M9 20h15a6 6 0 0 0 0-12 8 8 0 0 0-15 2 5 5 0 0 0 0 10z" fill="#98a4b2"/><g stroke="#2a6fdb" stroke-width="2" stroke-linecap="round"><path d="M11 23l-1 4M17 23l-1 4M23 23l-1 4"/></g></symbol>
+  <symbol id="snow" viewBox="0 0 32 32"><path d="M9 20h15a6 6 0 0 0 0-12 8 8 0 0 0-15 2 5 5 0 0 0 0 10z" fill="#98a4b2"/><g fill="#6aa5e8"><circle cx="11" cy="25" r="1.6"/><circle cx="17" cy="27" r="1.6"/><circle cx="23" cy="25" r="1.6"/></g></symbol>
+  <symbol id="arrow" viewBox="0 0 12 12"><path d="M6 1v10M6 11l-3-3M6 11l3-3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="nav" viewBox="0 0 12 12"><path d="M11 1L1 5.5l4.5 1.2L6.7 11z" fill="currentColor"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="grip" viewBox="0 0 16 16"><path d="M3 5h10M3 8h10M3 11h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="mag" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+ </defs>
+</svg>
+
+<div class="wrap">
+
+<!-- 1: Helsinki, current location, metric -->
+<div class="col">
+<div class="phone">
+ <div class="top">
+  <div class="dots"><svg class="loc" style="color:#14181f"><use href="#nav"/></svg><span class="dot"></span><span class="dot"></span></div>
+  <div class="iconbtn"><svg width="20" height="20"><use href="#gear"/></svg></div>
+ </div>
+ <div class="scroll">
+  <h1><svg width="13" height="13" style="color:#2a6fdb"><use href="#nav"/></svg>Helsinki</h1>
+  <div class="meta"><span class="badge">FMI · Official · Finland</span><span>Updated 12 min ago</span></div>
+  <div class="now">
+   <svg width="72" height="72"><use href="#pcloud"/></svg>
+   <div><div class="big">3°</div></div>
+   <div><div class="cond">Partly cloudy</div><div class="sub">Feels like −1°</div><div class="sub">H 4° · L −2°</div></div>
+  </div>
+  <div class="grid">
+   <div class="tile"><div class="k">Wind</div><div class="v"><svg width="12" height="12" style="transform:rotate(225deg)"><use href="#arrow"/></svg>5 m/s <span class="s">SW</span></div><div class="s">Gusts 9 m/s</div></div>
+   <div class="tile"><div class="k">Precipitation</div><div class="v">0.2 mm</div><div class="s">40% chance</div></div>
+   <div class="tile"><div class="k">Humidity</div><div class="v">87%</div></div>
+   <div class="tile"><div class="k">Pressure</div><div class="v">1012 hPa</div></div>
+   <div class="tile"><div class="k">Cloud cover</div><div class="v">60%</div></div>
+  </div>
+  <div class="card"><h2>Next 48 hours</h2>
+   <div class="hours">
+    <div class="h"><span class="t">Now</span><svg width="26" height="26"><use href="#pcloud"/></svg><span class="tp">3°</span><span class="p"></span><span class="w"><svg width="9" height="9" style="transform:rotate(225deg)"><use href="#arrow"/></svg>5</span></div>
+    <div class="h"><span class="t">15</span><svg width="26" height="26"><use href="#cloud"/></svg><span class="tp">3°</span><span class="p"></span><span class="w"><svg width="9" height="9" style="transform:rotate(225deg)"><use href="#arrow"/></svg>6</span></div>
+    <div class="h"><span class="t">16</span><svg width="26" height="26"><use href="#rain"/></svg><span class="tp">2°</span><span class="p">0.4</span><span class="w"><svg width="9" height="9" style="transform:rotate(240deg)"><use href="#arrow"/></svg>6</span></div>
+    <div class="h"><span class="t">17</span><svg width="26" height="26"><use href="#rain"/></svg><span class="tp">2°</span><span class="p">0.8</span><span class="w"><svg width="9" height="9" style="transform:rotate(250deg)"><use href="#arrow"/></svg>7</span></div>
+    <div class="h"><span class="t">18</span><svg width="26" height="26"><use href="#snow"/></svg><span class="tp">1°</span><span class="p">0.5</span><span class="w"><svg width="9" height="9" style="transform:rotate(260deg)"><use href="#arrow"/></svg>7</span></div>
+    <div class="h"><span class="t">19</span><svg width="26" height="26"><use href="#ncloud"/></svg><span class="tp">0°</span><span class="p"></span><span class="w"><svg width="9" height="9" style="transform:rotate(270deg)"><use href="#arrow"/></svg>5</span></div>
+    <div class="h"><span class="t">20</span><svg width="26" height="26"><use href="#moon"/></svg><span class="tp">−1°</span><span class="p"></span><span class="w"><svg width="9" height="9" style="transform:rotate(280deg)"><use href="#arrow"/></svg>4</span></div>
+   </div>
+  </div>
+  <div class="card"><h2>10 days</h2>
+   <div class="d"><b>Today</b><svg width="22" height="22"><use href="#rain"/></svg><span class="p">1.9 mm</span><span class="mn">−2°</span><span class="bar"><i style="left:20%;right:45%"></i></span><span class="mx">4°</span></div>
+   <div class="d">Wed 25.<svg width="22" height="22"><use href="#cloud"/></svg><span class="p"></span><span class="mn">−3°</span><span class="bar"><i style="left:15%;right:55%"></i></span><span class="mx">2°</span></div>
+   <div class="d">Thu 26.<svg width="22" height="22"><use href="#snow"/></svg><span class="p">3.1 mm</span><span class="mn">−5°</span><span class="bar"><i style="left:5%;right:62%"></i></span><span class="mx">0°</span></div>
+   <div class="d">Fri 27.<svg width="22" height="22"><use href="#sun"/></svg><span class="p"></span><span class="mn">−7°</span><span class="bar"><i style="left:0%;right:70%"></i></span><span class="mx">−2°</span></div>
+   <div class="d">Sat 28.<svg width="22" height="22"><use href="#pcloud"/></svg><span class="p"></span><span class="mn">−4°</span><span class="bar"><i style="left:12%;right:58%"></i></span><span class="mx">1°</span></div>
+  </div>
+  <div class="foot">Forecast: <a href="#">Finnish Meteorological Institute</a> (CC BY 4.0)</div>
+ </div>
+</div>
+<div class="cap">Place page · current location · FMI · metric, m/s</div>
+</div>
+
+<!-- 2: New York, NWS, imperial -->
+<div class="col">
+<div class="phone">
+ <div class="top">
+  <div class="dots"><svg class="loc" style="color:#c3c9d1"><use href="#nav"/></svg><span class="dot on"></span><span class="dot"></span></div>
+  <div class="iconbtn"><svg width="20" height="20"><use href="#gear"/></svg></div>
+ </div>
+ <div class="scroll">
+  <h1>New York</h1>
+  <div class="meta"><span class="badge">NWS · Official · United States</span><span>Updated 3 h ago</span></div>
+  <div class="err">Couldn't refresh: NWS isn't responding.</div>
+  <div class="now">
+   <svg width="72" height="72"><use href="#sun"/></svg>
+   <div class="big">46°</div>
+   <div><div class="cond">Sunny</div><div class="sub">Feels like 41°</div><div class="sub">H 51° · L 38°</div></div>
+  </div>
+  <div class="grid">
+   <div class="tile"><div class="k">Wind</div><div class="v"><svg width="12" height="12" style="transform:rotate(315deg)"><use href="#arrow"/></svg>11 mph <span class="s">NW</span></div></div>
+   <div class="tile"><div class="k">Humidity</div><div class="v">48%</div></div>
+  </div>
+  <div class="card"><h2>Next 48 hours · New York time</h2>
+   <div class="hours">
+    <div class="h"><span class="t">Now</span><svg width="26" height="26"><use href="#sun"/></svg><span class="tp">46°</span><span class="p"></span><span class="w">11</span></div>
+    <div class="h"><span class="t">09</span><svg width="26" height="26"><use href="#sun"/></svg><span class="tp">48°</span><span class="p"></span><span class="w">12</span></div>
+    <div class="h"><span class="t">10</span><svg width="26" height="26"><use href="#pcloud"/></svg><span class="tp">49°</span><span class="p"></span><span class="w">12</span></div>
+    <div class="h"><span class="t">11</span><svg width="26" height="26"><use href="#pcloud"/></svg><span class="tp">50°</span><span class="p"></span><span class="w">13</span></div>
+    <div class="h"><span class="t">12</span><svg width="26" height="26"><use href="#cloud"/></svg><span class="tp">51°</span><span class="p">20%</span><span class="w">13</span></div>
+    <div class="h"><span class="t">13</span><svg width="26" height="26"><use href="#cloud"/></svg><span class="tp">51°</span><span class="p">30%</span><span class="w">12</span></div>
+   </div>
+  </div>
+  <div class="card"><h2>7 days</h2>
+   <div class="d"><b>Today</b><svg width="22" height="22"><use href="#sun"/></svg><span class="p"></span><span class="mn">38°</span><span class="bar"><i style="left:30%;right:30%"></i></span><span class="mx">51°</span></div>
+   <div class="d">Wed 25.<svg width="22" height="22"><use href="#rain"/></svg><span class="p"></span><span class="mn">42°</span><span class="bar"><i style="left:40%;right:28%"></i></span><span class="mx">53°</span></div>
+   <div class="d">Thu 26.<svg width="22" height="22"><use href="#cloud"/></svg><span class="p"></span><span class="mn">36°</span><span class="bar"><i style="left:25%;right:40%"></i></span><span class="mx">47°</span></div>
+  </div>
+  <div class="foot">Forecast: <a href="#">National Weather Service</a></div>
+ </div>
+</div>
+<div class="cap">Saved place · NWS gives no gusts, amounts, pressure or cloud cover, and no precipitation is expected, so those tiles are left out and the rest close up · imperial · last refresh failed</div>
+</div>
+
+<!-- 3: Settings -->
+<div class="col">
+<div class="phone">
+ <div class="top" style="justify-content:flex-start;gap:4px">
+  <div class="iconbtn"><svg width="20" height="20"><use href="#back"/></svg></div><b style="font-size:17px">Settings</b>
+ </div>
+ <div class="scroll">
+  <div class="search"><svg width="15" height="15"><use href="#mag"/></svg>Add a place…</div>
+  <div class="sect">Places</div>
+  <div class="list">
+   <div class="row"><svg width="16" height="16" class="handle" style="visibility:hidden"><use href="#grip"/></svg><div class="n"><b><svg width="10" height="10" style="color:#2a6fdb"><use href="#nav"/></svg> Current location</b><span>Helsinki · FMI</span></div><span class="chev">›</span></div>
+   <div class="row"><svg width="16" height="16" class="handle"><use href="#grip"/></svg><div class="n"><b>New York</b><span>United States · NWS</span></div><span class="chev">›</span></div>
+   <div class="row"><svg width="16" height="16" class="handle"><use href="#grip"/></svg><div class="n"><b>Lisbon</b><span>Portugal · Open-Meteo</span></div><span class="chev">›</span></div>
+  </div>
+  <div class="sect">Units</div>
+  <div class="list">
+   <div class="srow"><div class="l">Unit system <span>°C, mm, hPa</span></div><div class="seg"><span class="on">Metric</span><span>Imperial</span></div></div>
+   <div class="srow"><div class="l">Wind speed</div><div class="seg"><span class="on">m/s</span><span>km/h</span><span>mph</span></div></div>
+  </div>
+  <div class="sect">About</div>
+  <div class="list">
+   <div class="row"><div class="n"><b>Sources and attributions</b></div><span class="chev">›</span></div>
+   <div class="row"><div class="n"><b>Vindy Weather</b><span>Open source · MIT</span></div></div>
+  </div>
+ </div>
+</div>
+<div class="cap">Settings · current location stays first · drag saved places to reorder · tap one to change its source or remove it</div>
+</div>
+
+<!-- 4: Place detail sheet -->
+<div class="col">
+<div class="phone">
+ <div class="top" style="justify-content:flex-start;gap:4px">
+  <div class="iconbtn"><svg width="20" height="20"><use href="#back"/></svg></div><b style="font-size:17px">New York</b>
+ </div>
+ <div class="scroll">
+  <div class="sect">Source</div>
+  <div class="list">
+   <div class="row"><div class="n"><b>NWS</b><span>Official · United States · default</span></div><b style="color:#2a6fdb">✓</b></div>
+   <div class="row"><div class="n"><b>MET Norway</b><span>Official · Norway</span></div></div>
+  </div>
+  <div class="sub" style="margin:8px 4px">Only sources that cover this place are shown.</div>
+  <div class="btn" style="background:#fbe9e7;color:#b3261e;margin-top:24px">Remove place</div>
+ </div>
+</div>
+<div class="cap">Place in settings · choose its place source</div>
+</div>
+
+<!-- 5: First run -->
+<div class="col">
+<div class="phone">
+ <div class="empty">
+  <svg width="64" height="64" style="margin:0 auto"><use href="#pcloud"/></svg>
+  <h1>Vindy Weather</h1>
+  <div class="sub" style="margin-bottom:16px">Forecasts straight from the official weather service you choose.</div>
+  <div class="search"><svg width="15" height="15"><use href="#mag"/></svg>Search for a place…</div>
+  <div class="btn"><svg width="13" height="13"><use href="#nav"/></svg>Use my location</div>
+ </div>
+</div>
+<div class="cap">First run · location permission asked only when tapped</div>
+</div>
+
+</div>
+</body></html>

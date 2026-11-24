@@ -138,8 +138,9 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 | `GET /api/sources?country&lat&lon` | Sources that cover this place, plus its default source                     |
 | `GET /api/warnings?lat&lon`        | Official warnings from the national source of the point's country         |
 | `GET /api/search?q`                | Place search through Open-Meteo geocoding, results include each place's time zone |
+| `GET /api/reverse?lat&lon`         | The current location's name and country, through Nominatim (OpenStreetMap) |
 
-**Every forecast, warnings and search request goes through the backend.** The browser never calls a weather source directly, except radar tiles after v1.
+**Every forecast, warnings, search and reverse geocoding request goes through the backend.** The browser never calls a weather source directly, except radar tiles after v1.
 
 ### Forecast route
 
@@ -171,6 +172,18 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 - Returns `{ results, attribution }` where each result has `{ id, name, region?, country, countryName?, coordinates, timeZone }` with coordinates rounded to 4 decimal places. Entries missing a valid two-letter `country_code`, a valid IANA time zone, or finite coordinates are dropped; all GeoNames feature types and upstream ordering are preserved. The route does not include `defaultSource` or covering sources.
 - Error mapping matches the forecast route: `SourceUnavailableError` returns HTTP 502 `{ error: "Open-Meteo isn't responding", source: "openmeteo" }`, and upstream HTTP 400 or unexpected errors return HTTP 500 `{ error: "Something went wrong" }`.
 
+### Reverse route
+
+Gives the current location its name and country. Open-Meteo's geocoding can't do this (it only searches by name). See [ADR 0011](adr/0011-nominatim-for-current-location.md).
+
+- `GET /api/reverse?lat&lon`: both required, invalid queries return HTTP 400 with `{ error }`.
+- Coordinates are rounded to **2 decimal places** (about 1 km) before the request and the cache key `reverse:{lat},{lon}`. A town name doesn't need more precision, and the user's exact position never leaves the instance.
+- Calls Nominatim `/reverse` with `format=jsonv2`, `zoom=10` (city level), `layer=address` and `accept-language=en` (the UI language once there are more). Goes through the backend `Cache` with a **30-day** expiry, with in-flight request deduplication, and sends the usual `CONTACT` User-Agent. This keeps the instance well under Nominatim's policy of at most 1 request per second, user-triggered only.
+- Returns `{ name, region?, country, attribution }`. `name` is the first of `address.city`, `town`, `village`, `municipality`, then `name`. `country` is `address.country_code` uppercased. `attribution` is "© OpenStreetMap contributors" linking to https://www.openstreetmap.org/copyright.
+- A response with no `country_code` (the open sea) or Nominatim's "Unable to geocode" returns HTTP 422 `{ error: "No place found here" }`, and that answer is cached too. Nominatim being down, timing out or sending something unparseable returns 502 `{ error: "Nominatim isn't responding" }` with no `source` field, because Nominatim isn't a weather source. Anything else is 500, as in the other routes.
+- The **`NOMINATIM_URL`** setting defaults to the public server. An operator can point it at their own Nominatim, or set it empty to turn the route off, which the OSMF policy requires to be possible without a software update. Turned off, it returns HTTP 404 `{ error }`, and the app then tells the user that current location isn't available on this instance and doesn't add one.
+- The current location's time zone is the device's (`Intl.DateTimeFormat().resolvedOptions().timeZone`). Nominatim returns none, and the device is physically at that location.
+
 ### Deployment interfaces
 
 `app.ts` only uses these interfaces. Each entry point supplies its own implementations. The app factory is `createApp({ config, fetch, cache?, now?, adapters? })`: each entry point passes the real `fetch` (the Worker wraps it so it isn't called unbound) and its cache implementation, and tests pass a fake `fetch`, an in-memory cache, a pinned `now`, and custom source adapters when needed.
@@ -194,9 +207,70 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 ## Web app (apps/web)
 
 - React + Vite + TypeScript, installable and offline-capable through vite-plugin-pwa.
-- Places (each with its place source), the unit system and cached forecasts are kept in browser storage (IndexedDB). No accounts.
-- Refresh rule: when the app or a place is opened and the cached forecast has expired, plus pull-to-refresh.
-- Translation is set up from day one, with English only in v1.
+- Places (each with its place source), the settings and cached forecasts are kept in browser storage (IndexedDB, through `idb-keyval`). No accounts.
+
+### State and refreshing
+
+- **No `useEffect` or `useLayoutEffect`.** An ESLint rule bans them in `apps/web`. React's own guidance is that Effects are only for synchronising with an external system, and that data fetching belongs in a client-side cache such as TanStack Query. Every case here has a better tool: a cache for server data, `useSyncExternalStore` for browser state, event handlers for user actions, module-level code for one-time startup.
+- **Forecasts use TanStack Query**, persisted to IndexedDB with its persister, so a cached forecast survives a restart and shows offline. The query key is source, rounded coordinates and time zone. Its `staleTime` comes from the forecast's own `expiresAt`, which gives the refresh rule directly: a refetch when the app comes back to the foreground (window focus) or a place page is shown (mount), but only after the expiry, and `refetch()` for pull-to-refresh. No refetch interval, so nothing refreshes in the background. Offline, fetches pause and the persisted forecast stays on screen with "updated X ago" from `fetchedAt`. A failed refresh keeps the old forecast and shows the error next to it.
+- Place search and `/api/sources` also go through TanStack Query, without persistence.
+- **Places and settings** are not server data. They live in a small plain-TypeScript store backed by IndexedDB, loaded at module level before the first render and read with `useSyncExternalStore`. Changes go through the store's functions from event handlers. The store returns the same snapshot object until something changes.
+
+### Translation and formatting
+
+- **i18next with react-i18next**, keys type-checked against the English file. English only in v1. Adding a language means adding its JSON file.
+- **Formatting locale:** the UI language plus the browser's region, such as `en-FI`, so a Finnish browser gets English words with a 24-hour clock and day-first dates. Without a region, just the UI language.
+- Every number, unit, date and time goes through `Intl`, in the place's time zone. `Intl` has no unit for hPa or inHg, so those two come from translation strings.
+
+### Units
+
+- Values stay metric everywhere in the app: in IndexedDB, in state and in props. One formatting module converts at display time and rounds after converting, never before. Switching units re-renders without refetching.
+- **Unit system:** metric is °C, mm and hPa. Imperial is °F, in and inHg. The default is imperial when the browser's region is US, PR, VI, GU, AS, MP, LR or MM, and metric otherwise, including when there's no region.
+- **Wind speed unit:** m/s, km/h or mph. It follows the unit system's default until the user picks one, then stays independent. The default is mph for imperial, m/s for regions FI, SE, NO, DK, IS, EE, LV and LT, mph for GB, and km/h everywhere else.
+
+### Screens
+
+Layout and behaviour follow [mockups/app.html](mockups/app.html) (its icons are stand-ins for Meteocons).
+
+- **Place pages:** one per place, swiped between. The current location is always first, then saved places in the user's order. The app opens on the place viewed last. Each page: a header with the name, the source badge ("Official · *Country*" or "Aggregator") and "updated X ago", then current conditions, the hourly strip, the daily forecast and the attribution footer.
+- **Settings:** search to add a place, the places list (the current location fixed first, saved places drag to reorder), units and about (sources and attributions). Tapping a place opens its source picker, which lists only covering sources with their badges, and a remove button. The settings list itself shows the source as plain text, without the badge.
+- **Swiping** uses native CSS scroll-snap, with no library: one horizontal row of pages that the browser snaps to page edges, each page scrolling vertically on its own. The page on screen is tracked with `IntersectionObserver`, set up in a ref callback, and arrow keys move between pages. If testing on an iPhone shows lost momentum or vertical scrolling fighting the swipe, only this pager component switches to Embla Carousel.
+- **Back gesture:** opening settings or a place's source picker adds a browser history entry, so the phone's back gesture closes it instead of leaving the app. No router.
+- **First run:** with no places, an empty state with the search box and "Use my location". Location permission is asked for only when that button is tapped.
+
+### Display rules
+
+- **Absent fields take no space.** A value the source doesn't provide is not rendered at all (never `visibility: hidden` or a "—"), and the layout closes up around it. The current-conditions tiles wrap two to a row, and an odd last tile spans the full width.
+- **Precipitation only when some is expected.** An amount is shown when it doesn't round to zero (at least 0.1 mm or 0.01 in), with the probability beside it if the source gives one. A source with only a probability (NWS) shows it at 20% or more. This applies to the current-conditions tile, the hourly strip and the daily rows. In the hourly strip the precipitation line takes space only if at least one of its hours shows something, so the columns stay aligned.
+- The hourly strip's heading names the place's time zone ("New York time") when it differs from the device's.
+- Icons are static Meteocons SVGs, bundled for offline use, with the day or night version picked by daylight.
+
+### Current location
+
+- Added once, through "Use my location". Its name and country come from `/api/reverse`, its time zone from the device.
+- When its forecast refreshes (only after expiry, like every place), the app reads the device's position again, and calls `/api/reverse` again only if the coordinates rounded to 2 decimals have changed.
+
+### Adding places and location permission
+
+- Adding a place that's already saved (same Open-Meteo place id) jumps to it instead of adding a copy. A saved place near the current location is still a separate place.
+- If the user denies location permission, nothing is added and a short message explains how to allow it. If permission is revoked later, the current location page stays and shows "Location access is off" with a remove button, in place of the forecast.
+
+### Errors and removal
+
+- A failed refresh with a cached forecast keeps the forecast on screen with a short error line ("Couldn't refresh: FMI isn't responding").
+- A failed first fetch, with nothing cached, shows the error, a retry button and a "Change source" shortcut to the source picker.
+- Removing a place deletes its cached forecast at the same time. Cached forecasts exist only for places in the list.
+
+### Storage versions
+
+Places and settings are stored with a version number. On load, a migration function brings older versions up to date, so a later change to the place shape (warnings, for example) doesn't break saved lists.
+
+### Accessibility and larger screens
+
+- Every icon has a translated text label (the condition name), and wind arrows say the direction in words ("from southwest"). Text meets WCAG AA contrast in light and dark. Places can be reordered with move up and down buttons as well as by dragging. Everything works with the keyboard.
+- v1 is laid out for phones, and on a wide screen it shows the phone layout centred. To make a larger-screen layout easy later, each screen's parts (place header, current conditions, hourly strip, daily forecast, places list, settings) are self-contained components that size to their container, not to the viewport, using container queries rather than media queries. They don't know which screen holds them, so a desktop layout can put the places list beside the forecast without rewriting them.
+
+### Other
 - Browsers: iOS Safari 16.4 or later, plus current Chrome, Edge and Firefox.
 - After v1, the radar map uses MapLibre GL JS with FMI WMS / NOAA ImageServer as raster sources, loaded directly by the browser (both allow cross-origin requests).
 
@@ -213,6 +287,8 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 - Route tests run against `app.ts` with in-memory versions of the interfaces and a fake `fetch` that returns the saved responses. They go through the forecast route (request in, response out), not the parser's internals.
 - The shared daily calculation is tested on its own with hand-made forecast intervals: 1-, 3-, 6- and 12-hour intervals weighted by their hours inside 06:00–18:00, intervals crossing local midnight, precipitation assigned by interval start, the 10-day cap, time zones far from UTC, the day the clocks change, ties, a partial first or last day and missing values.
 - A benchmark parses the saved Helsinki full-forecast response from FMI and fails if the median parse time exceeds 5 ms.
+- The reverse route is tested like the search route, against saved real Nominatim responses (a city, a village, the open sea).
+- **Web app:** Vitest. Stores and the formatting module are tested without React, with `fake-indexeddb`. Components are tested with React Testing Library on happy-dom, against a fake `fetch` returning the backend's real response shapes. No end-to-end browser tests in v1.
 
 ## Known risks
 
