@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SourceUnavailableError,
   type Forecast,
-  type HourlyPoint,
+  type ForecastInterval,
   type SourceAdapter,
   type SourceForecast,
 } from "@vindy/core";
@@ -283,12 +283,12 @@ describe("GET /api/forecast: the forecast", () => {
     for (const hour of utsjoki.hourly) expect(hour.condition).toEqual(expect.any(String));
   });
 
-  it("ends the forecast where FMI's ends, without empty trailing days", async () => {
+  it("caps the daily forecast at 10 days, without empty trailing days", async () => {
     const body = await forecastJson(getForecast(placeQuery("helsinki")));
     const dates = body.daily.map((d) => d.date);
     expect(dates[0]).toBe("2026-11-23");
-    expect(dates.at(-1)).toBe("2026-12-03");
-    expect(dates).toHaveLength(11);
+    expect(dates.at(-1)).toBe("2026-12-02");
+    expect(dates).toHaveLength(10);
     for (const day of body.daily) {
       expect(day.condition).toEqual(expect.any(String));
       expect(day.temperatureMin).toEqual(expect.any(Number));
@@ -711,10 +711,11 @@ function cappedExpiry(fetchedAt: Date, headers: Headers): string {
   return new Date(maxExpiry).toISOString();
 }
 
-function syntheticHours(temperature: number): HourlyPoint[] {
+function syntheticIntervals(temperature: number): ForecastInterval[] {
   const start = Date.parse("2026-11-22T15:00:00.000Z");
   return Array.from({ length: 120 }, (_, i) => ({
     time: new Date(start + i * HOUR_MS).toISOString(),
+    durationHours: 1,
     condition: "clear",
     isDaylight: false,
     temperature,
@@ -755,7 +756,7 @@ const fakeConditionalMetno: SourceAdapter = {
     const forecast: SourceForecast = {
       source: "metno",
       coordinates,
-      hours: syntheticHours(body.temperature),
+      intervals: syntheticIntervals(body.temperature),
       attribution: fakeConditionalMetno.attribution,
       fetchedAt: fetchedAt.toISOString(),
       expiresAt,

@@ -1,13 +1,23 @@
 import { severity } from "./conditions.ts";
 import type { Condition } from "./conditions.ts";
-import type { DailyPoint, HourlyPoint } from "./types.ts";
+import type { DailyPoint, ForecastInterval } from "./types.ts";
 
+const HOUR_MS = 60 * 60 * 1000;
 const DAYTIME_FIRST_HOUR = 6;
 const DAYTIME_LAST_HOUR = 17;
+export const MAX_DAILY_DAYS = 10;
 
 interface LocalTime {
   date: string;
   hour: number;
+}
+
+interface DayAccumulator {
+  hasStart: boolean;
+  daytimeConditions: Map<Condition, number>;
+  allConditions: Map<Condition, number>;
+  temperatures: number[];
+  precipitations: number[];
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -38,52 +48,86 @@ export function localDate(time: Date, timeZone: string): string {
   return localTime(time, formatterFor(timeZone)).date;
 }
 
-function mostCommon(conditions: Condition[]): Condition {
-  const counts = new Map<Condition, number>();
-  for (const c of conditions) counts.set(c, (counts.get(c) ?? 0) + 1);
-  let best = conditions[0]!;
+function dayFor(days: Map<string, DayAccumulator>, date: string): DayAccumulator {
+  let day = days.get(date);
+  if (!day) {
+    day = {
+      hasStart: false,
+      daytimeConditions: new Map(),
+      allConditions: new Map(),
+      temperatures: [],
+      precipitations: [],
+    };
+    days.set(date, day);
+  }
+  return day;
+}
+
+function increment(counts: Map<Condition, number>, condition: Condition): void {
+  counts.set(condition, (counts.get(condition) ?? 0) + 1);
+}
+
+function mostCommon(counts: Map<Condition, number>): Condition {
+  let best: Condition | undefined;
   let bestCount = 0;
-  for (const [c, count] of counts) {
-    if (count > bestCount || (count === bestCount && severity(c) > severity(best))) {
-      best = c;
+  for (const [condition, count] of counts) {
+    if (best === undefined || count > bestCount || (count === bestCount && severity(condition) > severity(best))) {
+      best = condition;
       bestCount = count;
     }
   }
-  return best;
+  return best!;
 }
 
 function roundPrecipitation(mm: number): number {
   return Math.round(mm * 10) / 10;
 }
 
-function toDailyPoint(date: string, hours: { point: HourlyPoint; hour: number }[]): DailyPoint {
-  const daytime = hours.filter((h) => h.hour >= DAYTIME_FIRST_HOUR && h.hour <= DAYTIME_LAST_HOUR);
-  const conditionHours = daytime.length > 0 ? daytime : hours;
-  const day: DailyPoint = { date, condition: mostCommon(conditionHours.map((h) => h.point.condition)) };
+function toDailyPoint(date: string, day: DayAccumulator): DailyPoint {
+  const conditionCounts = day.daytimeConditions.size > 0 ? day.daytimeConditions : day.allConditions;
+  const point: DailyPoint = { date, condition: mostCommon(conditionCounts) };
 
-  const temperatures = hours.flatMap((h) => (h.point.temperature === undefined ? [] : [h.point.temperature]));
-  if (temperatures.length > 0) {
-    day.temperatureMin = Math.min(...temperatures);
-    day.temperatureMax = Math.max(...temperatures);
+  if (day.temperatures.length > 0) {
+    point.temperatureMin = Math.min(...day.temperatures);
+    point.temperatureMax = Math.max(...day.temperatures);
   }
 
-  const amounts = hours.flatMap((h) => (h.point.precipitation === undefined ? [] : [h.point.precipitation]));
-  if (amounts.length > 0) day.precipitation = roundPrecipitation(amounts.reduce((sum, mm) => sum + mm, 0));
+  if (day.precipitations.length > 0) {
+    point.precipitation = roundPrecipitation(day.precipitations.reduce((sum, mm) => sum + mm, 0));
+  }
 
-  return day;
+  return point;
 }
 
-export function dailyFromHourly(hours: HourlyPoint[], timeZone: string): DailyPoint[] {
+export function dailyFromHourly(
+  intervals: ForecastInterval[],
+  timeZone: string,
+  fromDate?: string,
+): DailyPoint[] {
   const formatter = formatterFor(timeZone);
-  const days = new Map<string, { point: HourlyPoint; hour: number }[]>();
-  for (const point of hours) {
-    const { date, hour } = localTime(new Date(point.time), formatter);
-    let day = days.get(date);
-    if (!day) {
-      day = [];
-      days.set(date, day);
+  const days = new Map<string, DayAccumulator>();
+  for (const interval of intervals) {
+    const startMs = Date.parse(interval.time);
+    const startLocal = localTime(new Date(startMs), formatter);
+    const startDay = dayFor(days, startLocal.date);
+    startDay.hasStart = true;
+    if (interval.temperature !== undefined) startDay.temperatures.push(interval.temperature);
+    if (interval.precipitation !== undefined) startDay.precipitations.push(interval.precipitation);
+
+    for (let offset = 0; offset < interval.durationHours; offset++) {
+      const { date, hour } =
+        offset === 0 ? startLocal : localTime(new Date(startMs + offset * HOUR_MS), formatter);
+      const day = date === startLocal.date ? startDay : dayFor(days, date);
+      increment(day.allConditions, interval.condition);
+      if (hour >= DAYTIME_FIRST_HOUR && hour <= DAYTIME_LAST_HOUR) {
+        increment(day.daytimeConditions, interval.condition);
+      }
     }
-    day.push({ point, hour });
   }
-  return [...days].map(([date, dayHours]) => toDailyPoint(date, dayHours));
+
+  return [...days]
+    .filter(([date, day]) => day.hasStart && (fromDate === undefined || date >= fromDate))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .slice(0, MAX_DAILY_DAYS)
+    .map(([date, day]) => toDailyPoint(date, day));
 }

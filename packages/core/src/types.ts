@@ -25,6 +25,8 @@ export interface Attribution {
   url: string;
 }
 
+export type IntervalDurationHours = 1 | 3 | 6 | 12;
+
 export interface HourlyPoint {
   time: string;
   condition: Condition;
@@ -41,6 +43,10 @@ export interface HourlyPoint {
   cloudCover?: number;
 }
 
+export interface ForecastInterval extends HourlyPoint {
+  durationHours: IntervalDurationHours;
+}
+
 export interface DailyPoint {
   date: string;
   condition: Condition;
@@ -52,7 +58,7 @@ export interface DailyPoint {
 export interface SourceForecast {
   source: SourceId;
   coordinates: Coordinates;
-  hours: HourlyPoint[];
+  intervals: ForecastInterval[];
   lastModified?: string;
   attribution: Attribution;
   fetchedAt: string;

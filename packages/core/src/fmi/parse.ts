@@ -1,5 +1,5 @@
 import { roundCoordinates } from "../etiquette.ts";
-import type { Coordinates, HourlyPoint, SourceForecast } from "../types.ts";
+import type { Coordinates, ForecastInterval, HourlyPoint, SourceForecast } from "../types.ts";
 import { FMI_ATTRIBUTION } from "./attribution.ts";
 import { mapSmartSymbol } from "./smartSymbol.ts";
 
@@ -45,7 +45,7 @@ export function parseFmiForecast(xml: string, coordinates: Coordinates, times: F
     throw new Error(`FMI response has ${values.length} values for ${hourCount} hours of ${columns} fields`);
   }
 
-  const hours: HourlyPoint[] = [];
+  const intervals: ForecastInterval[] = [];
   const row = new Array<number>(columns);
   let endOfForecast: number | undefined;
   for (let hour = 0; hour < hourCount; hour++) {
@@ -56,7 +56,7 @@ export function parseFmiForecast(xml: string, coordinates: Coordinates, times: F
       if (!Number.isNaN(value)) allNaN = false;
     }
     if (allNaN) {
-      if (hours.length > 0) endOfForecast ??= hour;
+      if (intervals.length > 0) endOfForecast ??= hour;
       continue;
     }
     if (endOfForecast !== undefined) throw new Error("FMI response has an empty hour inside the forecast");
@@ -67,19 +67,24 @@ export function parseFmiForecast(xml: string, coordinates: Coordinates, times: F
     if (Number.isNaN(symbol)) throw new Error(`FMI response has no SmartSymbol at ${unixTime}`);
     const { condition, isDaylight } = mapSmartSymbol(symbol);
 
-    const point: HourlyPoint = { time: new Date(unixTime * 1000).toISOString(), condition, isDaylight };
+    const interval: ForecastInterval = {
+      time: new Date(unixTime * 1000).toISOString(),
+      durationHours: 1,
+      condition,
+      isDaylight,
+    };
     for (const [column, field] of numericColumns) {
       const value = row[column]!;
-      if (!Number.isNaN(value)) point[field] = value;
+      if (!Number.isNaN(value)) interval[field] = value;
     }
-    hours.push(point);
+    intervals.push(interval);
   }
-  if (hours.length === 0) throw new Error("FMI response has no forecast hours");
+  if (intervals.length === 0) throw new Error("FMI response has no forecast intervals");
 
   return {
     source: "fmi",
     coordinates: roundCoordinates(coordinates),
-    hours,
+    intervals,
     attribution: FMI_ATTRIBUTION,
     fetchedAt: times.fetchedAt.toISOString(),
     expiresAt: times.expiresAt.toISOString(),

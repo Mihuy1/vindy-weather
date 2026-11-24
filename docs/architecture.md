@@ -197,7 +197,7 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 - Vitest.
 - Each adapter is tested against **saved real responses** from its source, so a test fails if the source changes its format. A script re-downloads them into the core package's test fixtures.
 - Route tests run against `app.ts` with in-memory versions of the interfaces and a fake `fetch` that returns the saved responses. They go through the forecast route (request in, response out), not the parser's internals.
-- The shared daily calculation is tested on its own with hand-made hours: time zones far from UTC, the day the clocks change, ties, the 06:00–18:00 window, a partial last day and missing values.
+- The shared daily calculation is tested on its own with hand-made forecast intervals: 1-, 3-, 6- and 12-hour intervals weighted by their hours inside 06:00–18:00, intervals crossing local midnight, precipitation assigned by interval start, the 10-day cap, time zones far from UTC, the day the clocks change, ties, a partial first or last day and missing values.
 - A benchmark parses the saved Helsinki full-forecast response from FMI and fails if the median parse time exceeds 5 ms.
 
 ## Known risks
