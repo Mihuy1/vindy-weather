@@ -188,6 +188,20 @@ describe("current location", () => {
     expect(await storedPlaces(app)).toHaveLength(0);
   });
 
+  it("says when Nominatim isn't responding and allows retrying", async () => {
+    const app = await renderApp({ geolocation: { coordinates: HELSINKI } });
+    app.upstream.fail("nominatim", 1);
+
+    await useMyLocation(app);
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Nominatim isn't responding. Try again.");
+    expect(await storedPlaces(app)).toHaveLength(0);
+
+    await useMyLocation(app);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Helsinki" })).toBeTruthy();
+  });
+
   it("shows that location access is off after it's revoked, and removes the place from there", async () => {
     const app = await renderApp({ geolocation: { coordinates: HELSINKI } });
     await addCurrentLocation(app);
@@ -215,6 +229,7 @@ describe("current location", () => {
     await app.user.click(
       within(screen.getByRole("list", { name: "Places" })).getByRole("button", { name: /^Current location/ }),
     );
+    expect(await screen.findByRole("link", { name: "© OpenStreetMap contributors" })).toBeTruthy();
     await app.user.click(await screen.findByRole("button", { name: "Remove place" }));
 
     expect(await screen.findByRole("button", { name: "Use my location" })).toBeTruthy();

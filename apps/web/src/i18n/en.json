@@ -198,6 +198,7 @@
       "unavailable": "Couldn't find your position. Try again.",
       "noPlace": "No place found here",
       "notAvailable": "Current location isn't available on this instance",
+      "nominatimUnavailable": "Nominatim isn't responding. Try again.",
       "failed": "Couldn't add your location. Try again."
     },
     "accessOff": "Location access is off",

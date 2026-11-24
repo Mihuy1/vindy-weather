@@ -8,12 +8,13 @@ export interface UseMyLocationProps {
   onOpened?: () => void;
 }
 
-type Problem = "denied" | "unavailable" | "noPlace" | "notAvailable" | "failed";
+type Problem = "denied" | "unavailable" | "noPlace" | "notAvailable" | "nominatimUnavailable" | "failed";
 
 function problemOf(error: unknown): Problem {
   if (error instanceof LocationError) return error.problem;
   if (error instanceof ApiError && error.status === 422) return "noPlace";
   if (error instanceof ApiError && error.status === 404) return "notAvailable";
+  if (error instanceof ApiError && error.status === 502 && !error.source) return "nominatimUnavailable";
   return "failed";
 }
 

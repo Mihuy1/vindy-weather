@@ -98,6 +98,14 @@ export function SourcePicker({ place, onClose, onSourceChanged, onRemoved }: Sou
       <button type="button" className="btn btn-danger" onClick={remove}>
         {t("sourcePicker.remove")}
       </button>
+      {place.isCurrentLocation && place.nameAttribution && (
+        <p className="foot">
+          {t("location.nameCredit")}{" "}
+          <a href={place.nameAttribution.url} target="_blank" rel="noreferrer">
+            {place.nameAttribution.text}
+          </a>
+        </p>
+      )}
     </div>
   );
 
