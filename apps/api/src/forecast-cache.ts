@@ -1,0 +1,81 @@
+import {
+  roundCoordinates,
+  type Coordinates,
+  type FetchContext,
+  type SourceAdapter,
+  type SourceForecast,
+  type SourceId,
+} from "@vindy/core";
+import { retainUntilFromExpiry, type CacheEntry, type ForecastCache } from "./cache.ts";
+
+export function forecastCacheKey(source: SourceId, coordinates: Coordinates): string {
+  const rounded = roundCoordinates(coordinates);
+  return `${source}:${rounded.lat.toFixed(4)},${rounded.lon.toFixed(4)}`;
+}
+
+function previousFromEntry(entry: CacheEntry): SourceForecast {
+  if (entry.value.lastModified !== undefined || entry.lastModified === undefined) {
+    return entry.value;
+  }
+  return { ...entry.value, lastModified: entry.lastModified };
+}
+
+async function fetchAndStore(
+  cache: ForecastCache,
+  adapter: SourceAdapter,
+  coordinates: Coordinates,
+  key: string,
+  ctx: FetchContext,
+  previous?: SourceForecast,
+): Promise<SourceForecast> {
+  const forecast = await adapter.fetchForecast(coordinates, ctx, previous);
+  const entry: CacheEntry = {
+    value: forecast,
+    expiresAt: forecast.expiresAt,
+    retainUntil: retainUntilFromExpiry(forecast.expiresAt),
+  };
+  if (forecast.lastModified !== undefined) {
+    entry.lastModified = forecast.lastModified;
+  }
+  await cache.put(key, entry);
+  return forecast;
+}
+
+export function createForecastFetcher(cache: ForecastCache) {
+  const inFlight = new Map<string, Promise<SourceForecast>>();
+
+  return async function getForecast(
+    adapter: SourceAdapter,
+    coordinates: Coordinates,
+    ctx: FetchContext,
+  ): Promise<SourceForecast> {
+    const rounded = roundCoordinates(coordinates);
+    const key = forecastCacheKey(adapter.id, rounded);
+    const pendingBeforeLookup = inFlight.get(key);
+    if (pendingBeforeLookup) {
+      return pendingBeforeLookup;
+    }
+
+    const existing = await cache.get(key);
+    if (existing && ctx.now().getTime() < Date.parse(existing.expiresAt)) {
+      return existing.value;
+    }
+
+    const pending = inFlight.get(key);
+    if (pending) {
+      return pending;
+    }
+
+    const previous =
+      existing && ctx.now().getTime() < Date.parse(existing.retainUntil)
+        ? previousFromEntry(existing)
+        : undefined;
+    const request = fetchAndStore(cache, adapter, rounded, key, ctx, previous);
+    inFlight.set(key, request);
+    try {
+      return await request;
+    } finally {
+      inFlight.delete(key);
+    }
+  };
+}

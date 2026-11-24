@@ -11,12 +11,16 @@ import {
 } from "@vindy/core";
 import { Hono } from "hono";
 import { z } from "zod";
+import { createMemoryCache, type ForecastCache } from "./cache.ts";
 import type { Config } from "./config.ts";
+import { createForecastFetcher } from "./forecast-cache.ts";
 
 export interface AppDeps {
   config: Config;
   fetch: typeof fetch;
+  cache?: ForecastCache;
   now?: () => Date;
+  adapters?: Partial<Record<SourceId, SourceAdapter>>;
 }
 
 export interface ErrorBody {
@@ -24,9 +28,8 @@ export interface ErrorBody {
   source?: SourceId;
 }
 
-const ADAPTERS = { fmi } satisfies Partial<Record<SourceId, SourceAdapter>>;
-type AdapterId = keyof typeof ADAPTERS;
-const ADAPTER_IDS = Object.keys(ADAPTERS) as [AdapterId, ...AdapterId[]];
+const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi };
+const SOURCE_IDS = ["fmi", "smhi", "metno", "nws", "openmeteo"] as const satisfies readonly SourceId[];
 
 const SOURCE_NAMES: Record<SourceId, string> = {
   fmi: "FMI",
@@ -53,15 +56,27 @@ function isTimeZone(value: string): boolean {
   }
 }
 
-const forecastQuery = z.object({
-  source: z.enum(ADAPTER_IDS, `must be one of: ${ADAPTER_IDS.join(", ")}`),
-  lat: coordinate(-90, 90),
-  lon: coordinate(-180, 180),
-  tz: z.string().refine(isTimeZone, "must be an IANA time zone"),
-});
+function forecastQuerySchema(adapterIds: SourceId[]) {
+  const message = `must be one of: ${adapterIds.join(", ")}`;
+  return z.object({
+    source: z.enum(SOURCE_IDS, message).refine((id) => adapterIds.includes(id), message),
+    lat: coordinate(-90, 90),
+    lon: coordinate(-180, 180),
+    tz: z.string().refine(isTimeZone, "must be an IANA time zone"),
+  });
+}
 
-export function createApp({ config, fetch, now = () => new Date() }: AppDeps) {
+export function createApp({
+  config,
+  fetch,
+  now = () => new Date(),
+  cache = createMemoryCache(now),
+  adapters = DEFAULT_ADAPTERS,
+}: AppDeps) {
   const ctx: FetchContext = { fetch, userAgent: userAgent(config.contact), now };
+  const getForecast = createForecastFetcher(cache);
+  const adapterIds = SOURCE_IDS.filter((id) => adapters[id] !== undefined);
+  const forecastQuery = forecastQuerySchema(adapterIds);
 
   return new Hono()
     .basePath("/api")
@@ -80,9 +95,16 @@ export function createApp({ config, fetch, now = () => new Date() }: AppDeps) {
       }),
       async (c) => {
         const { source, lat, lon, tz } = c.req.valid("query");
+        const adapter = adapters[source];
+        if (!adapter) {
+          return c.json(
+            { error: `Invalid query. source: must be one of: ${adapterIds.join(", ")}` } satisfies ErrorBody,
+            400,
+          );
+        }
         const name = SOURCE_NAMES[source];
         try {
-          const sourceForecast = await ADAPTERS[source].fetchForecast({ lat, lon }, ctx);
+          const sourceForecast = await getForecast(adapter, { lat, lon }, ctx);
           return c.json(buildForecast(sourceForecast, tz, now()), 200);
         } catch (err) {
           if (err instanceof OutOfCoverageError) {
