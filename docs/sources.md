@@ -98,12 +98,32 @@
   - **Browsers and mobile apps "should not contact the API directly"; a caching proxy is recommended.**
 - Attribution "Data from MET Norway". The app must not look like Yr/NRK/MET. https://api.met.no/doc/License
 
-### Locationforecast in practice (probe, 2026-11-23)
-- The first interval is the current, already-started hour. Nordic points: 55 one-hour intervals (about 54 h), then 6-hour intervals, about 9.75 days in all. Elsewhere: 61 one-hour intervals (about 60 h), then 6-hour. The Nordic forecast is updated hourly.
-- `/complete` adds `apparent_air_temperature` (in live responses but **not in MET's data-model docs**), gusts (Nordic points, one-hour intervals only), percentiles and the probability of precipitation (Nordics). `next_6_hours` has `air_temperature_max/min`. Sizes: `/complete` about 90 KB (5.7 KB gzipped) in the Nordics, `/compact` about 38 KB (2.4 KB).
+### Locationforecast in practice (probe, 2026-11-23 / 2026-11-24)
+- The first interval is the current, already-started hour. Nordic points (Oslo, Tromsø, Helsinki): 53–55 one-hour intervals, then 31 six-hour intervals, followed by one trailing entry containing only `instant` values (no `next_1_hours` or `next_6_hours`), about 9.75 days in all. Elsewhere (New York): 61–65 one-hour intervals, then 26 six-hour intervals, plus one trailing `instant`-only entry. The Nordic forecast is updated hourly.
+- `/complete` adds `apparent_air_temperature` globally (present in both Nordic and New York live responses, though **not in MET's data-model docs**), gusts (`wind_speed_of_gust`, Nordic points on one-hour intervals only; absent in New York), percentiles and `probability_of_precipitation` (Nordics only; absent in New York). `next_6_hours` has `air_temperature_max/min` (not used by Vindy, see ADR 0008). Sizes: `/complete` about 90 KB (5.7 KB gzipped) in the Nordics, about 64 KB in New York; `/compact` about 38 KB (2.4 KB).
 - Headers: `Expires` about 30 minutes after `Last-Modified`. No `Cache-Control` or `ETag`. **`If-Modified-Since` gets a 304.**
 - 5-decimal coordinates returned 200 (rounded), despite the terms saying 403. Vindy rounds anyway. Out-of-range latitude or longitude gets 400. Poles and open sea return forecasts.
-- `symbol_code`: 41 base codes (official legend: github.com/metno/weathericons `weather/legend.csv`), showers and sky codes with `_day`, `_night` or `_polartwilight`. Every precipitation type has an "…andthunder" variant. Two codes carry an official typo: `lightssleetshowersandthunder`, `lightssnowshowersandthunder`. No drizzle, freezing or hail codes.
+- `symbol_code`: 41 base codes (official legend: https://github.com/metno/weathericons `weather/legend.csv`). Sky and shower codes carry `_day`, `_night` or `_polartwilight` suffixes; `_night` and `_polartwilight` mean `daylight: false`, while `_day` or no suffix means `daylight: true`. Every precipitation type has an `…andthunder` variant, all of which map to `thundershowers`. Two codes carry an official typo: `lightssleetshowersandthunder` and `lightssnowshowersandthunder`. No drizzle, freezing or hail codes.
+
+| Base `symbol_code` | Variants | Condition |
+|---|---|---|
+| `clearsky` | `_day`, `_night`, `_polartwilight` | `clear` |
+| `fair` | `_day`, `_night`, `_polartwilight` | `mostly-clear` |
+| `partlycloudy` | `_day`, `_night`, `_polartwilight` | `partly-cloudy` |
+| `cloudy` | none | `overcast` |
+| `fog` | none | `fog` |
+| `lightrainshowers` / `rainshowers` / `heavyrainshowers` | `_day`, `_night`, `_polartwilight` | `light-rain-showers` / `rain-showers` / `heavy-rain-showers` |
+| `lightsleetshowers` / `sleetshowers` / `heavysleetshowers` | `_day`, `_night`, `_polartwilight` | `light-sleet-showers` / `sleet-showers` / `heavy-sleet-showers` |
+| `lightsnowshowers` / `snowshowers` / `heavysnowshowers` | `_day`, `_night`, `_polartwilight` | `light-snow-showers` / `snow-showers` / `heavy-snow-showers` |
+| `lightrain` / `rain` / `heavyrain` | none | `light-rain` / `rain` / `heavy-rain` |
+| `lightsleet` / `sleet` / `heavysleet` | none | `light-sleet` / `sleet` / `heavy-sleet` |
+| `lightsnow` / `snow` / `heavysnow` | none | `light-snow` / `snow` / `heavy-snow` |
+| `lightrainshowersandthunder`, `rainshowersandthunder`, `heavyrainshowersandthunder` | `_day`, `_night`, `_polartwilight` | `thundershowers` |
+| `lightssleetshowersandthunder` *(sic)*, `sleetshowersandthunder`, `heavysleetshowersandthunder` | `_day`, `_night`, `_polartwilight` | `thundershowers` |
+| `lightssnowshowersandthunder` *(sic)*, `snowshowersandthunder`, `heavysnowshowersandthunder` | `_day`, `_night`, `_polartwilight` | `thundershowers` |
+| `lightrainandthunder`, `rainandthunder`, `heavyrainandthunder` | none | `thundershowers` |
+| `lightsleetandthunder`, `sleetandthunder`, `heavysleetandthunder` | none | `thundershowers` |
+| `lightsnowandthunder`, `snowandthunder`, `heavysnowandthunder` | none | `thundershowers` |
 
 ## SMHI
 - **PMP3g v2 was retired on 31 Mar 2026.** Use **SNOW1g v1**. The docs at opendata.smhi.se/apidocs are out of date. https://opendata.smhi.se/metfcst/snow1gv1/

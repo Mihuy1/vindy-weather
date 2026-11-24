@@ -1,0 +1,13 @@
+{
+  "coordinates": {
+    "lat": 59.9139,
+    "lon": 10.7522
+  },
+  "url": "https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=59.9139&lon=10.7522",
+  "status": 200,
+  "headers": {
+    "expires": "Tue, 24 Nov 2026 07:54:01 GMT",
+    "last-modified": "Tue, 24 Nov 2026 07:23:42 GMT"
+  },
+  "recordedAt": "2026-11-24T07:45:38.943Z"
+}

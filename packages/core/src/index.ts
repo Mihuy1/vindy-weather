@@ -21,3 +21,5 @@ export { OutOfCoverageError, SourceUnavailableError } from "./errors.ts";
 export { roundCoordinates, userAgent } from "./etiquette.ts";
 export { fmi } from "./fmi/fmi.ts";
 export { FMI_ATTRIBUTION } from "./fmi/attribution.ts";
+export { metno } from "./metno/metno.ts";
+export { METNO_ATTRIBUTION } from "./metno/attribution.ts";
