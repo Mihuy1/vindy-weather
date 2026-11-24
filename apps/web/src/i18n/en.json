@@ -105,11 +105,25 @@
     "moveUp": "Move {{name}} up",
     "moveDown": "Move {{name}} down",
     "about": "About",
-    "aboutLicense": "Open source · MIT"
+    "aboutLicense": "Open source · MIT",
+    "units": "Units",
+    "sourcesAndAttributions": "Sources and attributions"
   },
   "units": {
     "hpa": "hPa",
-    "inHg": "inHg"
+    "inHg": "inHg",
+    "unitSystem": "Unit system",
+    "metric": "Metric",
+    "imperial": "Imperial",
+    "metricSummary": "°C, mm, hPa",
+    "imperialSummary": "°F, in, inHg",
+    "windSpeed": "Wind speed",
+    "windFollows": "Follows the unit system",
+    "windSpeedUnits": {
+      "m/s": "m/s",
+      "km/h": "km/h",
+      "mph": "mph"
+    }
   },
   "wind": {
     "from": "from {{direction}}",
@@ -136,5 +150,19 @@
   },
   "errors": {
     "unknown": "Something went wrong"
+  },
+  "attributions": {
+    "title": "Sources and attributions",
+    "intro": "Vindy Weather shows data from these services. Each one is credited as its licence requires.",
+    "names": {
+      "geonames": "GeoNames",
+      "openstreetmap": "OpenStreetMap"
+    },
+    "uses": {
+      "officialForecasts": "Official forecasts · {{country}}",
+      "aggregatorForecasts": "Forecasts and place search · Aggregator",
+      "placeSearch": "Place names in search",
+      "currentLocation": "Names for your current location"
+    }
   }
 }

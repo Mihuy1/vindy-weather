@@ -1,4 +1,4 @@
-export type Screen = { name: "places" } | { name: "settings" };
+export type Screen = { name: "places" } | { name: "settings" } | { name: "attributions" };
 
 export interface Navigation {
   getSnapshot(): Screen;
@@ -20,6 +20,7 @@ function readScreen(state: unknown): Screen {
   const candidate = state[STATE_KEY];
   if (!isRecord(candidate)) return PLACES_SCREEN;
   if (candidate.name === "settings") return { name: "settings" };
+  if (candidate.name === "attributions") return { name: "attributions" };
   return PLACES_SCREEN;
 }
 

@@ -1,4 +1,5 @@
 import { usePlaces, useScreen, useServices } from "./AppContext.tsx";
+import { Attributions } from "./screens/Attributions.tsx";
 import { FirstRun } from "./screens/FirstRun.tsx";
 import { PlacePager } from "./screens/PlacePager.tsx";
 import { Settings } from "./screens/Settings.tsx";
@@ -15,7 +16,11 @@ export function App() {
   }
 
   if (places.length === 0) return <FirstRun />;
-  if (screen.name === "settings") return <Settings onClose={() => navigation.back()} />;
+  if (screen.name === "settings")
+    return (
+      <Settings onClose={() => navigation.back()} onOpenAttributions={() => navigation.push({ name: "attributions" })} />
+    );
+  if (screen.name === "attributions") return <Attributions onClose={() => navigation.back()} />;
   return (
     <PlacePager onOpenSettings={() => navigation.push({ name: "settings" })} onChangeSource={openSourcePicker} />
   );
