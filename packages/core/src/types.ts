@@ -29,6 +29,16 @@ export interface PlaceSearchResponse {
   attribution: Attribution;
 }
 
+export interface ReverseGeocodeResult {
+  name: string;
+  region?: string;
+  country: string;
+}
+
+export interface ReverseGeocodeResponse extends ReverseGeocodeResult {
+  attribution: Attribution;
+}
+
 export interface LookupCache {
   get(key: string): Promise<string | undefined>;
   put(key: string, value: string, expiresAt: Date): Promise<void>;

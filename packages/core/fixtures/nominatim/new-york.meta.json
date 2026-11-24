@@ -1,0 +1,16 @@
+{
+  "coordinates": {
+    "lat": 40.71,
+    "lon": -74.01
+  },
+  "url": "https://nominatim.openstreetmap.org/reverse?lat=40.71&lon=-74.01&format=jsonv2&zoom=10&layer=address&accept-language=en",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": null,
+    "expires": null,
+    "last-modified": null,
+    "etag": null
+  },
+  "recordedAt": "2026-11-24T14:41:21.313Z"
+}

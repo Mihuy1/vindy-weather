@@ -17,3 +17,10 @@ export class SourceUnavailableError extends Error {
     this.source = source;
   }
 }
+
+export class NominatimUnavailableError extends Error {
+  override name = "NominatimUnavailableError";
+  constructor(message = "Nominatim isn't responding", options?: { cause?: unknown }) {
+    super(message, options);
+  }
+}

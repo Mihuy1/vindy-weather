@@ -11,6 +11,8 @@ export type {
   PlaceRef,
   PlaceSearchResponse,
   PlaceSearchResult,
+  ReverseGeocodeResponse,
+  ReverseGeocodeResult,
   SourceAdapter,
   SourceForecast,
   SourceId,
@@ -21,8 +23,11 @@ export type { Condition } from "./conditions.ts";
 export { dailyFromHourly } from "./daily.ts";
 export { isDaylight } from "./daylight.ts";
 export { buildForecast } from "./forecast.ts";
-export { OutOfCoverageError, SourceUnavailableError } from "./errors.ts";
+export { NominatimUnavailableError, OutOfCoverageError, SourceUnavailableError } from "./errors.ts";
 export { roundCoordinates, userAgent } from "./etiquette.ts";
+export { NOMINATIM_ATTRIBUTION } from "./nominatim/attribution.ts";
+export { DEFAULT_NOMINATIM_URL, nominatimReverseUrl, reverseGeocodeNominatim } from "./nominatim/nominatim.ts";
+export { parseNominatimReverse } from "./nominatim/parse.ts";
 export { fmi } from "./fmi/fmi.ts";
 export { FMI_ATTRIBUTION } from "./fmi/attribution.ts";
 export { openmeteo } from "./openmeteo/openmeteo.ts";
