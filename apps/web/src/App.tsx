@@ -1,21 +1,16 @@
-import { useEffect, useState } from "react";
-import { api } from "./api.ts";
+import { useState } from "react";
+import { usePlaces } from "./AppContext.tsx";
+import { FirstRun } from "./screens/FirstRun.tsx";
+import { PlacePage } from "./screens/PlacePage.tsx";
+import { Settings } from "./screens/Settings.tsx";
+import "./styles.css";
 
 export function App() {
-  const [status, setStatus] = useState("checking…");
+  const { places, lastViewedPlaceId } = usePlaces();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const place = places.find((p) => p.id === lastViewedPlaceId) ?? places[0];
 
-  useEffect(() => {
-    api.api.health
-      .$get()
-      .then((res) => res.json())
-      .then((body) => setStatus(body.ok ? "backend ok" : "backend not ok"))
-      .catch(() => setStatus("backend unreachable"));
-  }, []);
-
-  return (
-    <main>
-      <h1>Vindy Weather</h1>
-      <p>{status}</p>
-    </main>
-  );
+  if (!place) return <FirstRun />;
+  if (settingsOpen) return <Settings onClose={() => setSettingsOpen(false)} />;
+  return <PlacePage key={place.id} place={place} onOpenSettings={() => setSettingsOpen(true)} />;
 }

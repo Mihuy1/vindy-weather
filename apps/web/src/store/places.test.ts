@@ -1,0 +1,128 @@
+import { describe, expect, it } from "vitest";
+import { createIdbStorage, type KeyValueStorage } from "./storage.ts";
+import { CURRENT_VERSION, loadPlacesStore, migrate, PLACES_KEY, type NewPlace } from "./places.ts";
+
+const helsinki: NewPlace = {
+  name: "Helsinki",
+  region: "Uusimaa",
+  country: "FI",
+  coordinates: { lat: 60.1695, lon: 24.9355 },
+  timeZone: "Europe/Helsinki",
+  source: "fmi",
+  openMeteoId: "658225",
+};
+
+const oslo: NewPlace = {
+  name: "Oslo",
+  country: "NO",
+  coordinates: { lat: 59.9127, lon: 10.7461 },
+  timeZone: "Europe/Oslo",
+  source: "metno",
+  openMeteoId: "3143244",
+};
+
+function ids() {
+  let next = 0;
+  return () => `place-${++next}`;
+}
+
+describe("places store", () => {
+  it("starts empty when nothing is stored", async () => {
+    const store = await loadPlacesStore(createIdbStorage());
+    expect(store.getSnapshot()).toEqual({ places: [], lastViewedPlaceId: null });
+  });
+
+  it("returns the same snapshot until something changes", async () => {
+    const store = await loadPlacesStore(createIdbStorage(), { createId: ids() });
+    const before = store.getSnapshot();
+    expect(store.getSnapshot()).toBe(before);
+
+    let notified = 0;
+    store.subscribe(() => notified++);
+    store.addPlace(helsinki);
+
+    const after = store.getSnapshot();
+    expect(after).not.toBe(before);
+    expect(store.getSnapshot()).toBe(after);
+    expect(notified).toBe(1);
+  });
+
+  it("opens an already saved place instead of adding a copy", async () => {
+    const store = await loadPlacesStore(createIdbStorage(), { createId: ids() });
+    const first = store.addPlace(helsinki);
+    store.addPlace(oslo);
+
+    const again = store.addPlace({ ...helsinki, source: "smhi" });
+
+    expect(again).toBe(first);
+    expect(store.getSnapshot().places.map((place) => place.name)).toEqual(["Helsinki", "Oslo"]);
+    expect(store.getSnapshot().lastViewedPlaceId).toBe(first.id);
+  });
+
+  it("saves to IndexedDB with the version and loads it back", async () => {
+    const storage = createIdbStorage();
+    const store = await loadPlacesStore(storage, { createId: ids() });
+    store.addPlace(helsinki);
+    await store.whenSaved();
+
+    expect(await storage.get(PLACES_KEY)).toEqual({
+      version: CURRENT_VERSION,
+      places: [{ id: "place-1", ...helsinki }],
+      lastViewedPlaceId: "place-1",
+    });
+    const reloaded = await loadPlacesStore(createIdbStorage());
+    expect(reloaded.getSnapshot().places).toEqual([{ id: "place-1", ...helsinki }]);
+  });
+
+  it("keeps working in memory when saving fails", async () => {
+    const errors: unknown[] = [];
+    const failing: KeyValueStorage = {
+      get: async () => undefined,
+      set: async () => {
+        throw new Error("quota exceeded");
+      },
+      del: async () => {},
+    };
+    const store = await loadPlacesStore(failing, { onSaveError: (error) => errors.push(error) });
+    store.addPlace(helsinki);
+    await store.whenSaved();
+
+    expect(store.getSnapshot().places).toHaveLength(1);
+    expect(errors).toHaveLength(1);
+  });
+});
+
+describe("migrate", () => {
+  it("reads version 1 as is", () => {
+    const place = { id: "a", ...helsinki };
+    expect(migrate({ version: 1, places: [place], lastViewedPlaceId: "a" })).toEqual({
+      places: [place],
+      lastViewedPlaceId: "a",
+    });
+  });
+
+  it("drops a last viewed place that no longer exists", () => {
+    expect(migrate({ version: 1, places: [], lastViewedPlaceId: "gone" }).lastViewedPlaceId).toBeNull();
+  });
+
+  it("runs the migration for each older version in order", () => {
+    const steps: number[] = [];
+    const migrations = {
+      0: (stored: Record<string, unknown>) => {
+        steps.push(0);
+        return { ...stored, places: (stored.list as unknown[]) ?? [], version: 1 };
+      },
+    };
+    const place = { id: "a", ...helsinki };
+
+    expect(migrate({ version: 0, list: [place] }, migrations)).toEqual({ places: [place], lastViewedPlaceId: null });
+    expect(steps).toEqual([0]);
+  });
+
+  it("starts empty for unreadable or unknown versions", () => {
+    expect(migrate(undefined)).toEqual({ places: [], lastViewedPlaceId: null });
+    expect(migrate("nonsense")).toEqual({ places: [], lastViewedPlaceId: null });
+    expect(migrate({ version: 0, places: [] })).toEqual({ places: [], lastViewedPlaceId: null });
+    expect(migrate({ version: CURRENT_VERSION + 1, places: [] })).toEqual({ places: [], lastViewedPlaceId: null });
+  });
+});
