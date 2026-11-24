@@ -5,7 +5,7 @@ import type { Coordinates } from "@vindy/core";
 import { startApp } from "../root.tsx";
 import { PLACES_KEY } from "../store/places.ts";
 import { createIdbStorage, type KeyValueStorage } from "../store/storage.ts";
-import { createFakeUpstream, type FakeUpstream } from "./upstream.ts";
+import { createFakeUpstream, type FakeUpstream, type UpstreamResponses } from "./upstream.ts";
 
 export const DEFAULT_NOW = new Date("2026-11-24T08:00:00Z");
 
@@ -110,6 +110,7 @@ export interface RenderAppOptions {
   geolocation?: GeolocationSetting;
   offline?: boolean;
   stored?: Record<string, unknown>;
+  responses?: UpstreamResponses;
 }
 
 export interface AppHarness {
@@ -229,7 +230,7 @@ function stubLanguage(language: string) {
 
 export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarness> {
   const clock = createClock(options.now);
-  const upstream = createFakeUpstream();
+  const upstream = createFakeUpstream(options.responses);
   const backend = createApp({ config: { contact: "test@example.com" }, fetch: upstream.fetch, now: clock.now });
   const geolocation = createFakeGeolocation(options.geolocation, clock);
   const storage = createTrackedStorage();

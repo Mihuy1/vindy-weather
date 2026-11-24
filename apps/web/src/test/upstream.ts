@@ -61,7 +61,9 @@ function respond({ meta, body }: Fixture): Response {
   return new Response(body, { status: meta.status, headers });
 }
 
-export function createFakeUpstream(): FakeUpstream {
+export type UpstreamResponses = Partial<Record<UpstreamService, Fixture>>;
+
+export function createFakeUpstream(responses: UpstreamResponses = {}): FakeUpstream {
   const calls: string[] = [];
   const failures = new Map<UpstreamService, number>();
   const fetch: typeof globalThis.fetch = async (input) => {
@@ -73,7 +75,7 @@ export function createFakeUpstream(): FakeUpstream {
       failures.set(service, remaining - 1);
       throw new TypeError("fetch failed");
     }
-    return respond(fixtureFor(service, url));
+    return respond(responses[service] ?? fixtureFor(service, url));
   };
   return {
     fetch,

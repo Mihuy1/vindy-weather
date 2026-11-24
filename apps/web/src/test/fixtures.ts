@@ -42,3 +42,22 @@ export const FIXTURES = {
   nwsHourly: fixture("nws/new-york.hourly.meta.json", "nws/new-york.hourly.json"),
   openmeteo: fixture("openmeteo/berlin.meta.json", "openmeteo/berlin.json"),
 } as const;
+
+export function withFmiHour(base: Fixture, isoTime: string, values: Readonly<Record<string, number>>): Fixture {
+  const fields = [...base.body.matchAll(/<swe:field name="([^"]+)"/g)].map((match) => match[1]!);
+  const epoch = String(Date.parse(isoTime) / 1000);
+  const lines = base.body.split("\n");
+  const positionsStart = lines.findIndex((line) => line.includes("<gmlcov:positions>"));
+  const tuplesStart = lines.findIndex((line) => line.includes("<gml:doubleOrNilReasonTupleList>"));
+  const row = lines.slice(positionsStart + 1).findIndex((line) => line.trim().split(/\s+/)[2] === epoch);
+  if (row < 0) throw new Error(`The FMI fixture has no hour at ${isoTime}`);
+  const index = tuplesStart + 1 + row;
+  const cells = lines[index]!.trim().split(/\s+/);
+  for (const [name, value] of Object.entries(values)) {
+    const column = fields.indexOf(name);
+    if (column < 0) throw new Error(`The FMI fixture has no ${name} field`);
+    cells[column] = String(value);
+  }
+  lines[index] = `                ${cells.join(" ")} `;
+  return { meta: base.meta, body: lines.join("\n") };
+}
