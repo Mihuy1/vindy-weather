@@ -40,11 +40,22 @@
       "openmeteo": "Open-Meteo"
     }
   },
+  "pager": {
+    "places": "Places",
+    "currentLocation": "Current location, {{name}}"
+  },
   "settings": {
     "open": "Settings",
     "title": "Settings",
     "back": "Back",
-    "addPlace": "Add a place"
+    "addPlace": "Add a place",
+    "places": "Places",
+    "currentLocation": "Current location",
+    "placeSummary": "{{detail}} · {{source}}",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "about": "About",
+    "aboutLicense": "Open source · MIT"
   },
   "units": {
     "hpa": "hPa",

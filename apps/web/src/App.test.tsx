@@ -1,8 +1,8 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import type { Forecast } from "@vindy/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SEARCH_DEBOUNCE_MS } from "./screens/PlaceSearch.tsx";
-import { CURRENT_VERSION, PLACES_KEY } from "./store/places.ts";
+import { CURRENT_VERSION, PLACES_KEY, type Place } from "./store/places.ts";
 import { renderApp, type AppHarness } from "./test/harness.tsx";
 
 beforeEach(() => {
@@ -250,5 +250,251 @@ describe("units and formatting defaults", () => {
       await expectedTemperature(app, { source: "fmi", lat: "60.1695", lon: "24.9355", tz: "Europe/Helsinki" }),
     );
     expect(screen.getByText("15.00")).toBeTruthy();
+  });
+});
+
+const HELSINKI_PLACE: Place = {
+  id: "place-helsinki",
+  name: "Helsinki",
+  region: "Uusimaa",
+  country: "FI",
+  countryName: "Finland",
+  coordinates: { lat: 60.1695, lon: 24.9355 },
+  timeZone: "Europe/Helsinki",
+  source: "fmi",
+  openMeteoId: "658225",
+};
+
+const SPRINGFIELD_PLACE: Place = {
+  id: "place-springfield",
+  name: "Springfield",
+  region: "Missouri",
+  country: "US",
+  countryName: "United States",
+  coordinates: { lat: 37.2153, lon: -93.2982 },
+  timeZone: "America/Chicago",
+  source: "nws",
+  openMeteoId: "4409896",
+};
+
+const HELSINKIBREEN_PLACE: Place = {
+  id: "place-helsinkibreen",
+  name: "Helsinkibreen",
+  region: "Svalbard",
+  country: "SJ",
+  countryName: "Svalbard & Jan Mayen",
+  coordinates: { lat: 78.9558, lon: 16.8351 },
+  timeZone: "Arctic/Longyearbyen",
+  source: "openmeteo",
+  openMeteoId: "2730686",
+};
+
+function storedPlacesState(places: Place[], lastViewedPlaceId: string | null = places[0]?.id ?? null) {
+  return { [PLACES_KEY]: { version: 1, places, lastViewedPlaceId } };
+}
+
+describe("place pager", () => {
+  it("changes the visible place and active dot with arrow keys and remembers the place viewed last", async () => {
+    const app = await renderApp({
+      stored: storedPlacesState([HELSINKI_PLACE, SPRINGFIELD_PLACE, HELSINKIBREEN_PLACE], HELSINKI_PLACE.id),
+    });
+
+    expect(await placeHeading("Helsinki")).toBeTruthy();
+    const dotsNav = screen.getByRole("navigation", { name: "Places" });
+    expect(within(dotsNav).getByRole("button", { name: "Helsinki" }).getAttribute("aria-current")).toBe("true");
+    expect(within(dotsNav).getByRole("button", { name: "Springfield" }).getAttribute("aria-current")).toBeNull();
+
+    await app.user.keyboard("{ArrowRight}");
+    expect(await placeHeading("Springfield")).toBeTruthy();
+    expect(within(dotsNav).getByRole("button", { name: "Springfield" }).getAttribute("aria-current")).toBe("true");
+    expect(within(dotsNav).getByRole("button", { name: "Helsinki" }).getAttribute("aria-current")).toBeNull();
+
+    await app.user.keyboard("{ArrowRight}");
+    expect(await placeHeading("Helsinkibreen")).toBeTruthy();
+    expect(within(dotsNav).getByRole("button", { name: "Helsinkibreen" }).getAttribute("aria-current")).toBe("true");
+
+    await app.remount();
+    expect(await placeHeading("Helsinkibreen")).toBeTruthy();
+    const remountedDots = screen.getByRole("navigation", { name: "Places" });
+    expect(within(remountedDots).getByRole("button", { name: "Helsinkibreen" }).getAttribute("aria-current")).toBe(
+      "true",
+    );
+
+    await app.user.keyboard("{ArrowLeft}");
+    expect(await placeHeading("Springfield")).toBeTruthy();
+    expect(within(remountedDots).getByRole("button", { name: "Springfield" }).getAttribute("aria-current")).toBe(
+      "true",
+    );
+  });
+
+  it("updates the visible place, dots and stored last viewed place when IntersectionObserver reports a swipe", async () => {
+    const app = await renderApp({
+      stored: storedPlacesState([HELSINKI_PLACE, SPRINGFIELD_PLACE], HELSINKI_PLACE.id),
+    });
+
+    expect(await placeHeading("Helsinki")).toBeTruthy();
+    app.swipeTo(SPRINGFIELD_PLACE.id);
+
+    expect(await placeHeading("Springfield")).toBeTruthy();
+    const dotsNav = screen.getByRole("navigation", { name: "Places" });
+    expect(within(dotsNav).getByRole("button", { name: "Springfield" }).getAttribute("aria-current")).toBe("true");
+    const saved = (await app.storedPlaces()) as { lastViewedPlaceId: string };
+    expect(saved.lastViewedPlaceId).toBe(SPRINGFIELD_PLACE.id);
+  });
+
+  it("shows an arrow dot for the current location", async () => {
+    const currentLocation: Place = { ...HELSINKI_PLACE, id: "current", isCurrentLocation: true, openMeteoId: undefined };
+    await renderApp({
+      stored: storedPlacesState([currentLocation, SPRINGFIELD_PLACE], currentLocation.id),
+    });
+
+    const dotsNav = screen.getByRole("navigation", { name: "Places" });
+    const currentDot = within(dotsNav).getByRole("button", { name: "Current location, Helsinki" });
+    expect(currentDot.getAttribute("aria-current")).toBe("true");
+    expect(currentDot.querySelector("svg.loc")).not.toBeNull();
+  });
+});
+
+describe("settings screen and history back", () => {
+  it("opens settings from a place page and closes it on browser back", async () => {
+    const app = await renderApp({
+      stored: storedPlacesState([HELSINKI_PLACE, SPRINGFIELD_PLACE], SPRINGFIELD_PLACE.id),
+    });
+
+    expect(await placeHeading("Springfield")).toBeTruthy();
+    const lengthBefore = window.history.length;
+
+    await openSettings(app);
+    expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
+    expect(window.history.length).toBeGreaterThanOrEqual(lengthBefore);
+    expect(screen.getByRole("heading", { level: 2, name: "Places" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "About" })).toBeTruthy();
+    expect(screen.getByText("Open source · MIT")).toBeTruthy();
+
+    await act(async () => {
+      window.history.back();
+      await sleep(10);
+    });
+
+    expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
+    expect(await placeHeading("Springfield")).toBeTruthy();
+  });
+
+  it("closes settings with the back button", async () => {
+    const app = await renderApp({
+      stored: storedPlacesState([HELSINKI_PLACE], HELSINKI_PLACE.id),
+    });
+
+    await openSettings(app);
+    expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
+
+    await app.user.click(screen.getByRole("button", { name: "Back" }));
+    await act(() => sleep(10));
+
+    expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
+    expect(await placeHeading("Helsinki")).toBeTruthy();
+  });
+});
+
+describe("places list in settings", () => {
+  it("shows name, country and source as plain text without badges, and pins current location at the top", async () => {
+    const currentLocation: Place = { ...HELSINKI_PLACE, id: "current", isCurrentLocation: true, openMeteoId: undefined };
+    const app = await renderApp({
+      stored: storedPlacesState([SPRINGFIELD_PLACE, currentLocation, HELSINKIBREEN_PLACE], SPRINGFIELD_PLACE.id),
+    });
+
+    await openSettings(app);
+    const list = screen.getByRole("list", { name: "Places" });
+    const items = within(list).getAllByRole("listitem");
+
+    expect(items).toHaveLength(3);
+    expect(items[0]!.textContent).toContain("Current location");
+    expect(items[0]!.textContent).toContain("Helsinki · FMI");
+    expect(within(items[0]!).queryByRole("button", { name: /Move/ })).toBeNull();
+
+    expect(items[1]!.textContent).toContain("Springfield");
+    expect(items[1]!.textContent).toContain("United States · NWS");
+    expect(items[2]!.textContent).toContain("Helsinkibreen");
+    expect(items[2]!.textContent).toContain("Svalbard & Jan Mayen · Open-Meteo");
+
+    expect(list.querySelector(".badge")).toBeNull();
+    expect(list.textContent).not.toContain("Official");
+    expect(list.textContent).not.toContain("Aggregator");
+
+    expect((within(items[1]!).getByRole("button", { name: "Move Springfield up" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    expect(
+      (within(items[2]!).getByRole("button", { name: "Move Helsinkibreen down" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
+  it("reorders places with move up/down buttons and persists the order", async () => {
+    const app = await renderApp({
+      stored: storedPlacesState([HELSINKI_PLACE, SPRINGFIELD_PLACE, HELSINKIBREEN_PLACE], HELSINKI_PLACE.id),
+    });
+
+    await openSettings(app);
+    const list = screen.getByRole("list", { name: "Places" });
+
+    await app.user.click(within(list).getByRole("button", { name: "Move Helsinkibreen up" }));
+    expect(within(list).getAllByRole("listitem").map((el) => el.querySelector("b")?.textContent)).toEqual([
+      "Helsinki",
+      "Helsinkibreen",
+      "Springfield",
+    ]);
+
+    await app.user.click(within(list).getByRole("button", { name: "Move Helsinki down" }));
+    expect(within(list).getAllByRole("listitem").map((el) => el.querySelector("b")?.textContent)).toEqual([
+      "Helsinkibreen",
+      "Helsinki",
+      "Springfield",
+    ]);
+
+    const saved = (await app.storedPlaces()) as { places: Place[] };
+    expect(saved.places.map((p) => p.name)).toEqual(["Helsinkibreen", "Helsinki", "Springfield"]);
+
+    await app.remount();
+    await openSettings(app);
+    const reloadedList = screen.getByRole("list", { name: "Places" });
+    expect(within(reloadedList).getAllByRole("listitem").map((el) => el.querySelector("b")?.textContent)).toEqual([
+      "Helsinkibreen",
+      "Helsinki",
+      "Springfield",
+    ]);
+  });
+
+  it("reorders saved places by dragging", async () => {
+    const app = await renderApp({
+      stored: storedPlacesState([HELSINKI_PLACE, SPRINGFIELD_PLACE, HELSINKIBREEN_PLACE], HELSINKI_PLACE.id),
+    });
+
+    await openSettings(app);
+    const list = screen.getByRole("list", { name: "Places" });
+    const items = within(list).getAllByRole("listitem");
+    const dataTransfer = {
+      effectAllowed: "",
+      dropEffect: "",
+      data: {} as Record<string, string>,
+      setData(type: string, val: string) {
+        this.data[type] = val;
+      },
+      getData(type: string) {
+        return this.data[type] ?? "";
+      },
+    };
+
+    fireEvent.dragStart(items[2]!, { dataTransfer });
+    fireEvent.dragOver(items[0]!, { dataTransfer });
+    fireEvent.drop(items[0]!, { dataTransfer });
+    fireEvent.dragEnd(items[2]!, { dataTransfer });
+
+    expect(within(list).getAllByRole("listitem").map((el) => el.querySelector("b")?.textContent)).toEqual([
+      "Helsinkibreen",
+      "Helsinki",
+      "Springfield",
+    ]);
+    const saved = (await app.storedPlaces()) as { places: Place[] };
+    expect(saved.places.map((p) => p.name)).toEqual(["Helsinkibreen", "Helsinki", "Springfield"]);
   });
 });

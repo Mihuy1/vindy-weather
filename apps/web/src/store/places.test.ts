@@ -116,6 +116,34 @@ describe("places store", () => {
     expect(store.getSnapshot().places).toHaveLength(1);
     expect(errors).toHaveLength(1);
   });
+
+  it("reorders saved places and keeps the current location pinned at the top", async () => {
+    const storage = createIdbStorage();
+    const store = await loadPlacesStore(storage, { createId: ids() });
+    const current = store.addPlace({ ...helsinki, isCurrentLocation: true, openMeteoId: undefined });
+    const first = store.addPlace(oslo);
+    const second = store.addPlace({
+      name: "Stockholm",
+      country: "SE",
+      coordinates: { lat: 59.3293, lon: 18.0686 },
+      timeZone: "Europe/Stockholm",
+      source: "smhi",
+      openMeteoId: "2673730",
+    });
+
+    store.movePlace(current.id, 2);
+    expect(store.getSnapshot().places.map((p) => p.id)).toEqual([current.id, first.id, second.id]);
+
+    store.movePlace(first.id, 0);
+    expect(store.getSnapshot().places.map((p) => p.id)).toEqual([current.id, first.id, second.id]);
+
+    store.movePlace(second.id, 1);
+    expect(store.getSnapshot().places.map((p) => p.id)).toEqual([current.id, second.id, first.id]);
+
+    await store.whenSaved();
+    const reloaded = await loadPlacesStore(storage);
+    expect(reloaded.getSnapshot().places.map((p) => p.id)).toEqual([current.id, second.id, first.id]);
+  });
 });
 
 describe("migrate", () => {

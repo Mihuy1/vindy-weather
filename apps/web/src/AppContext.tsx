@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, useSyncExternalStore } from "react"
 import { useTranslation } from "react-i18next";
 import type { Api } from "./api.ts";
 import { createFormatter, formattingLocale, resolveUnits, type Formatter } from "./format.ts";
+import type { Navigation, Screen } from "./navigation.ts";
 import type { PlacesState, PlacesStore } from "./store/places.ts";
 
 export interface AppServices {
@@ -10,6 +11,7 @@ export interface AppServices {
   geolocation: Geolocation;
   places: PlacesStore;
   language: () => string;
+  navigation: Navigation;
 }
 
 export const AppContext = createContext<AppServices | null>(null);
@@ -66,4 +68,9 @@ export function useFormatter(): Formatter {
       }),
     [locale, resolved.unitSystem, resolved.windSpeedUnit, t],
   );
+}
+
+export function useScreen(): Screen {
+  const { navigation } = useServices();
+  return useSyncExternalStore(navigation.subscribe, navigation.getSnapshot);
 }

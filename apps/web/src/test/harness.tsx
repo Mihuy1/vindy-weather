@@ -124,8 +124,91 @@ export interface AppHarness {
   stored(key: string): Promise<unknown>;
   storedPlaces(): Promise<unknown>;
   flushStorage(): Promise<void>;
+  swipeTo(placeIdOrIndex: string | number): void;
   remount(): Promise<void>;
   unmount(): void;
+}
+
+interface FakeObserverRecord {
+  callback: IntersectionObserverCallback;
+  targets: Set<Element>;
+}
+
+function stubIntersectionObserver() {
+  const Original = globalThis.IntersectionObserver;
+  const observers = new Set<FakeObserverRecord>();
+
+  class FakeIntersectionObserver implements IntersectionObserver {
+    readonly root: Element | Document | null;
+    readonly rootMargin: string;
+    readonly scrollMargin: string = "0px";
+    readonly thresholds: ReadonlyArray<number>;
+    readonly #record: FakeObserverRecord;
+
+    constructor(callback: IntersectionObserverCallback, options: IntersectionObserverInit = {}) {
+      this.root = options.root ?? null;
+      this.rootMargin = options.rootMargin ?? "0px";
+      const t = options.threshold ?? 0;
+      this.thresholds = Array.isArray(t) ? t : [t];
+      this.#record = { callback, targets: new Set() };
+      observers.add(this.#record);
+    }
+
+    observe(target: Element) {
+      this.#record.targets.add(target);
+    }
+
+    unobserve(target: Element) {
+      this.#record.targets.delete(target);
+    }
+
+    disconnect() {
+      this.#record.targets.clear();
+      observers.delete(this.#record);
+    }
+
+    takeRecords(): IntersectionObserverEntry[] {
+      return [];
+    }
+  }
+
+  Object.defineProperty(globalThis, "IntersectionObserver", {
+    configurable: true,
+    writable: true,
+    value: FakeIntersectionObserver,
+  });
+
+  restorers.push(() => {
+    Object.defineProperty(globalThis, "IntersectionObserver", {
+      configurable: true,
+      writable: true,
+      value: Original,
+    });
+  });
+
+  return {
+    swipeTo(placeIdOrIndex: string | number) {
+      act(() => {
+        for (const record of observers) {
+          const targets = [...record.targets];
+          const target =
+            typeof placeIdOrIndex === "number"
+              ? targets[placeIdOrIndex]
+              : targets.find((el) => (el as HTMLElement).dataset.placeId === placeIdOrIndex);
+          if (!target) continue;
+          const entries = targets.map(
+            (el) =>
+              ({
+                target: el,
+                isIntersecting: el === target,
+                intersectionRatio: el === target ? 1 : 0,
+              }) as IntersectionObserverEntry,
+          );
+          record.callback(entries, {} as IntersectionObserver);
+        }
+      });
+    },
+  };
 }
 
 const restorers: (() => void)[] = [];
@@ -154,6 +237,11 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
   let offline = options.offline ?? false;
 
   stubLanguage(options.language ?? "en");
+  const observerStub = stubIntersectionObserver();
+  window.history.replaceState(null, "");
+  restorers.push(() => {
+    window.history.replaceState(null, "");
+  });
   for (const [key, value] of Object.entries(options.stored ?? {})) await storage.set(key, value);
 
   const fetch: typeof globalThis.fetch = async (input, init) => {
@@ -195,9 +283,11 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
       return storage.get(PLACES_KEY);
     },
     flushStorage: () => storage.flush(),
+    swipeTo: observerStub.swipeTo,
     async remount() {
       await storage.flush();
       current.unmount();
+      window.history.replaceState(null, "");
       current = await mount();
     },
     unmount() {

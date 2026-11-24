@@ -12,7 +12,7 @@ import type { Place } from "../store/places.ts";
 
 export interface PlacePageProps {
   place: Place;
-  onOpenSettings: () => void;
+  onOpenSettings?: () => void;
   onChangeSource: () => void;
 }
 
@@ -69,6 +69,68 @@ export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePagePr
     </button>
   );
 
+  const content = (
+    <article className="scroll" aria-labelledby={`place-${place.id}`} {...handlers}>
+      {pull > 0 && (
+        <div className="pull" aria-hidden="true" style={{ height: Math.min(pull, PULL_THRESHOLD_PX) }}>
+          ↻
+        </div>
+      )}
+      <header>
+        <h1 id={`place-${place.id}`}>{place.name}</h1>
+        <div className="meta">
+          <SourceBadge source={place.source} />
+          {data && <time dateTime={data.current.time}>{format.time(data.current.time, data.timeZone)}</time>}
+          {data && <span>{ago ? t("place.updated", { ago }) : t("place.updatedJustNow")}</span>}
+          {data && (
+            <button
+              type="button"
+              className="link"
+              onClick={refresh}
+              disabled={forecast.isFetching}
+              aria-label={forecast.isFetching ? t("place.refreshing") : t("place.refresh")}
+            >
+              ↻
+            </button>
+          )}
+        </div>
+        {data && forecast.isError && !forecast.isFetching && (
+          <div className="err" role="alert">
+            {refreshErrorText(forecast.error, t)} {notCovered && changeSourceButton}
+          </div>
+        )}
+      </header>
+      {forecast.isPending && <p className="sub">{t("place.loading")}</p>}
+      {forecast.isError && !data && (
+        <div className="err" role="alert">
+          <p>{loadErrorText(forecast.error, t)}</p>
+          <p className="actions">
+            {!notCovered && (
+              <button type="button" className="link" onClick={refresh} disabled={forecast.isFetching}>
+                {t("place.retry")}
+              </button>
+            )}
+            {changeSourceButton}
+          </p>
+        </div>
+      )}
+      {temperature !== undefined && (
+        <p className="big" aria-label={t("place.currentTemperature")}>
+          {format.temperature(temperature)}
+        </p>
+      )}
+      {data && (
+        <footer className="foot">
+          <a href={data.attribution.url} target="_blank" rel="noreferrer">
+            {data.attribution.text}
+          </a>
+        </footer>
+      )}
+    </article>
+  );
+
+  if (!onOpenSettings) return content;
+
   return (
     <main className="screen">
       <div className="top">
@@ -77,63 +139,7 @@ export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePagePr
           ⚙
         </button>
       </div>
-      <article className="scroll" aria-labelledby={`place-${place.id}`} {...handlers}>
-        {pull > 0 && (
-          <div className="pull" aria-hidden="true" style={{ height: Math.min(pull, PULL_THRESHOLD_PX) }}>
-            ↻
-          </div>
-        )}
-        <header>
-          <h1 id={`place-${place.id}`}>{place.name}</h1>
-          <div className="meta">
-            <SourceBadge source={place.source} />
-            {data && <time dateTime={data.current.time}>{format.time(data.current.time, data.timeZone)}</time>}
-            {data && <span>{ago ? t("place.updated", { ago }) : t("place.updatedJustNow")}</span>}
-            {data && (
-              <button
-                type="button"
-                className="link"
-                onClick={refresh}
-                disabled={forecast.isFetching}
-                aria-label={forecast.isFetching ? t("place.refreshing") : t("place.refresh")}
-              >
-                ↻
-              </button>
-            )}
-          </div>
-          {data && forecast.isError && !forecast.isFetching && (
-            <div className="err" role="alert">
-              {refreshErrorText(forecast.error, t)} {notCovered && changeSourceButton}
-            </div>
-          )}
-        </header>
-        {forecast.isPending && <p className="sub">{t("place.loading")}</p>}
-        {forecast.isError && !data && (
-          <div className="err" role="alert">
-            <p>{loadErrorText(forecast.error, t)}</p>
-            <p className="actions">
-              {!notCovered && (
-                <button type="button" className="link" onClick={refresh} disabled={forecast.isFetching}>
-                  {t("place.retry")}
-                </button>
-              )}
-              {changeSourceButton}
-            </p>
-          </div>
-        )}
-        {temperature !== undefined && (
-          <p className="big" aria-label={t("place.currentTemperature")}>
-            {format.temperature(temperature)}
-          </p>
-        )}
-        {data && (
-          <footer className="foot">
-            <a href={data.attribution.url} target="_blank" rel="noreferrer">
-              {data.attribution.text}
-            </a>
-          </footer>
-        )}
-      </article>
+      {content}
     </main>
   );
 }
