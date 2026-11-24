@@ -11,7 +11,7 @@ A weather service that Vindy Weather can get forecasts from, such as FMI or Open
 _Avoid_: provider, API, service, data provider
 
 **Official source**:
-A source run by a government weather service, such as FMI, SMHI, MET Norway or NWS. The app labels it "Official · *Country*".
+A source run by a government weather service, such as FMI, SMHI, MET Norway or NWS. The app labels it "Official · _Country_".
 _Avoid_: government service, national institute, met office
 
 **Aggregator**:
