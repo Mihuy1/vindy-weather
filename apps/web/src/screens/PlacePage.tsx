@@ -2,8 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { SourceId } from "@vindy/core";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
-import { useServices } from "../AppContext.tsx";
-import { formatAgo, formatCelsius, formatCountry } from "../format.ts";
+import { useServices, useFormatter } from "../AppContext.tsx";
 import { forecastQuery } from "../query.ts";
 import { SOURCE_COUNTRY } from "../sources.ts";
 import type { Place } from "../store/places.ts";
@@ -14,22 +13,24 @@ export interface PlacePageProps {
 }
 
 function SourceBadge({ source }: { source: SourceId }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const format = useFormatter();
   const name = t(`source.names.${source}`);
   const country = SOURCE_COUNTRY[source];
   return country ? (
-    <span className="badge">{t("source.official", { name, country: formatCountry(country, i18n.language) })}</span>
+    <span className="badge">{t("source.official", { name, country: format.country(country) })}</span>
   ) : (
     <span className="badge agg">{t("source.aggregator", { name })}</span>
   );
 }
 
 export function PlacePage({ place, onOpenSettings }: PlacePageProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { api, now } = useServices();
+  const format = useFormatter();
   const forecast = useQuery(forecastQuery(api, now, place));
   const data = forecast.data;
-  const ago = data ? formatAgo(data.fetchedAt, now(), i18n.language) : undefined;
+  const ago = data ? format.ago(data.fetchedAt, now()) : undefined;
   const temperature = data?.current.temperature;
 
   return (
@@ -45,6 +46,7 @@ export function PlacePage({ place, onOpenSettings }: PlacePageProps) {
           <h1 id={`place-${place.id}`}>{place.name}</h1>
           <div className="meta">
             <SourceBadge source={place.source} />
+            {data && <time dateTime={data.current.time}>{format.time(data.current.time, data.timeZone)}</time>}
             {data && <span>{ago ? t("place.updated", { ago }) : t("place.updatedJustNow")}</span>}
           </div>
         </header>
@@ -61,7 +63,7 @@ export function PlacePage({ place, onOpenSettings }: PlacePageProps) {
         )}
         {temperature !== undefined && (
           <p className="big" aria-label={t("place.currentTemperature")}>
-            {formatCelsius(temperature, i18n.language)}
+            {format.temperature(temperature)}
           </p>
         )}
         {data && (

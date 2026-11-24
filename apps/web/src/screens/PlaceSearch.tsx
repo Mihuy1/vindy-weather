@@ -3,8 +3,7 @@ import type { PlaceSearchResult } from "@vindy/core";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
-import { useServices } from "../AppContext.tsx";
-import { formatCountry } from "../format.ts";
+import { useFormatter, useServices } from "../AppContext.tsx";
 import { searchQuery, sourcesQuery } from "../query.ts";
 
 export const SEARCH_DEBOUNCE_MS = 250;
@@ -14,8 +13,9 @@ export interface PlaceSearchProps {
 }
 
 export function PlaceSearch({ onPlaceOpened }: PlaceSearchProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { api, places } = useServices();
+  const format = useFormatter();
   const queryClient = useQueryClient();
   const inputId = useId();
   const [text, setText] = useState("");
@@ -99,7 +99,7 @@ export function PlaceSearch({ onPlaceOpened }: PlaceSearchProps) {
                   <span className="n">
                     <b>{result.name}</b>
                     <span>
-                      {[result.region, result.countryName ?? formatCountry(result.country, i18n.language)]
+                      {[result.region, result.countryName ?? format.country(result.country)]
                         .filter(Boolean)
                         .join(", ")}
                     </span>

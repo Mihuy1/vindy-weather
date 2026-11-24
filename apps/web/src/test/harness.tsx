@@ -153,7 +153,7 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
   const apiCalls: string[] = [];
   let offline = options.offline ?? false;
 
-  if (options.language) stubLanguage(options.language);
+  stubLanguage(options.language ?? "en");
   for (const [key, value] of Object.entries(options.stored ?? {})) await storage.set(key, value);
 
   const fetch: typeof globalThis.fetch = async (input, init) => {

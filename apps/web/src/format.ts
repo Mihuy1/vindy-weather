@@ -2,8 +2,332 @@ const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
-export function formatCelsius(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { style: "unit", unit: "celsius", maximumFractionDigits: 0 }).format(value);
+const MM_PER_INCH = 25.4;
+const HPA_PER_INHG = 33.863886666667;
+const KMH_PER_MS = 3.6;
+const MPH_PER_MS = 3600 / 1609.344;
+
+const IMPERIAL_REGIONS = new Set(["US", "PR", "VI", "GU", "AS", "MP", "LR", "MM"]);
+const MS_REGIONS = new Set(["FI", "SE", "NO", "DK", "IS", "EE", "LV", "LT"]);
+const COMPASS_POINTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export type UnitSystem = "metric" | "imperial";
+export type WindSpeedUnit = "m/s" | "km/h" | "mph";
+export type CompassPoint = (typeof COMPASS_POINTS)[number];
+
+export interface UnitSettings {
+  unitSystem: UnitSystem | null;
+  windSpeedUnit: WindSpeedUnit | null;
+}
+
+export interface ResolvedUnits {
+  unitSystem: UnitSystem;
+  windSpeedUnit: WindSpeedUnit;
+}
+
+export interface PressureLabels {
+  hpa: string;
+  inHg: string;
+}
+
+export interface PrecipitationInput {
+  amount?: number;
+  probability?: number;
+}
+
+export interface FormattedPrecipitation {
+  amount?: string;
+  amountCompact?: string;
+  probability?: string;
+}
+
+export interface FormatterOptions {
+  locale: string;
+  unitSystem: UnitSystem;
+  windSpeedUnit: WindSpeedUnit;
+  pressureLabels?: PressureLabels;
+  windDirections?: Readonly<Record<CompassPoint, string>>;
+  windShortDirections?: Readonly<Record<CompassPoint, string>>;
+}
+
+export interface Formatter {
+  readonly locale: string;
+  readonly unitSystem: UnitSystem;
+  readonly windSpeedUnit: WindSpeedUnit;
+  temperature(celsius: number): string;
+  degrees(celsius: number): string;
+  windSpeed(ms: number): string;
+  windSpeedValue(ms: number): string;
+  windDirection(degrees: number): string;
+  windDirectionShort(degrees: number): string;
+  precipitation(input: PrecipitationInput): FormattedPrecipitation | null;
+  precipitationAmount(mm: number): string;
+  pressure(hpa: number): string;
+  percent(value: number): string;
+  hour(isoTime: string, timeZone: string): string;
+  time(isoTime: string, timeZone: string): string;
+  day(isoDateOrTime: string, timeZone: string): string;
+  weekday(isoTime: string, timeZone: string): string;
+  ago(fetchedAt: string, now: Date): string | undefined;
+  country(code: string): string;
+}
+
+export const DEFAULT_PRESSURE_LABELS: PressureLabels = {
+  hpa: "hPa",
+  inHg: "inHg",
+};
+
+export const DEFAULT_WIND_DIRECTIONS: Readonly<Record<CompassPoint, string>> = {
+  N: "north",
+  NE: "northeast",
+  E: "east",
+  SE: "southeast",
+  S: "south",
+  SW: "southwest",
+  W: "west",
+  NW: "northwest",
+};
+
+export const DEFAULT_WIND_SHORT_DIRECTIONS: Readonly<Record<CompassPoint, string>> = {
+  N: "N",
+  NE: "NE",
+  E: "E",
+  SE: "SE",
+  S: "S",
+  SW: "SW",
+  W: "W",
+  NW: "NW",
+};
+
+const WIND_INTL_UNIT: Readonly<Record<WindSpeedUnit, string>> = {
+  "m/s": "meter-per-second",
+  "km/h": "kilometer-per-hour",
+  mph: "mile-per-hour",
+};
+
+function roundTo(value: number, decimals: number): number {
+  const factor = 10 ** decimals;
+  const rounded = Math.round(value * factor) / factor;
+  return rounded === 0 ? 0 : rounded;
+}
+
+export function browserRegion(browserLanguage?: string): string | undefined {
+  if (!browserLanguage) return undefined;
+  try {
+    const region = new Intl.Locale(browserLanguage).region;
+    return region ? region.toUpperCase() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function defaultUnitSystem(browserLanguage?: string): UnitSystem {
+  const region = browserRegion(browserLanguage);
+  return region && IMPERIAL_REGIONS.has(region) ? "imperial" : "metric";
+}
+
+export function defaultWindSpeedUnit(unitSystem: UnitSystem, browserLanguage?: string): WindSpeedUnit {
+  if (unitSystem === "imperial") return "mph";
+  const region = browserRegion(browserLanguage);
+  if (region && MS_REGIONS.has(region)) return "m/s";
+  if (region === "GB") return "mph";
+  return "km/h";
+}
+
+export function resolveUnits(settings: UnitSettings, browserLanguage?: string): ResolvedUnits {
+  const unitSystem = settings.unitSystem ?? defaultUnitSystem(browserLanguage);
+  const windSpeedUnit = settings.windSpeedUnit ?? defaultWindSpeedUnit(unitSystem, browserLanguage);
+  return { unitSystem, windSpeedUnit };
+}
+
+export function formattingLocale(uiLanguage: string, browserLanguage?: string): string {
+  let language = "en";
+  try {
+    language = new Intl.Locale(uiLanguage).language;
+  } catch {
+    const fallback = uiLanguage.split(/[-_]/)[0];
+    if (fallback) language = fallback;
+  }
+  const region = browserRegion(browserLanguage);
+  return region ? `${language}-${region}` : language;
+}
+
+export function celsiusToFahrenheit(celsius: number): number {
+  return (celsius * 9) / 5 + 32;
+}
+
+export function mmToInches(mm: number): number {
+  return mm / MM_PER_INCH;
+}
+
+export function hpaToInHg(hpa: number): number {
+  return hpa / HPA_PER_INHG;
+}
+
+export function msToKmh(ms: number): number {
+  return ms * KMH_PER_MS;
+}
+
+export function msToMph(ms: number): number {
+  return ms * MPH_PER_MS;
+}
+
+export function convertTemperature(celsius: number, unitSystem: UnitSystem): number {
+  return unitSystem === "imperial" ? celsiusToFahrenheit(celsius) : celsius;
+}
+
+export function convertPrecipitation(mm: number, unitSystem: UnitSystem): number {
+  return unitSystem === "imperial" ? mmToInches(mm) : mm;
+}
+
+export function convertPressure(hpa: number, unitSystem: UnitSystem): number {
+  return unitSystem === "imperial" ? hpaToInHg(hpa) : hpa;
+}
+
+export function convertWindSpeed(ms: number, windSpeedUnit: WindSpeedUnit): number {
+  if (windSpeedUnit === "km/h") return msToKmh(ms);
+  if (windSpeedUnit === "mph") return msToMph(ms);
+  return ms;
+}
+
+export function formatTemperature(celsius: number, unitSystem: UnitSystem, locale: string): string {
+  const value = roundTo(convertTemperature(celsius, unitSystem), 0);
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: unitSystem === "imperial" ? "fahrenheit" : "celsius",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+export function formatDegrees(celsius: number, unitSystem: UnitSystem, locale: string): string {
+  const value = roundTo(convertTemperature(celsius, unitSystem), 0);
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: "degree",
+    unitDisplay: "narrow",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+export function formatWindSpeed(ms: number, windSpeedUnit: WindSpeedUnit, locale: string): string {
+  const value = roundTo(convertWindSpeed(ms, windSpeedUnit), 0);
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: WIND_INTL_UNIT[windSpeedUnit],
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+export function formatWindSpeedValue(ms: number, windSpeedUnit: WindSpeedUnit, locale: string): string {
+  const value = roundTo(convertWindSpeed(ms, windSpeedUnit), 0);
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
+}
+
+export function formatPrecipitationAmount(mm: number, unitSystem: UnitSystem, locale: string): string {
+  const decimals = unitSystem === "imperial" ? 2 : 1;
+  const value = roundTo(convertPrecipitation(mm, unitSystem), decimals);
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: unitSystem === "imperial" ? "inch" : "millimeter",
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(value);
+}
+
+export function formatPrecipitationValue(mm: number, unitSystem: UnitSystem, locale: string): string {
+  const decimals = unitSystem === "imperial" ? 2 : 1;
+  const value = roundTo(convertPrecipitation(mm, unitSystem), decimals);
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(value);
+}
+
+export function formatPercent(percent: number, locale: string): string {
+  const value = roundTo(percent, 0);
+  return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(value / 100);
+}
+
+export function formatPrecipitation(
+  input: PrecipitationInput,
+  unitSystem: UnitSystem,
+  locale: string,
+): FormattedPrecipitation | null {
+  if (input.amount !== undefined) {
+    const decimals = unitSystem === "imperial" ? 2 : 1;
+    const rounded = roundTo(convertPrecipitation(input.amount, unitSystem), decimals);
+    if (rounded <= 0) return null;
+    return {
+      amount: formatPrecipitationAmount(input.amount, unitSystem, locale),
+      amountCompact: formatPrecipitationValue(input.amount, unitSystem, locale),
+      ...(input.probability !== undefined && { probability: formatPercent(input.probability, locale) }),
+    };
+  }
+  if (input.probability !== undefined) {
+    if (roundTo(input.probability, 0) < 20) return null;
+    return { probability: formatPercent(input.probability, locale) };
+  }
+  return null;
+}
+
+export function formatPressure(
+  hpa: number,
+  unitSystem: UnitSystem,
+  locale: string,
+  labels: PressureLabels = DEFAULT_PRESSURE_LABELS,
+): string {
+  const decimals = unitSystem === "imperial" ? 2 : 0;
+  const value = roundTo(convertPressure(hpa, unitSystem), decimals);
+  const formatted = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(value);
+  const label = unitSystem === "imperial" ? labels.inHg : labels.hpa;
+  return `${formatted} ${label}`;
+}
+
+export function windCompassPoint(degrees: number): CompassPoint {
+  const normalized = ((degrees % 360) + 360) % 360;
+  const index = Math.round(normalized / 45) % COMPASS_POINTS.length;
+  return COMPASS_POINTS[index]!;
+}
+
+export function formatWindDirection(
+  degrees: number,
+  words: Readonly<Record<CompassPoint, string>> = DEFAULT_WIND_DIRECTIONS,
+): string {
+  return words[windCompassPoint(degrees)];
+}
+
+export function formatWindDirectionShort(
+  degrees: number,
+  shortWords: Readonly<Record<CompassPoint, string>> = DEFAULT_WIND_SHORT_DIRECTIONS,
+): string {
+  return shortWords[windCompassPoint(degrees)];
+}
+
+export function formatHour(isoTime: string, timeZone: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { hour: "numeric", timeZone }).format(new Date(isoTime));
+}
+
+export function formatTime(isoTime: string, timeZone: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone }).format(new Date(isoTime));
+}
+
+export function formatDay(isoDateOrTime: string, timeZone: string, locale: string): string {
+  if (DATE_ONLY_PATTERN.test(isoDateOrTime)) {
+    return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", timeZone: "UTC" }).format(
+      new Date(`${isoDateOrTime}T12:00:00Z`),
+    );
+  }
+  return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", timeZone }).format(
+    new Date(isoDateOrTime),
+  );
+}
+
+export function formatWeekday(isoTime: string, timeZone: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: "short", timeZone }).format(new Date(isoTime));
 }
 
 export function formatAgo(fetchedAt: string, now: Date, locale: string): string | undefined {
@@ -21,4 +345,35 @@ export function formatCountry(code: string, locale: string): string {
   } catch {
     return code;
   }
+}
+
+export function createFormatter({
+  locale,
+  unitSystem,
+  windSpeedUnit,
+  pressureLabels = DEFAULT_PRESSURE_LABELS,
+  windDirections = DEFAULT_WIND_DIRECTIONS,
+  windShortDirections = DEFAULT_WIND_SHORT_DIRECTIONS,
+}: FormatterOptions): Formatter {
+  return {
+    locale,
+    unitSystem,
+    windSpeedUnit,
+    temperature: (celsius) => formatTemperature(celsius, unitSystem, locale),
+    degrees: (celsius) => formatDegrees(celsius, unitSystem, locale),
+    windSpeed: (ms) => formatWindSpeed(ms, windSpeedUnit, locale),
+    windSpeedValue: (ms) => formatWindSpeedValue(ms, windSpeedUnit, locale),
+    windDirection: (degrees) => formatWindDirection(degrees, windDirections),
+    windDirectionShort: (degrees) => formatWindDirectionShort(degrees, windShortDirections),
+    precipitation: (input) => formatPrecipitation(input, unitSystem, locale),
+    precipitationAmount: (mm) => formatPrecipitationAmount(mm, unitSystem, locale),
+    pressure: (hpa) => formatPressure(hpa, unitSystem, locale, pressureLabels),
+    percent: (value) => formatPercent(value, locale),
+    hour: (isoTime, timeZone) => formatHour(isoTime, timeZone, locale),
+    time: (isoTime, timeZone) => formatTime(isoTime, timeZone, locale),
+    day: (isoDateOrTime, timeZone) => formatDay(isoDateOrTime, timeZone, locale),
+    weekday: (isoTime, timeZone) => formatWeekday(isoTime, timeZone, locale),
+    ago: (fetchedAt, now) => formatAgo(fetchedAt, now, locale),
+    country: (code) => formatCountry(code, locale),
+  };
 }
