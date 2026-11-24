@@ -2,6 +2,7 @@ import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlaces, useServices } from "../AppContext.tsx";
 import type { Place } from "../store/places.ts";
+import { GearIcon } from "../components/GearIcon.tsx";
 import { PlacePage } from "./PlacePage.tsx";
 
 export interface PlacePagerProps {
@@ -154,15 +155,7 @@ export function PlacePager({ onOpenSettings, onChangeSource }: PlacePagerProps) 
           })}
         </nav>
         <button type="button" className="iconbtn" onClick={onOpenSettings} aria-label={t("settings.open")}>
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path
-              d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
+          <GearIcon />
         </button>
       </div>
       <div className="pager" ref={pagerRef}>

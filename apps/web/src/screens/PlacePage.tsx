@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
 import { CurrentConditions } from "../components/CurrentConditions.tsx";
 import { DailyForecast } from "../components/DailyForecast.tsx";
+import { GearIcon } from "../components/GearIcon.tsx";
 import { HourlyStrip } from "../components/HourlyStrip.tsx";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { useCurrentLocationStatus, useServices, useFormatter } from "../AppContext.tsx";
@@ -194,7 +195,7 @@ export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePagePr
       <div className="top">
         <span />
         <button type="button" className="iconbtn" onClick={onOpenSettings} aria-label={t("settings.open")}>
-          ⚙
+          <GearIcon />
         </button>
       </div>
       {content}
