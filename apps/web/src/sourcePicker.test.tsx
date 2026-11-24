@@ -149,6 +149,9 @@ describe("source picker", () => {
     expect(await screen.findByText("FMI · Official · Finland")).toBeTruthy();
     await screen.findByLabelText("Current temperature");
 
+    const rootState = { marker: "root" };
+    window.history.replaceState(rootState, "");
+
     await openSettings(app);
     await openPlaceInSettings(app, /^Helsinki\s+Finland/);
     const sourcesList = await screen.findByRole("list", { name: "Source" });
@@ -172,6 +175,7 @@ describe("source picker", () => {
 
     const saved = (await app.storedPlaces()) as { places: Place[] };
     expect(saved.places[0]!.source).toBe("smhi");
+    expect(window.history.state).toEqual(rootState);
 
     await app.remount();
     expect(await screen.findByText("SMHI · Official · Sweden")).toBeTruthy();

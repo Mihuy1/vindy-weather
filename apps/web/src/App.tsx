@@ -18,7 +18,7 @@ export function App() {
 
   function onPlaceRemoved() {
     if (placesStore.getSnapshot().places.length === 0) {
-      navigation.replace({ name: "places" });
+      navigation.closeAll();
       return;
     }
     navigation.back();
@@ -32,7 +32,7 @@ export function App() {
         <SourcePicker
           place={place}
           onClose={() => navigation.back()}
-          onSourceChanged={() => navigation.replace({ name: "places" })}
+          onSourceChanged={() => navigation.closeAll()}
           onRemoved={onPlaceRemoved}
         />
       );
