@@ -14,6 +14,7 @@ export interface AppDeps {
   geolocation: Geolocation;
   now: () => Date;
   language?: () => string;
+  timeZone?: () => string;
   apiBaseUrl?: string;
   storage?: KeyValueStorage;
   navigation?: Navigation;
@@ -24,12 +25,21 @@ export async function startApp({
   geolocation,
   now,
   language = () => globalThis.navigator?.language ?? "",
+  timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone,
   apiBaseUrl = "/",
   storage = createIdbStorage(),
   navigation = createHistoryNavigation(),
 }: AppDeps): Promise<ReactElement> {
   const places = await loadPlacesStore(storage);
-  const services: AppServices = { api: createApi(fetch, apiBaseUrl), now, geolocation, places, language, navigation };
+  const services: AppServices = {
+    api: createApi(fetch, apiBaseUrl),
+    now,
+    geolocation,
+    places,
+    language,
+    timeZone,
+    navigation,
+  };
   const queryClient = createQueryClient();
   const persistOptions = {
     persister: createQueryPersister(storage),

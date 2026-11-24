@@ -4,6 +4,8 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
 import { CurrentConditions } from "../components/CurrentConditions.tsx";
+import { DailyForecast } from "../components/DailyForecast.tsx";
+import { HourlyStrip } from "../components/HourlyStrip.tsx";
 import { useServices, useFormatter } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { PULL_THRESHOLD_PX, usePullToRefresh } from "../pullToRefresh.ts";
@@ -115,6 +117,8 @@ export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePagePr
         </div>
       )}
       {data && <CurrentConditions current={data.current} today={data.daily[0]} />}
+      {data && <HourlyStrip hourly={data.hourly} timeZone={data.timeZone} />}
+      {data && <DailyForecast daily={data.daily} timeZone={data.timeZone} />}
       {data && (
         <footer className="foot">
           <a href={data.attribution.url} target="_blank" rel="noreferrer">
