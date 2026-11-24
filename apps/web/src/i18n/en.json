@@ -20,7 +20,14 @@
     "loadFailed": "Couldn't load the forecast.",
     "retry": "Try again",
     "currentTemperature": "Current temperature",
-    "sourceNotResponding": "Couldn't load the forecast: {{source}} isn't responding."
+    "sourceNotResponding": "Couldn't load the forecast: {{source}} isn't responding.",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…",
+    "refreshFailed": "Couldn't refresh the forecast.",
+    "refreshSourceNotResponding": "Couldn't refresh: {{source}} isn't responding.",
+    "refreshNotCovered": "Couldn't refresh: {{source}} doesn't cover this place.",
+    "notCovered": "{{source}} doesn't cover this place. Choose another source for it.",
+    "changeSource": "Change source"
   },
   "source": {
     "official": "{{name}} · Official · {{country}}",
