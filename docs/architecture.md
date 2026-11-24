@@ -163,6 +163,14 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 - Returns `{ defaultSource, sources }`: `defaultSource` is the place's default source from `defaultSource(country)`, and `sources` is every registered adapter whose `covers(place)` is true, each with `{ id, name, kind, attribution }`.
 - With all v1 adapters registered, `defaultSource` is always one of the returned covering sources.
 
+### Search route
+
+- `GET /api/search?q`: required `q` query parameter, normalized by trimming leading and trailing whitespace and collapsing internal whitespace runs. Missing, blank, or over-100-character queries return HTTP 400 with `{ error }`.
+- Normalized 1-character queries return HTTP 200 `{ results: [], attribution }` immediately without calling Open-Meteo or writing to the cache.
+- Longer queries call Open-Meteo geocoding (`count=10`, `language=en`, `format=json`) through the backend `Cache` under `search:{lowercased normalized q}`, with expiry set to `min(upstream max-age, 24 hours)` (defaulting to 24 hours when absent or invalid), no post-expiry retention, caching of empty result sets, and in-flight request deduplication. Expired entries are never served when Open-Meteo fails.
+- Returns `{ results, attribution }` where each result has `{ id, name, region?, country, countryName?, coordinates, timeZone }` with coordinates rounded to 4 decimal places. Entries missing a valid two-letter `country_code`, a valid IANA time zone, or finite coordinates are dropped; all GeoNames feature types and upstream ordering are preserved. The route does not include `defaultSource` or covering sources.
+- Error mapping matches the forecast route: `SourceUnavailableError` returns HTTP 502 `{ error: "Open-Meteo isn't responding", source: "openmeteo" }`, and upstream HTTP 400 or unexpected errors return HTTP 500 `{ error: "Something went wrong" }`.
+
 ### Deployment interfaces
 
 `app.ts` only uses these interfaces. Each entry point supplies its own implementations. The app factory is `createApp({ config, fetch, cache?, now?, adapters? })`: each entry point passes the real `fetch` (the Worker wraps it so it isn't called unbound) and its cache implementation, and tests pass a fake `fetch`, an in-memory cache, a pinned `now`, and custom source adapters when needed.

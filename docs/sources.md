@@ -245,7 +245,9 @@ There is no published standard for turning hourly source symbols into one daily 
 
 ## Geocoding (place search)
 - **Nominatim (OSMF):** at most 1 req/s across *all* app users, no autocomplete, identifying UA required. A proxy with caching is recommended. ODbL attribution. https://operations.osmfoundation.org/policies/nominatim/
-- **Open-Meteo Geocoding:** GeoNames-based, prefix match from 3 characters (works for search-as-you-type), CORS `*`. Same non-commercial terms as the forecast API. **Unverified:** whether autocomplete use is explicitly allowed. https://open-meteo.com/en/docs/geocoding-api
+- **Open-Meteo Geocoding:** GeoNames-based, prefix match from 3 characters (works for search-as-you-type), CORS `*`. Same non-commercial terms as the forecast API. Attribution: "Place search by Open-Meteo.com (GeoNames)" (GeoNames data is CC BY 4.0). https://open-meteo.com/en/docs/geocoding-api
+  - In practice (probe and recorded fixtures, 2026-11-24): sends `cache-control: public, max-age=86400` with no `Expires`, `Last-Modified`, or `ETag`. 1-character queries always return empty; zero-match responses omit the `results` key (`{"generationtime_ms": ...}`). Results include non-populated GeoNames feature codes (for example glaciers `GLCR`, islands `ISL`, airports `AIRP`), and some territories such as Svalbard (`country_code: "SJ"`) omit the `country` name field while still providing `country_code`, `admin1`, and `timezone`.
+  - **Unverified:** whether autocomplete use is explicitly allowed.
 - **Not verified:** Photon (komoot, OSM-based, autocomplete) and the free on-device geocoders from Apple (CLGeocoder/MapKit) and Android.
 
 ## Rain radar (for the post-v1 radar map)
