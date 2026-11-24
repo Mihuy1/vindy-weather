@@ -27,7 +27,7 @@ function parseEntry(entry: unknown): PlaceSearchResult | undefined {
   if (!isRecord(entry)) return undefined;
 
   const { id, name, latitude, longitude, country_code: countryCode, timezone, admin1, country } = entry;
-  if (typeof id !== "number" || !Number.isFinite(id)) return undefined;
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) return undefined;
   if (typeof name !== "string") return undefined;
   const trimmedName = name.trim();
   if (trimmedName.length === 0) return undefined;

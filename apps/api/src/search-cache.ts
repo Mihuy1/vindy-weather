@@ -7,7 +7,8 @@ export function searchCacheKey(normalizedQuery: string): string {
 
 function isPlaceSearchResponse(value: unknown): value is PlaceSearchResponse {
   if (typeof value !== "object" || value === null) return false;
-  return Array.isArray((value as { results?: unknown }).results);
+  const record = value as { results?: unknown; attribution?: unknown };
+  return Array.isArray(record.results) && typeof record.attribution === "object" && record.attribution !== null;
 }
 
 async function fetchAndStore(
