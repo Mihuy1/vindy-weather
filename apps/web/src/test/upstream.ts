@@ -35,10 +35,17 @@ function searchFixture(url: URL): Fixture {
   return FIXTURES.search.noMatches;
 }
 
+function fmiFixture(url: URL): Fixture {
+  const lat = Number(url.searchParams.get("latlon")?.split(",")[0]);
+  return lat < 50 ? FIXTURES.fmiOutOfCoverage : FIXTURES.fmi;
+}
+
 function fixtureFor(service: UpstreamService, url: URL): Fixture {
   switch (service) {
     case "search":
       return searchFixture(url);
+    case "fmi":
+      return fmiFixture(url);
     case "nws":
       return url.pathname.startsWith("/points/") ? FIXTURES.nwsPoints : FIXTURES.nwsHourly;
     default:

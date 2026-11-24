@@ -228,3 +228,24 @@ h1 {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.err p {
+  margin: 0;
+}
+
+.err .actions {
+  display: flex;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.link:disabled {
+  opacity: 0.5;
+}
+
+.pull {
+  display: grid;
+  place-items: end center;
+  overflow: hidden;
+  color: var(--mut);
+}

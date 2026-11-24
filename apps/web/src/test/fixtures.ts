@@ -35,6 +35,7 @@ export const FIXTURES = {
     noMatches: fixture("openmeteo-geocoding/no-matches.meta.json", "openmeteo-geocoding/no-matches.json"),
   },
   fmi: fixture("fmi/helsinki.json", "fmi/helsinki.xml"),
+  fmiOutOfCoverage: fixture("fmi/new-york.json", "fmi/new-york.xml"),
   smhi: fixture("smhi/helsinki.meta.json", "smhi/helsinki.body.txt"),
   metno: fixture("metno/helsinki.meta.json", "metno/helsinki.json"),
   nwsPoints: fixture("nws/new-york.points.meta.json", "nws/new-york.points.json"),

@@ -59,6 +59,9 @@ export function forecastQuery(api: Api, now: () => Date, { source, coordinates, 
       return (await res.json()) as Forecast;
     },
     staleTime: (query) => forecastStaleTime(query.state.data?.expiresAt, now()),
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchInterval: false,
     gcTime: FORECAST_GC_TIME_MS,
   });
 }
