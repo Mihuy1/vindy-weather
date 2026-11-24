@@ -157,6 +157,12 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 
 - Error bodies are `{ error, source? }`: a short message such as "FMI doesn't cover this place" or "FMI isn't responding", with `source` set on 422 and 502. The 500 body says only "Something went wrong", with no details.
 
+### Sources route
+
+- `GET /api/sources?country&lat&lon`: `country` (a two-letter ISO 3166-1 alpha-2 country code, case-insensitive), `lat` and `lon` are all required. Invalid queries return HTTP 400 with `{ error }`.
+- Returns `{ defaultSource, sources }`: `defaultSource` is the place's default source from `defaultSource(country)`, and `sources` is every registered adapter whose `covers(place)` is true, each with `{ id, name, kind, attribution }`.
+- With all v1 adapters registered, `defaultSource` is always one of the returned covering sources.
+
 ### Deployment interfaces
 
 `app.ts` only uses these interfaces. Each entry point supplies its own implementations. The app factory is `createApp({ config, fetch, cache?, now?, adapters? })`: each entry point passes the real `fetch` (the Worker wraps it so it isn't called unbound) and its cache implementation, and tests pass a fake `fetch`, an in-memory cache, a pinned `now`, and custom source adapters when needed.

@@ -9,13 +9,13 @@ const saoPaulo = readFileSync(new URL("../../fixtures/openmeteo/sao-paulo.json",
 
 describe("Open-Meteo coverage", () => {
   it("doesn't cover countries with a national source", () => {
-    for (const country of ["FI", "SE", "NO", "DK", "EE", "LV", "LT", "US", "PR", "VI", "GU", "AS", "MP", "fi", "us"]) {
+    for (const country of ["FI", "SE", "NO", "US", "PR", "VI", "GU", "AS", "MP", "fi", "us"]) {
       expect(openmeteo.covers({ country, coordinates: { lat: 52.52, lon: 13.405 } }), country).toBe(false);
     }
   });
 
   it("covers countries without a national source", () => {
-    for (const country of ["DE", "JP", "BR", "AU", "GB", "FR", "CA", "IS", "PL", "NZ", "de"]) {
+    for (const country of ["DK", "EE", "LV", "LT", "SJ", "DE", "JP", "BR", "AU", "GB", "FR", "CA", "IS", "PL", "NZ", "de"]) {
       expect(openmeteo.covers({ country, coordinates: { lat: 52.52, lon: 13.405 } }), country).toBe(true);
     }
   });

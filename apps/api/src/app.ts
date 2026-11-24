@@ -1,17 +1,22 @@
 import { zValidator } from "@hono/zod-validator";
 import {
   buildForecast,
+  coveringSources,
+  defaultSource,
   fmi,
   metno,
   nws,
   openmeteo,
   OutOfCoverageError,
   smhi,
+  SOURCE_NAMES,
   SourceUnavailableError,
   userAgent,
+  type Attribution,
   type FetchContext,
   type SourceAdapter,
   type SourceId,
+  type SourceKind,
 } from "@vindy/core";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -32,16 +37,20 @@ export interface ErrorBody {
   source?: SourceId;
 }
 
+export interface SourceSummary {
+  id: SourceId;
+  name: string;
+  kind: SourceKind;
+  attribution: Attribution;
+}
+
+export interface SourcesResponse {
+  defaultSource: SourceId;
+  sources: SourceSummary[];
+}
+
 const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, nws, openmeteo };
 const SOURCE_IDS = ["fmi", "smhi", "metno", "nws", "openmeteo"] as const satisfies readonly SourceId[];
-
-const SOURCE_NAMES: Record<SourceId, string> = {
-  fmi: "FMI",
-  smhi: "SMHI",
-  metno: "MET Norway",
-  nws: "NWS",
-  openmeteo: "Open-Meteo",
-};
 
 function coordinate(min: number, max: number) {
   return z
@@ -50,6 +59,17 @@ function coordinate(min: number, max: number) {
     .transform(Number)
     .pipe(z.number().min(min).max(max));
 }
+
+const countryCode = z
+  .string()
+  .regex(/^[A-Za-z]{2}$/, "must be a two-letter ISO country code")
+  .transform((value) => value.toUpperCase());
+
+const sourcesQuery = z.object({
+  country: countryCode,
+  lat: coordinate(-90, 90),
+  lon: coordinate(-180, 180),
+});
 
 function isTimeZone(value: string): boolean {
   try {
@@ -84,7 +104,11 @@ export function createApp({
     lookupCache: createLookupCache(cache, now),
   };
   const getForecast = createForecastFetcher(cache);
-  const adapterIds = SOURCE_IDS.filter((id) => adapters[id] !== undefined);
+  const registeredAdapters = SOURCE_IDS.flatMap((id) => {
+    const adapter = adapters[id];
+    return adapter ? [adapter] : [];
+  });
+  const adapterIds = registeredAdapters.map((adapter) => adapter.id);
   const forecastQuery = forecastQuerySchema(adapterIds);
 
   return new Hono()
@@ -94,6 +118,26 @@ export function createApp({
       return c.json({ error: "Something went wrong" } satisfies ErrorBody, 500);
     })
     .get("/health", (c) => c.json({ ok: true }))
+    .get(
+      "/sources",
+      zValidator("query", sourcesQuery, (result, c) => {
+        if (!result.success) {
+          const problems = result.error.issues.map((issue) => `${issue.path.join(".") || "query"}: ${issue.message}`);
+          return c.json({ error: `Invalid query. ${problems.join("; ")}` } satisfies ErrorBody, 400);
+        }
+      }),
+      (c) => {
+        const { country, lat, lon } = c.req.valid("query");
+        const place = { country, coordinates: { lat, lon } };
+        const sources: SourceSummary[] = coveringSources(place, registeredAdapters).map((adapter) => ({
+          id: adapter.id,
+          name: SOURCE_NAMES[adapter.id],
+          kind: adapter.kind,
+          attribution: adapter.attribution,
+        }));
+        return c.json({ defaultSource: defaultSource(country), sources } satisfies SourcesResponse, 200);
+      },
+    )
     .get(
       "/forecast",
       zValidator("query", forecastQuery, (result, c) => {

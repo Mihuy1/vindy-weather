@@ -31,3 +31,4 @@ export { metno } from "./metno/metno.ts";
 export { METNO_ATTRIBUTION } from "./metno/attribution.ts";
 export { nws } from "./nws/nws.ts";
 export { NWS_ATTRIBUTION } from "./nws/attribution.ts";
+export { ALL_SOURCES, SOURCE_NAMES, coveringSources, defaultSource, hasNationalSource } from "./sources.ts";

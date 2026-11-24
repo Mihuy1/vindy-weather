@@ -1,26 +1,11 @@
 import { SourceUnavailableError } from "../errors.ts";
 import { roundCoordinates } from "../etiquette.ts";
+import { hasNationalSource } from "../policy.ts";
 import type { Coordinates, FetchContext, PlaceRef, SourceAdapter, SourceForecast } from "../types.ts";
 import { OPEN_METEO_ATTRIBUTION } from "./attribution.ts";
 import { OPEN_METEO_PARAMETERS, parseOpenMeteoForecast } from "./parse.ts";
 
 const ENDPOINT = "https://api.open-meteo.com/v1/forecast";
-
-const NATIONAL_SOURCE_COUNTRIES = new Set([
-  "FI",
-  "SE",
-  "NO",
-  "DK",
-  "EE",
-  "LV",
-  "LT",
-  "US",
-  "PR",
-  "VI",
-  "GU",
-  "AS",
-  "MP",
-]);
 
 const PAST_HOURS = 25;
 const FORECAST_HOURS = 264;
@@ -75,6 +60,6 @@ export const openmeteo: SourceAdapter = {
   id: "openmeteo",
   kind: "aggregator",
   attribution: OPEN_METEO_ATTRIBUTION,
-  covers: (place: PlaceRef) => !NATIONAL_SOURCE_COUNTRIES.has(place.country.toUpperCase()),
+  covers: (place: PlaceRef) => !hasNationalSource(place.country),
   fetchForecast: fetchOpenMeteoForecast,
 };
