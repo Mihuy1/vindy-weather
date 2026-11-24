@@ -4,15 +4,17 @@ import { readConfig } from "./config.ts";
 
 interface Env {
   CONTACT?: string;
+  NOMINATIM_URL?: string;
 }
 
-let cached: { contact: string; app: AppType } | undefined;
+let cached: { contact: string; nominatimUrl: string | null | undefined; app: AppType } | undefined;
 
 function getApp(env: Env): AppType {
   const config = readConfig(env);
-  if (cached?.contact !== config.contact) {
+  if (cached?.contact !== config.contact || cached.nominatimUrl !== config.nominatimUrl) {
     cached = {
       contact: config.contact,
+      nominatimUrl: config.nominatimUrl,
       app: createApp({
         config,
         fetch: (input, init) => fetch(input, init),
