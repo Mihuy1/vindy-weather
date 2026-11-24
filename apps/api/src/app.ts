@@ -2,9 +2,11 @@ import { zValidator } from "@hono/zod-validator";
 import {
   buildForecast,
   coveringSources,
+  DEFAULT_NOMINATIM_URL,
   defaultSource,
   fmi,
   metno,
+  NominatimUnavailableError,
   nws,
   OPEN_METEO_GEOCODING_ATTRIBUTION,
   openmeteo,
@@ -25,6 +27,7 @@ import { z } from "zod";
 import { createLookupCache, createMemoryCache, type ForecastCache } from "./cache.ts";
 import type { Config } from "./config.ts";
 import { createForecastFetcher } from "./forecast-cache.ts";
+import { createReverseFetcher } from "./reverse-cache.ts";
 import { createSearchFetcher } from "./search-cache.ts";
 
 export interface AppDeps {
@@ -81,6 +84,11 @@ const searchQuery = z.object({
     .pipe(z.string().min(1, "must not be empty").max(100, "must be at most 100 characters")),
 });
 
+const reverseQuery = z.object({
+  lat: coordinate(-90, 90),
+  lon: coordinate(-180, 180),
+});
+
 function isTimeZone(value: string): boolean {
   try {
     new Intl.DateTimeFormat("en", { timeZone: value });
@@ -115,6 +123,8 @@ export function createApp({
   };
   const getForecast = createForecastFetcher(cache);
   const getSearch = createSearchFetcher(cache);
+  const getReverse = createReverseFetcher(cache);
+  const nominatimUrl = config.nominatimUrl === undefined ? DEFAULT_NOMINATIM_URL : config.nominatimUrl;
   const registeredAdapters = SOURCE_IDS.flatMap((id) => {
     const adapter = adapters[id];
     return adapter ? [adapter] : [];
@@ -175,6 +185,40 @@ export function createApp({
               { error: `${SOURCE_NAMES[err.source]} isn't responding`, source: err.source } satisfies ErrorBody,
               502,
             );
+          }
+          throw err;
+        }
+      },
+    )
+    .get(
+      "/reverse",
+      async (c, next) => {
+        if (nominatimUrl === null) {
+          return c.json({ error: "Current location isn't available on this instance" } satisfies ErrorBody, 404);
+        }
+        await next();
+      },
+      zValidator("query", reverseQuery, (result, c) => {
+        if (!result.success) {
+          const problems = result.error.issues.map((issue) => `${issue.path.join(".") || "query"}: ${issue.message}`);
+          return c.json({ error: `Invalid query. ${problems.join("; ")}` } satisfies ErrorBody, 400);
+        }
+      }),
+      async (c) => {
+        if (nominatimUrl === null) {
+          return c.json({ error: "Current location isn't available on this instance" } satisfies ErrorBody, 404);
+        }
+        const { lat, lon } = c.req.valid("query");
+        try {
+          const place = await getReverse(nominatimUrl, { lat, lon }, ctx);
+          if (place === null) {
+            return c.json({ error: "No place found here" } satisfies ErrorBody, 422);
+          }
+          return c.json(place, 200);
+        } catch (err) {
+          if (err instanceof NominatimUnavailableError) {
+            console.warn(err);
+            return c.json({ error: "Nominatim isn't responding" } satisfies ErrorBody, 502);
           }
           throw err;
         }

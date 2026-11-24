@@ -249,6 +249,7 @@ Layout and behaviour follow [mockups/app.html](mockups/app.html) (its icons are 
 
 - Added once, through "Use my location". Its name and country come from `/api/reverse`, its time zone from the device.
 - When its forecast refreshes (only after expiry, like every place), the app reads the device's position again, and calls `/api/reverse` again only if the coordinates rounded to 2 decimals have changed.
+- If that lookup finds a new country, a place source the user never picked follows the new country's default source. A picked one (the place remembers `sourcePicked`) is kept if it still covers the new position, otherwise the place falls back to the new default. Its name is credited to OpenStreetMap wherever it appears.
 
 ### Adding places and location permission
 

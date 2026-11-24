@@ -1,0 +1,210 @@
+{
+  "app": {
+    "name": "Vindy Weather",
+    "tagline": "Forecasts straight from the official weather service you choose."
+  },
+  "search": {
+    "label": "Search for a place",
+    "placeholder": "Search for a place…",
+    "results": "Places found",
+    "noResults": "No places found",
+    "failed": "{{source}} isn't responding",
+    "retry": "Try again",
+    "adding": "Adding {{name}}…",
+    "addFailed": "Couldn't add {{name}}. Try again."
+  },
+  "place": {
+    "updatedJustNow": "Updated just now",
+    "updated": "Updated {{ago}}",
+    "loading": "Loading forecast…",
+    "loadFailed": "Couldn't load the forecast.",
+    "retry": "Try again",
+    "currentTemperature": "Current temperature",
+    "sourceNotResponding": "Couldn't load the forecast: {{source}} isn't responding.",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…",
+    "refreshFailed": "Couldn't refresh the forecast.",
+    "refreshSourceNotResponding": "Couldn't refresh: {{source}} isn't responding.",
+    "refreshNotCovered": "Couldn't refresh: {{source}} doesn't cover this place.",
+    "notCovered": "{{source}} doesn't cover this place. Choose another source for it.",
+    "changeSource": "Change source"
+  },
+  "current": {
+    "title": "Current conditions",
+    "details": "Details",
+    "feelsLike": "Feels like {{value}}",
+    "highShort": "H {{value}}",
+    "lowShort": "L {{value}}",
+    "high": "High {{value}}",
+    "low": "Low {{value}}",
+    "wind": "Wind",
+    "gusts": "Gusts {{value}}",
+    "precipitation": "Precipitation",
+    "chance": "{{probability}} chance",
+    "humidity": "Humidity",
+    "pressure": "Pressure",
+    "cloudCover": "Cloud cover"
+  },
+  "hourly": {
+    "heading": "Next 48 hours",
+    "headingWithZone": "Next 48 hours · {{zone}} time",
+    "now": "Now"
+  },
+  "daily": {
+    "heading_one": "{{count}} day",
+    "heading_other": "{{count}} days",
+    "today": "Today",
+    "low": "Low {{value}}",
+    "high": "High {{value}}"
+  },
+  "conditions": {
+    "clear": "Clear",
+    "mostly-clear": "Mostly clear",
+    "partly-cloudy": "Partly cloudy",
+    "mostly-cloudy": "Mostly cloudy",
+    "overcast": "Overcast",
+    "haze": "Haze",
+    "fog": "Fog",
+    "dust": "Dust",
+    "smoke": "Smoke",
+    "drizzle": "Drizzle",
+    "light-rain-showers": "Light rain showers",
+    "light-rain": "Light rain",
+    "light-sleet-showers": "Light sleet showers",
+    "light-sleet": "Light sleet",
+    "light-snow-showers": "Light snow showers",
+    "light-snow": "Light snow",
+    "rain-showers": "Rain showers",
+    "rain": "Rain",
+    "sleet-showers": "Sleet showers",
+    "sleet": "Sleet",
+    "snow-showers": "Snow showers",
+    "snow": "Snow",
+    "heavy-rain-showers": "Heavy rain showers",
+    "heavy-rain": "Heavy rain",
+    "heavy-sleet-showers": "Heavy sleet showers",
+    "heavy-sleet": "Heavy sleet",
+    "heavy-snow-showers": "Heavy snow showers",
+    "heavy-snow": "Heavy snow",
+    "hail-showers": "Hail showers",
+    "freezing-drizzle": "Freezing drizzle",
+    "freezing-rain": "Freezing rain",
+    "thundershowers": "Thundershowers"
+  },
+  "source": {
+    "official": "{{name}} · Official · {{country}}",
+    "aggregator": "{{name}} · Aggregator",
+    "officialBadge": "Official · {{country}}",
+    "aggregatorBadge": "Aggregator",
+    "names": {
+      "fmi": "FMI",
+      "smhi": "SMHI",
+      "metno": "MET Norway",
+      "nws": "NWS",
+      "openmeteo": "Open-Meteo"
+    }
+  },
+  "sourcePicker": {
+    "source": "Source",
+    "default": "Default",
+    "note": "Only sources that cover this place are shown.",
+    "remove": "Remove place",
+    "loading": "Loading sources…",
+    "loadFailed": "Couldn't load sources.",
+    "retry": "Try again"
+  },
+  "pager": {
+    "places": "Places",
+    "currentLocation": "Current location, {{name}}"
+  },
+  "settings": {
+    "open": "Settings",
+    "title": "Settings",
+    "back": "Back",
+    "addPlace": "Add a place",
+    "places": "Places",
+    "currentLocation": "Current location",
+    "placeSummary": "{{detail}} · {{source}}",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "about": "About",
+    "aboutLicense": "Open source · MIT",
+    "units": "Units",
+    "sourcesAndAttributions": "Sources and attributions"
+  },
+  "units": {
+    "hpa": "hPa",
+    "inHg": "inHg",
+    "unitSystem": "Unit system",
+    "metric": "Metric",
+    "imperial": "Imperial",
+    "metricSummary": "°C, mm, hPa",
+    "imperialSummary": "°F, in, inHg",
+    "windSpeed": "Wind speed",
+    "windFollows": "Follows the unit system",
+    "windSpeedUnits": {
+      "m/s": "m/s",
+      "km/h": "km/h",
+      "mph": "mph"
+    }
+  },
+  "wind": {
+    "from": "from {{direction}}",
+    "directions": {
+      "N": "north",
+      "NE": "northeast",
+      "E": "east",
+      "SE": "southeast",
+      "S": "south",
+      "SW": "southwest",
+      "W": "west",
+      "NW": "northwest"
+    },
+    "shortDirections": {
+      "N": "N",
+      "NE": "NE",
+      "E": "E",
+      "SE": "SE",
+      "S": "S",
+      "SW": "SW",
+      "W": "W",
+      "NW": "NW"
+    }
+  },
+  "errors": {
+    "unknown": "Something went wrong"
+  },
+  "attributions": {
+    "title": "Sources and attributions",
+    "intro": "Vindy Weather shows data from these services. Each one is credited as its licence requires.",
+    "names": {
+      "geonames": "GeoNames",
+      "openstreetmap": "OpenStreetMap",
+      "meteocons": "Meteocons"
+    },
+    "uses": {
+      "officialForecasts": "Official forecasts · {{country}}",
+      "aggregatorForecasts": "Forecasts and place search · Aggregator",
+      "placeSearch": "Place names in search",
+      "currentLocation": "Names for your current location",
+      "weatherIcons": "Weather icons"
+    }
+  },
+  "location": {
+    "use": "Use my location",
+    "finding": "Finding your location…",
+    "problems": {
+      "denied": "Location access is blocked, so nothing was added. To use your location, allow location access for this site in your browser's settings, then try again.",
+      "unavailable": "Couldn't find your position. Try again.",
+      "noPlace": "No place found here",
+      "notAvailable": "Current location isn't available on this instance",
+      "nominatimUnavailable": "Nominatim isn't responding. Try again.",
+      "failed": "Couldn't add your location. Try again."
+    },
+    "accessOff": "Location access is off",
+    "accessOffHelp": "Allow location access for this site in your browser's settings to keep this forecast up to date, or remove the current location.",
+    "retry": "Try again",
+    "remove": "Remove current location",
+    "nameCredit": "Place name:"
+  }
+}

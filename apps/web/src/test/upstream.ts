@@ -1,0 +1,103 @@
+import { FIXTURES, type Fixture } from "./fixtures.ts";
+
+export type UpstreamService = "search" | "fmi" | "smhi" | "metno" | "nws" | "openmeteo" | "nominatim";
+
+export interface FakeUpstream {
+  fetch: typeof globalThis.fetch;
+  calls: string[];
+  callsTo(service: UpstreamService): string[];
+  fail(service: UpstreamService, times?: number): void;
+}
+
+function serviceOf(url: URL): UpstreamService {
+  switch (url.hostname) {
+    case "geocoding-api.open-meteo.com":
+      return "search";
+    case "opendata.fmi.fi":
+      return "fmi";
+    case "opendata-download-metfcst.smhi.se":
+      return "smhi";
+    case "api.met.no":
+      return "metno";
+    case "api.weather.gov":
+      return "nws";
+    case "api.open-meteo.com":
+      return "openmeteo";
+    case "nominatim.openstreetmap.org":
+      return "nominatim";
+    default:
+      throw new Error(`The fake upstream has no saved responses for ${url.hostname}`);
+  }
+}
+
+function searchFixture(url: URL): Fixture {
+  const name = url.searchParams.get("name")?.toLowerCase();
+  if (name === "helsinki") return FIXTURES.search.helsinki;
+  if (name === "springfield") return FIXTURES.search.springfield;
+  return FIXTURES.search.noMatches;
+}
+
+function fmiFixture(url: URL): Fixture {
+  const lat = Number(url.searchParams.get("latlon")?.split(",")[0]);
+  return lat < 50 ? FIXTURES.fmiOutOfCoverage : FIXTURES.fmi;
+}
+
+function nominatimFixture(url: URL): Fixture {
+  const lat = Number(url.searchParams.get("lat"));
+  const lon = Number(url.searchParams.get("lon"));
+  const saved = Object.values(FIXTURES.nominatim).find((candidate) => {
+    const recorded = new URL(candidate.meta.url);
+    return Number(recorded.searchParams.get("lat")) === lat && Number(recorded.searchParams.get("lon")) === lon;
+  });
+  if (!saved) throw new Error(`The fake upstream has no saved Nominatim response for ${lat},${lon}`);
+  return saved;
+}
+
+function fixtureFor(service: UpstreamService, url: URL): Fixture {
+  switch (service) {
+    case "search":
+      return searchFixture(url);
+    case "fmi":
+      return fmiFixture(url);
+    case "nws":
+      return url.pathname.startsWith("/points/") ? FIXTURES.nwsPoints : FIXTURES.nwsHourly;
+    case "nominatim":
+      return nominatimFixture(url);
+    default:
+      return FIXTURES[service];
+  }
+}
+
+function respond({ meta, body }: Fixture): Response {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(meta.headers)) {
+    if (value !== null) headers.set(name, value);
+  }
+  return new Response(body, { status: meta.status, headers });
+}
+
+export type UpstreamResponses = Partial<Record<UpstreamService, Fixture>>;
+
+export function createFakeUpstream(responses: UpstreamResponses = {}): FakeUpstream {
+  const calls: string[] = [];
+  const failures = new Map<UpstreamService, number>();
+  const fetch: typeof globalThis.fetch = async (input) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    calls.push(url.toString());
+    const service = serviceOf(url);
+    const remaining = failures.get(service) ?? 0;
+    if (remaining > 0) {
+      failures.set(service, remaining - 1);
+      throw new TypeError("fetch failed");
+    }
+    return respond(responses[service] ?? fixtureFor(service, url));
+  };
+  return {
+    fetch,
+    calls,
+    callsTo: (service) => calls.filter((call) => serviceOf(new URL(call)) === service),
+    fail(service, times = Infinity) {
+      failures.set(service, times);
+    },
+  };
+}

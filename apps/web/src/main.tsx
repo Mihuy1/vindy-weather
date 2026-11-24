@@ -1,9 +1,10 @@
-import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App.tsx";
+import { startApp } from "./root.tsx";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+const app = await startApp({
+  fetch: (input, init) => window.fetch(input, init),
+  geolocation: navigator.geolocation,
+  now: () => new Date(),
+});
+
+createRoot(document.getElementById("root")!).render(app);

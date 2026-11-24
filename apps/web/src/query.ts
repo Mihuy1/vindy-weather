@@ -1,0 +1,135 @@
+import { QueryClient, queryOptions, type Query, keepPreviousData } from "@tanstack/react-query";
+import type { PersistedClient, Persister } from "@tanstack/react-query-persist-client";
+import type { Coordinates, Forecast, SourceId } from "@vindy/core";
+import { apiError, type Api } from "./api.ts";
+import type { KeyValueStorage } from "./store/storage.ts";
+
+export const QUERY_CACHE_KEY = "query-cache";
+export const FORECAST_GC_TIME_MS = 14 * 24 * 60 * 60 * 1000;
+export const MIN_SEARCH_LENGTH = 2;
+
+export function createQueryClient(): QueryClient {
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+    },
+  });
+  client.setQueryDefaults(["forecast"], { gcTime: FORECAST_GC_TIME_MS });
+  return client;
+}
+
+export function createQueryPersister(storage: KeyValueStorage): Persister {
+  return {
+    persistClient: (client) => storage.set(QUERY_CACHE_KEY, client),
+    restoreClient: async () => (await storage.get(QUERY_CACHE_KEY)) as PersistedClient | undefined,
+    removeClient: () => storage.del(QUERY_CACHE_KEY),
+  };
+}
+
+export function isPersistedQuery(query: Pick<Query, "queryKey" | "state">): boolean {
+  return query.queryKey[0] === "forecast" && query.state.status === "success";
+}
+
+export function roundCoordinate(value: number): number {
+  return Math.round(value * 10_000) / 10_000 + 0;
+}
+
+export function forecastKey(source: SourceId, coordinates: Coordinates, timeZone: string) {
+  return ["forecast", source, roundCoordinate(coordinates.lat), roundCoordinate(coordinates.lon), timeZone] as const;
+}
+
+export function sameForecastKey(a: ForecastTarget, b: ForecastTarget): boolean {
+  const keyA = forecastKey(a.source, a.coordinates, a.timeZone);
+  const keyB = forecastKey(b.source, b.coordinates, b.timeZone);
+  return keyA[1] === keyB[1] && keyA[2] === keyB[2] && keyA[3] === keyB[3] && keyA[4] === keyB[4];
+}
+
+export function removeUnusedForecastQuery(
+  queryClient: QueryClient,
+  removed: ForecastTarget,
+  remaining: readonly ForecastTarget[],
+): void {
+  if (remaining.some((place) => sameForecastKey(place, removed))) return;
+  queryClient.removeQueries({
+    queryKey: forecastKey(removed.source, removed.coordinates, removed.timeZone),
+    exact: true,
+  });
+}
+
+export function forecastStaleTime(expiresAt: string | undefined, now: Date): number {
+  if (!expiresAt) return 0;
+  return now.getTime() >= Date.parse(expiresAt) ? 0 : Infinity;
+}
+
+export interface ForecastTarget {
+  source: SourceId;
+  coordinates: Coordinates;
+  timeZone: string;
+}
+
+export function forecastQuery(api: Api, now: () => Date, { source, coordinates, timeZone }: ForecastTarget) {
+  const [, , lat, lon, tz] = forecastKey(source, coordinates, timeZone);
+  return queryOptions({
+    queryKey: forecastKey(source, coordinates, timeZone),
+    queryFn: async (): Promise<Forecast> => {
+      const res = await api.api.forecast.$get({ query: { source, lat: String(lat), lon: String(lon), tz } });
+      if (!res.ok) throw await apiError(res);
+      return (await res.json()) as Forecast;
+    },
+    staleTime: (query) => forecastStaleTime(query.state.data?.expiresAt, now()),
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchInterval: false,
+    gcTime: FORECAST_GC_TIME_MS,
+  });
+}
+
+export function searchQuery(api: Api, q: string) {
+  return queryOptions({
+    queryKey: ["search", q] as const,
+    queryFn: async () => {
+      const res = await api.api.search.$get({ query: { q } });
+      if (!res.ok) throw await apiError(res);
+      return res.json();
+    },
+    enabled: q.length >= MIN_SEARCH_LENGTH,
+    staleTime: 5 * 60 * 1000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function sourcesQuery(api: Api, country: string, coordinates: Coordinates) {
+  const lat = roundCoordinate(coordinates.lat);
+  const lon = roundCoordinate(coordinates.lon);
+  return queryOptions({
+    queryKey: ["sources", country, lat, lon] as const,
+    queryFn: async () => {
+      const res = await api.api.sources.$get({ query: { country, lat: String(lat), lon: String(lon) } });
+      if (!res.ok) throw await apiError(res);
+      return res.json();
+    },
+    staleTime: Infinity,
+  });
+}
+
+export function roundToArea(value: number): number {
+  return Math.round(value * 100) / 100 + 0;
+}
+
+export function sameArea(a: Coordinates, b: Coordinates): boolean {
+  return roundToArea(a.lat) === roundToArea(b.lat) && roundToArea(a.lon) === roundToArea(b.lon);
+}
+
+export function reverseQuery(api: Api, coordinates: Coordinates) {
+  const lat = roundToArea(coordinates.lat);
+  const lon = roundToArea(coordinates.lon);
+  return queryOptions({
+    queryKey: ["reverse", lat, lon] as const,
+    queryFn: async () => {
+      const res = await api.api.reverse.$get({ query: { lat: String(lat), lon: String(lon) } });
+      if (!res.ok) throw await apiError(res);
+      return res.json();
+    },
+    staleTime: Infinity,
+  });
+}
