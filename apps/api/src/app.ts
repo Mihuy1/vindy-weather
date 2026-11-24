@@ -4,6 +4,7 @@ import {
   fmi,
   openmeteo,
   OutOfCoverageError,
+  smhi,
   SourceUnavailableError,
   userAgent,
   type FetchContext,
@@ -29,7 +30,7 @@ export interface ErrorBody {
   source?: SourceId;
 }
 
-const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, openmeteo };
+const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, openmeteo };
 const SOURCE_IDS = ["fmi", "smhi", "metno", "nws", "openmeteo"] as const satisfies readonly SourceId[];
 
 const SOURCE_NAMES: Record<SourceId, string> = {

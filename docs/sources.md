@@ -107,12 +107,43 @@
 
 ## SMHI
 - **PMP3g v2 was retired on 31 Mar 2026.** Use **SNOW1g v1**. The docs at opendata.smhi.se/apidocs are out of date. https://opendata.smhi.se/metfcst/snow1gv1/
-- Endpoint: `/api/category/snow1g/version/1/geotype/point/lon/{lon}/lat/{lat}/data.json`. Schema: flat `data` object, time key `time`.
-- About 10 days: 80 intervals on 2026-11-23 (84 earlier, so the count varies). One-hour intervals for about 56 h, one 3-hour, then 6-hour, then 12-hour.
-- **`time` marks the end of an interval** (`intervalParametersStartTime` gives the start). The first interval is the current hour. Precipitation (`precipitation_amount_mean`, kg/m² = mm) is the total over the interval; other values are instantaneous. Missing value is 9999. Cloud cover is in **oktas** (0–8).
-- Weather symbol `symbol_code` (Wsymb2) 1–27, with no day/night version: 1–6 sky, 7 fog, 8–10 rain showers, 11 thunderstorm, 12–14 sleet showers, 15–17 snow showers, 18–20 rain, 21 thunder, 22–24 sleet, 25–27 snowfall. Freezing precipitation and hail appear only in `predominant_precipitation_type_at_surface`.
-- Area: an irregular shape (`geotype/polygon.json`, about 4,000 corners) covering Scandinavia, Finland, the Baltics, Denmark and northern Germany and Poland. **Out of area answers 404** `Requested point is out of bounds` (the docs say 400). 7-decimal coordinates also get 404.
-- Headers: `Cache-Control: max-age=3600`. `Last-Modified` is just the response time. No `ETag` and no 304. About 66 KB (4.3 KB gzipped).
+- Endpoint: `https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/{lon}/lat/{lat}/data.json`. Schema: flat `data` object, time key `time`.
+- About 10 days: 79 intervals on 2026-11-24 (56 one-hour, 1 three-hour, 13 six-hour, 9 twelve-hour), 80 on 2026-11-23, 84 earlier, so the count varies.
+- **`time` marks the end of an interval** (`intervalParametersStartTime` gives the start; if omitted on a later entry, the previous entry's `time` is the start). The first interval is the current hour. Precipitation (`precipitation_amount_mean`, kg/m² = mm) is the total over the interval; other values are instantaneous. Missing value is `9999`. Cloud cover (`cloud_area_fraction`) is in **oktas** (0–8) and converted to %.
+- Weather symbol `symbol_code` (Wsymb2) 1–27, with no day/night version (daylight comes from `isDaylight`). Freezing precipitation and hail appear only in `predominant_precipitation_type_at_surface`.
+
+  | Code | SMHI meaning | Vindy condition |
+  |---|---|---|
+  | 1 | Clear sky | `clear` |
+  | 2 | Nearly clear sky | `mostly-clear` |
+  | 3 | Variable cloudiness | `partly-cloudy` |
+  | 4 | Halfclear sky | `partly-cloudy` |
+  | 5 | Cloudy sky | `mostly-cloudy` |
+  | 6 | Overcast | `overcast` |
+  | 7 | Fog | `fog` |
+  | 8 | Light rain showers | `light-rain-showers` |
+  | 9 | Moderate rain showers | `rain-showers` |
+  | 10 | Heavy rain showers | `heavy-rain-showers` |
+  | 11 | Thunderstorm | `thundershowers` |
+  | 12 | Light sleet showers | `light-sleet-showers` |
+  | 13 | Moderate sleet showers | `sleet-showers` |
+  | 14 | Heavy sleet showers | `heavy-sleet-showers` |
+  | 15 | Light snow showers | `light-snow-showers` |
+  | 16 | Moderate snow showers | `snow-showers` |
+  | 17 | Heavy snow showers | `heavy-snow-showers` |
+  | 18 | Light rain | `light-rain` |
+  | 19 | Moderate rain | `rain` |
+  | 20 | Heavy rain | `heavy-rain` |
+  | 21 | Thunder | `thundershowers` |
+  | 22 | Light sleet | `light-sleet` |
+  | 23 | Moderate sleet | `sleet` |
+  | 24 | Heavy sleet | `heavy-sleet` |
+  | 25 | Light snowfall | `light-snow` |
+  | 26 | Moderate snowfall | `snow` |
+  | 27 | Heavy snowfall | `heavy-snow` |
+
+- Area: an irregular shape (`geotype/polygon.json`, about 4,000 corners) covering Scandinavia, Finland, the Baltics, Denmark and northern Germany and Poland. **Out of area answers 404** `Requested point is out of bounds` (checked with Svalbard `78.2232, 15.6267` and New York `40.7128, -74.006`; the docs say 400). 7-decimal coordinates also get 404.
+- Headers: `Cache-Control: max-age=3600,public`. `Last-Modified` is just the response time. No `ETag` and no 304. About 65 KB (4.3 KB gzipped).
 - Warnings (CAP) and radar are separate APIs.
 - License CC BY 4.0. Credit SMHI and note any changes. Impact-based warnings have their own terms. Only documented APIs may be used. **Unverified:** rate limits.
 

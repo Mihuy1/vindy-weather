@@ -1,0 +1,12 @@
+{
+  "coordinates": {
+    "lat": 78.2232,
+    "lon": 15.6267
+  },
+  "url": "https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/15.6267/lat/78.2232/data.json",
+  "status": 404,
+  "headers": {
+    "cache-control": "max-age=0,public"
+  },
+  "recordedAt": "2026-11-24T07:46:05.359Z"
+}
