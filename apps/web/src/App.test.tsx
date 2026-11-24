@@ -2,6 +2,7 @@ import { act, screen, within } from "@testing-library/react";
 import type { Forecast } from "@vindy/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SEARCH_DEBOUNCE_MS } from "./screens/PlaceSearch.tsx";
+import { CURRENT_VERSION, PLACES_KEY } from "./store/places.ts";
 import { renderApp, type AppHarness } from "./test/harness.tsx";
 
 beforeEach(() => {
@@ -97,7 +98,7 @@ describe("first run: adding a place", () => {
     expect(app.apiCallsTo("/api/sources")).toHaveLength(1);
     expect(app.apiCallsTo("/api/forecast")).toEqual([`/api/forecast?${new URLSearchParams(forecast)}`]);
     const saved = (await app.storedPlaces()) as { version: number; places: unknown[]; lastViewedPlaceId: string };
-    expect(saved.version).toBe(1);
+    expect(saved.version).toBe(CURRENT_VERSION);
     expect(saved.places).toEqual([expect.objectContaining({ name, source, ...stored })]);
     expect(saved.lastViewedPlaceId).toBe((saved.places[0] as { id: string }).id);
   });
@@ -190,5 +191,64 @@ describe("storage", () => {
     expect(screen.getByText("FMI · Official · Finland")).toBeTruthy();
     expect((await screen.findByLabelText("Current temperature")).textContent).toBe(temperature);
     expect(app.apiCallsTo("/api/forecast")).toHaveLength(1);
+  });
+
+  it("migrates a version 1 stored list on load", async () => {
+    const app = await renderApp({
+      language: "en-FI",
+      stored: {
+        [PLACES_KEY]: {
+          version: 1,
+          places: [
+            {
+              id: "p1",
+              name: "Helsinki",
+              region: "Uusimaa",
+              country: "FI",
+              coordinates: { lat: 60.1695, lon: 24.9355 },
+              timeZone: "Europe/Helsinki",
+              source: "fmi",
+              openMeteoId: "658225",
+            },
+          ],
+          lastViewedPlaceId: "p1",
+        },
+      },
+    });
+
+    expect(await placeHeading("Helsinki")).toBeTruthy();
+    const temperature = await screen.findByLabelText("Current temperature");
+    expect(temperature.textContent).toBe(
+      await expectedTemperature(app, { source: "fmi", lat: "60.1695", lon: "24.9355", tz: "Europe/Helsinki" }),
+    );
+  });
+});
+
+describe("units and formatting defaults", () => {
+  it("shows °F with navigator.language en-US", async () => {
+    const app = await renderApp({ language: "en-US", now: "2026-11-24T13:00:00Z" });
+    await search(app, "Helsinki");
+    await pickResult(app, /^Helsinki\s*Uusimaa/);
+
+    const temperature = await screen.findByLabelText("Current temperature");
+    const res = await app.backend.request(
+      `/api/forecast?${new URLSearchParams({ source: "fmi", lat: "60.1695", lon: "24.9355", tz: "Europe/Helsinki" })}`,
+    );
+    const forecast = (await res.json()) as Forecast;
+    const fahrenheit = Math.round((forecast.current.temperature! * 9) / 5 + 32);
+    expect(temperature.textContent).toBe(`${fahrenheit}°F`);
+    expect(screen.getByText("3:00 PM")).toBeTruthy();
+  });
+
+  it("shows °C and a 24-hour clock with navigator.language en-FI", async () => {
+    const app = await renderApp({ language: "en-FI", now: "2026-11-24T13:00:00Z" });
+    await search(app, "Helsinki");
+    await pickResult(app, /^Helsinki\s*Uusimaa/);
+
+    const temperature = await screen.findByLabelText("Current temperature");
+    expect(temperature.textContent).toBe(
+      await expectedTemperature(app, { source: "fmi", lat: "60.1695", lon: "24.9355", tz: "Europe/Helsinki" }),
+    );
+    expect(screen.getByText("15.00")).toBeTruthy();
   });
 });

@@ -12,6 +12,7 @@ export interface AppDeps {
   fetch: typeof globalThis.fetch;
   geolocation: Geolocation;
   now: () => Date;
+  language?: () => string;
   apiBaseUrl?: string;
   storage?: KeyValueStorage;
 }
@@ -20,11 +21,12 @@ export async function startApp({
   fetch,
   geolocation,
   now,
+  language = () => globalThis.navigator?.language ?? "",
   apiBaseUrl = "/",
   storage = createIdbStorage(),
 }: AppDeps): Promise<ReactElement> {
   const places = await loadPlacesStore(storage);
-  const services: AppServices = { api: createApi(fetch, apiBaseUrl), now, geolocation, places };
+  const services: AppServices = { api: createApi(fetch, apiBaseUrl), now, geolocation, places, language };
   const queryClient = createQueryClient();
   const persistOptions = {
     persister: createQueryPersister(storage),

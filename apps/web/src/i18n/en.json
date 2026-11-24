@@ -39,6 +39,32 @@
     "back": "Back",
     "addPlace": "Add a place"
   },
+  "units": {
+    "hpa": "hPa",
+    "inHg": "inHg"
+  },
+  "wind": {
+    "directions": {
+      "N": "north",
+      "NE": "northeast",
+      "E": "east",
+      "SE": "southeast",
+      "S": "south",
+      "SW": "southwest",
+      "W": "west",
+      "NW": "northwest"
+    },
+    "shortDirections": {
+      "N": "N",
+      "NE": "NE",
+      "E": "E",
+      "SE": "SE",
+      "S": "S",
+      "SW": "SW",
+      "W": "W",
+      "NW": "NW"
+    }
+  },
   "errors": {
     "unknown": "Something went wrong"
   }
