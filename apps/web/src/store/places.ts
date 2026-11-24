@@ -1,4 +1,4 @@
-import type { Coordinates, SourceId } from "@vindy/core";
+import type { Attribution, Coordinates, SourceId } from "@vindy/core";
 import type { UnitSystem, WindSpeedUnit } from "../format.ts";
 import type { KeyValueStorage } from "./storage.ts";
 
@@ -16,6 +16,8 @@ export interface Place {
   source: SourceId;
   openMeteoId?: string;
   isCurrentLocation?: boolean;
+  sourcePicked?: boolean;
+  nameAttribution?: Attribution;
 }
 
 export type NewPlace = Omit<Place, "id">;
@@ -70,11 +72,9 @@ function isWindSpeedUnit(value: unknown): value is WindSpeedUnit {
 }
 
 function pinCurrentLocationFirst(places: readonly Place[]): Place[] {
-  const index = places.findIndex((place) => place.isCurrentLocation);
-  if (index <= 0) return [...places];
-  const next = [...places];
-  const [current] = next.splice(index, 1);
-  return [current!, ...next];
+  const current = places.find((place) => place.isCurrentLocation);
+  if (!current) return [...places];
+  return [current, ...places.filter((place) => !place.isCurrentLocation)];
 }
 
 export function migrate(stored: unknown, migrations = MIGRATIONS): PlacesState {
@@ -105,6 +105,8 @@ export interface PlacesStore {
   findByOpenMeteoId(openMeteoId: string): Place | undefined;
   openPlace(id: string): void;
   setPlaceSource(id: string, source: SourceId): void;
+  updatePlace(id: string, place: NewPlace): void;
+  currentLocation(): Place | undefined;
   removePlace(id: string): Place | undefined;
   setUnitSystem(unitSystem: UnitSystem): void;
   setWindSpeedUnit(windSpeedUnit: WindSpeedUnit | null): void;
@@ -147,10 +149,15 @@ export async function loadPlacesStore(
           return existing;
         }
       }
+      if (newPlace.isCurrentLocation) {
+        const existing = state.places.find((place) => place.isCurrentLocation);
+        if (existing) {
+          if (state.lastViewedPlaceId !== existing.id) update({ ...state, lastViewedPlaceId: existing.id });
+          return existing;
+        }
+      }
       const place: Place = { id: createId(), ...newPlace };
-      const places = place.isCurrentLocation
-        ? [place, ...state.places.filter((entry) => !entry.isCurrentLocation)]
-        : [...state.places, place];
+      const places = place.isCurrentLocation ? [place, ...state.places] : [...state.places, place];
       update({ ...state, places, lastViewedPlaceId: place.id });
       return place;
     },
@@ -162,9 +169,17 @@ export async function loadPlacesStore(
       const index = state.places.findIndex((place) => place.id === id);
       if (index === -1 || state.places[index]!.source === source) return;
       const places = [...state.places];
-      places[index] = { ...places[index]!, source };
+      places[index] = { ...places[index]!, source, sourcePicked: true };
       update({ ...state, places });
     },
+    updatePlace(id, place) {
+      const index = state.places.findIndex((entry) => entry.id === id);
+      if (index === -1) return;
+      const places = [...state.places];
+      places[index] = { ...place, id };
+      update({ ...state, places });
+    },
+    currentLocation: () => state.places.find((place) => place.isCurrentLocation),
     removePlace(id) {
       const index = state.places.findIndex((place) => place.id === id);
       if (index === -1) return undefined;

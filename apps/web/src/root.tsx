@@ -2,6 +2,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { StrictMode, type ReactElement } from "react";
 import { createApi } from "./api.ts";
 import { App } from "./App.tsx";
+import { createCurrentLocation, deviceTimeZone } from "./currentLocation.ts";
 import { AppContext, type AppServices } from "./AppContext.tsx";
 import "./i18n/index.ts";
 import { createHistoryNavigation, type Navigation } from "./navigation.ts";
@@ -25,22 +26,16 @@ export async function startApp({
   geolocation,
   now,
   language = () => globalThis.navigator?.language ?? "",
-  timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+  timeZone = deviceTimeZone,
   apiBaseUrl = "/",
   storage = createIdbStorage(),
   navigation = createHistoryNavigation(),
 }: AppDeps): Promise<ReactElement> {
   const places = await loadPlacesStore(storage);
-  const services: AppServices = {
-    api: createApi(fetch, apiBaseUrl),
-    now,
-    geolocation,
-    places,
-    language,
-    timeZone,
-    navigation,
-  };
+  const api = createApi(fetch, apiBaseUrl);
   const queryClient = createQueryClient();
+  const currentLocation = createCurrentLocation({ api, geolocation, places, queryClient, timeZone });
+  const services: AppServices = { api, now, geolocation, places, language, timeZone, navigation, currentLocation };
   const persistOptions = {
     persister: createQueryPersister(storage),
     maxAge: FORECAST_GC_TIME_MS,

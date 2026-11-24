@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { UseMyLocation } from "../components/UseMyLocation.tsx";
 import type { Place } from "../store/places.ts";
 import { PlacesList } from "./PlacesList.tsx";
 import { PlaceSearch } from "./PlaceSearch.tsx";
@@ -24,6 +25,7 @@ export function Settings({ onClose, onSelectPlace, onOpenAttributions }: Setting
       </div>
       <div className="scroll">
         <PlaceSearch onPlaceOpened={onClose} />
+        <UseMyLocation onOpened={onClose} />
         <section aria-labelledby="settings-places-heading">
           <h2 id="settings-places-heading" className="sect">
             {t("settings.places")}

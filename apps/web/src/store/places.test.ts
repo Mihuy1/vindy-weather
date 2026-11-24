@@ -162,6 +162,40 @@ describe("places store", () => {
     expect(reloaded.getSnapshot().places[0]!.source).toBe("smhi");
   });
 
+  it("keeps a single current location and opens it instead of adding another", async () => {
+    const store = await loadPlacesStore(createIdbStorage(), { createId: ids() });
+    const saved = store.addPlace(oslo);
+    const current = store.addPlace({ ...helsinki, isCurrentLocation: true, openMeteoId: undefined });
+    store.openPlace(saved.id);
+
+    const again = store.addPlace({ ...oslo, name: "Somewhere", isCurrentLocation: true, openMeteoId: undefined });
+
+    expect(again).toBe(current);
+    expect(store.currentLocation()).toBe(current);
+    expect(store.getSnapshot().places.map((place) => place.id)).toEqual([current.id, saved.id]);
+    expect(store.getSnapshot().lastViewedPlaceId).toBe(current.id);
+  });
+
+  it("marks a place source as picked and replaces a place in its position", async () => {
+    const storage = createIdbStorage();
+    const store = await loadPlacesStore(storage, { createId: ids() });
+    const current = store.addPlace({ ...helsinki, isCurrentLocation: true, openMeteoId: undefined });
+    const saved = store.addPlace(oslo);
+
+    store.setPlaceSource(current.id, "metno");
+    expect(store.currentLocation()).toMatchObject({ source: "metno", sourcePicked: true });
+
+    store.updatePlace(current.id, { ...oslo, name: "Moved", isCurrentLocation: true, openMeteoId: undefined });
+    await store.whenSaved();
+
+    const reloaded = await loadPlacesStore(storage);
+    expect(reloaded.getSnapshot().places.map((place) => [place.id, place.name])).toEqual([
+      [current.id, "Moved"],
+      [saved.id, "Oslo"],
+    ]);
+    expect(reloaded.currentLocation()?.sourcePicked).toBeUndefined();
+  });
+
   it("removes a place and updates lastViewedPlaceId", async () => {
     const storage = createIdbStorage();
     const store = await loadPlacesStore(storage, { createId: ids() });
@@ -240,6 +274,20 @@ describe("migrate", () => {
       windSpeedUnit: null,
     });
     expect(steps).toEqual([0, 1]);
+  });
+
+  it("keeps only the first current location and pins it first", () => {
+    const state = migrate({
+      version: CURRENT_VERSION,
+      places: [
+        { ...oslo, id: "a" },
+        { ...helsinki, id: "b", isCurrentLocation: true },
+        { ...helsinki, id: "c", isCurrentLocation: true },
+      ],
+      lastViewedPlaceId: "c",
+    });
+    expect(state.places.map((place) => place.id)).toEqual(["b", "a"]);
+    expect(state.lastViewedPlaceId).toBeNull();
   });
 
   it("starts empty for unreadable or unknown versions", () => {
