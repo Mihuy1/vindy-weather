@@ -161,6 +161,7 @@ describe("sources and attributions", () => {
     ["Open-Meteo", "Place search by Open-Meteo.com (GeoNames)", "https://open-meteo.com/en/docs/geocoding-api"],
     ["GeoNames", "GeoNames, CC BY 4.0", "https://www.geonames.org/"],
     ["OpenStreetMap", "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
+    ["Meteocons", "MIT License", "https://github.com/basmilius/weather-icons"],
   ] as const;
 
   it("lists every source and service with its credit and link, and back returns to settings", async () => {
@@ -182,6 +183,7 @@ describe("sources and attributions", () => {
       "Open-Meteo",
       "GeoNames",
       "OpenStreetMap",
+      "Meteocons",
     ]);
     for (const [name, text, url] of credits) {
       const item = items.find((entry) => entry.querySelector("b")?.textContent === name)!;

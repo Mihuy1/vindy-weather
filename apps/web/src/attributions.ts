@@ -10,15 +10,20 @@ import {
   type SourceId,
 } from "@vindy/core";
 
-export type ServiceUse = "placeSearch" | "currentLocation";
+export type ServiceUse = "placeSearch" | "currentLocation" | "weatherIcons";
 
 export type Credited =
   | { kind: "source"; id: SourceId; credits: readonly Attribution[] }
-  | { kind: "service"; id: "geonames" | "openstreetmap"; use: ServiceUse; credits: readonly Attribution[] };
+  | { kind: "service"; id: "geonames" | "openstreetmap" | "meteocons"; use: ServiceUse; credits: readonly Attribution[] };
 
 export const GEONAMES_ATTRIBUTION: Attribution = {
   text: "GeoNames, CC BY 4.0",
   url: "https://www.geonames.org/",
+};
+
+export const METEOCONS_ATTRIBUTION: Attribution = {
+  text: "MIT License",
+  url: "https://github.com/basmilius/weather-icons",
 };
 
 export const CREDITED: readonly Credited[] = [
@@ -29,4 +34,5 @@ export const CREDITED: readonly Credited[] = [
   { kind: "source", id: "openmeteo", credits: [OPEN_METEO_ATTRIBUTION, OPEN_METEO_GEOCODING_ATTRIBUTION] },
   { kind: "service", id: "geonames", use: "placeSearch", credits: [GEONAMES_ATTRIBUTION] },
   { kind: "service", id: "openstreetmap", use: "currentLocation", credits: [NOMINATIM_ATTRIBUTION] },
+  { kind: "service", id: "meteocons", use: "weatherIcons", credits: [METEOCONS_ATTRIBUTION] },
 ];

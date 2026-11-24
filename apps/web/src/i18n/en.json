@@ -167,13 +167,15 @@
     "intro": "Vindy Weather shows data from these services. Each one is credited as its licence requires.",
     "names": {
       "geonames": "GeoNames",
-      "openstreetmap": "OpenStreetMap"
+      "openstreetmap": "OpenStreetMap",
+      "meteocons": "Meteocons"
     },
     "uses": {
       "officialForecasts": "Official forecasts · {{country}}",
       "aggregatorForecasts": "Forecasts and place search · Aggregator",
       "placeSearch": "Place names in search",
-      "currentLocation": "Names for your current location"
+      "currentLocation": "Names for your current location",
+      "weatherIcons": "Weather icons"
     }
   }
 }
