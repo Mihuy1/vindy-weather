@@ -2,6 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import {
   buildForecast,
   fmi,
+  metno,
   openmeteo,
   OutOfCoverageError,
   smhi,
@@ -30,7 +31,7 @@ export interface ErrorBody {
   source?: SourceId;
 }
 
-const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, openmeteo };
+const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, openmeteo };
 const SOURCE_IDS = ["fmi", "smhi", "metno", "nws", "openmeteo"] as const satisfies readonly SourceId[];
 
 const SOURCE_NAMES: Record<SourceId, string> = {

@@ -9,6 +9,7 @@
     "typecheck": "tsc -p . && tsc -p tsconfig.test.json",
     "record:fmi": "node scripts/record-fmi.ts",
     "record:openmeteo": "node scripts/record-openmeteo.ts",
-    "record:smhi": "node scripts/record-smhi.ts"
+    "record:smhi": "node scripts/record-smhi.ts",
+    "record:metno": "node scripts/record-metno.ts"
   }
 }

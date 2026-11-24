@@ -131,7 +131,7 @@ describe("GET /api/forecast: query validation", () => {
     ["no lon", { source: "fmi", lat: valid.lat!, tz: valid.tz! }],
     ["no tz", { source: "fmi", lat: valid.lat!, lon: valid.lon! }],
     ["an unknown source", { ...valid, source: "bogus" }],
-    ["a known source without an adapter", { ...valid, source: "metno" }],
+    ["a known source without an adapter", { ...valid, source: "nws" }],
     ["lat above 90", { ...valid, lat: "90.1" }],
     ["lat below -90", { ...valid, lat: "-91" }],
     ["lon above 180", { ...valid, lon: "180.5" }],

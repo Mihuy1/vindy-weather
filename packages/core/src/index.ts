@@ -26,3 +26,5 @@ export { openmeteo } from "./openmeteo/openmeteo.ts";
 export { OPEN_METEO_ATTRIBUTION } from "./openmeteo/attribution.ts";
 export { smhi } from "./smhi/smhi.ts";
 export { SMHI_ATTRIBUTION } from "./smhi/attribution.ts";
+export { metno } from "./metno/metno.ts";
+export { METNO_ATTRIBUTION } from "./metno/attribution.ts";
