@@ -1,0 +1,32 @@
+import {
+  FMI_ATTRIBUTION,
+  METNO_ATTRIBUTION,
+  NOMINATIM_ATTRIBUTION,
+  NWS_ATTRIBUTION,
+  OPEN_METEO_ATTRIBUTION,
+  OPEN_METEO_GEOCODING_ATTRIBUTION,
+  SMHI_ATTRIBUTION,
+  type Attribution,
+  type SourceId,
+} from "@vindy/core";
+
+export type ServiceUse = "placeSearch" | "currentLocation";
+
+export type Credited =
+  | { kind: "source"; id: SourceId; credits: readonly Attribution[] }
+  | { kind: "service"; id: "geonames" | "openstreetmap"; use: ServiceUse; credits: readonly Attribution[] };
+
+export const GEONAMES_ATTRIBUTION: Attribution = {
+  text: "GeoNames, CC BY 4.0",
+  url: "https://www.geonames.org/",
+};
+
+export const CREDITED: readonly Credited[] = [
+  { kind: "source", id: "fmi", credits: [FMI_ATTRIBUTION] },
+  { kind: "source", id: "smhi", credits: [SMHI_ATTRIBUTION] },
+  { kind: "source", id: "metno", credits: [METNO_ATTRIBUTION] },
+  { kind: "source", id: "nws", credits: [NWS_ATTRIBUTION] },
+  { kind: "source", id: "openmeteo", credits: [OPEN_METEO_ATTRIBUTION, OPEN_METEO_GEOCODING_ATTRIBUTION] },
+  { kind: "service", id: "geonames", use: "placeSearch", credits: [GEONAMES_ATTRIBUTION] },
+  { kind: "service", id: "openstreetmap", use: "currentLocation", credits: [NOMINATIM_ATTRIBUTION] },
+];

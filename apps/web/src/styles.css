@@ -415,3 +415,100 @@ h1 {
   overflow: hidden;
   color: var(--mut);
 }
+
+.units {
+  container-type: inline-size;
+}
+
+.srow {
+  padding: 10px 12px;
+}
+
+.srow-field {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.srow-label {
+  padding: 0;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.srow-label span {
+  color: var(--mut);
+  font-size: 12px;
+}
+
+.seg {
+  display: flex;
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 2px;
+  font-size: 13px;
+}
+
+.seg-option {
+  flex: 1;
+  position: relative;
+  display: grid;
+}
+
+.seg-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.seg-option span {
+  text-align: center;
+  padding: 6px 0;
+  border-radius: 8px;
+  color: var(--mut);
+}
+
+.seg-option input:checked + span {
+  background: var(--card);
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: 0 1px 2px #0002;
+}
+
+.seg-option input:focus-visible + span {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+
+@container (min-width: 380px) {
+  .srow-field {
+    grid-template-columns: 1fr minmax(0, 220px);
+    align-items: center;
+  }
+
+  .srow-label {
+    float: left;
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
+.credit-row .n {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.credit-link {
+  color: var(--acc);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

@@ -2,13 +2,15 @@ import { useTranslation } from "react-i18next";
 import type { Place } from "../store/places.ts";
 import { PlacesList } from "./PlacesList.tsx";
 import { PlaceSearch } from "./PlaceSearch.tsx";
+import { UnitsSettings } from "./UnitsSettings.tsx";
 
 export interface SettingsProps {
   onClose: () => void;
   onSelectPlace?: (place: Place) => void;
+  onOpenAttributions: () => void;
 }
 
-export function Settings({ onClose, onSelectPlace }: SettingsProps) {
+export function Settings({ onClose, onSelectPlace, onOpenAttributions }: SettingsProps) {
   const { t } = useTranslation();
   return (
     <main className="screen settings-screen">
@@ -28,11 +30,22 @@ export function Settings({ onClose, onSelectPlace }: SettingsProps) {
           </h2>
           <PlacesList onSelectPlace={onSelectPlace} />
         </section>
+        <UnitsSettings />
         <section aria-labelledby="settings-about-heading">
           <h2 id="settings-about-heading" className="sect">
             {t("settings.about")}
           </h2>
           <ul className="list">
+            <li>
+              <button type="button" className="row" onClick={onOpenAttributions}>
+                <span className="n">
+                  <b>{t("settings.sourcesAndAttributions")}</b>
+                </span>
+                <span className="chev" aria-hidden="true">
+                  ›
+                </span>
+              </button>
+            </li>
             <li className="row">
               <span className="n">
                 <b>{t("app.name")}</b>
