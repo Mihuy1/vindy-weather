@@ -8,8 +8,9 @@ interface NwsQuantitativeValue {
   value?: unknown;
 }
 
-interface NwsPeriod {
+interface NwsHourlyEntry {
   startTime?: unknown;
+  endTime?: unknown;
   temperature?: unknown;
   temperatureUnit?: unknown;
   probabilityOfPrecipitation?: NwsQuantitativeValue | null;
@@ -31,6 +32,8 @@ export interface NwsForecastTimes {
   expiresAt: Date;
   lastModified?: string;
 }
+
+const HOUR_MS = 60 * 60 * 1000;
 
 const COMPASS_DEGREES: Readonly<Record<string, number>> = {
   N: 0,
@@ -77,7 +80,10 @@ function parseWindDirection(value: unknown): number | undefined {
   if (typeof value !== "string") return undefined;
   const trimmed = value.trim().toUpperCase();
   if (trimmed.length === 0) return undefined;
-  return Object.hasOwn(COMPASS_DEGREES, trimmed) ? COMPASS_DEGREES[trimmed] : undefined;
+  if (!Object.hasOwn(COMPASS_DEGREES, trimmed)) {
+    throw new Error(`Unrecognized NWS windDirection: ${value}`);
+  }
+  return COMPASS_DEGREES[trimmed];
 }
 
 export function parseNwsForecast(
@@ -86,32 +92,38 @@ export function parseNwsForecast(
   times: NwsForecastTimes,
 ): SourceForecast {
   const parsed = JSON.parse(body) as NwsHourlyResponse;
-  const periods = parsed?.properties?.periods;
-  if (!Array.isArray(periods) || periods.length === 0) {
-    throw new Error("NWS response has no periods");
+  const entries = parsed?.properties?.periods;
+  if (!Array.isArray(entries) || entries.length === 0) {
+    throw new Error("NWS response has no hourly entries");
   }
 
   const rounded = roundCoordinates(coordinates);
   const intervals: ForecastInterval[] = [];
 
-  for (let i = 0; i < periods.length; i++) {
-    const period = periods[i] as NwsPeriod | null | undefined;
-    if (!period || typeof period !== "object") {
-      throw new Error(`NWS period ${i} is invalid`);
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i] as NwsHourlyEntry | null | undefined;
+    if (!entry || typeof entry !== "object") {
+      throw new Error(`NWS hourly entry ${i} is invalid`);
     }
-    if (typeof period.startTime !== "string") {
-      throw new Error(`NWS period ${i} has no startTime`);
+    if (typeof entry.startTime !== "string") {
+      throw new Error(`NWS hourly entry ${i} has no startTime`);
     }
-    const timeMs = Date.parse(period.startTime);
+    const timeMs = Date.parse(entry.startTime);
     if (Number.isNaN(timeMs)) {
-      throw new Error(`NWS period ${i} has a garbled startTime: ${period.startTime}`);
+      throw new Error(`NWS hourly entry ${i} has a garbled startTime: ${entry.startTime}`);
     }
-    if (typeof period.icon !== "string" || period.icon.length === 0) {
-      throw new Error(`NWS period ${i} has no icon`);
+    if (entry.endTime !== undefined && entry.endTime !== null) {
+      const endMs = typeof entry.endTime === "string" ? Date.parse(entry.endTime) : Number.NaN;
+      if (endMs - timeMs !== HOUR_MS) {
+        throw new Error(`NWS hourly entry ${i} is not one hour long: ${String(entry.startTime)} to ${String(entry.endTime)}`);
+      }
+    }
+    if (typeof entry.icon !== "string" || entry.icon.length === 0) {
+      throw new Error(`NWS hourly entry ${i} has no icon`);
     }
 
-    const shortForecast = typeof period.shortForecast === "string" ? period.shortForecast : undefined;
-    const condition = mapNwsIcon(period.icon, shortForecast);
+    const shortForecast = typeof entry.shortForecast === "string" ? entry.shortForecast : undefined;
+    const condition = mapNwsIcon(entry.icon, shortForecast);
     const startDate = new Date(timeMs);
 
     const interval: ForecastInterval = {
@@ -121,21 +133,21 @@ export function parseNwsForecast(
       isDaylight: isDaylight(rounded, startDate),
     };
 
-    const rawTemp = finiteNumber(period.temperature);
+    const rawTemp = finiteNumber(entry.temperature);
     if (rawTemp !== undefined) {
-      interval.temperature = period.temperatureUnit === "F" ? Math.round(((rawTemp - 32) * 5) / 9 * 100) / 100 : rawTemp;
+      interval.temperature = entry.temperatureUnit === "F" ? Math.round(((rawTemp - 32) * 5) / 9 * 100) / 100 : rawTemp;
     }
 
-    const windSpeed = parseWindSpeed(period.windSpeed);
+    const windSpeed = parseWindSpeed(entry.windSpeed);
     if (windSpeed !== undefined) interval.windSpeed = windSpeed;
 
-    const windDirection = parseWindDirection(period.windDirection);
+    const windDirection = parseWindDirection(entry.windDirection);
     if (windDirection !== undefined) interval.windDirection = windDirection;
 
-    const pop = finiteNumber(period.probabilityOfPrecipitation?.value);
+    const pop = finiteNumber(entry.probabilityOfPrecipitation?.value);
     if (pop !== undefined) interval.precipitationProbability = pop;
 
-    const humidity = finiteNumber(period.relativeHumidity?.value);
+    const humidity = finiteNumber(entry.relativeHumidity?.value);
     if (humidity !== undefined) interval.humidity = humidity;
 
     intervals.push(interval);

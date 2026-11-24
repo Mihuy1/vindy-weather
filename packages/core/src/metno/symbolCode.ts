@@ -46,7 +46,7 @@ export const METNO_SYMBOL_CODES: Readonly<Record<string, Condition>> = {
 
 export interface MetnoSymbolMapping {
   condition: Condition;
-  isDaylight: boolean;
+  isDaylight?: boolean;
 }
 
 const NIGHT_SUFFIXES = ["_night", "_polartwilight"] as const;
@@ -54,10 +54,11 @@ const DAY_SUFFIX = "_day";
 
 export function mapMetnoSymbol(symbolCode: string): MetnoSymbolMapping {
   let base = symbolCode;
-  let isDaylight = true;
+  let isDaylight: boolean | undefined;
 
   if (symbolCode.endsWith(DAY_SUFFIX)) {
     base = symbolCode.slice(0, -DAY_SUFFIX.length);
+    isDaylight = true;
   } else {
     for (const suffix of NIGHT_SUFFIXES) {
       if (symbolCode.endsWith(suffix)) {
@@ -72,5 +73,5 @@ export function mapMetnoSymbol(symbolCode: string): MetnoSymbolMapping {
   if (condition === undefined) {
     throw new Error(`Unknown MET Norway symbol_code: ${symbolCode}`);
   }
-  return { condition, isDaylight };
+  return isDaylight === undefined ? { condition } : { condition, isDaylight };
 }

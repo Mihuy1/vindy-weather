@@ -75,7 +75,7 @@ describe("MET Norway source symbols", () => {
     for (const base of LEGEND_BASE_CODES) {
       const bare = mapMetnoSymbol(base);
       expect(isCondition(bare.condition)).toBe(true);
-      expect(bare.isDaylight).toBe(true);
+      expect(bare.isDaylight).toBeUndefined();
       expect(mapMetnoSymbol(`${base}_day`)).toEqual({ condition: bare.condition, isDaylight: true });
       expect(mapMetnoSymbol(`${base}_night`)).toEqual({ condition: bare.condition, isDaylight: false });
       expect(mapMetnoSymbol(`${base}_polartwilight`)).toEqual({ condition: bare.condition, isDaylight: false });
@@ -88,7 +88,7 @@ describe("MET Norway source symbols", () => {
     expect(thunderCodes).toContain("lightssleetshowersandthunder");
     expect(thunderCodes).toContain("lightssnowshowersandthunder");
     for (const code of thunderCodes) {
-      expect(mapMetnoSymbol(code)).toEqual({ condition: "thundershowers", isDaylight: true });
+      expect(mapMetnoSymbol(code)).toEqual({ condition: "thundershowers" });
       expect(mapMetnoSymbol(`${code}_night`)).toEqual({ condition: "thundershowers", isDaylight: false });
       expect(mapMetnoSymbol(`${code}_polartwilight`)).toEqual({ condition: "thundershowers", isDaylight: false });
     }
@@ -100,14 +100,14 @@ describe("MET Norway source symbols", () => {
     ["clearsky_polartwilight", "clear", false],
     ["fair_day", "mostly-clear", true],
     ["partlycloudy_polartwilight", "partly-cloudy", false],
-    ["cloudy", "overcast", true],
-    ["fog", "fog", true],
+    ["cloudy", "overcast", undefined],
+    ["fog", "fog", undefined],
     ["lightrainshowers_day", "light-rain-showers", true],
     ["heavysnow_night", "heavy-snow", false],
     ["lightssleetshowersandthunder_day", "thundershowers", true],
     ["lightssnowshowersandthunder_polartwilight", "thundershowers", false],
   ] as const)("maps %s to %s (daylight=%s)", (symbolCode, condition, isDaylight) => {
-    expect(mapMetnoSymbol(symbolCode)).toEqual({ condition, isDaylight });
+    expect(mapMetnoSymbol(symbolCode)).toEqual(isDaylight === undefined ? { condition } : { condition, isDaylight });
   });
 
   it("rejects unknown symbol codes", () => {

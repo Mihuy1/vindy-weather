@@ -786,13 +786,13 @@ describe("GET /api/forecast: conditional requests", () => {
     let current = new Date(RECORDED_AT);
     const seenIfModifiedSince: (string | null)[] = [];
     const lastModified = "Mon, 23 Nov 2026 16:55:00 GMT";
-    let step = 0;
+    let calls = 0;
 
     const fetch: typeof globalThis.fetch = async (_input, init) => {
       const headers = new Headers(init?.headers);
       seenIfModifiedSince.push(headers.get("If-Modified-Since"));
-      step += 1;
-      if (step === 1) {
+      calls += 1;
+      if (calls === 1) {
         return new Response(JSON.stringify({ temperature: 3.5 }), {
           status: 200,
           headers: {
@@ -858,13 +858,13 @@ describe("GET /api/forecast: conditional requests", () => {
     const seenIfModifiedSince: (string | null)[] = [];
     const firstLastModified = "Mon, 23 Nov 2026 16:55:00 GMT";
     const secondLastModified = "Mon, 23 Nov 2026 17:55:00 GMT";
-    let step = 0;
+    let calls = 0;
 
     const fetch: typeof globalThis.fetch = async (_input, init) => {
       const headers = new Headers(init?.headers);
       seenIfModifiedSince.push(headers.get("If-Modified-Since"));
-      step += 1;
-      if (step === 1) {
+      calls += 1;
+      if (calls === 1) {
         return new Response(JSON.stringify({ temperature: 2.0 }), {
           status: 200,
           headers: {
@@ -874,7 +874,7 @@ describe("GET /api/forecast: conditional requests", () => {
           },
         });
       }
-      if (step === 2) {
+      if (calls === 2) {
         return new Response(JSON.stringify({ temperature: 7.5 }), {
           status: 200,
           headers: {

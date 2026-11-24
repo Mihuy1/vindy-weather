@@ -1,3 +1,4 @@
+import { isDaylight } from "../daylight.ts";
 import { roundCoordinates } from "../etiquette.ts";
 import type { Coordinates, ForecastInterval, IntervalDurationHours, SourceForecast } from "../types.ts";
 import { METNO_ATTRIBUTION } from "./attribution.ts";
@@ -14,7 +15,7 @@ interface MetnoInstantDetails {
   cloud_area_fraction?: unknown;
 }
 
-interface MetnoPeriodData {
+interface MetnoIntervalData {
   summary?: {
     symbol_code?: unknown;
   };
@@ -30,8 +31,8 @@ interface MetnoTimeseriesEntry {
     instant?: {
       details?: MetnoInstantDetails;
     };
-    next_1_hours?: MetnoPeriodData;
-    next_6_hours?: MetnoPeriodData;
+    next_1_hours?: MetnoIntervalData;
+    next_6_hours?: MetnoIntervalData;
   };
 }
 
@@ -51,9 +52,9 @@ function finiteNumber(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
-function selectPeriod(
+function selectInterval(
   data: NonNullable<MetnoTimeseriesEntry["data"]>,
-): { durationHours: IntervalDurationHours; symbolCode: string; details?: MetnoPeriodData["details"] } | undefined {
+): { durationHours: IntervalDurationHours; symbolCode: string; details?: MetnoIntervalData["details"] } | undefined {
   const oneHourSymbol = data.next_1_hours?.summary?.symbol_code;
   if (typeof oneHourSymbol === "string" && oneHourSymbol.length > 0) {
     return {
@@ -84,7 +85,9 @@ export function parseMetnoForecast(
     throw new Error("MET Norway response has no timeseries");
   }
 
+  const rounded = roundCoordinates(coordinates);
   const intervals: ForecastInterval[] = [];
+  let endOfForecast: number | undefined;
   for (let i = 0; i < timeseries.length; i++) {
     const entry = timeseries[i] as MetnoTimeseriesEntry | null | undefined;
     if (!entry || typeof entry !== "object") {
@@ -102,20 +105,25 @@ export function parseMetnoForecast(
       throw new Error(`MET Norway timeseries entry ${i} has no data`);
     }
 
-    const period = selectPeriod(data);
-    if (!period) {
-      if (i === timeseries.length - 1) {
+    const selected = selectInterval(data);
+    if (!selected) {
+      if (intervals.length > 0) {
+        endOfForecast ??= i;
         continue;
       }
-      throw new Error(`MET Norway timeseries entry ${i} at ${entry.time} has no interval symbol`);
+      throw new Error(`MET Norway timeseries entry ${i} at ${entry.time} has no forecast interval`);
+    }
+    if (endOfForecast !== undefined) {
+      throw new Error(`MET Norway timeseries entry ${endOfForecast} has no forecast interval inside the forecast`);
     }
 
-    const { condition, isDaylight } = mapMetnoSymbol(period.symbolCode);
+    const symbol = mapMetnoSymbol(selected.symbolCode);
+    const start = new Date(timeMs);
     const interval: ForecastInterval = {
-      time: new Date(timeMs).toISOString(),
-      durationHours: period.durationHours,
-      condition,
-      isDaylight,
+      time: start.toISOString(),
+      durationHours: selected.durationHours,
+      condition: symbol.condition,
+      isDaylight: symbol.isDaylight ?? isDaylight(rounded, start),
     };
 
     const instant = data.instant?.details;
@@ -138,11 +146,11 @@ export function parseMetnoForecast(
       if (cloudCover !== undefined) interval.cloudCover = cloudCover;
     }
 
-    const periodDetails = period.details;
-    if (periodDetails) {
-      const precipitation = finiteNumber(periodDetails.precipitation_amount);
+    const intervalDetails = selected.details;
+    if (intervalDetails) {
+      const precipitation = finiteNumber(intervalDetails.precipitation_amount);
       if (precipitation !== undefined) interval.precipitation = precipitation;
-      const precipitationProbability = finiteNumber(periodDetails.probability_of_precipitation);
+      const precipitationProbability = finiteNumber(intervalDetails.probability_of_precipitation);
       if (precipitationProbability !== undefined) interval.precipitationProbability = precipitationProbability;
     }
 
@@ -155,7 +163,7 @@ export function parseMetnoForecast(
 
   const forecast: SourceForecast = {
     source: "metno",
-    coordinates: roundCoordinates(coordinates),
+    coordinates: rounded,
     intervals,
     attribution: METNO_ATTRIBUTION,
     fetchedAt: times.fetchedAt.toISOString(),

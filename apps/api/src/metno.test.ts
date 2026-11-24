@@ -225,6 +225,30 @@ describe("GET /api/forecast: MET Norway forecast", () => {
     expect(edited.current).not.toHaveProperty("windGust");
     expect(edited.current.temperature).toBe(-4.3);
   });
+  it("takes daylight from the sun for source symbols without a day, night or polar twilight suffix", async () => {
+    const fetch = editedOslo((doc) => {
+      const timeseries = (doc.properties as { timeseries: Array<{ time: string; data: { next_1_hours: { summary: { symbol_code: string } } } }> }).timeseries;
+      for (const entry of timeseries.slice(0, 24)) {
+        entry.data.next_1_hours.summary.symbol_code = "cloudy";
+      }
+    });
+    const body = await forecastJson(getForecast(placeQuery("oslo"), fetch));
+    const byTime = new Map(body.hourly.map((hour) => [hour.time, hour]));
+    expect(byTime.get("2026-11-24T07:00:00.000Z")).toMatchObject({ condition: "overcast", isDaylight: false });
+    expect(byTime.get("2026-11-24T11:00:00.000Z")).toMatchObject({ condition: "overcast", isDaylight: true });
+    expect(byTime.get("2026-11-24T20:00:00.000Z")).toMatchObject({ condition: "overcast", isDaylight: false });
+  });
+
+  it("drops a trailing run of entries without a forecast interval", async () => {
+    const fetch = editedOslo((doc) => {
+      const timeseries = (doc.properties as { timeseries: Array<{ data: Record<string, unknown> }> }).timeseries;
+      const last = timeseries.length - 1;
+      delete timeseries[last - 1]!.data.next_1_hours;
+      delete timeseries[last - 1]!.data.next_6_hours;
+    });
+    const res = await getForecast(placeQuery("oslo"), fetch);
+    expect(res.status).toBe(200);
+  });
 });
 
 describe("GET /api/forecast: MET Norway errors", () => {
@@ -266,13 +290,13 @@ describe("GET /api/forecast: MET Norway conditional revalidation", () => {
     let current = new Date(RECORDED_AT);
     const seenIfModifiedSince: (string | null)[] = [];
     const fake = metnoFake();
-    let step = 0;
+    let calls = 0;
 
     const fetch: typeof globalThis.fetch = async (input, init) => {
       const headers = new Headers(init?.headers);
       seenIfModifiedSince.push(headers.get("If-Modified-Since"));
-      step += 1;
-      if (step === 1) {
+      calls += 1;
+      if (calls === 1) {
         return fake.fetch(input, init);
       }
       return new Response(null, {

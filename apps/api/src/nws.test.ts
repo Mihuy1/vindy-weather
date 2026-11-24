@@ -300,6 +300,18 @@ describe("GET /api/forecast: NWS errors", () => {
         periods[0]!.icon = "https://api.weather.gov/icons/land/day/meteor?size=small";
       }),
     ],
+    [
+      "/forecast/hourly sends an unknown wind direction",
+      editedNewYorkHourly((periods) => {
+        periods[0]!.windDirection = "NORTHISH";
+      }),
+    ],
+    [
+      "/forecast/hourly sends an entry that isn't one hour long",
+      editedNewYorkHourly((periods) => {
+        periods[0]!.endTime = periods[2]!.startTime;
+      }),
+    ],
   ];
 
   it.each(failures)("answers 502 when %s", async (_case, fetch) => {
