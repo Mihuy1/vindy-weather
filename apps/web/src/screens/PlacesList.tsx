@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { usePlaces, useServices } from "../AppContext.tsx";
-import { formatCountry } from "../format.ts";
+import { useFormatter, usePlaces, useServices } from "../AppContext.tsx";
 import type { Place } from "../store/places.ts";
 
 export interface PlacesListProps {
@@ -9,7 +8,8 @@ export interface PlacesListProps {
 }
 
 export function PlacesList({ onSelectPlace }: PlacesListProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const format = useFormatter();
   const { places } = usePlaces();
   const { places: placesStore } = useServices();
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -24,9 +24,7 @@ export function PlacesList({ onSelectPlace }: PlacesListProps) {
         {places.map((place, index) => {
           const isCurrent = Boolean(place.isCurrentLocation);
           const sourceName = t(`source.names.${place.source}`);
-          const detail = isCurrent
-            ? place.name
-            : (place.countryName ?? formatCountry(place.country, i18n.language));
+          const detail = isCurrent ? place.name : (place.countryName ?? format.country(place.country));
           const summary = t("settings.placeSummary", { detail, source: sourceName });
           const isDragging = draggedId === place.id;
           const isDropTarget = dropTargetId === place.id && draggedId !== place.id;

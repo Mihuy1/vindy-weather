@@ -31,7 +31,7 @@ export function isPersistedQuery(query: Pick<Query, "queryKey" | "state">): bool
 }
 
 export function roundCoordinate(value: number): number {
-  return Math.round(value * 10_000) / 10_000;
+  return Math.round(value * 10_000) / 10_000 + 0;
 }
 
 export function forecastKey(source: SourceId, coordinates: Coordinates, timeZone: string) {
@@ -112,7 +112,7 @@ export function sourcesQuery(api: Api, country: string, coordinates: Coordinates
 }
 
 export function roundToArea(value: number): number {
-  return Math.round(value * 100) / 100;
+  return Math.round(value * 100) / 100 + 0;
 }
 
 export function sameArea(a: Coordinates, b: Coordinates): boolean {
