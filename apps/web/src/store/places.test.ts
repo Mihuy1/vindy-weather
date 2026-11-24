@@ -144,6 +144,46 @@ describe("places store", () => {
     const reloaded = await loadPlacesStore(storage);
     expect(reloaded.getSnapshot().places.map((p) => p.id)).toEqual([current.id, second.id, first.id]);
   });
+
+  it("updates a place's source and persists it", async () => {
+    const storage = createIdbStorage();
+    const store = await loadPlacesStore(storage, { createId: ids() });
+    const first = store.addPlace(helsinki);
+    const before = store.getSnapshot();
+
+    store.setPlaceSource(first.id, "fmi");
+    expect(store.getSnapshot()).toBe(before);
+
+    store.setPlaceSource(first.id, "smhi");
+    expect(store.getSnapshot().places[0]!.source).toBe("smhi");
+
+    await store.whenSaved();
+    const reloaded = await loadPlacesStore(storage);
+    expect(reloaded.getSnapshot().places[0]!.source).toBe("smhi");
+  });
+
+  it("removes a place and updates lastViewedPlaceId", async () => {
+    const storage = createIdbStorage();
+    const store = await loadPlacesStore(storage, { createId: ids() });
+    const first = store.addPlace(helsinki);
+    const second = store.addPlace(oslo);
+
+    expect(store.getSnapshot().lastViewedPlaceId).toBe(second.id);
+    const removed = store.removePlace(second.id);
+    expect(removed).toEqual(second);
+    expect(store.getSnapshot().places).toEqual([first]);
+    expect(store.getSnapshot().lastViewedPlaceId).toBe(first.id);
+
+    expect(store.removePlace("missing")).toBeUndefined();
+    expect(store.removePlace(first.id)).toEqual(first);
+    expect(store.getSnapshot().places).toEqual([]);
+    expect(store.getSnapshot().lastViewedPlaceId).toBeNull();
+
+    await store.whenSaved();
+    const reloaded = await loadPlacesStore(storage);
+    expect(reloaded.getSnapshot().places).toEqual([]);
+    expect(reloaded.getSnapshot().lastViewedPlaceId).toBeNull();
+  });
 });
 
 describe("migrate", () => {

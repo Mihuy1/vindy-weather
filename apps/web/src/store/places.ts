@@ -104,6 +104,8 @@ export interface PlacesStore {
   addPlace(place: NewPlace): Place;
   findByOpenMeteoId(openMeteoId: string): Place | undefined;
   openPlace(id: string): void;
+  setPlaceSource(id: string, source: SourceId): void;
+  removePlace(id: string): Place | undefined;
   setUnitSystem(unitSystem: UnitSystem): void;
   setWindSpeedUnit(windSpeedUnit: WindSpeedUnit | null): void;
   movePlace(id: string, toIndex: number): void;
@@ -155,6 +157,26 @@ export async function loadPlacesStore(
     openPlace(id) {
       if (state.lastViewedPlaceId === id || !state.places.some((place) => place.id === id)) return;
       update({ ...state, lastViewedPlaceId: id });
+    },
+    setPlaceSource(id, source) {
+      const index = state.places.findIndex((place) => place.id === id);
+      if (index === -1 || state.places[index]!.source === source) return;
+      const places = [...state.places];
+      places[index] = { ...places[index]!, source };
+      update({ ...state, places });
+    },
+    removePlace(id) {
+      const index = state.places.findIndex((place) => place.id === id);
+      if (index === -1) return undefined;
+      const removed = state.places[index]!;
+      const places = state.places.filter((place) => place.id !== id);
+      let lastViewedPlaceId = state.lastViewedPlaceId;
+      if (lastViewedPlaceId === id) {
+        const fallback = places[Math.min(index, places.length - 1)];
+        lastViewedPlaceId = fallback ? fallback.id : null;
+      }
+      update({ ...state, places, lastViewedPlaceId });
+      return removed;
     },
     setUnitSystem(unitSystem) {
       if (state.unitSystem === unitSystem) return;

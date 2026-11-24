@@ -38,6 +38,24 @@ export function forecastKey(source: SourceId, coordinates: Coordinates, timeZone
   return ["forecast", source, roundCoordinate(coordinates.lat), roundCoordinate(coordinates.lon), timeZone] as const;
 }
 
+export function sameForecastKey(a: ForecastTarget, b: ForecastTarget): boolean {
+  const keyA = forecastKey(a.source, a.coordinates, a.timeZone);
+  const keyB = forecastKey(b.source, b.coordinates, b.timeZone);
+  return keyA[1] === keyB[1] && keyA[2] === keyB[2] && keyA[3] === keyB[3] && keyA[4] === keyB[4];
+}
+
+export function removeUnusedForecastQuery(
+  queryClient: QueryClient,
+  removed: ForecastTarget,
+  remaining: readonly ForecastTarget[],
+): void {
+  if (remaining.some((place) => sameForecastKey(place, removed))) return;
+  queryClient.removeQueries({
+    queryKey: forecastKey(removed.source, removed.coordinates, removed.timeZone),
+    exact: true,
+  });
+}
+
 export function forecastStaleTime(expiresAt: string | undefined, now: Date): number {
   if (!expiresAt) return 0;
   return now.getTime() >= Date.parse(expiresAt) ? 0 : Infinity;

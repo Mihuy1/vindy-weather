@@ -1,4 +1,8 @@
-export type Screen = { name: "places" } | { name: "settings" } | { name: "attributions" };
+export type Screen =
+  | { name: "places" }
+  | { name: "settings" }
+  | { name: "attributions" }
+  | { name: "source-picker"; placeId: string };
 
 export interface Navigation {
   getSnapshot(): Screen;
@@ -21,11 +25,16 @@ function readScreen(state: unknown): Screen {
   if (!isRecord(candidate)) return PLACES_SCREEN;
   if (candidate.name === "settings") return { name: "settings" };
   if (candidate.name === "attributions") return { name: "attributions" };
+  if (candidate.name === "source-picker" && typeof candidate.placeId === "string" && candidate.placeId.length > 0) {
+    return { name: "source-picker", placeId: candidate.placeId };
+  }
   return PLACES_SCREEN;
 }
 
 function sameScreen(a: Screen, b: Screen): boolean {
-  return a.name === b.name;
+  if (a.name !== b.name) return false;
+  if (a.name === "source-picker" && b.name === "source-picker") return a.placeId === b.placeId;
+  return true;
 }
 
 export function createHistoryNavigation(target: Window = window): Navigation {
