@@ -1,0 +1,45 @@
+{
+  "app": {
+    "name": "Vindy Weather",
+    "tagline": "Forecasts straight from the official weather service you choose."
+  },
+  "search": {
+    "label": "Search for a place",
+    "placeholder": "Search for a place…",
+    "results": "Places found",
+    "noResults": "No places found",
+    "failed": "{{source}} isn't responding",
+    "retry": "Try again",
+    "adding": "Adding {{name}}…",
+    "addFailed": "Couldn't add {{name}}. Try again."
+  },
+  "place": {
+    "updatedJustNow": "Updated just now",
+    "updated": "Updated {{ago}}",
+    "loading": "Loading forecast…",
+    "loadFailed": "Couldn't load the forecast.",
+    "retry": "Try again",
+    "currentTemperature": "Current temperature",
+    "sourceNotResponding": "Couldn't load the forecast: {{source}} isn't responding."
+  },
+  "source": {
+    "official": "{{name}} · Official · {{country}}",
+    "aggregator": "{{name}} · Aggregator",
+    "names": {
+      "fmi": "FMI",
+      "smhi": "SMHI",
+      "metno": "MET Norway",
+      "nws": "NWS",
+      "openmeteo": "Open-Meteo"
+    }
+  },
+  "settings": {
+    "open": "Settings",
+    "title": "Settings",
+    "back": "Back",
+    "addPlace": "Add a place"
+  },
+  "errors": {
+    "unknown": "Something went wrong"
+  }
+}

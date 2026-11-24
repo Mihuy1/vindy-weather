@@ -1,0 +1,43 @@
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { StrictMode, type ReactElement } from "react";
+import { createApi } from "./api.ts";
+import { App } from "./App.tsx";
+import { AppContext, type AppServices } from "./AppContext.tsx";
+import "./i18n/index.ts";
+import { createQueryClient, createQueryPersister, FORECAST_GC_TIME_MS, isPersistedQuery } from "./query.ts";
+import { loadPlacesStore } from "./store/places.ts";
+import { createIdbStorage, type KeyValueStorage } from "./store/storage.ts";
+
+export interface AppDeps {
+  fetch: typeof globalThis.fetch;
+  geolocation: Geolocation;
+  now: () => Date;
+  apiBaseUrl?: string;
+  storage?: KeyValueStorage;
+}
+
+export async function startApp({
+  fetch,
+  geolocation,
+  now,
+  apiBaseUrl = "/",
+  storage = createIdbStorage(),
+}: AppDeps): Promise<ReactElement> {
+  const places = await loadPlacesStore(storage);
+  const services: AppServices = { api: createApi(fetch, apiBaseUrl), now, geolocation, places };
+  const queryClient = createQueryClient();
+  const persistOptions = {
+    persister: createQueryPersister(storage),
+    maxAge: FORECAST_GC_TIME_MS,
+    dehydrateOptions: { shouldDehydrateQuery: isPersistedQuery },
+  };
+  return (
+    <StrictMode>
+      <AppContext value={services}>
+        <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+          <App />
+        </PersistQueryClientProvider>
+      </AppContext>
+    </StrictMode>
+  );
+}
