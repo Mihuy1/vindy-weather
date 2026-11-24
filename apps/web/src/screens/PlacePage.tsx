@@ -10,7 +10,7 @@ import type { Place } from "../store/places.ts";
 
 export interface PlacePageProps {
   place: Place;
-  onOpenSettings: () => void;
+  onOpenSettings?: () => void;
 }
 
 function SourceBadge({ source }: { source: SourceId }) {
@@ -32,6 +32,43 @@ export function PlacePage({ place, onOpenSettings }: PlacePageProps) {
   const ago = data ? formatAgo(data.fetchedAt, now(), i18n.language) : undefined;
   const temperature = data?.current.temperature;
 
+  const content = (
+    <article className="scroll" aria-labelledby={`place-${place.id}`}>
+      <header>
+        <h1 id={`place-${place.id}`}>{place.name}</h1>
+        <div className="meta">
+          <SourceBadge source={place.source} />
+          {data && <span>{ago ? t("place.updated", { ago }) : t("place.updatedJustNow")}</span>}
+        </div>
+      </header>
+      {forecast.isPending && <p className="sub">{t("place.loading")}</p>}
+      {forecast.isError && !data && (
+        <div className="err" role="alert">
+          {forecast.error instanceof ApiError && forecast.error.source
+            ? t("place.sourceNotResponding", { source: t(`source.names.${forecast.error.source}`) })
+            : t("place.loadFailed")}{" "}
+          <button type="button" className="link" onClick={() => forecast.refetch()}>
+            {t("place.retry")}
+          </button>
+        </div>
+      )}
+      {temperature !== undefined && (
+        <p className="big" aria-label={t("place.currentTemperature")}>
+          {formatCelsius(temperature, i18n.language)}
+        </p>
+      )}
+      {data && (
+        <footer className="foot">
+          <a href={data.attribution.url} target="_blank" rel="noreferrer">
+            {data.attribution.text}
+          </a>
+        </footer>
+      )}
+    </article>
+  );
+
+  if (!onOpenSettings) return content;
+
   return (
     <main className="screen">
       <div className="top">
@@ -40,38 +77,7 @@ export function PlacePage({ place, onOpenSettings }: PlacePageProps) {
           ⚙
         </button>
       </div>
-      <article className="scroll" aria-labelledby={`place-${place.id}`}>
-        <header>
-          <h1 id={`place-${place.id}`}>{place.name}</h1>
-          <div className="meta">
-            <SourceBadge source={place.source} />
-            {data && <span>{ago ? t("place.updated", { ago }) : t("place.updatedJustNow")}</span>}
-          </div>
-        </header>
-        {forecast.isPending && <p className="sub">{t("place.loading")}</p>}
-        {forecast.isError && !data && (
-          <div className="err" role="alert">
-            {forecast.error instanceof ApiError && forecast.error.source
-              ? t("place.sourceNotResponding", { source: t(`source.names.${forecast.error.source}`) })
-              : t("place.loadFailed")}{" "}
-            <button type="button" className="link" onClick={() => forecast.refetch()}>
-              {t("place.retry")}
-            </button>
-          </div>
-        )}
-        {temperature !== undefined && (
-          <p className="big" aria-label={t("place.currentTemperature")}>
-            {formatCelsius(temperature, i18n.language)}
-          </p>
-        )}
-        {data && (
-          <footer className="foot">
-            <a href={data.attribution.url} target="_blank" rel="noreferrer">
-              {data.attribution.text}
-            </a>
-          </footer>
-        )}
-      </article>
+      {content}
     </main>
   );
 }

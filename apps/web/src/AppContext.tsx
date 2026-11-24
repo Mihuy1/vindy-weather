@@ -1,5 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { Api } from "./api.ts";
+import type { Navigation, Screen } from "./navigation.ts";
 import type { PlacesState, PlacesStore } from "./store/places.ts";
 
 export interface AppServices {
@@ -7,6 +8,7 @@ export interface AppServices {
   now: () => Date;
   geolocation: Geolocation;
   places: PlacesStore;
+  navigation: Navigation;
 }
 
 export const AppContext = createContext<AppServices | null>(null);
@@ -20,4 +22,9 @@ export function useServices(): AppServices {
 export function usePlaces(): PlacesState {
   const { places } = useServices();
   return useSyncExternalStore(places.subscribe, places.getSnapshot);
+}
+
+export function useScreen(): Screen {
+  const { navigation } = useServices();
+  return useSyncExternalStore(navigation.subscribe, navigation.getSnapshot);
 }

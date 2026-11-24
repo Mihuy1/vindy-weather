@@ -13,7 +13,8 @@ export interface Place {
   coordinates: Coordinates;
   timeZone: string;
   source: SourceId;
-  openMeteoId: string;
+  openMeteoId?: string;
+  isCurrentLocation?: boolean;
 }
 
 export type NewPlace = Omit<Place, "id">;
@@ -39,6 +40,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function pinCurrentLocationFirst(places: readonly Place[]): Place[] {
+  const index = places.findIndex((place) => place.isCurrentLocation);
+  if (index <= 0) return [...places];
+  const next = [...places];
+  const [current] = next.splice(index, 1);
+  return [current!, ...next];
+}
+
 export function migrate(stored: unknown, migrations = MIGRATIONS): PlacesState {
   if (!isRecord(stored) || typeof stored.version !== "number") return EMPTY_STATE;
   let current = stored;
@@ -50,7 +59,7 @@ export function migrate(stored: unknown, migrations = MIGRATIONS): PlacesState {
     current = step(current);
     version += 1;
   }
-  const places = Array.isArray(current.places) ? (current.places as Place[]) : [];
+  const places = Array.isArray(current.places) ? pinCurrentLocationFirst(current.places as Place[]) : [];
   const lastViewed = typeof current.lastViewedPlaceId === "string" ? current.lastViewedPlaceId : null;
   return {
     places,
@@ -64,6 +73,7 @@ export interface PlacesStore {
   addPlace(place: NewPlace): Place;
   findByOpenMeteoId(openMeteoId: string): Place | undefined;
   openPlace(id: string): void;
+  movePlace(id: string, toIndex: number): void;
   whenSaved(): Promise<void>;
 }
 
@@ -95,18 +105,34 @@ export async function loadPlacesStore(
     },
     findByOpenMeteoId: (openMeteoId) => state.places.find((place) => place.openMeteoId === openMeteoId),
     addPlace(newPlace) {
-      const existing = state.places.find((place) => place.openMeteoId === newPlace.openMeteoId);
-      if (existing) {
-        if (state.lastViewedPlaceId !== existing.id) update({ ...state, lastViewedPlaceId: existing.id });
-        return existing;
+      if (newPlace.openMeteoId !== undefined) {
+        const existing = state.places.find((place) => place.openMeteoId === newPlace.openMeteoId);
+        if (existing) {
+          if (state.lastViewedPlaceId !== existing.id) update({ ...state, lastViewedPlaceId: existing.id });
+          return existing;
+        }
       }
       const place: Place = { id: createId(), ...newPlace };
-      update({ places: [...state.places, place], lastViewedPlaceId: place.id });
+      const places = place.isCurrentLocation
+        ? [place, ...state.places.filter((entry) => !entry.isCurrentLocation)]
+        : [...state.places, place];
+      update({ places, lastViewedPlaceId: place.id });
       return place;
     },
     openPlace(id) {
       if (state.lastViewedPlaceId === id || !state.places.some((place) => place.id === id)) return;
       update({ ...state, lastViewedPlaceId: id });
+    },
+    movePlace(id, toIndex) {
+      const fromIndex = state.places.findIndex((place) => place.id === id);
+      if (fromIndex === -1 || state.places[fromIndex]!.isCurrentLocation) return;
+      const firstSavedIndex = state.places[0]?.isCurrentLocation ? 1 : 0;
+      const targetIndex = Math.max(firstSavedIndex, Math.min(state.places.length - 1, toIndex));
+      if (targetIndex === fromIndex) return;
+      const places = [...state.places];
+      const [moved] = places.splice(fromIndex, 1);
+      places.splice(targetIndex, 0, moved!);
+      update({ ...state, places });
     },
     whenSaved: () => saving,
   };

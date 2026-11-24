@@ -1,0 +1,80 @@
+export type Screen = { name: "places" } | { name: "settings" };
+
+export interface Navigation {
+  getSnapshot(): Screen;
+  subscribe(listener: () => void): () => void;
+  push(screen: Screen): void;
+  replace(screen: Screen): void;
+  back(): void;
+}
+
+const STATE_KEY = "vindyScreen";
+const PLACES_SCREEN: Screen = { name: "places" };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readScreen(state: unknown): Screen {
+  if (!isRecord(state)) return PLACES_SCREEN;
+  const candidate = state[STATE_KEY];
+  if (!isRecord(candidate)) return PLACES_SCREEN;
+  if (candidate.name === "settings") return { name: "settings" };
+  return PLACES_SCREEN;
+}
+
+function sameScreen(a: Screen, b: Screen): boolean {
+  return a.name === b.name;
+}
+
+export function createHistoryNavigation(target: Window = window): Navigation {
+  let current: Screen = readScreen(target.history.state);
+  let depth = 0;
+  const listeners = new Set<() => void>();
+
+  function notify() {
+    for (const listener of listeners) listener();
+  }
+
+  function onPopState() {
+    const next = readScreen(target.history.state);
+    if (depth > 0) depth -= 1;
+    if (sameScreen(current, next)) return;
+    current = next;
+    notify();
+  }
+
+  return {
+    getSnapshot: () => current,
+    subscribe(listener) {
+      if (listeners.size === 0) target.addEventListener("popstate", onPopState);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) target.removeEventListener("popstate", onPopState);
+      };
+    },
+    push(screen) {
+      if (sameScreen(current, screen)) return;
+      current = screen;
+      depth += 1;
+      target.history.pushState({ [STATE_KEY]: screen }, "");
+      notify();
+    },
+    replace(screen) {
+      current = screen;
+      target.history.replaceState({ [STATE_KEY]: screen }, "");
+      notify();
+    },
+    back() {
+      if (current.name === "places") return;
+      if (depth > 0) {
+        target.history.back();
+        return;
+      }
+      current = PLACES_SCREEN;
+      target.history.replaceState({ [STATE_KEY]: PLACES_SCREEN }, "");
+      notify();
+    },
+  };
+}
