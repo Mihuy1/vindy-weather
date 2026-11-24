@@ -7,6 +7,7 @@
   },
   "scripts": {
     "typecheck": "tsc -p . && tsc -p tsconfig.test.json",
-    "record:fmi": "node scripts/record-fmi.ts"
+    "record:fmi": "node scripts/record-fmi.ts",
+    "record:smhi": "node scripts/record-smhi.ts"
   }
 }

@@ -16,8 +16,11 @@ export type {
 export { CONDITIONS, isCondition, severity } from "./conditions.ts";
 export type { Condition } from "./conditions.ts";
 export { dailyFromHourly } from "./daily.ts";
+export { isDaylight } from "./daylight.ts";
 export { buildForecast } from "./forecast.ts";
 export { OutOfCoverageError, SourceUnavailableError } from "./errors.ts";
 export { roundCoordinates, userAgent } from "./etiquette.ts";
 export { fmi } from "./fmi/fmi.ts";
 export { FMI_ATTRIBUTION } from "./fmi/attribution.ts";
+export { smhi } from "./smhi/smhi.ts";
+export { SMHI_ATTRIBUTION } from "./smhi/attribution.ts";
