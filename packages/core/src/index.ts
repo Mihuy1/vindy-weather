@@ -21,3 +21,5 @@ export { OutOfCoverageError, SourceUnavailableError } from "./errors.ts";
 export { roundCoordinates, userAgent } from "./etiquette.ts";
 export { fmi } from "./fmi/fmi.ts";
 export { FMI_ATTRIBUTION } from "./fmi/attribution.ts";
+export { openmeteo } from "./openmeteo/openmeteo.ts";
+export { OPEN_METEO_ATTRIBUTION } from "./openmeteo/attribution.ts";

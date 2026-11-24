@@ -133,11 +133,30 @@
 - **Non-commercial only** on the free tier. A free, ad-free app with optional donations qualifies.
 - Attribution "Weather data by Open-Meteo.com", linked wherever the data is shown. https://open-meteo.com/en/licence
 - Gotcha: a shared proxy concentrates all traffic on one IP. Calling directly from each device is better.
-- In practice (probe, 2026-11-23): `forecast_days` 0–16. **Setting `past_hours` makes it ignore `forecast_days`**, so use `past_hours` with `forecast_hours` (max 384). The first hour is the current hour minus `past_hours`. With `timeformat=unixtime` all times are UTC, and `timezone` doesn't affect such a request.
+- In practice (probe, 2026-11-23; recorded fixtures, 2026-11-24): `forecast_days` 0–16. **Setting `past_hours` makes it ignore `forecast_days`**, so use `past_hours` with `forecast_hours` (max 384). Vindy asks for `past_hours=25&forecast_hours=264` (289 one-hour intervals, about 17–18 KB JSON per point across Berlin, Tokyo, São Paulo and Sydney, with all 12 requested fields populated and no trailing `null` values in that window). The first hour is the current hour minus `past_hours`. With `timeformat=unixtime` all times are UTC, and `timezone` doesn't affect such a request.
 - Values become `null` only at the end, where the models run out (`weather_code` and `precipitation` 1–2 h before the rest). `is_day` is never null.
 - `precipitation` and `wind_gusts_10m` cover the preceding hour; other fields are instantaneous.
 - No `Cache-Control`, `Expires`, `Last-Modified` or `ETag`, and no 304. Rate-limit headers (`X-RateLimit-*`) are sent.
 - WMO codes: 0–3 sky, 45/48 fog, 51–57 drizzle (56–57 freezing), 61–67 rain (66–67 freezing), 71–77 snow, 80–82 rain showers, 85–86 snow showers, 95 thunderstorm, 96/99 with hail (ICON and UKMO only). **No sleet codes.**
+
+### WMO code mapping
+
+| WMO code | Meaning | Condition |
+|---|---|---|
+| 0 | Clear sky | `clear` |
+| 1 | Mainly clear | `mostly-clear` |
+| 2 | Partly cloudy | `partly-cloudy` |
+| 3 | Overcast | `overcast` |
+| 45, 48 | Fog / depositing rime fog | `fog` |
+| 51, 53, 55 | Light / moderate / dense drizzle | `drizzle` |
+| 56, 57 | Light / dense freezing drizzle | `freezing-drizzle` |
+| 61, 63, 65 | Slight / moderate / heavy rain | `light-rain` / `rain` / `heavy-rain` |
+| 66, 67 | Light / heavy freezing rain | `freezing-rain` |
+| 71, 73, 75 | Slight / moderate / heavy snowfall | `light-snow` / `snow` / `heavy-snow` |
+| 77 | Snow grains | `light-snow` |
+| 80, 81, 82 | Slight / moderate / violent rain showers | `light-rain-showers` / `rain-showers` / `heavy-rain-showers` |
+| 85, 86 | Slight / heavy snow showers | `light-snow-showers` / `heavy-snow-showers` |
+| 95, 96, 99 | Thunderstorm / with slight or heavy hail | `thundershowers` |
 
 ## DWD (Deutscher Wetterdienst)
 - **No official point-forecast JSON API.** Only raw files: MOSMIX (KMZ/XML, nearest station), ICON GRIB2, CAP zips, RADOLAN HDF5. https://opendata.dwd.de/README.txt
