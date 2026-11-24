@@ -14,10 +14,16 @@ export interface PlaceRef {
   coordinates: Coordinates;
 }
 
+export interface LookupCache {
+  get(key: string): Promise<string | undefined>;
+  put(key: string, value: string, expiresAt: Date): Promise<void>;
+}
+
 export interface FetchContext {
   fetch: typeof fetch;
   userAgent: string;
   now: () => Date;
+  lookupCache?: LookupCache;
 }
 
 export interface Attribution {

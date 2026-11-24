@@ -3,6 +3,7 @@ import {
   buildForecast,
   fmi,
   metno,
+  nws,
   openmeteo,
   OutOfCoverageError,
   smhi,
@@ -14,7 +15,7 @@ import {
 } from "@vindy/core";
 import { Hono } from "hono";
 import { z } from "zod";
-import { createMemoryCache, type ForecastCache } from "./cache.ts";
+import { createLookupCache, createMemoryCache, type ForecastCache } from "./cache.ts";
 import type { Config } from "./config.ts";
 import { createForecastFetcher } from "./forecast-cache.ts";
 
@@ -31,7 +32,7 @@ export interface ErrorBody {
   source?: SourceId;
 }
 
-const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, openmeteo };
+const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, nws, openmeteo };
 const SOURCE_IDS = ["fmi", "smhi", "metno", "nws", "openmeteo"] as const satisfies readonly SourceId[];
 
 const SOURCE_NAMES: Record<SourceId, string> = {
@@ -76,7 +77,12 @@ export function createApp({
   cache = createMemoryCache(now),
   adapters = DEFAULT_ADAPTERS,
 }: AppDeps) {
-  const ctx: FetchContext = { fetch, userAgent: userAgent(config.contact), now };
+  const ctx: FetchContext = {
+    fetch,
+    userAgent: userAgent(config.contact),
+    now,
+    lookupCache: createLookupCache(cache, now),
+  };
   const getForecast = createForecastFetcher(cache);
   const adapterIds = SOURCE_IDS.filter((id) => adapters[id] !== undefined);
   const forecastQuery = forecastQuerySchema(adapterIds);

@@ -118,7 +118,7 @@ Each one follows the FMI pattern: a pure parser, a thin fetch step, saved real r
 - **MET Norway:** Locationforecast 2.0 `/complete`, without `altitude`. One-hour intervals for about 2.5 days, then 6-hour intervals. Feels-like comes from `apparent_air_temperature` when it's present (live responses have it, MET's docs don't). Sends `If-Modified-Since`.
 - **SMHI:** SNOW1g v1. Each `time` marks the **end** of its interval, so the adapter converts it to the start. Intervals run 1 h, then 3, 6 and 12 h. Cloud cover in oktas is converted to %. Daylight comes from `isDaylight`. Its 404 "out of bounds" becomes `OutOfCoverageError`.
 - **Open-Meteo:** `past_hours=25&forecast_hours=264`, unix times, wind in m/s, the default `best_match` models. Not `forecast_days`, which is ignored once `past_hours` is set. Trailing `null` hours are dropped. It sends no cache headers, so the expiry is one hour.
-- **NWS:** `/points` gives the place's forecast office grid cell (cached for 24 hours), then that cell's `/forecast/hourly`. The condition comes from the icon code, with the intensity from "Light" or "Heavy" in `shortForecast`. Wind is converted from km/h strings to m/s. No precipitation amount, gusts, pressure or cloud cover. See [ADR 0010](adr/0010-nws-hourly-forecast-not-raw-grid.md). Its 404 `InvalidPoint` becomes `OutOfCoverageError`.
+- **NWS:** `/points` gives the place's forecast office grid cell (cached for 24 hours under `nws:point:{lat},{lon}` in the same backend `Cache` via `FetchContext.lookupCache`), then that cell's `/forecast/hourly?units=si`. The condition comes from the icon code, with the intensity from "Light" or "Heavy" in `shortForecast`. Wind is converted from km/h strings to m/s. Daylight comes from `isDaylight`. No precipitation amount, gusts, pressure or cloud cover. Sends `If-Modified-Since`. See [ADR 0010](adr/0010-nws-hourly-forecast-not-raw-grid.md). Its 404 `InvalidPoint` becomes `OutOfCoverageError`.
 
 ### FMI adapter
 
@@ -150,7 +150,7 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 
   | Status | When |
   |---|---|
-  | 400 | The query is invalid: missing, out-of-range or non-decimal coordinates, a source with no adapter yet (today `fmi` and `smhi` have adapters) or an invalid time zone. |
+  | 400 | The query is invalid: missing, out-of-range or non-decimal coordinates, an unknown or unregistered source, or an invalid time zone. |
   | 422 | The adapter throws `OutOfCoverageError`. |
   | 502 | The adapter throws `SourceUnavailableError`: the source is down, times out, or returns a response that can't be parsed. |
   | 500 | Anything else, which is a bug. |
@@ -173,7 +173,7 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 
 - Coordinates are rounded to **4 decimal places** before fetching and before building the cache key (MET Norway rejects more precise coordinates).
 - Cache entries live until their expiry: the source's `Expires` / `Cache-Control` time, capped at **one hour**. The cap exists because FMI sends 6 hours but regenerates the start of its forecast about hourly, see [sources.md](sources.md#fmi-finnish-meteorological-institute).
-- The cache wraps `fetchForecast` in the route, keyed by source and rounded coordinates, and stores the `SourceForecast`. Adapters never see the cache. The daily calculation runs after it.
+- The cache wraps `fetchForecast` in the route, keyed by source and rounded coordinates, and stores the `SourceForecast`. For adapters that need a secondary lookup (NWS's 24-hour `/points` grid cell URL), `app.ts` exposes a minimal `LookupCache` (`get`/`put` of strings with expiry) on `FetchContext` backed by the same `Cache` under a distinct key prefix (`nws:point:{lat},{lon}`), so it works identically on memory, SQLite, and Cloudflare without coupling adapters to the forecast cache wrapper. The daily calculation runs after the forecast cache.
 - An expired entry is kept for 24 hours so MET Norway and NWS can be asked "changed since?" (`If-Modified-Since`). On a 304 the stored forecast gets a new expiry. An expired entry is never served: a failing source still gets 502. Requests for an entry already being fetched wait for that fetch. See [ADR 0009](adr/0009-cache-keeps-expired-entries-but-never-serves-them.md).
 - Every outgoing request sends a User-Agent built from the **required `CONTACT` setting**, and the backend refuses to start without it. The code never contains anyone's contact details.
 

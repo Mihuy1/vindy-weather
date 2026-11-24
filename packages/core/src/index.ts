@@ -7,6 +7,7 @@ export type {
   ForecastInterval,
   HourlyPoint,
   IntervalDurationHours,
+  LookupCache,
   PlaceRef,
   SourceAdapter,
   SourceForecast,
@@ -28,3 +29,5 @@ export { smhi } from "./smhi/smhi.ts";
 export { SMHI_ATTRIBUTION } from "./smhi/attribution.ts";
 export { metno } from "./metno/metno.ts";
 export { METNO_ATTRIBUTION } from "./metno/attribution.ts";
+export { nws } from "./nws/nws.ts";
+export { NWS_ATTRIBUTION } from "./nws/attribution.ts";

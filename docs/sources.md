@@ -170,9 +170,28 @@
 ## NWS (api.weather.gov)
 - US only, grids of about 2.5 km. Getting a forecast takes two steps: `/points/{lat},{lon}`, then `/gridpoints/...`.
 - Hourly and 12-hour-period forecasts, observations, `/alerts/active`. No radar images in this API.
-- `/points` (probe): New York, Anchorage, Honolulu, San Juan PR and Guam all resolve. Toronto and the open Atlantic get 404 `InvalidPoint` ("Data Unavailable For Requested Point"). More than 4 decimals gets a 301 to the rounded point. `s-maxage=86400`.
-- `/forecast/hourly` (probe): 156 one-hour periods (6.5 days), starting with the current hour, times in the point's local offset. Integer temperature (°C with `?units=si`), probability of precipitation, dewpoint, humidity, wind speed as a **string** ("19 km/h"; no m/s option), compass wind direction, `isDaytime` (a fixed day/night split, not the sun), `icon` and `shortForecast`. **No precipitation amount, gusts, pressure or cloud cover.** About 165 KB. `Last-Modified` at the top of the hour, and **`If-Modified-Since` gets a 304**.
-- Icon codes (`/icons`, marked deprecated): skc, few, sct, bkn, ovc, wind_*, snow, rain_snow, rain_sleet, snow_sleet, fzra, rain_fzra, snow_fzra, sleet, rain, rain_showers, rain_showers_hi, tsra, tsra_sct, tsra_hi, tornado, hurricane, tropical_storm, dust, smoke, haze, hot, cold, blizzard, fog. No intensity; `shortForecast` says "Light" or "Heavy".
+- `/points` (probe, recorded fixtures 2026-11-24): New York, Anchorage, Honolulu, San Juan PR and Guam all resolve. Toronto, Helsinki and the open Atlantic get 404 `InvalidPoint` (`"type": "https://api.weather.gov/problems/InvalidPoint"`, `"title": "Data Unavailable For Requested Point"`). More than 4 decimals gets a 301 to the rounded point. `s-maxage=86400`.
+- `/forecast/hourly?units=si` (probe, recorded fixtures 2026-11-24): 156 one-hour periods (6.5 days), starting with the current hour, times in the point's local offset. Integer temperature (°C with `?units=si`), probability of precipitation, dewpoint, humidity, wind speed as a **string** ("22 km/h", "0 km/h"; no m/s option), compass wind direction (empty string `""` when wind speed is `0 km/h`, as seen in Anchorage), `isDaytime` (a fixed day/night split, not the sun; Vindy uses `isDaylight`), `icon` and `shortForecast`. **No precipitation amount, gusts, pressure or cloud cover.** About 163–166 KB. Sends `Cache-Control: public, max-age=3600`, `Expires`, and `Last-Modified` at the top of the hour; **`If-Modified-Since` gets a 304**.
+- Icon codes (`/icons`, marked deprecated; dual icon URLs like `.../rain,30/snow,40` use the first code). No intensity in the icon code; `shortForecast` supplies `"Light"` or `"Heavy"` (matched on whole words so `"Slight Chance ..."` stays moderate):
+
+  | NWS icon code | Condition |
+  |---|---|
+  | `skc`, `wind_skc`, `hot`, `cold` | `clear` |
+  | `few`, `wind_few` | `mostly-clear` |
+  | `sct`, `wind_sct` | `partly-cloudy` |
+  | `bkn`, `wind_bkn` | `mostly-cloudy` |
+  | `ovc`, `wind_ovc` | `overcast` |
+  | `haze` | `haze` |
+  | `fog` | `fog` |
+  | `dust` | `dust` |
+  | `smoke` | `smoke` |
+  | `rain` | `light-rain` / `rain` / `heavy-rain` |
+  | `rain_showers`, `rain_showers_hi` | `light-rain-showers` / `rain-showers` / `heavy-rain-showers` |
+  | `sleet`, `rain_snow`, `rain_sleet`, `snow_sleet` | `light-sleet` / `sleet` / `heavy-sleet` |
+  | `snow` | `light-snow` / `snow` / `heavy-snow` |
+  | `blizzard` | `heavy-snow` |
+  | `fzra`, `rain_fzra`, `snow_fzra` | `freezing-rain` |
+  | `tsra`, `tsra_sct`, `tsra_hi`, `tornado`, `hurricane`, `tropical_storm` | `thundershowers` |
 - The raw `/gridpoints/{office}/{x},{y}` has numeric layers with intensity, gusts and precipitation amounts, each with its own interval lengths. Not used, see ADR 0010.
 - 82 probe requests all returned 200. Its reliability under load is **unverified**.
 - User-Agent with contact details required. API keys are planned. Rate limits are unpublished, and a shared proxy IP hits them more easily.

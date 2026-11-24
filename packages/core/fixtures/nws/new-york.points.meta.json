@@ -1,0 +1,14 @@
+{
+  "coordinates": {
+    "lat": 40.7128,
+    "lon": -74.006
+  },
+  "url": "https://api.weather.gov/points/40.7128,-74.006",
+  "status": 200,
+  "headers": {
+    "cache-control": "public, max-age=16334, s-maxage=86400",
+    "expires": "Tue, 24 Nov 2026 12:27:37 GMT",
+    "last-modified": null
+  },
+  "recordedAt": "2026-11-24T07:55:23.846Z"
+}

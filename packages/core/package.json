@@ -10,6 +10,7 @@
     "record:fmi": "node scripts/record-fmi.ts",
     "record:openmeteo": "node scripts/record-openmeteo.ts",
     "record:smhi": "node scripts/record-smhi.ts",
-    "record:metno": "node scripts/record-metno.ts"
+    "record:metno": "node scripts/record-metno.ts",
+    "record:nws": "node scripts/record-nws.ts"
   }
 }

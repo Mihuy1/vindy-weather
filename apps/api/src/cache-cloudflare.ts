@@ -26,9 +26,7 @@ function isCacheEntry(value: unknown): value is CacheEntry {
   const record = value as Record<string, unknown>;
   if (typeof record.expiresAt !== "string" || typeof record.retainUntil !== "string") return false;
   if (record.lastModified !== undefined && typeof record.lastModified !== "string") return false;
-  if (typeof record.value !== "object" || record.value === null) return false;
-  const forecast = record.value as Record<string, unknown>;
-  if (!Array.isArray(forecast.intervals)) return false;
+  if (record.value === undefined) return false;
   return !Number.isNaN(Date.parse(record.expiresAt)) && !Number.isNaN(Date.parse(record.retainUntil));
 }
 
