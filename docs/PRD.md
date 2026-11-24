@@ -37,7 +37,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 
 - **Official sources are the core of the app.** v1: **FMI** (Finland), **SMHI** (Sweden), **MET Norway**, **NWS** (US). Each is the national source for its country.
 - **Aggregators are allowed only for places in a country with no national source.** v1: **Open-Meteo**.
-- **The app labels every source's kind** with a badge: "Official · *Country*" or "Aggregator".
+- **The app labels every source's kind** with a badge, "Official · *Country*" or "Aggregator", wherever a forecast is shown (the place page header) or a source is chosen (the source picker).
 - **Each place has its own place source.** It starts as the default source, which the app picks automatically:
 
   | Place's country | Default source |
@@ -66,11 +66,12 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 **Places**
 - Search for a place as you type (Open-Meteo's geocoding)
 - Save as many places as you like, stored only on the device or in the browser
-- Current location, only if the user grants permission
-- The app opens on the first saved place. Places are swipeable pages or tabs, and a separate screen adds, removes and reorders them and changes their source.
+- Current location, only if the user grants permission. Its name and country come from the coordinates through OpenStreetMap's Nominatim (via the backend), and its time zone from the device
+- The app opens on the place viewed last, remembered between launches. Places are swipeable pages, with the current location always first, then the saved places in the user's order. The settings screen adds, removes and reorders places, changes their source, and holds the other settings. Screen layout: [mockups/app.html](mockups/app.html).
 
 **Behaviour**
-- The unit system (metric or imperial) defaults from the browser's region setting, with a manual switch
+- The unit system (metric or imperial) defaults from the browser's region setting, with a manual switch. The wind speed unit (m/s, km/h or mph) is a separate setting: it follows the unit system's default until the user picks one
+- Precipitation is shown only when some is expected, never as "0 mm" or "5%" on a sunny hour
 - Light or dark follows the system setting
 - Offline, the app shows the cached forecast, labelled "updated X ago"
 - A forecast refreshes when the app or the place is opened, but only after the cached forecast's expiry. Pull-to-refresh is also available. Nothing refreshes in the background.
@@ -78,6 +79,8 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 
 **Platforms and deployments**
 - An installable web app (PWA): iOS Safari 16.4 or later, plus current Chrome, Edge and Firefox
+- Laid out for phones first. It works on a desktop browser in v1, in the phone layout centred on the page
+- Accessible basics: text labels for icons and wind directions, WCAG AA contrast in light and dark, reordering without dragging, full keyboard use on desktop
 - The self-hosted deployment (Docker Compose) is the main one, with the Cloudflare deployment as a supported alternative
 
 ## 7. Next after v1 (planned)
@@ -92,6 +95,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 ## 8. Later / maybe
 
 - Comparing sources side by side (the data model allows it, but v1 has no UI for it)
+- A layout for larger screens, such as places beside the forecast on a desktop
 - Home-screen widgets
 - More languages: Finnish, Swedish, Norwegian first
 - Observations from the nearest weather station

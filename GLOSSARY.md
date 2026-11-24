@@ -103,8 +103,12 @@ The one condition that stands for a whole day in the daily forecast.
 _Avoid_: daily symbol, day icon, summary condition
 
 **Unit system**:
-Metric or imperial.
+Metric or imperial. It decides the units for temperature, precipitation and pressure, and the default wind speed unit.
 _Avoid_: units setting, measurement system
+
+**Wind speed unit**:
+The unit wind is shown in, chosen separately from the unit system because countries that use the same unit system still show wind differently.
+_Avoid_: wind unit setting
 
 ### Radar
 
