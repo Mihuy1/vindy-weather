@@ -41,6 +41,13 @@ export const FIXTURES = {
   nwsPoints: fixture("nws/new-york.points.meta.json", "nws/new-york.points.json"),
   nwsHourly: fixture("nws/new-york.hourly.meta.json", "nws/new-york.hourly.json"),
   openmeteo: fixture("openmeteo/berlin.meta.json", "openmeteo/berlin.json"),
+  nominatim: {
+    helsinki: fixture("nominatim/helsinki.meta.json", "nominatim/helsinki.json"),
+    utsjoki: fixture("nominatim/utsjoki.meta.json", "nominatim/utsjoki.json"),
+    newYork: fixture("nominatim/new-york.meta.json", "nominatim/new-york.json"),
+    balticSea: fixture("nominatim/baltic-sea.meta.json", "nominatim/baltic-sea.json"),
+    svalbard: fixture("nominatim/svalbard.meta.json", "nominatim/svalbard.json"),
+  },
 } as const;
 
 export function withFmiHour(base: Fixture, isoTime: string, values: Readonly<Record<string, number>>): Fixture {

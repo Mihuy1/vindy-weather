@@ -177,5 +177,21 @@
       "currentLocation": "Names for your current location",
       "weatherIcons": "Weather icons"
     }
+  },
+  "location": {
+    "use": "Use my location",
+    "finding": "Finding your location…",
+    "problems": {
+      "denied": "Location access is blocked, so nothing was added. To use your location, allow location access for this site in your browser's settings, then try again.",
+      "unavailable": "Couldn't find your position. Try again.",
+      "noPlace": "No place found here",
+      "notAvailable": "Current location isn't available on this instance",
+      "failed": "Couldn't add your location. Try again."
+    },
+    "accessOff": "Location access is off",
+    "accessOffHelp": "Allow location access for this site in your browser's settings to keep this forecast up to date, or remove the current location.",
+    "retry": "Try again",
+    "remove": "Remove current location",
+    "nameCredit": "Place name:"
   }
 }

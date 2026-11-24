@@ -15,7 +15,8 @@ export function PlacesList({ onSelectPlace }: PlacesListProps) {
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
 
-  const firstSavedIndex = places[0]?.isCurrentLocation ? 1 : 0;
+  const currentLocation = places[0]?.isCurrentLocation ? places[0] : undefined;
+  const firstSavedIndex = currentLocation ? 1 : 0;
 
   return (
     <div className="places-list">
@@ -138,6 +139,14 @@ export function PlacesList({ onSelectPlace }: PlacesListProps) {
           );
         })}
       </ul>
+      {currentLocation?.nameAttribution && (
+        <p className="foot">
+          {t("location.nameCredit")}{" "}
+          <a href={currentLocation.nameAttribution.url} target="_blank" rel="noreferrer">
+            {currentLocation.nameAttribution.text}
+          </a>
+        </p>
+      )}
     </div>
   );
 }

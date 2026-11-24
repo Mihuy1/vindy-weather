@@ -110,3 +110,25 @@ export function sourcesQuery(api: Api, country: string, coordinates: Coordinates
     staleTime: Infinity,
   });
 }
+
+export function roundToArea(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export function sameArea(a: Coordinates, b: Coordinates): boolean {
+  return roundToArea(a.lat) === roundToArea(b.lat) && roundToArea(a.lon) === roundToArea(b.lon);
+}
+
+export function reverseQuery(api: Api, coordinates: Coordinates) {
+  const lat = roundToArea(coordinates.lat);
+  const lon = roundToArea(coordinates.lon);
+  return queryOptions({
+    queryKey: ["reverse", lat, lon] as const,
+    queryFn: async () => {
+      const res = await api.api.reverse.$get({ query: { lat: String(lat), lon: String(lon) } });
+      if (!res.ok) throw await apiError(res);
+      return res.json();
+    },
+    staleTime: Infinity,
+  });
+}

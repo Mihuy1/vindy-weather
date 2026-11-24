@@ -1,6 +1,6 @@
 import { FIXTURES, type Fixture } from "./fixtures.ts";
 
-export type UpstreamService = "search" | "fmi" | "smhi" | "metno" | "nws" | "openmeteo";
+export type UpstreamService = "search" | "fmi" | "smhi" | "metno" | "nws" | "openmeteo" | "nominatim";
 
 export interface FakeUpstream {
   fetch: typeof globalThis.fetch;
@@ -23,6 +23,8 @@ function serviceOf(url: URL): UpstreamService {
       return "nws";
     case "api.open-meteo.com":
       return "openmeteo";
+    case "nominatim.openstreetmap.org":
+      return "nominatim";
     default:
       throw new Error(`The fake upstream has no saved responses for ${url.hostname}`);
   }
@@ -40,6 +42,17 @@ function fmiFixture(url: URL): Fixture {
   return lat < 50 ? FIXTURES.fmiOutOfCoverage : FIXTURES.fmi;
 }
 
+function nominatimFixture(url: URL): Fixture {
+  const lat = Number(url.searchParams.get("lat"));
+  const lon = Number(url.searchParams.get("lon"));
+  const saved = Object.values(FIXTURES.nominatim).find((candidate) => {
+    const recorded = new URL(candidate.meta.url);
+    return Number(recorded.searchParams.get("lat")) === lat && Number(recorded.searchParams.get("lon")) === lon;
+  });
+  if (!saved) throw new Error(`The fake upstream has no saved Nominatim response for ${lat},${lon}`);
+  return saved;
+}
+
 function fixtureFor(service: UpstreamService, url: URL): Fixture {
   switch (service) {
     case "search":
@@ -48,6 +61,8 @@ function fixtureFor(service: UpstreamService, url: URL): Fixture {
       return fmiFixture(url);
     case "nws":
       return url.pathname.startsWith("/points/") ? FIXTURES.nwsPoints : FIXTURES.nwsHourly;
+    case "nominatim":
+      return nominatimFixture(url);
     default:
       return FIXTURES[service];
   }

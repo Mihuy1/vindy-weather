@@ -683,3 +683,25 @@ h1 {
     padding: 12px 16px;
   }
 }
+
+.use-location {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.use-location p {
+  margin: 0;
+}
+
+.place-name-loc {
+  width: 13px;
+  height: 13px;
+  color: var(--acc);
+  margin-right: 6px;
+}
+
+.location-off {
+  margin-top: 16px;
+}

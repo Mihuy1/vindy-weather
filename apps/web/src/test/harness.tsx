@@ -111,6 +111,8 @@ export interface RenderAppOptions {
   offline?: boolean;
   stored?: Record<string, unknown>;
   responses?: UpstreamResponses;
+  timeZone?: string;
+  nominatimUrl?: string | null;
 }
 
 export interface AppHarness {
@@ -231,7 +233,12 @@ function stubLanguage(language: string) {
 export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarness> {
   const clock = createClock(options.now);
   const upstream = createFakeUpstream(options.responses);
-  const backend = createApp({ config: { contact: "test@example.com" }, fetch: upstream.fetch, now: clock.now });
+  const config = {
+    contact: "test@example.com",
+    ...(options.nominatimUrl !== undefined && { nominatimUrl: options.nominatimUrl }),
+  };
+  const backend = createApp({ config, fetch: upstream.fetch, now: clock.now });
+  const timeZone = options.timeZone ?? "Europe/Helsinki";
   const geolocation = createFakeGeolocation(options.geolocation, clock);
   const storage = createTrackedStorage();
   const apiCalls: string[] = [];
@@ -254,7 +261,7 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
   };
 
   async function mount(): Promise<RenderResult> {
-    const element = await startApp({ fetch, geolocation, now: clock.now, storage });
+    const element = await startApp({ fetch, geolocation, now: clock.now, storage, timeZone: () => timeZone });
     let result: RenderResult | undefined;
     await act(async () => {
       result = render(element);

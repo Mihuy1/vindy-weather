@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { Api } from "./api.ts";
+import type { CurrentLocation, CurrentLocationStatus } from "./currentLocation.ts";
 import { createFormatter, formattingLocale, resolveUnits, type Formatter } from "./format.ts";
 import type { Navigation, Screen } from "./navigation.ts";
 import type { PlacesState, PlacesStore } from "./store/places.ts";
@@ -12,6 +13,7 @@ export interface AppServices {
   places: PlacesStore;
   language: () => string;
   navigation: Navigation;
+  currentLocation: CurrentLocation;
 }
 
 export const AppContext = createContext<AppServices | null>(null);
@@ -25,6 +27,11 @@ export function useServices(): AppServices {
 export function usePlaces(): PlacesState {
   const { places } = useServices();
   return useSyncExternalStore(places.subscribe, places.getSnapshot);
+}
+
+export function useCurrentLocationStatus(): CurrentLocationStatus {
+  const { currentLocation } = useServices();
+  return useSyncExternalStore(currentLocation.subscribe, currentLocation.getSnapshot);
 }
 
 export function useFormatter(): Formatter {
