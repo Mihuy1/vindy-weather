@@ -169,7 +169,8 @@ describe("a forecast that can't be loaded", () => {
 
     await app.user.click(await screen.findByRole("button", { name: "Change source" }));
 
-    expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Helsinki" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Source" })).toBeTruthy();
   });
 
   it("explains when the place source doesn't cover the place", async () => {
@@ -193,7 +194,8 @@ describe("a forecast that can't be loaded", () => {
 
     await app.user.click(within(alert).getByRole("button", { name: "Change source" }));
 
-    expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "New York" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Source" })).toBeTruthy();
   });
 });
 
