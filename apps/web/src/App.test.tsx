@@ -394,6 +394,73 @@ describe("settings screen and history back", () => {
     expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
     expect(await placeHeading("Helsinki")).toBeTruthy();
   });
+
+  it("does not reopen a closed settings screen on browser forward", async () => {
+    const app = await renderApp({
+      stored: storedPlacesState([HELSINKI_PLACE], HELSINKI_PLACE.id),
+    });
+
+    await openSettings(app);
+    await app.user.click(screen.getByRole("button", { name: "Back" }));
+    await act(() => sleep(10));
+    expect(await placeHeading("Helsinki")).toBeTruthy();
+
+    await act(async () => {
+      window.history.forward();
+      await sleep(10);
+    });
+    await act(() => sleep(10));
+
+    expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
+    expect(await placeHeading("Helsinki")).toBeTruthy();
+
+    await openSettings(app);
+    expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
+    await act(async () => {
+      window.history.back();
+      await sleep(10);
+    });
+    expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
+    expect(await placeHeading("Helsinki")).toBeTruthy();
+  });
+
+  it("does not reopen the source picker or settings on browser forward after closing both", async () => {
+    const app = await renderApp({
+      stored: storedPlacesState([HELSINKI_PLACE], HELSINKI_PLACE.id),
+    });
+
+    await openSettings(app);
+    const list = screen.getByRole("list", { name: "Places" });
+    await app.user.click(within(list).getAllByRole("button")[0]!);
+    expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
+
+    await act(async () => {
+      window.history.back();
+      await sleep(10);
+    });
+    expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
+
+    await act(async () => {
+      window.history.forward();
+      await sleep(10);
+    });
+    await act(() => sleep(10));
+    expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
+
+    await act(async () => {
+      window.history.back();
+      await sleep(10);
+    });
+    expect(await placeHeading("Helsinki")).toBeTruthy();
+
+    await act(async () => {
+      window.history.go(2);
+      await sleep(10);
+    });
+    await act(() => sleep(10));
+    expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
+    expect(await placeHeading("Helsinki")).toBeTruthy();
+  });
 });
 
 describe("places list in settings", () => {

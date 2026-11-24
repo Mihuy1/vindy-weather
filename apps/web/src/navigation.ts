@@ -55,8 +55,13 @@ export function createHistoryNavigation(target: Window = window): Navigation {
   }
 
   function onPopState() {
+    const nextDepth = readDepth(target.history.state);
+    if (nextDepth > depth) {
+      target.history.go(depth - nextDepth);
+      return;
+    }
     const next = readScreen(target.history.state);
-    depth = readDepth(target.history.state);
+    depth = nextDepth;
     if (sameScreen(current, next)) return;
     current = next;
     notify();
