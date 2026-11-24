@@ -425,9 +425,14 @@ h1 {
 }
 
 .empty {
-  justify-content: center;
-  padding: 0 22px;
+  justify-content: flex-start;
+  padding: max(12vh, 48px) 22px 24px;
+  overflow-y: auto;
   text-align: center;
+}
+
+.empty-icon {
+  margin: 0 auto 4px;
 }
 
 .search {

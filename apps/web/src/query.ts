@@ -1,4 +1,4 @@
-import { QueryClient, queryOptions, type Query } from "@tanstack/react-query";
+import { QueryClient, queryOptions, type Query, keepPreviousData } from "@tanstack/react-query";
 import type { PersistedClient, Persister } from "@tanstack/react-query-persist-client";
 import type { Coordinates, Forecast, SourceId } from "@vindy/core";
 import { apiError, type Api } from "./api.ts";
@@ -94,6 +94,7 @@ export function searchQuery(api: Api, q: string) {
     },
     enabled: q.length >= MIN_SEARCH_LENGTH,
     staleTime: 5 * 60 * 1000,
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -38,24 +38,24 @@ export function PlaceSearch({ onPlaceOpened }: PlaceSearchProps) {
       return;
     }
     setAdding({ name: result.name, failed: false });
+    let defaultSource;
     try {
-      const { defaultSource } = await queryClient.fetchQuery(
-        sourcesQuery(api, result.country, result.coordinates),
-      );
-      places.addPlace({
-        name: result.name,
-        ...(result.region !== undefined && { region: result.region }),
-        country: result.country,
-        ...(result.countryName !== undefined && { countryName: result.countryName }),
-        coordinates: result.coordinates,
-        timeZone: result.timeZone,
-        source: defaultSource,
-        openMeteoId: result.id,
-      });
-      onPlaceOpened?.();
+      ({ defaultSource } = await queryClient.fetchQuery(sourcesQuery(api, result.country, result.coordinates)));
     } catch {
       setAdding({ name: result.name, failed: true });
+      return;
     }
+    places.addPlace({
+      name: result.name,
+      ...(result.region !== undefined && { region: result.region }),
+      country: result.country,
+      ...(result.countryName !== undefined && { countryName: result.countryName }),
+      coordinates: result.coordinates,
+      timeZone: result.timeZone,
+      source: defaultSource,
+      openMeteoId: result.id,
+    });
+    onPlaceOpened?.();
   }
 
   const showResults = q.length >= 2;

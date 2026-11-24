@@ -1,6 +1,7 @@
 import type { Attribution, Coordinates, SourceId } from "@vindy/core";
 import type { UnitSystem, WindSpeedUnit } from "../format.ts";
 import type { KeyValueStorage } from "./storage.ts";
+import { createId as newId } from "./createId.ts";
 
 export const PLACES_KEY = "places";
 export const CURRENT_VERSION = 2;
@@ -121,7 +122,7 @@ export interface PlacesStoreOptions {
 
 export async function loadPlacesStore(
   storage: KeyValueStorage,
-  { createId = () => crypto.randomUUID(), onSaveError = console.error }: PlacesStoreOptions = {},
+  { createId = newId, onSaveError = console.error }: PlacesStoreOptions = {},
 ): Promise<PlacesStore> {
   let state = migrate(await storage.get(PLACES_KEY).catch(() => undefined));
   const listeners = new Set<() => void>();
