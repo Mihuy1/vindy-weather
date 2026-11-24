@@ -14,6 +14,21 @@ export interface PlaceRef {
   coordinates: Coordinates;
 }
 
+export interface PlaceSearchResult {
+  id: string;
+  name: string;
+  region?: string;
+  country: string;
+  countryName?: string;
+  coordinates: Coordinates;
+  timeZone: string;
+}
+
+export interface PlaceSearchResponse {
+  results: PlaceSearchResult[];
+  attribution: Attribution;
+}
+
 export interface LookupCache {
   get(key: string): Promise<string | undefined>;
   put(key: string, value: string, expiresAt: Date): Promise<void>;

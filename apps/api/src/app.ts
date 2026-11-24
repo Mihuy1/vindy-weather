@@ -6,6 +6,7 @@ import {
   fmi,
   metno,
   nws,
+  OPEN_METEO_GEOCODING_ATTRIBUTION,
   openmeteo,
   OutOfCoverageError,
   smhi,
@@ -14,6 +15,7 @@ import {
   userAgent,
   type Attribution,
   type FetchContext,
+  type PlaceSearchResponse,
   type SourceAdapter,
   type SourceId,
   type SourceKind,
@@ -23,6 +25,7 @@ import { z } from "zod";
 import { createLookupCache, createMemoryCache, type ForecastCache } from "./cache.ts";
 import type { Config } from "./config.ts";
 import { createForecastFetcher } from "./forecast-cache.ts";
+import { createSearchFetcher } from "./search-cache.ts";
 
 export interface AppDeps {
   config: Config;
@@ -71,6 +74,13 @@ const sourcesQuery = z.object({
   lon: coordinate(-180, 180),
 });
 
+const searchQuery = z.object({
+  q: z
+    .string()
+    .transform((value) => value.trim().replace(/\s+/g, " "))
+    .pipe(z.string().min(1, "must not be empty").max(100, "must be at most 100 characters")),
+});
+
 function isTimeZone(value: string): boolean {
   try {
     new Intl.DateTimeFormat("en", { timeZone: value });
@@ -104,6 +114,7 @@ export function createApp({
     lookupCache: createLookupCache(cache, now),
   };
   const getForecast = createForecastFetcher(cache);
+  const getSearch = createSearchFetcher(cache);
   const registeredAdapters = SOURCE_IDS.flatMap((id) => {
     const adapter = adapters[id];
     return adapter ? [adapter] : [];
@@ -136,6 +147,37 @@ export function createApp({
           attribution: adapter.attribution,
         }));
         return c.json({ defaultSource: defaultSource(country), sources } satisfies SourcesResponse, 200);
+      },
+    )
+    .get(
+      "/search",
+      zValidator("query", searchQuery, (result, c) => {
+        if (!result.success) {
+          const problems = result.error.issues.map((issue) => `${issue.path.join(".") || "query"}: ${issue.message}`);
+          return c.json({ error: `Invalid query. ${problems.join("; ")}` } satisfies ErrorBody, 400);
+        }
+      }),
+      async (c) => {
+        const { q } = c.req.valid("query");
+        if (q.length === 1) {
+          return c.json(
+            { results: [], attribution: OPEN_METEO_GEOCODING_ATTRIBUTION } satisfies PlaceSearchResponse,
+            200,
+          );
+        }
+        try {
+          const response = await getSearch(q, ctx);
+          return c.json(response, 200);
+        } catch (err) {
+          if (err instanceof SourceUnavailableError) {
+            console.warn(err);
+            return c.json(
+              { error: `${SOURCE_NAMES[err.source]} isn't responding`, source: err.source } satisfies ErrorBody,
+              502,
+            );
+          }
+          throw err;
+        }
       },
     )
     .get(

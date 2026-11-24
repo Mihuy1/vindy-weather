@@ -1,0 +1,13 @@
+{
+  "query": "zzznotaplacezzz",
+  "url": "https://geocoding-api.open-meteo.com/v1/search?name=zzznotaplacezzz&count=10&language=en&format=json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "public, max-age=86400",
+    "expires": null,
+    "last-modified": null,
+    "etag": null
+  },
+  "recordedAt": "2026-11-24T11:12:25.728Z"
+}

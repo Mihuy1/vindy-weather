@@ -9,6 +9,8 @@ export type {
   IntervalDurationHours,
   LookupCache,
   PlaceRef,
+  PlaceSearchResponse,
+  PlaceSearchResult,
   SourceAdapter,
   SourceForecast,
   SourceId,
@@ -24,7 +26,10 @@ export { roundCoordinates, userAgent } from "./etiquette.ts";
 export { fmi } from "./fmi/fmi.ts";
 export { FMI_ATTRIBUTION } from "./fmi/attribution.ts";
 export { openmeteo } from "./openmeteo/openmeteo.ts";
-export { OPEN_METEO_ATTRIBUTION } from "./openmeteo/attribution.ts";
+export { OPEN_METEO_ATTRIBUTION, OPEN_METEO_GEOCODING_ATTRIBUTION } from "./openmeteo/attribution.ts";
+export { openMeteoGeocodingUrl, searchOpenMeteoPlaces } from "./openmeteo/geocoding.ts";
+export type { PlaceSearchFetchResult } from "./openmeteo/geocoding.ts";
+export { parseOpenMeteoGeocoding } from "./openmeteo/geocoding-parse.ts";
 export { smhi } from "./smhi/smhi.ts";
 export { SMHI_ATTRIBUTION } from "./smhi/attribution.ts";
 export { metno } from "./metno/metno.ts";
