@@ -9,6 +9,7 @@
     "typecheck": "tsc -p . && tsc -p tsconfig.test.json"
   },
   "dependencies": {
+    "@meteocons/svg-static": "3.0.0-next.10",
     "@tanstack/react-query": "5.108.0",
     "@tanstack/react-query-persist-client": "5.108.0",
     "hono": "^4.13.19",

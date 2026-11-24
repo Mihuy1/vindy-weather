@@ -218,12 +218,121 @@ h1 {
   color: var(--agg-fg);
 }
 
+.current {
+  container: current / inline-size;
+  margin: 14px 0 4px;
+}
+
+.now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.now p {
+  margin: 0;
+}
+
+.now-icon {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+}
+
+.now-text {
+  min-width: 0;
+}
+
 .big {
   font-size: 64px;
   font-weight: 300;
   letter-spacing: -2px;
   line-height: 1;
-  margin: 20px 0;
+  white-space: nowrap;
+}
+
+.cond {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.tiles {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tile {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.tile .k {
+  color: var(--mut);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tile .v {
+  font-size: 17px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tile .s {
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.wind-arrow {
+  flex-shrink: 0;
+}
+
+@container current (max-width: 300px) {
+  .now {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .now-icon {
+    width: 56px;
+    height: 56px;
+  }
+
+  .big {
+    font-size: 52px;
+  }
+
+  .now-text {
+    flex-basis: 100%;
+  }
+}
+
+@container current (min-width: 560px) {
+  .now-icon {
+    width: 96px;
+    height: 96px;
+  }
+
+  .big {
+    font-size: 80px;
+  }
 }
 
 .sub {

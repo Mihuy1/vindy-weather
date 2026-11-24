@@ -3,6 +3,7 @@ import type { SourceId } from "@vindy/core";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
+import { CurrentConditions } from "../components/CurrentConditions.tsx";
 import { useServices, useFormatter } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { PULL_THRESHOLD_PX, usePullToRefresh } from "../pullToRefresh.ts";
@@ -60,7 +61,6 @@ export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePagePr
   const { pull, handlers } = usePullToRefresh(refresh);
   const data = forecast.data;
   const ago = data ? format.ago(data.fetchedAt, clock) : undefined;
-  const temperature = data?.current.temperature;
   const notCovered = isNotCovered(forecast.error);
 
   const changeSourceButton = (
@@ -114,11 +114,7 @@ export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePagePr
           </p>
         </div>
       )}
-      {temperature !== undefined && (
-        <p className="big" aria-label={t("place.currentTemperature")}>
-          {format.temperature(temperature)}
-        </p>
-      )}
+      {data && <CurrentConditions current={data.current} today={data.daily[0]} />}
       {data && (
         <footer className="foot">
           <a href={data.attribution.url} target="_blank" rel="noreferrer">
