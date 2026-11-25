@@ -51,7 +51,7 @@ export function DailyForecast({ daily, timeZone }: DailyForecastProps) {
               <span className={index === 0 ? "daily-day daily-today" : "daily-day"}>
                 {index === 0 ? t("daily.today") : format.day(day.date, timeZone)}
               </span>
-              <ConditionIcon condition={day.condition} isDaylight={true} size={22} />
+              <ConditionIcon condition={day.condition} isDaylight={true} size={32} />
               {hasPrecipitation && (
                 <span className="daily-precip" aria-hidden={!precip}>
                   {precip?.amount ?? ""}

@@ -916,7 +916,7 @@ h1 {
 
 .daily-row {
   display: grid;
-  grid-template-columns: minmax(60px, auto) 24px 34px 1fr 34px;
+  grid-template-columns: minmax(60px, auto) 32px 34px 1fr 34px;
   align-items: center;
   gap: 6px;
   padding: 7px 12px;
@@ -924,7 +924,7 @@ h1 {
 }
 
 .daily-row.has-precip {
-  grid-template-columns: minmax(60px, auto) 24px minmax(46px, auto) 34px 1fr 34px;
+  grid-template-columns: minmax(60px, auto) 32px minmax(46px, auto) 34px 1fr 34px;
 }
 
 .daily-row + .daily-row {

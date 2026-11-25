@@ -92,3 +92,78 @@ export function conditionIconUrl(condition: Condition, isDaylight: boolean | und
   const icons = CONDITION_ICONS[condition];
   return isDaylight === false ? icons.night : icons.day;
 }
+
+interface ArtworkBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+const ICON_CANVAS = 128;
+const BALANCED_ARTWORK_SIZE = 72;
+const BALANCE_STRENGTH = 0.6;
+const MAX_ARTWORK_SHARE = 120 / ICON_CANVAS;
+
+const ARTWORK_BOUNDS: ReadonlyMap<string, ArtworkBounds> = new Map([
+  [clearDay, { x: 16, y: 16, width: 96, height: 96 }],
+  [clearNight, { x: 32, y: 32, width: 64, height: 64 }],
+  [dustDay, { x: 16, y: 16, width: 95, height: 82 }],
+  [dustNight, { x: 32, y: 32, width: 79, height: 58 }],
+  [extremeDayRain, { x: 18, y: 30, width: 90, height: 75 }],
+  [extremeDaySleet, { x: 18, y: 30, width: 90, height: 80 }],
+  [extremeDaySnow, { x: 18, y: 30, width: 90, height: 72 }],
+  [extremeDrizzle, { x: 24, y: 39, width: 84, height: 61 }],
+  [extremeNightRain, { x: 24, y: 34, width: 84, height: 71 }],
+  [extremeNightSleet, { x: 24, y: 34, width: 84, height: 76 }],
+  [extremeNightSnow, { x: 24, y: 34, width: 84, height: 68 }],
+  [extremeRain, { x: 24, y: 39, width: 84, height: 66 }],
+  [extremeSleet, { x: 24, y: 39, width: 84, height: 71 }],
+  [extremeSnow, { x: 24, y: 39, width: 84, height: 63 }],
+  [fogDay, { x: 32, y: 40, width: 64, height: 51 }],
+  [fogNight, { x: 39, y: 40, width: 51, height: 51 }],
+  [hazeDay, { x: 32, y: 40, width: 64, height: 51 }],
+  [hazeNight, { x: 39, y: 40, width: 51, height: 51 }],
+  [mostlyClearDay, { x: 18, y: 30, width: 74, height: 64 }],
+  [mostlyClearNight, { x: 33, y: 42, width: 59, height: 47 }],
+  [overcast, { x: 24, y: 39, width: 84, height: 50 }],
+  [overcastDay, { x: 18, y: 30, width: 90, height: 59 }],
+  [overcastDayDrizzle, { x: 18, y: 30, width: 90, height: 70 }],
+  [overcastDayRain, { x: 18, y: 30, width: 90, height: 75 }],
+  [overcastDaySleet, { x: 18, y: 30, width: 90, height: 80 }],
+  [overcastDaySmoke, { x: 18, y: 30, width: 90, height: 80 }],
+  [overcastDaySnow, { x: 18, y: 30, width: 90, height: 72 }],
+  [overcastNight, { x: 24, y: 34, width: 84, height: 55 }],
+  [overcastNightDrizzle, { x: 24, y: 34, width: 84, height: 66 }],
+  [overcastNightRain, { x: 24, y: 34, width: 84, height: 71 }],
+  [overcastNightSleet, { x: 24, y: 34, width: 84, height: 76 }],
+  [overcastNightSmoke, { x: 24, y: 34, width: 84, height: 76 }],
+  [overcastNightSnow, { x: 24, y: 34, width: 84, height: 68 }],
+  [overcastRain, { x: 24, y: 39, width: 84, height: 66 }],
+  [overcastSleet, { x: 24, y: 39, width: 84, height: 71 }],
+  [overcastSnow, { x: 24, y: 39, width: 84, height: 63 }],
+  [partlyCloudyDay, { x: 18, y: 30, width: 86, height: 59 }],
+  [partlyCloudyDayHail, { x: 18, y: 30, width: 86, height: 70 }],
+  [partlyCloudyDayRain, { x: 18, y: 30, width: 86, height: 75 }],
+  [partlyCloudyDaySleet, { x: 18, y: 30, width: 86, height: 80 }],
+  [partlyCloudyDaySnow, { x: 18, y: 30, width: 86, height: 72 }],
+  [partlyCloudyNight, { x: 24, y: 34, width: 80, height: 55 }],
+  [partlyCloudyNightHail, { x: 24, y: 34, width: 80, height: 66 }],
+  [partlyCloudyNightRain, { x: 24, y: 34, width: 80, height: 71 }],
+  [partlyCloudyNightSleet, { x: 24, y: 34, width: 80, height: 76 }],
+  [partlyCloudyNightSnow, { x: 24, y: 34, width: 80, height: 68 }],
+  [thunderstormsDayRain, { x: 18, y: 30, width: 86, height: 80 }],
+  [thunderstormsNightRain, { x: 24, y: 34, width: 80, height: 76 }],
+]);
+
+export function conditionIconTransform(url: string): string | undefined {
+  const bounds = ARTWORK_BOUNDS.get(url);
+  if (!bounds) return undefined;
+  const size = Math.sqrt(bounds.width * bounds.height);
+  const fullFit = (MAX_ARTWORK_SHARE * ICON_CANVAS) / Math.max(bounds.width, bounds.height);
+  const scale = Math.min((BALANCED_ARTWORK_SIZE / size) ** BALANCE_STRENGTH, fullFit);
+  const centre = ICON_CANVAS / 2;
+  const shiftX = (-scale * (bounds.x + bounds.width / 2 - centre) * 100) / ICON_CANVAS;
+  const shiftY = (-scale * (bounds.y + bounds.height / 2 - centre) * 100) / ICON_CANVAS;
+  return `translate(${shiftX.toFixed(2)}%, ${shiftY.toFixed(2)}%) scale(${scale.toFixed(3)})`;
+}

@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { CONDITIONS } from "@vindy/core";
 import { describe, expect, it } from "vitest";
-import { CONDITION_ICONS } from "./conditions.ts";
+import { CONDITION_ICONS, conditionIconTransform } from "./conditions.ts";
 import en from "./i18n/en.json";
 import { PLACES_KEY, type Place } from "./store/places.ts";
 import { FIXTURES, withFmiHour } from "./test/fixtures.ts";
@@ -117,5 +117,18 @@ describe("current conditions", () => {
       expect(CONDITION_ICONS[condition].day).toMatch(/\.svg/);
       expect(CONDITION_ICONS[condition].night).toMatch(/\.svg/);
     }
+  });
+
+  it("balances how big each icon looks, since the artwork fills its canvas unevenly", () => {
+    const scaleOf = (url: string) => Number(/scale\(([\d.]+)\)/.exec(conditionIconTransform(url) ?? "")?.[1]);
+
+    for (const condition of CONDITIONS) {
+      expect(scaleOf(CONDITION_ICONS[condition].day)).toBeGreaterThan(0);
+      expect(scaleOf(CONDITION_ICONS[condition].night)).toBeGreaterThan(0);
+    }
+    expect(scaleOf(CONDITION_ICONS.clear.day)).toBeLessThan(1);
+    expect(scaleOf(CONDITION_ICONS.haze.day)).toBeGreaterThan(1.1);
+    expect(scaleOf(CONDITION_ICONS.clear.night)).toBeGreaterThan(1);
+    expect(scaleOf(CONDITION_ICONS["partly-cloudy"].day)).toBeCloseTo(1, 1);
   });
 });
