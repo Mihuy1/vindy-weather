@@ -69,7 +69,7 @@ describe("refreshing a forecast", () => {
     expect(app.apiCallsTo("/api/forecast")).toHaveLength(2);
   });
 
-  it("keeps \"updated X ago\" current while the app stays open", async () => {
+  it('keeps "updated X ago" current while the app stays open', async () => {
     const app = await renderApp();
     await addHelsinki(app);
     await temperature();
@@ -108,15 +108,18 @@ describe("refreshing a forecast", () => {
     await temperature();
     const page = screen.getByRole("article", { name: "Helsinki" });
 
-    fireEvent.touchStart(page, { touches: [{ clientY: 100 }] });
-    fireEvent.touchMove(page, { touches: [{ clientY: 100 + PULL_THRESHOLD_PX / 2 }] });
-    fireEvent.touchEnd(page);
-    await act(async () => {});
+    function pull(distance: number) {
+      fireEvent.touchStart(page, { touches: [{ clientX: 50, clientY: 100 }] });
+      fireEvent.touchMove(page, { touches: [{ clientX: 50, clientY: 110 }] });
+      fireEvent.touchMove(page, { touches: [{ clientX: 50, clientY: 110 + distance }] });
+      fireEvent.touchEnd(page);
+    }
+
+    pull(PULL_THRESHOLD_PX / 2);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
     expect(app.apiCallsTo("/api/forecast")).toHaveLength(1);
 
-    fireEvent.touchStart(page, { touches: [{ clientY: 100 }] });
-    fireEvent.touchMove(page, { touches: [{ clientY: 100 + PULL_THRESHOLD_PX + 10 }] });
-    fireEvent.touchEnd(page);
+    pull(PULL_THRESHOLD_PX + 10);
 
     await vi.waitFor(() => expect(app.apiCallsTo("/api/forecast")).toHaveLength(2));
     expect(await temperature()).toBeTruthy();

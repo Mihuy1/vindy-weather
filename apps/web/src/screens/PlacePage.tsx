@@ -10,7 +10,7 @@ import { HourlyStrip } from "../components/HourlyStrip.tsx";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { useCurrentLocationStatus, useServices, useFormatter } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
-import { PULL_THRESHOLD_PX, usePullToRefresh } from "../pullToRefresh.ts";
+import { usePullToRefresh } from "../pullToRefresh.ts";
 import { forecastQuery, removeUnusedForecastQuery } from "../query.ts";
 import { SOURCE_COUNTRY } from "../sources.ts";
 import type { Place } from "../store/places.ts";
@@ -64,7 +64,7 @@ export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePagePr
   const clock = useMinuteClock();
   const forecast = useQuery(forecastQuery(api, now, place));
   const refresh = () => void forecast.refetch();
-  const { pull, handlers } = usePullToRefresh(refresh);
+  const pullRef = usePullToRefresh(forecast.refetch);
   const data = forecast.data;
   const ago = data ? format.ago(data.fetchedAt, clock) : undefined;
   const notCovered = isNotCovered(forecast.error);
@@ -161,30 +161,30 @@ export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePagePr
   );
 
   const content = (
-    <article className="scroll" aria-labelledby={`place-${place.id}`} {...handlers}>
-      {pull > 0 && (
-        <div className="pull" aria-hidden="true" style={{ height: Math.min(pull, PULL_THRESHOLD_PX) }}>
-          ↻
-        </div>
-      )}
-      <header>
-        <h1 id={`place-${place.id}`}>
-          {place.isCurrentLocation && <LocationArrow className="place-name-loc" />}
-          {place.name}
-        </h1>
-        {locationOff ? locationOffNotice : forecastHeader}
-      </header>
-      {!locationOff && forecastBody}
-      {((data && !locationOff) || nameCredit) && (
-        <footer className="foot">
-          {data && !locationOff && (
-            <a href={data.attribution.url} target="_blank" rel="noreferrer">
-              {data.attribution.text}
-            </a>
-          )}
-          {nameCredit}
-        </footer>
-      )}
+    <article className="scroll" aria-labelledby={`place-${place.id}`} ref={pullRef}>
+      <div className="pull" aria-hidden="true">
+        <span>↻</span>
+      </div>
+      <div className="pull-track">
+        <header>
+          <h1 id={`place-${place.id}`}>
+            {place.isCurrentLocation && <LocationArrow className="place-name-loc" />}
+            {place.name}
+          </h1>
+          {locationOff ? locationOffNotice : forecastHeader}
+        </header>
+        {!locationOff && forecastBody}
+        {((data && !locationOff) || nameCredit) && (
+          <footer className="foot">
+            {data && !locationOff && (
+              <a href={data.attribution.url} target="_blank" rel="noreferrer">
+                {data.attribution.text}
+              </a>
+            )}
+            {nameCredit}
+          </footer>
+        )}
+      </div>
     </article>
   );
 

@@ -481,6 +481,7 @@ h1 {
   border-radius: 12px;
   padding: 10px 12px;
   font: inherit;
+  font-size: 16px;
 }
 
 .list {
@@ -577,10 +578,69 @@ h1 {
 }
 
 .pull {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 44px;
   display: grid;
-  place-items: end center;
-  overflow: hidden;
+  place-items: center;
+  font-size: 20px;
   color: var(--mut);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-44px);
+  will-change: transform;
+}
+
+.pull span {
+  display: block;
+  will-change: transform;
+}
+
+.pull,
+.pull-track {
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.25s;
+}
+
+.scroll[data-pulling] .pull,
+.scroll[data-pulling] .pull-track {
+  transition: none;
+}
+
+.scroll[data-refreshing] .pull {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.scroll[data-refreshing] .pull-track {
+  transform: translateY(44px);
+}
+
+.scroll[data-refreshing] .pull span,
+.scroll[data-settling] .pull span {
+  animation: pull-spin 0.8s linear infinite;
+}
+
+@keyframes pull-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pull,
+  .pull-track {
+    transition: none;
+  }
+
+  .scroll[data-refreshing] .pull span,
+  .scroll[data-settling] .pull span {
+    animation: none;
+  }
 }
 
 .units {
