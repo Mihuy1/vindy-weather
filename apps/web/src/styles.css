@@ -588,6 +588,7 @@ h1 {
   pointer-events: none;
   opacity: 0;
   transform: translateY(-44px);
+  will-change: transform;
 }
 
 .pull span {
@@ -597,7 +598,6 @@ h1 {
 
 .pull,
 .pull-track {
-  will-change: transform;
   transition:
     transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
     opacity 0.25s;
