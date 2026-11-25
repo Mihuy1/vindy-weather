@@ -1,7 +1,8 @@
-import { act, render, type RenderResult } from "@testing-library/react";
+import { act, fireEvent, render, type RenderResult } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { createApp } from "@vindy/api";
 import type { Coordinates } from "@vindy/core";
+import { PULL_THRESHOLD_PX } from "../pullToRefresh.ts";
 import { startApp } from "../root.tsx";
 import { PLACES_KEY } from "../store/places.ts";
 import { createIdbStorage, type KeyValueStorage } from "../store/storage.ts";
@@ -102,6 +103,13 @@ export function createTrackedStorage(): TrackedStorage {
       while (pending.size > 0) await Promise.allSettled([...pending]);
     },
   };
+}
+
+export function pullDown(page: HTMLElement, distance = PULL_THRESHOLD_PX + 10) {
+  fireEvent.touchStart(page, { touches: [{ clientX: 50, clientY: 100 }] });
+  fireEvent.touchMove(page, { touches: [{ clientX: 50, clientY: 110 }] });
+  fireEvent.touchMove(page, { touches: [{ clientX: 50, clientY: 110 + distance }] });
+  fireEvent.touchEnd(page);
 }
 
 export interface RenderAppOptions {

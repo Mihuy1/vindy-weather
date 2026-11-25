@@ -59,7 +59,7 @@ export function HourlyStrip({ hourly, timeZone }: HourlyStripProps) {
               <time className="hour-time" dateTime={point.time}>
                 {index === 0 ? t("hourly.now") : format.hour(point.time, timeZone)}
               </time>
-              <ConditionIcon condition={point.condition} isDaylight={point.isDaylight} size={26} />
+              <ConditionIcon condition={point.condition} isDaylight={point.isDaylight} size={36} />
               {point.temperature !== undefined && (
                 <span className="hour-temp">{format.degrees(point.temperature)}</span>
               )}

@@ -109,17 +109,6 @@ export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePagePr
         <SourceBadge source={place.source} />
         {data && <time dateTime={data.current.time}>{format.time(data.current.time, data.timeZone)}</time>}
         {data && <span>{ago ? t("place.updated", { ago }) : t("place.updatedJustNow")}</span>}
-        {data && (
-          <button
-            type="button"
-            className="link"
-            onClick={refresh}
-            disabled={forecast.isFetching}
-            aria-label={forecast.isFetching ? t("place.refreshing") : t("place.refresh")}
-          >
-            ↻
-          </button>
-        )}
       </div>
       {data && forecast.isError && !forecast.isFetching && (
         <div className="err" role="alert">

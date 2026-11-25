@@ -1,9 +1,9 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLOCK_TICK_MS } from "./clock.ts";
 import { PULL_THRESHOLD_PX } from "./pullToRefresh.ts";
 import { PLACES_KEY } from "./store/places.ts";
-import { renderApp, type AppHarness } from "./test/harness.tsx";
+import { pullDown, renderApp, type AppHarness } from "./test/harness.tsx";
 
 const MINUTE_MS = 60_000;
 
@@ -87,7 +87,7 @@ describe("refreshing a forecast", () => {
     expect(app.apiCallsTo("/api/forecast")).toHaveLength(1);
   });
 
-  it("refreshes from the Refresh button before the expiry", async () => {
+  it("refreshes before the expiry when the page is pulled down from the top", async () => {
     const app = await renderApp();
     await addHelsinki(app);
     await temperature();
@@ -95,34 +95,24 @@ describe("refreshing a forecast", () => {
     await bringToForeground();
     expect(screen.getByText("Updated 10 minutes ago")).toBeTruthy();
     expect(app.apiCallsTo("/api/forecast")).toHaveLength(1);
-
-    await app.user.click(screen.getByRole("button", { name: "Refresh" }));
-
-    await vi.waitFor(() => expect(app.apiCallsTo("/api/forecast")).toHaveLength(2));
-    expect(await screen.findByRole("button", { name: "Refresh" })).toBeTruthy();
-  });
-
-  it("refreshes when the page is pulled down from the top", async () => {
-    const app = await renderApp();
-    await addHelsinki(app);
-    await temperature();
     const page = screen.getByRole("article", { name: "Helsinki" });
 
-    function pull(distance: number) {
-      fireEvent.touchStart(page, { touches: [{ clientX: 50, clientY: 100 }] });
-      fireEvent.touchMove(page, { touches: [{ clientX: 50, clientY: 110 }] });
-      fireEvent.touchMove(page, { touches: [{ clientX: 50, clientY: 110 + distance }] });
-      fireEvent.touchEnd(page);
-    }
-
-    pull(PULL_THRESHOLD_PX / 2);
+    pullDown(page, PULL_THRESHOLD_PX / 2);
     await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
     expect(app.apiCallsTo("/api/forecast")).toHaveLength(1);
 
-    pull(PULL_THRESHOLD_PX + 10);
+    pullDown(page);
 
     await vi.waitFor(() => expect(app.apiCallsTo("/api/forecast")).toHaveLength(2));
     expect(await temperature()).toBeTruthy();
+  });
+
+  it("has no refresh button, since pulling down refreshes", async () => {
+    const app = await renderApp();
+    await addHelsinki(app);
+    await temperature();
+
+    expect(screen.queryByRole("button", { name: /refresh/i })).toBeNull();
   });
 
   it("keeps the old forecast and says why when a refresh fails", async () => {
@@ -139,7 +129,7 @@ describe("refreshing a forecast", () => {
     expect(await temperature()).toBe(shown);
     expect(screen.getByText("Updated 2 hours ago")).toBeTruthy();
 
-    await app.user.click(screen.getByRole("button", { name: "Refresh" }));
+    pullDown(screen.getByRole("article", { name: "Helsinki" }));
 
     expect(await screen.findByText("Updated just now")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();

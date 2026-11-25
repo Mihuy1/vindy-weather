@@ -2,7 +2,7 @@ import { act, screen, within } from "@testing-library/react";
 import type { Coordinates } from "@vindy/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CURRENT_VERSION, PLACES_KEY, type Place, type StoredPlaces } from "./store/places.ts";
-import { renderApp, type AppHarness } from "./test/harness.tsx";
+import { pullDown, renderApp, type AppHarness } from "./test/harness.tsx";
 
 const MINUTE_MS = 60_000;
 
@@ -246,7 +246,7 @@ describe("current location", () => {
     expect(app.apiCallsTo("/api/reverse")).toHaveLength(1);
 
     app.geolocation.setting = { coordinates: UTSJOKI };
-    await app.user.click(screen.getByRole("button", { name: "Refresh" }));
+    pullDown(screen.getByRole("article", { name: "Helsinki" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: "Utsjoki" })).toBeTruthy();
     expect(app.apiCallsTo("/api/reverse")).toEqual([
