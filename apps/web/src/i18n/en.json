@@ -44,6 +44,7 @@
   },
   "precipitation": {
     "chance": "{{chance}} chance",
+    "rangeSpoken": "{{low}} to {{high}}",
     "heading": "Precipitation",
     "headingWithUnit": "Precipitation · {{unit}}"
   },

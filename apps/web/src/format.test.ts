@@ -238,6 +238,107 @@ describe("precipitation visibility rules", () => {
     expect(formatPrecipitation(input, unitSystem, "en-US")).toEqual(expected);
   });
 
+  it.each([
+    {
+      label: "a range starting at zero writes the low end as 0",
+      input: { amount: 0.1, min: 0, max: 0.2, chance: 40 },
+      unitSystem: metric,
+      expected: {
+        chance: "40%",
+        chanceIsHigh: false,
+        amount: "0\u20130.2 mm",
+        amountCompact: "0\u20130.2",
+        amountSpoken: "0 to 0.2 millimeters",
+      },
+    },
+    {
+      label: "a range is used in place of the amount",
+      input: { amount: 0.2, min: 0.1, max: 0.3, chance: 80 },
+      unitSystem: metric,
+      expected: {
+        chance: "80%",
+        chanceIsHigh: true,
+        amount: "0.1\u20130.3 mm",
+        amountCompact: "0.1\u20130.3",
+        amountSpoken: "0.1 to 0.3 millimeters",
+      },
+    },
+    {
+      label: "a range whose ends round equal collapses to one number",
+      input: { amount: 0.3, min: 0.26, max: 0.34 },
+      unitSystem: metric,
+      expected: mm("0.3"),
+    },
+    {
+      label: "a range is used even when the amount lies outside it",
+      input: { amount: 0, min: 0.1, max: 0.1 },
+      unitSystem: metric,
+      expected: mm("0.1"),
+    },
+    {
+      label: "a range whose high end rounds to 0 is hidden",
+      input: { amount: 0, min: 0, max: 0.04 },
+      unitSystem: metric,
+      expected: null,
+    },
+    {
+      label: "a range whose high end rounds to 0 leaves the chance alone",
+      input: { amount: 0, min: 0, max: 0.04, chance: 30 },
+      unitSystem: metric,
+      expected: { chance: "30%", chanceIsHigh: false },
+    },
+    {
+      label: "a range in inches uses two decimals",
+      input: { amount: 2.54, min: 0.254, max: 5.08, chance: 70 },
+      unitSystem: imperial,
+      expected: {
+        chance: "70%",
+        chanceIsHigh: true,
+        amount: "0.01\u20130.20 in",
+        amountCompact: "0.01\u20130.20",
+        amountSpoken: "0.01 to 0.20 inches",
+      },
+    },
+    {
+      label: "a range in inches with a low end rounding to 0 writes it as 0",
+      input: { min: 0.1, max: 2.54 },
+      unitSystem: imperial,
+      expected: { amount: "0\u20130.10 in", amountCompact: "0\u20130.10", amountSpoken: "0 to 0.10 inches" },
+    },
+    {
+      label: "a missing low end falls back to the amount",
+      input: { amount: 0.4, max: 0.9 },
+      unitSystem: metric,
+      expected: mm("0.4"),
+    },
+    {
+      label: "a missing high end falls back to the amount",
+      input: { amount: 0.4, min: 0.1 },
+      unitSystem: metric,
+      expected: mm("0.4"),
+    },
+    {
+      label: "a chance under 10% hides the range too",
+      input: { amount: 0.4, min: 0.1, max: 0.9, chance: 9 },
+      unitSystem: metric,
+      expected: null,
+    },
+  ])("$label", ({ input, unitSystem, expected }) => {
+    expect(formatPrecipitation(input, unitSystem, "en-US")).toEqual(expected);
+  });
+
+  it("formats a range in the locale with the spoken words it is given", () => {
+    expect(
+      formatPrecipitation({ min: 0.1, max: 0.3, chance: 80 }, "metric", "en-FI", (low, high) => `${low} – ${high}`),
+    ).toEqual({
+      chance: "80\u00a0%",
+      chanceIsHigh: true,
+      amount: "0,1\u20130,3 mm",
+      amountCompact: "0,1\u20130,3",
+      amountSpoken: "0,1 – 0,3 millimetres",
+    });
+  });
+
   it("names the precipitation unit for the heading", () => {
     expect(formatPrecipitationUnit("metric", "en-FI")).toBe("mm");
     expect(formatPrecipitationUnit("imperial", "en-US")).toBe("in");

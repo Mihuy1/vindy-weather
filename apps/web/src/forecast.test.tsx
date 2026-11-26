@@ -29,6 +29,18 @@ const NEW_YORK: Place = {
   openMeteoId: "5128581",
 };
 
+const TROMSO: Place = {
+  id: "place-tromso",
+  name: "Troms\u00f8",
+  region: "Troms",
+  country: "NO",
+  countryName: "Norway",
+  coordinates: { lat: 69.6492, lon: 18.9553 },
+  timeZone: "Europe/Oslo",
+  source: "metno",
+  openMeteoId: "3133880",
+};
+
 async function openPlace(place: Place, options: RenderAppOptions = {}) {
   const app = await renderApp({
     ...options,
@@ -257,6 +269,47 @@ describe("hourly precipitation", () => {
     const wet = hourParts(within(hourly).getAllByRole("listitem")[2]!);
     expect(wet.amount!.textContent).toBe("0.10");
     expect(wet.label).toBe("80% chance, 0.10 inches");
+  });
+
+  it("shows a MET Norway place's precipitation range under its chance, read out as a range", async () => {
+    const { hourly } = await openPlace(TROMSO, {
+      language: "en-GB",
+      timeZone: "Europe/Oslo",
+      responses: { metno: FIXTURES.metnoTromso },
+    });
+
+    expect(precipitationHeading(hourly)).toBe("Precipitation · mm");
+    const items = within(hourly).getAllByRole("listitem");
+
+    const unlikely = hourParts(items[3]!);
+    expect(unlikely.amount!.textContent).toBe("");
+    expect(unlikely.label).toBeNull();
+
+    const startsAtZero = hourParts(items[4]!);
+    expect(startsAtZero.chance!.textContent).toBe("15%");
+    expect(startsAtZero.amount!.textContent).toBe("0\u20130.2");
+    expect(startsAtZero.label).toBe("15% chance, 0 to 0.2 millimetres");
+
+    const wet = hourParts(items[7]!);
+    expect(wet.chance!.textContent).toBe("61%");
+    expect(wet.chance!.classList.contains("high")).toBe(true);
+    expect(wet.amount!.textContent).toBe("0.1\u20130.9");
+    expect(wet.label).toBe("61% chance, 0.1 to 0.9 millimetres");
+    expect(wet.chance!.compareDocumentPosition(wet.amount!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows an FMI place's single amount, not a range", async () => {
+    const fixture = withFmiHour(dryFmiFixture(), "2026-11-24T10:00:00Z", { Precipitation1h: 0.6, PoP: 70 });
+    const { hourly } = await openPlace(HELSINKI, {
+      language: "en-GB",
+      timeZone: "Europe/Helsinki",
+      responses: { fmi: fixture },
+    });
+
+    const wet = hourParts(within(hourly).getAllByRole("listitem")[2]!);
+    expect(wet.amount!.textContent).toBe("0.6");
+    expect(wet.label).toBe("70% chance, 0.6 millimetres");
+    expect(hourly.textContent).not.toContain("\u2013");
   });
 
   it("shows only the precipitation chance for an NWS place, under a plain Precipitation heading", async () => {

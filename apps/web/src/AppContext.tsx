@@ -73,6 +73,7 @@ export function useFormatter(): Formatter {
           W: t("wind.shortDirections.W"),
           NW: t("wind.shortDirections.NW"),
         },
+        spokenRange: (low, high) => t("precipitation.rangeSpoken", { low, high }),
       }),
     [locale, resolved.unitSystem, resolved.windSpeedUnit, t],
   );

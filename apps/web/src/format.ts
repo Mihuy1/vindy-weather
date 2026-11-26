@@ -33,8 +33,12 @@ export interface PressureLabels {
 
 export interface PrecipitationInput {
   amount?: number;
+  min?: number;
+  max?: number;
   chance?: number;
 }
+
+export type SpokenRange = (low: string, high: string) => string;
 
 export interface FormattedPrecipitation {
   chance?: string;
@@ -51,6 +55,7 @@ export interface FormatterOptions {
   pressureLabels?: PressureLabels;
   windDirections?: Readonly<Record<CompassPoint, string>>;
   windShortDirections?: Readonly<Record<CompassPoint, string>>;
+  spokenRange?: SpokenRange;
 }
 
 export interface Formatter {
@@ -103,6 +108,10 @@ export const DEFAULT_WIND_SHORT_DIRECTIONS: Readonly<Record<CompassPoint, string
   W: "W",
   NW: "NW",
 };
+
+export const DEFAULT_SPOKEN_RANGE: SpokenRange = (low, high) => `${low} to ${high}`;
+
+const NUMBER_PARTS = new Set<Intl.NumberFormatPartTypes>(["integer", "group", "decimal", "fraction", "minusSign"]);
 
 const WIND_INTL_UNIT: Readonly<Record<WindSpeedUnit, string>> = {
   "m/s": "meter-per-second",
@@ -281,31 +290,98 @@ export function formatPrecipitationUnit(unitSystem: UnitSystem, locale: string):
   return parts.find((part) => part.type === "unit")?.value ?? (unitSystem === "imperial" ? "in" : "mm");
 }
 
+type PrecipitationShown = { mm: number } | { low: number; high: number };
+
+function shownPrecipitation(input: PrecipitationInput, unitSystem: UnitSystem): PrecipitationShown | undefined {
+  const decimals = precipitationDecimals(unitSystem);
+  const round = (mm: number) => roundTo(convertPrecipitation(mm, unitSystem), decimals);
+  if (input.min !== undefined && input.max !== undefined) {
+    const low = round(input.min);
+    const high = round(input.max);
+    if (high <= 0) return undefined;
+    return low === high ? { mm: input.max } : { low, high };
+  }
+  if (input.amount === undefined) return undefined;
+  return round(input.amount) > 0 ? { mm: input.amount } : undefined;
+}
+
+function formatRangeEnd(value: number, decimals: number, locale: string): string {
+  const shownDecimals = value === 0 ? 0 : decimals;
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: shownDecimals,
+    maximumFractionDigits: shownDecimals,
+  }).format(value);
+}
+
+function withPrecipitationUnit(
+  value: number,
+  numberText: string,
+  unitSystem: UnitSystem,
+  locale: string,
+  unitDisplay: "short" | "long",
+): string {
+  const decimals = precipitationDecimals(unitSystem);
+  const parts = new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: precipitationUnit(unitSystem),
+    unitDisplay,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).formatToParts(value);
+  let replaced = false;
+  return parts
+    .map((part) => {
+      if (!NUMBER_PARTS.has(part.type)) return part.value;
+      if (replaced) return "";
+      replaced = true;
+      return numberText;
+    })
+    .join("");
+}
+
+function formatPrecipitationRange(
+  low: number,
+  high: number,
+  unitSystem: UnitSystem,
+  locale: string,
+  spokenRange: SpokenRange,
+): Pick<FormattedPrecipitation, "amount" | "amountCompact" | "amountSpoken"> {
+  const decimals = precipitationDecimals(unitSystem);
+  const lowText = formatRangeEnd(low, decimals, locale);
+  const highText = formatRangeEnd(high, decimals, locale);
+  const compact = `${lowText}\u2013${highText}`;
+  return {
+    amount: withPrecipitationUnit(high, compact, unitSystem, locale, "short"),
+    amountCompact: compact,
+    amountSpoken: withPrecipitationUnit(high, spokenRange(lowText, highText), unitSystem, locale, "long"),
+  };
+}
+
 export function formatPrecipitation(
   input: PrecipitationInput,
   unitSystem: UnitSystem,
   locale: string,
+  spokenRange: SpokenRange = DEFAULT_SPOKEN_RANGE,
 ): FormattedPrecipitation | null {
   const chance = input.chance === undefined ? undefined : roundTo(input.chance, 0);
   if (chance !== undefined && chance < MIN_SHOWN_PRECIPITATION_CHANCE) return null;
 
-  const decimals = precipitationDecimals(unitSystem);
-  const amount =
-    input.amount !== undefined && roundTo(convertPrecipitation(input.amount, unitSystem), decimals) > 0
-      ? input.amount
-      : undefined;
-  if (chance === undefined && amount === undefined) return null;
+  const shown = shownPrecipitation(input, unitSystem);
+  if (chance === undefined && shown === undefined) return null;
 
   return {
     ...(chance !== undefined && {
       chance: formatPercent(chance, locale),
       chanceIsHigh: chance >= HIGH_PRECIPITATION_CHANCE,
     }),
-    ...(amount !== undefined && {
-      amount: formatPrecipitationAmount(amount, unitSystem, locale),
-      amountCompact: formatPrecipitationValue(amount, unitSystem, locale),
-      amountSpoken: formatPrecipitationSpoken(amount, unitSystem, locale),
-    }),
+    ...(shown !== undefined &&
+      ("mm" in shown
+        ? {
+            amount: formatPrecipitationAmount(shown.mm, unitSystem, locale),
+            amountCompact: formatPrecipitationValue(shown.mm, unitSystem, locale),
+            amountSpoken: formatPrecipitationSpoken(shown.mm, unitSystem, locale),
+          }
+        : formatPrecipitationRange(shown.low, shown.high, unitSystem, locale, spokenRange))),
   };
 }
 
@@ -410,6 +486,7 @@ export function createFormatter({
   pressureLabels = DEFAULT_PRESSURE_LABELS,
   windDirections = DEFAULT_WIND_DIRECTIONS,
   windShortDirections = DEFAULT_WIND_SHORT_DIRECTIONS,
+  spokenRange = DEFAULT_SPOKEN_RANGE,
 }: FormatterOptions): Formatter {
   return {
     locale,
@@ -421,7 +498,7 @@ export function createFormatter({
     windSpeedValue: (ms) => formatWindSpeedValue(ms, windSpeedUnit, locale),
     windDirection: (degrees) => formatWindDirection(degrees, windDirections),
     windDirectionShort: (degrees) => formatWindDirectionShort(degrees, windShortDirections),
-    precipitation: (input) => formatPrecipitation(input, unitSystem, locale),
+    precipitation: (input) => formatPrecipitation(input, unitSystem, locale, spokenRange),
     precipitationAmount: (mm) => formatPrecipitationAmount(mm, unitSystem, locale),
     precipitationUnit: () => formatPrecipitationUnit(unitSystem, locale),
     pressure: (hpa) => formatPressure(hpa, unitSystem, locale, pressureLabels),

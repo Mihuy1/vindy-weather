@@ -38,6 +38,7 @@ export const FIXTURES = {
   fmiOutOfCoverage: fixture("fmi/new-york.json", "fmi/new-york.xml"),
   smhi: fixture("smhi/helsinki.meta.json", "smhi/helsinki.body.txt"),
   metno: fixture("metno/helsinki.meta.json", "metno/helsinki.json"),
+  metnoTromso: fixture("metno/tromso.meta.json", "metno/tromso.json"),
   nwsPoints: fixture("nws/new-york.points.meta.json", "nws/new-york.points.json"),
   nwsHourly: fixture("nws/new-york.hourly.meta.json", "nws/new-york.hourly.json"),
   openmeteo: fixture("openmeteo/berlin.meta.json", "openmeteo/berlin.json"),
