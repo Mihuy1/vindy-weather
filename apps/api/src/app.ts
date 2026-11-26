@@ -14,6 +14,7 @@ import {
   openmeteo,
   OutOfCoverageError,
   smhi,
+  smhiWarnings,
   SOURCE_NAMES,
   SourceUnavailableError,
   userAgent,
@@ -63,7 +64,7 @@ export interface SourcesResponse {
 
 export type WarningsResponse = { warnings: [] } | { source: SourceId; fetchedAt: string; warnings: Warning[] };
 
-const WARNINGS_ADAPTERS: Partial<Record<SourceId, WarningsAdapter>> = { fmi: fmiWarnings };
+const WARNINGS_ADAPTERS: Partial<Record<SourceId, WarningsAdapter>> = { fmi: fmiWarnings, smhi: smhiWarnings };
 
 const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, nws, openmeteo };
 const SOURCE_IDS = ["fmi", "smhi", "metno", "nws", "openmeteo"] as const satisfies readonly SourceId[];

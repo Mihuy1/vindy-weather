@@ -10,6 +10,9 @@ const RECORDED_AT = new Date(
   (JSON.parse(readFileSync(new URL("feed.json", dir), "utf8")) as { recordedAt: string }).recordedAt,
 );
 
+const smhiDir = new URL("../../../packages/core/fixtures/smhi-warnings/", import.meta.url);
+const SMHI_FEED = readFileSync(new URL("edited.json", smhiDir), "utf8");
+
 const YLIVIESKA = { country: "FI", lat: "64.0722", lon: "24.5336" };
 const PORI = { country: "FI", lat: "61.4851", lon: "21.7974" };
 const HELSINKI = { country: "FI", lat: "60.1699", lon: "24.9384" };
@@ -132,6 +135,64 @@ describe("GET /api/warnings: FMI", () => {
     const app = createApp({ config, fetch: upstream().fetch, now: () => new Date("2026-11-28T22:00:00Z") });
     const res = await app.request(warningsPath(YLIVIESKA));
     expect(((await res.json()) as WarningsResponse).warnings).toEqual([]);
+  });
+});
+
+describe("GET /api/warnings: SMHI", () => {
+  const UPPSALA = { country: "SE", lat: "59.8586", lon: "17.6389" };
+
+  function byUrl() {
+    const calls: string[] = [];
+    const fetch: typeof globalThis.fetch = async (input) => {
+      calls.push(String(input));
+      return new Response(String(input).includes("smhi.se") ? SMHI_FEED : FEED, { status: 200 });
+    };
+    return { fetch, calls };
+  }
+
+  it("returns the SMHI warning whose area contains a Swedish place", async () => {
+    const res = await getWarnings(UPPSALA, byUrl().fetch);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      source: "smhi",
+      fetchedAt: RECORDED_AT.toISOString(),
+      warnings: [
+        {
+          id: "10252",
+          event: "Snow",
+          level: "orange",
+          onset: "2026-11-26T15:00:00.000Z",
+          ends: "2026-11-27T12:00:00.000Z",
+          issued: "2026-11-26T12:30:00.000Z",
+          area: "Uppsala County",
+          description: "20-30 cm of snow.",
+          instruction: "Avoid unnecessary travel.",
+          web: "https://www.smhi.se/en/weather/warnings-and-forecasts/warnings-and-advisories",
+        },
+      ],
+    } satisfies WarningsResponse);
+  });
+
+  it("asks SMHI for Haparanda in Sweden and FMI for Tornio across the border in Finland", async () => {
+    const { fetch, calls } = byUrl();
+    const app = createApp({ config, fetch, now: () => RECORDED_AT });
+    const haparanda = (await (await app.request(warningsPath({ country: "SE", lat: "65.8355", lon: "24.1368" }))).json()) as {
+      source: string;
+    };
+    const tornio = (await (await app.request(warningsPath({ country: "FI", lat: "65.8481", lon: "24.1466" }))).json()) as {
+      source: string;
+    };
+    expect([haparanda.source, tornio.source]).toEqual(["smhi", "fmi"]);
+    expect(calls).toEqual([
+      "https://opendata-download-warnings.smhi.se/ibww/api/version/1/warning.json",
+      "https://alerts.fmi.fi/cap/feed/atom_en-GB.xml",
+    ]);
+  });
+
+  it("answers 502 with the source when SMHI sends something unparseable", async () => {
+    const res = await getWarnings(UPPSALA, upstream(() => new Response("<html>Maintenance</html>", { status: 200 })).fetch);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "SMHI isn't responding", source: "smhi" } satisfies ErrorBody);
   });
 });
 

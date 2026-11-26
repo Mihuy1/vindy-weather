@@ -1,0 +1,10 @@
+{
+  "url": "https://opendata-download-warnings.smhi.se/ibww/api/version/1/warning.json",
+  "status": 200,
+  "headers": {
+    "cache-control": null,
+    "last-modified": "Thu, 26 Nov 2026 18:36:04 GMT",
+    "etag": "W/\"a6f6-OtG+8pG5h0Qx3T9hukxq1raMkKY\""
+  },
+  "recordedAt": "2026-11-26T18:36:04.370Z"
+}
