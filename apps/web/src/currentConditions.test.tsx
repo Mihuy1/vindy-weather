@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { CONDITION_ICONS, conditionIconTransform } from "./conditions.ts";
 import en from "./i18n/en.json";
 import { PLACES_KEY, type Place } from "./store/places.ts";
-import { FIXTURES, withFmiHour } from "./test/fixtures.ts";
+import { FIXTURES, withFmiHour, withNwsHourChance } from "./test/fixtures.ts";
 import { renderApp, type RenderAppOptions } from "./test/harness.tsx";
 
 const HELSINKI: Place = {
@@ -31,6 +31,18 @@ const SPRINGFIELD: Place = {
   openMeteoId: "4409896",
 };
 
+const TROMSO: Place = {
+  id: "place-tromso",
+  name: "Troms\u00f8",
+  region: "Troms",
+  country: "NO",
+  countryName: "Norway",
+  coordinates: { lat: 69.6492, lon: 18.9553 },
+  timeZone: "Europe/Oslo",
+  source: "metno",
+  openMeteoId: "3133880",
+};
+
 async function openPlace(place: Place, options: RenderAppOptions = {}) {
   const app = await renderApp({
     ...options,
@@ -51,6 +63,13 @@ function tileNames(current: HTMLElement): string[] {
 
 function tile(current: HTMLElement, name: string): HTMLElement {
   return within(within(current).getByRole("list", { name: "Details" })).getByRole("listitem", { name });
+}
+
+function tileParts(tileElement: HTMLElement) {
+  return {
+    value: tileElement.querySelector(".v")?.textContent ?? null,
+    detail: tileElement.querySelector(".s")?.textContent ?? null,
+  };
 }
 
 const WET_FMI = withFmiHour(FIXTURES.fmi, "2026-11-24T08:00:00Z", { Precipitation1h: 0.6, PoP: 70 });
@@ -90,13 +109,39 @@ describe("current conditions", () => {
     expect(tile(current, "Humidity").childElementCount).toBe(2);
   });
 
-  it("shows no precipitation tile when the current hour is dry", async () => {
+  it("shows a MET Norway place's precipitation range with its unit, and the chance underneath", async () => {
+    const { current } = await openPlace(TROMSO, {
+      now: "2026-11-24T15:00:00Z",
+      timeZone: "Europe/Oslo",
+      responses: { metno: FIXTURES.metnoTromso },
+    });
+
+    expect(tileParts(tile(current, "Precipitation"))).toEqual({ value: "0.1\u20130.9 mm", detail: "61% chance" });
+  });
+
+  it("shows an FMI place's single amount with its unit, and the chance underneath", async () => {
+    const { current } = await openPlace(HELSINKI, { responses: { fmi: WET_FMI } });
+
+    expect(tileParts(tile(current, "Precipitation"))).toEqual({ value: "0.6 mm", detail: "70% chance" });
+  });
+
+  it("shows the precipitation chance alone as the value for an NWS place, which gives no amount", async () => {
+    const { current } = await openPlace(SPRINGFIELD, {
+      language: "en-US",
+      responses: { nws: withNwsHourChance(FIXTURES.nwsHourly, "2026-11-24T08:00:00Z", 40) },
+    });
+
+    expect(tileNames(current)).toEqual(["Wind", "Precipitation", "Humidity"]);
+    expect(tileParts(tile(current, "Precipitation"))).toEqual({ value: "40% chance", detail: null });
+  });
+
+  it("shows no precipitation tile when the current hour has an amount but a chance under 10%", async () => {
     const { current } = await openPlace(HELSINKI, {
-      responses: { fmi: withFmiHour(FIXTURES.fmi, "2026-11-24T08:00:00Z", { Precipitation1h: 0.04, PoP: 5 }) },
+      responses: { fmi: withFmiHour(FIXTURES.fmi, "2026-11-24T08:00:00Z", { Precipitation1h: 0.6, PoP: 9 }) },
     });
 
     expect(tileNames(current)).toEqual(["Wind", "Humidity", "Pressure", "Cloud cover"]);
-    expect(within(current).queryByText(/chance/)).toBeNull();
+    expect(within(current).queryByText(/chance|mm/)).toBeNull();
   });
 
   it("labels the condition icon with the condition name and picks the night icon after dark", async () => {
