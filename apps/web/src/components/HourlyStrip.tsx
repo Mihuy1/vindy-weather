@@ -31,7 +31,7 @@ export function HourlyStrip({ hourly, timeZone }: HourlyStripProps) {
   const dateKeys = hours.map((point) => localDateKey(point.time, timeZone));
   const hasDayDivider = dateKeys.some((key, index) => index > 0 && key !== dateKeys[index - 1]);
   const precipitations = hours.map((point) =>
-    format.precipitation({ amount: point.precipitation, probability: point.precipitationProbability }),
+    format.precipitation({ amount: point.precipitation, probability: point.precipitationChance }),
   );
   const hasPrecipitation = precipitations.some((item) => item !== null);
 

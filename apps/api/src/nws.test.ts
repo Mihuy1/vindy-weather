@@ -188,7 +188,7 @@ describe("GET /api/forecast: NWS forecast", () => {
       temperature: 11,
       windSpeed: 6.11,
       windDirection: 315,
-      precipitationProbability: 0,
+      precipitationChance: 0,
       humidity: 52,
     });
 

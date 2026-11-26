@@ -19,7 +19,7 @@ const NUMERIC_FIELDS = [
   ["wind_speed_of_gust", "windGust"],
   ["wind_from_direction", "windDirection"],
   ["precipitation_amount_mean", "precipitation"],
-  ["probability_of_precipitation", "precipitationProbability"],
+  ["probability_of_precipitation", "precipitationChance"],
   ["relative_humidity", "humidity"],
   ["air_pressure_at_mean_sea_level", "pressure"],
 ] as const satisfies readonly (readonly [string, keyof HourlyPoint])[];

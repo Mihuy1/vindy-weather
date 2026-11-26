@@ -164,7 +164,7 @@ describe("GET /api/forecast: MET Norway forecast", () => {
       windGust: 1.6,
       windDirection: 161,
       precipitation: 0,
-      precipitationProbability: 0,
+      precipitationChance: 0,
       humidity: 72.8,
       pressure: 1028.9,
       cloudCover: 0,
@@ -204,7 +204,7 @@ describe("GET /api/forecast: MET Norway forecast", () => {
   it("leaves out absent fields in non-Nordic and edited responses", async () => {
     const ny = await forecastJson(getForecast(placeQuery("new-york", "America/New_York")));
     expect(ny.current).not.toHaveProperty("windGust");
-    expect(ny.current).not.toHaveProperty("precipitationProbability");
+    expect(ny.current).not.toHaveProperty("precipitationChance");
     expect(ny.current.feelsLike).toBe(5.8);
     expect(ny.current.temperature).toBe(8.5);
 

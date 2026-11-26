@@ -157,7 +157,7 @@ describe("GET /api/forecast: Open-Meteo forecast", () => {
       windGust: 6.2,
       windDirection: 296,
       precipitation: 0,
-      precipitationProbability: 0,
+      precipitationChance: 0,
       humidity: 86,
       pressure: 1025.5,
       cloudCover: 94,
@@ -239,7 +239,7 @@ describe("GET /api/forecast: Open-Meteo forecast", () => {
     const body = await forecastJson(getForecast(placeQuery("berlin"), fetch));
     const hour = body.hourly[2]!;
     expect(hour).not.toHaveProperty("humidity");
-    expect(hour).not.toHaveProperty("precipitationProbability");
+    expect(hour).not.toHaveProperty("precipitationChance");
     expect(hour.temperature).toEqual(expect.any(Number));
     expect(hour.pressure).toEqual(expect.any(Number));
     expect(body.hourly[1]!.humidity).toEqual(expect.any(Number));

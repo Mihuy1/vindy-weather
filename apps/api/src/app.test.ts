@@ -261,7 +261,7 @@ describe("GET /api/forecast: the forecast", () => {
       windGust: 12.6,
       windDirection: 15,
       precipitation: 0,
-      precipitationProbability: 34.3,
+      precipitationChance: 34.3,
       humidity: 89.7,
       pressure: 1009.1,
       cloudCover: 90.2,

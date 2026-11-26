@@ -55,7 +55,7 @@ export function CurrentConditions({ current, today }: CurrentConditionsProps) {
   const format = useFormatter();
   const precipitation = format.precipitation({
     amount: current.precipitation,
-    probability: current.precipitationProbability,
+    probability: current.precipitationChance,
   });
   const tiles: (TileProps & { key: string })[] = [];
 

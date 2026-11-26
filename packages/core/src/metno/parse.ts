@@ -150,8 +150,8 @@ export function parseMetnoForecast(
     if (intervalDetails) {
       const precipitation = finiteNumber(intervalDetails.precipitation_amount);
       if (precipitation !== undefined) interval.precipitation = precipitation;
-      const precipitationProbability = finiteNumber(intervalDetails.probability_of_precipitation);
-      if (precipitationProbability !== undefined) interval.precipitationProbability = precipitationProbability;
+      const precipitationChance = finiteNumber(intervalDetails.probability_of_precipitation);
+      if (precipitationChance !== undefined) interval.precipitationChance = precipitationChance;
     }
 
     intervals.push(interval);

@@ -10,7 +10,7 @@ const FIELDS = {
   HourlyMaximumGust: "windGust",
   WindDirection: "windDirection",
   Precipitation1h: "precipitation",
-  PoP: "precipitationProbability",
+  PoP: "precipitationChance",
   Humidity: "humidity",
   Pressure: "pressure",
   TotalCloudCover: "cloudCover",

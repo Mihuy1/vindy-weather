@@ -87,7 +87,8 @@ export interface Forecast {
 // ForecastInterval: an HourlyPoint plus durationHours (1, 3, 6 or 12). time is the interval's start;
 // precipitation is the total over the whole interval. current and hourly use one-hour intervals only.
 // HourlyPoint: time and condition are required. isDaylight and every other field
-// (temperature, feelsLike, wind, precipitation, humidity, pressure, cloudCover) are optional.
+// (temperature, feelsLike, wind, precipitation, precipitationChance, humidity, pressure, cloudCover) are optional.
+// precipitationChance is the precipitation chance in percent for the forecast interval.
 // DailyPoint: date and condition are required. temperatureMin/Max and precipitation are optional.
 // A field is absent if the source doesn't provide it. Never estimate it (PRD principle 6).
 ```
@@ -241,7 +242,7 @@ Layout and behaviour follow [mockups/app.html](mockups/app.html) (its icons are 
 ### Display rules
 
 - **Absent fields take no space.** A value the source doesn't provide is not rendered at all (never `visibility: hidden` or a "—"), and the layout closes up around it. The current-conditions tiles wrap two to a row, and an odd last tile spans the full width.
-- **Precipitation only when some is expected.** An amount is shown when it doesn't round to zero (at least 0.1 mm or 0.01 in), with the probability beside it if the source gives one. A source with only a probability (NWS) shows it at 20% or more. This applies to the current-conditions tile, the hourly strip and the daily rows. In the hourly strip the precipitation line takes space only if at least one of its hours shows something, so the columns stay aligned.
+- **Precipitation only when some is expected.** An amount is shown when it doesn't round to zero (at least 0.1 mm or 0.01 in), with the precipitation chance beside it if the source gives one. A source with only a precipitation chance (NWS) shows it at 20% or more. This applies to the current-conditions tile, the hourly strip and the daily rows. In the hourly strip the precipitation line takes space only if at least one of its hours shows something, so the columns stay aligned.
 - The hourly strip's heading names the place's time zone ("New York time") when it differs from the device's.
 - Icons are static Meteocons SVGs, bundled for offline use, with the day or night version picked by daylight. Their artwork fills the canvas unevenly (a full sun against a small fog patch), so each icon is scaled and centred from its measured artwork bounds to look about the same size as the others, never past the edge of its box.
 
