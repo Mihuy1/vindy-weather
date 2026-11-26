@@ -5,7 +5,9 @@ import {
   DEFAULT_NOMINATIM_URL,
   defaultSource,
   fmi,
+  fmiWarnings,
   metno,
+  nationalSource,
   NominatimUnavailableError,
   nws,
   OPEN_METEO_GEOCODING_ATTRIBUTION,
@@ -15,12 +17,15 @@ import {
   SOURCE_NAMES,
   SourceUnavailableError,
   userAgent,
+  warningsAt,
   type Attribution,
   type FetchContext,
   type PlaceSearchResponse,
   type SourceAdapter,
   type SourceId,
   type SourceKind,
+  type Warning,
+  type WarningsAdapter,
 } from "@vindy/core";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -29,6 +34,7 @@ import type { Config } from "./config.ts";
 import { createForecastFetcher } from "./forecast-cache.ts";
 import { createReverseFetcher } from "./reverse-cache.ts";
 import { createSearchFetcher } from "./search-cache.ts";
+import { createWarningsFetcher } from "./warnings-cache.ts";
 
 export interface AppDeps {
   config: Config;
@@ -54,6 +60,10 @@ export interface SourcesResponse {
   defaultSource: SourceId;
   sources: SourceSummary[];
 }
+
+export type WarningsResponse = { warnings: [] } | { source: SourceId; fetchedAt: string; warnings: Warning[] };
+
+const WARNINGS_ADAPTERS: Partial<Record<SourceId, WarningsAdapter>> = { fmi: fmiWarnings };
 
 const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, nws, openmeteo };
 const SOURCE_IDS = ["fmi", "smhi", "metno", "nws", "openmeteo"] as const satisfies readonly SourceId[];
@@ -124,6 +134,7 @@ export function createApp({
   const getForecast = createForecastFetcher(cache);
   const getSearch = createSearchFetcher(cache);
   const getReverse = createReverseFetcher(cache);
+  const getWarnings = createWarningsFetcher(cache);
   const nominatimUrl = config.nominatimUrl === undefined ? DEFAULT_NOMINATIM_URL : config.nominatimUrl;
   const registeredAdapters = SOURCE_IDS.flatMap((id) => {
     const adapter = adapters[id];
@@ -157,6 +168,39 @@ export function createApp({
           attribution: adapter.attribution,
         }));
         return c.json({ defaultSource: defaultSource(country), sources } satisfies SourcesResponse, 200);
+      },
+    )
+    .get(
+      "/warnings",
+      zValidator("query", sourcesQuery, (result, c) => {
+        if (!result.success) {
+          const problems = result.error.issues.map((issue) => `${issue.path.join(".") || "query"}: ${issue.message}`);
+          return c.json({ error: `Invalid query. ${problems.join("; ")}` } satisfies ErrorBody, 400);
+        }
+      }),
+      async (c) => {
+        const { country, lat, lon } = c.req.valid("query");
+        const source = nationalSource(country);
+        const adapter = source === undefined ? undefined : WARNINGS_ADAPTERS[source];
+        if (!adapter) return c.json({ warnings: [] } satisfies WarningsResponse, 200);
+        try {
+          const sourceWarnings = await getWarnings(adapter, { lat, lon }, ctx);
+          const response: WarningsResponse = {
+            source: sourceWarnings.source,
+            fetchedAt: sourceWarnings.fetchedAt,
+            warnings: warningsAt(sourceWarnings.warnings, { lat, lon }, now()),
+          };
+          return c.json(response, 200);
+        } catch (err) {
+          if (err instanceof SourceUnavailableError) {
+            console.warn(err);
+            return c.json(
+              { error: `${SOURCE_NAMES[err.source]} isn't responding`, source: err.source } satisfies ErrorBody,
+              502,
+            );
+          }
+          throw err;
+        }
       },
     )
     .get(

@@ -12,10 +12,15 @@ const NATIONAL_SOURCES: Readonly<Record<string, SourceId>> = {
   MP: "nws",
 };
 
+export function nationalSource(country: string): SourceId | undefined {
+  const upper = country.toUpperCase();
+  return Object.hasOwn(NATIONAL_SOURCES, upper) ? NATIONAL_SOURCES[upper] : undefined;
+}
+
 export function hasNationalSource(country: string): boolean {
-  return Object.hasOwn(NATIONAL_SOURCES, country.toUpperCase());
+  return nationalSource(country) !== undefined;
 }
 
 export function defaultSource(country: string): SourceId {
-  return NATIONAL_SOURCES[country.toUpperCase()] ?? "openmeteo";
+  return nationalSource(country) ?? "openmeteo";
 }

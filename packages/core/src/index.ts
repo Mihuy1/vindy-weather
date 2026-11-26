@@ -17,6 +17,14 @@ export type {
   SourceForecast,
   SourceId,
   SourceKind,
+  SourceWarning,
+  SourceWarnings,
+  FeedWarningsAdapter,
+  PointWarningsAdapter,
+  Warning,
+  WarningLevel,
+  WarningPolygon,
+  WarningsAdapter,
 } from "./types.ts";
 export { CONDITIONS, isCondition, severity } from "./conditions.ts";
 export type { Condition } from "./conditions.ts";
@@ -30,6 +38,8 @@ export { DEFAULT_NOMINATIM_URL, nominatimReverseUrl, reverseGeocodeNominatim } f
 export { parseNominatimReverse } from "./nominatim/parse.ts";
 export { fmi } from "./fmi/fmi.ts";
 export { FMI_ATTRIBUTION } from "./fmi/attribution.ts";
+export { FMI_WARNINGS_URL, fmiWarnings } from "./fmi/warnings.ts";
+export { WARNINGS_MAX_AGE, warningsAt, warningsExpiry } from "./warnings.ts";
 export { openmeteo } from "./openmeteo/openmeteo.ts";
 export { OPEN_METEO_ATTRIBUTION, OPEN_METEO_GEOCODING_ATTRIBUTION } from "./openmeteo/attribution.ts";
 export { openMeteoGeocodingUrl, searchOpenMeteoPlaces } from "./openmeteo/geocoding.ts";
@@ -42,3 +52,4 @@ export { METNO_ATTRIBUTION } from "./metno/attribution.ts";
 export { nws } from "./nws/nws.ts";
 export { NWS_ATTRIBUTION } from "./nws/attribution.ts";
 export { ALL_SOURCES, SOURCE_NAMES, coveringSources, defaultSource, hasNationalSource } from "./sources.ts";
+export { nationalSource } from "./policy.ts";

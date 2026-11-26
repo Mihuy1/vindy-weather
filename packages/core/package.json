@@ -8,6 +8,7 @@
   "scripts": {
     "typecheck": "tsc -p . && tsc -p tsconfig.test.json",
     "record:fmi": "node scripts/record-fmi.ts",
+    "record:fmi-warnings": "node scripts/record-fmi-warnings.ts",
     "record:openmeteo": "node scripts/record-openmeteo.ts",
     "record:openmeteo-geocoding": "node scripts/record-openmeteo-geocoding.ts",
     "record:nominatim": "node scripts/record-nominatim.ts",

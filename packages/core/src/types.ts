@@ -117,3 +117,46 @@ export interface SourceAdapter {
   covers(place: PlaceRef): boolean;
   fetchForecast(coordinates: Coordinates, ctx: FetchContext, previous?: SourceForecast): Promise<SourceForecast>;
 }
+
+export type WarningLevel = "yellow" | "orange" | "red";
+
+export type WarningPolygon = [lat: number, lon: number][];
+
+export interface Warning {
+  id: string;
+  replaces?: string[];
+  event: string;
+  level: WarningLevel;
+  onset: string;
+  ends: string;
+  issued: string;
+  area: string;
+  description: string;
+  instruction?: string;
+  web: string;
+}
+
+export interface SourceWarning extends Warning {
+  polygons?: WarningPolygon[];
+}
+
+export interface SourceWarnings {
+  source: SourceId;
+  warnings: SourceWarning[];
+  fetchedAt: string;
+  expiresAt: string;
+}
+
+export interface FeedWarningsAdapter {
+  id: SourceId;
+  kind: "feed";
+  fetchWarnings(ctx: FetchContext): Promise<SourceWarnings>;
+}
+
+export interface PointWarningsAdapter {
+  id: SourceId;
+  kind: "point";
+  fetchWarnings(coordinates: Coordinates, ctx: FetchContext): Promise<SourceWarnings>;
+}
+
+export type WarningsAdapter = FeedWarningsAdapter | PointWarningsAdapter;
