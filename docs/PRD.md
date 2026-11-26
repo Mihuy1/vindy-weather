@@ -85,8 +85,9 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 
 ## 7. Next after v1 (planned)
 
-1. **Push notifications for warnings** on the user's places, using Web Push. The instance stores the push subscription and rounded coordinates, and deletes them when notifications are turned off.
-2. **Radar map** with a radar loop of about the last 30 minutes up to the latest radar frame. Radar comes from **the place source**, and only if that source offers map-ready radar. At launch:
+1. **Layout for larger screens.** From a window about 1024px wide (desktops, laptops, iPad in landscape), the place's forecast sits in one centred column of at most about 1040px, with places reached through **place tabs** across the top (the default) or a **place sidebar**, chosen in settings. All 48 hours fit in one chart, hovering or tapping it shows one hour in full, and clicking a day shows its forecast intervals. Phones keep the swipeable pages. Screen layout: [mockups/desktop.html](mockups/desktop.html).
+2. **Push notifications for warnings** on the user's places, using Web Push. The instance stores the push subscription and rounded coordinates, and deletes them when notifications are turned off.
+3. **Radar map** with a radar loop of about the last 30 minutes up to the latest radar frame. Radar comes from **the place source**, and only if that source offers map-ready radar. At launch:
    - **FMI** (WMS)
    - **NWS/NOAA** (official ImageServer)
 
@@ -95,7 +96,6 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 ## 8. Later / maybe
 
 - Comparing sources side by side (the data model allows it, but v1 has no UI for it)
-- A layout for larger screens, such as places beside the forecast on a desktop
 - Home-screen widgets
 - More languages: Finnish, Swedish, Norwegian first
 - Observations from the nearest weather station
