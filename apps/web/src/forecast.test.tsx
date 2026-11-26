@@ -420,4 +420,63 @@ describe("daily forecast", () => {
       CONDITION_ICONS["light-rain-showers"].day,
     );
   });
+
+  it("steps each daily amount by its amount level", async () => {
+    const { daily } = await openPlace(HELSINKI, {
+      language: "en-FI",
+      timeZone: "Europe/Helsinki",
+      responses: { fmi: dailyTotalsFixture([0.4, 0.5, 0.9, 1, 4.9, 5, 0, 0.1]) },
+    });
+
+    const amounts = dailyAmounts(daily);
+    expect(amounts.slice(0, 8)).toEqual([
+      { text: "0,4 mm", level: "muted" },
+      { text: "0,5 mm", level: "light" },
+      { text: "0,9 mm", level: "light" },
+      { text: "1,0 mm", level: "moderate" },
+      { text: "4,9 mm", level: "moderate" },
+      { text: "5,0 mm", level: "heavy" },
+      { text: "", level: null },
+      { text: "0,1 mm", level: "muted" },
+    ]);
+  });
+
+  it("decides the amount level from millimetres with imperial units", async () => {
+    const { daily } = await openPlace(HELSINKI, {
+      language: "en-US",
+      timeZone: "Europe/Helsinki",
+      responses: { fmi: dailyTotalsFixture([0.4, 0.5, 4.9, 5]) },
+    });
+
+    expect(dailyAmounts(daily).slice(0, 4)).toEqual([
+      { text: "0.02 in", level: "muted" },
+      { text: "0.02 in", level: "light" },
+      { text: "0.19 in", level: "moderate" },
+      { text: "0.20 in", level: "heavy" },
+    ]);
+  });
 });
+
+function dailyTotalsFixture(totals: readonly number[]) {
+  const startMs = Date.parse("2026-11-22T15:00:00Z");
+  const endMs = Date.parse("2026-12-03T00:00:00Z");
+  let fixture = FIXTURES.fmi;
+  for (let ms = startMs; ms <= endMs; ms += 60 * 60 * 1000) {
+    const iso = new Date(ms).toISOString().replace(".000Z", "Z");
+    fixture = withFmiHour(fixture, iso, { Precipitation1h: 0, PoP: 0 });
+  }
+  totals.forEach((total, day) => {
+    const iso = new Date(Date.parse("2026-11-24T10:00:00Z") + day * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .replace(".000Z", "Z");
+    fixture = withFmiHour(fixture, iso, { Precipitation1h: total, PoP: total > 0 ? 80 : 0 });
+  });
+  return fixture;
+}
+
+function dailyAmounts(daily: HTMLElement) {
+  return [...daily.querySelectorAll<HTMLElement>(".daily-precip")].map((amount) => ({
+    text: amount.textContent,
+    level: amount.getAttribute("data-amount-level"),
+  }));
+}
