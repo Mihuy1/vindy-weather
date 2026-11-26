@@ -60,8 +60,8 @@ describe("GET /api/sources: query validation", () => {
 });
 
 describe("GET /api/sources: coverage and default source", () => {
-  it("returns FMI as default for Finland with FMI, SMHI and MET Norway", async () => {
-    const body = await getSources({ country: "FI", lat: "60.1699", lon: "24.9384" });
+  it.each(["FI", "fi"])("returns FMI as default for Finland (%s) with FMI, SMHI and MET Norway", async (country) => {
+    const body = await getSources({ country, lat: "60.1699", lon: "24.9384" });
     expect(body.defaultSource).toBe("fmi");
     expect(body.sources.map((s) => s.id)).toEqual(["fmi", "smhi", "metno"]);
   });

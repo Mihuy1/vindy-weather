@@ -127,7 +127,7 @@ describe("GET /api/search: query validation and normalization", () => {
 });
 
 describe("GET /api/search: upstream request and response shape", () => {
-  it("sends User-Agent from CONTACT and fixed count=10, language=en, format=json", async () => {
+  it("calls Open-Meteo's geocoding search with User-Agent from CONTACT and fixed count=10, language=en, format=json", async () => {
     const { fetch, calls } = geocodingFake();
     const app = createApp({ config, fetch, now: () => RECORDED_AT });
 
@@ -135,7 +135,9 @@ describe("GET /api/search: upstream request and response shape", () => {
     expect(res.status).toBe(200);
     expect(calls).toHaveLength(1);
     expect(calls[0]!.headers.get("User-Agent")).toContain("test@example.com");
-    const params = new URL(calls[0]!.url).searchParams;
+    const url = new URL(calls[0]!.url);
+    expect(`${url.origin}${url.pathname}`).toBe("https://geocoding-api.open-meteo.com/v1/search");
+    const params = url.searchParams;
     expect(params.get("name")).toBe("Helsinki");
     expect(params.get("count")).toBe("10");
     expect(params.get("language")).toBe("en");
