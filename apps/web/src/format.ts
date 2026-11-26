@@ -33,13 +33,19 @@ export interface PressureLabels {
 
 export interface PrecipitationInput {
   amount?: number;
-  probability?: number;
+  min?: number;
+  max?: number;
+  chance?: number;
 }
 
+export type SpokenRange = (low: string, high: string) => string;
+
 export interface FormattedPrecipitation {
+  chance?: string;
+  chanceIsHigh?: boolean;
   amount?: string;
   amountCompact?: string;
-  probability?: string;
+  amountSpoken?: string;
 }
 
 export interface FormatterOptions {
@@ -49,6 +55,7 @@ export interface FormatterOptions {
   pressureLabels?: PressureLabels;
   windDirections?: Readonly<Record<CompassPoint, string>>;
   windShortDirections?: Readonly<Record<CompassPoint, string>>;
+  spokenRange?: SpokenRange;
 }
 
 export interface Formatter {
@@ -63,6 +70,7 @@ export interface Formatter {
   windDirectionShort(degrees: number): string;
   precipitation(input: PrecipitationInput): FormattedPrecipitation | null;
   precipitationAmount(mm: number): string;
+  precipitationUnit(): string;
   pressure(hpa: number): string;
   percent(value: number): string;
   hour(isoTime: string, timeZone: string): string;
@@ -101,6 +109,10 @@ export const DEFAULT_WIND_SHORT_DIRECTIONS: Readonly<Record<CompassPoint, string
   NW: "NW",
 };
 
+export const DEFAULT_SPOKEN_RANGE: SpokenRange = (low, high) => `${low} to ${high}`;
+
+const NUMBER_PARTS = new Set<Intl.NumberFormatPartTypes>(["integer", "group", "decimal", "fraction", "minusSign"]);
+
 const WIND_INTL_UNIT: Readonly<Record<WindSpeedUnit, string>> = {
   "m/s": "meter-per-second",
   "km/h": "kilometer-per-hour",
@@ -111,6 +123,14 @@ function roundTo(value: number, decimals: number): number {
   const factor = 10 ** decimals;
   const rounded = Math.round(value * factor) / factor;
   return rounded === 0 ? 0 : rounded;
+}
+
+function precipitationDecimals(unitSystem: UnitSystem): number {
+  return unitSystem === "imperial" ? 2 : 1;
+}
+
+function precipitationUnit(unitSystem: UnitSystem): string {
+  return unitSystem === "imperial" ? "inch" : "millimeter";
 }
 
 export function browserRegion(browserLanguage?: string): string | undefined {
@@ -226,18 +246,18 @@ export function formatWindSpeedValue(ms: number, windSpeedUnit: WindSpeedUnit, l
 }
 
 export function formatPrecipitationAmount(mm: number, unitSystem: UnitSystem, locale: string): string {
-  const decimals = unitSystem === "imperial" ? 2 : 1;
+  const decimals = precipitationDecimals(unitSystem);
   const value = roundTo(convertPrecipitation(mm, unitSystem), decimals);
   return new Intl.NumberFormat(locale, {
     style: "unit",
-    unit: unitSystem === "imperial" ? "inch" : "millimeter",
+    unit: precipitationUnit(unitSystem),
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(value);
 }
 
 export function formatPrecipitationValue(mm: number, unitSystem: UnitSystem, locale: string): string {
-  const decimals = unitSystem === "imperial" ? 2 : 1;
+  const decimals = precipitationDecimals(unitSystem);
   const value = roundTo(convertPrecipitation(mm, unitSystem), decimals);
   return new Intl.NumberFormat(locale, {
     minimumFractionDigits: decimals,
@@ -250,26 +270,119 @@ export function formatPercent(percent: number, locale: string): string {
   return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(value / 100);
 }
 
+export const MIN_SHOWN_PRECIPITATION_CHANCE = 10;
+export const HIGH_PRECIPITATION_CHANCE = 50;
+
+export function formatPrecipitationSpoken(mm: number, unitSystem: UnitSystem, locale: string): string {
+  const decimals = precipitationDecimals(unitSystem);
+  const value = roundTo(convertPrecipitation(mm, unitSystem), decimals);
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: precipitationUnit(unitSystem),
+    unitDisplay: "long",
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(value);
+}
+
+export function formatPrecipitationUnit(unitSystem: UnitSystem, locale: string): string {
+  const parts = new Intl.NumberFormat(locale, { style: "unit", unit: precipitationUnit(unitSystem) }).formatToParts(1);
+  return parts.find((part) => part.type === "unit")?.value ?? (unitSystem === "imperial" ? "in" : "mm");
+}
+
+type PrecipitationShown = { mm: number } | { low: number; high: number };
+
+function shownPrecipitation(input: PrecipitationInput, unitSystem: UnitSystem): PrecipitationShown | undefined {
+  const decimals = precipitationDecimals(unitSystem);
+  const round = (mm: number) => roundTo(convertPrecipitation(mm, unitSystem), decimals);
+  if (Number.isFinite(input.min) && Number.isFinite(input.max)) {
+    const low = round(input.min!);
+    const high = round(input.max!);
+    if (high <= 0) return undefined;
+    return low === high ? { mm: input.max! } : { low, high };
+  }
+  if (!Number.isFinite(input.amount)) return undefined;
+  return round(input.amount!) > 0 ? { mm: input.amount! } : undefined;
+}
+
+function formatRangeEnd(value: number, decimals: number, locale: string): string {
+  const shownDecimals = value === 0 ? 0 : decimals;
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: shownDecimals,
+    maximumFractionDigits: shownDecimals,
+  }).format(value);
+}
+
+function withPrecipitationUnit(
+  value: number,
+  numberText: string,
+  unitSystem: UnitSystem,
+  locale: string,
+  unitDisplay: "short" | "long",
+): string {
+  const decimals = precipitationDecimals(unitSystem);
+  const parts = new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: precipitationUnit(unitSystem),
+    unitDisplay,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).formatToParts(value);
+  let replaced = false;
+  return parts
+    .map((part) => {
+      if (!NUMBER_PARTS.has(part.type)) return part.value;
+      if (replaced) return "";
+      replaced = true;
+      return numberText;
+    })
+    .join("");
+}
+
+function formatPrecipitationRange(
+  low: number,
+  high: number,
+  unitSystem: UnitSystem,
+  locale: string,
+  spokenRange: SpokenRange,
+): Pick<FormattedPrecipitation, "amount" | "amountCompact" | "amountSpoken"> {
+  const decimals = precipitationDecimals(unitSystem);
+  const lowText = formatRangeEnd(low, decimals, locale);
+  const highText = formatRangeEnd(high, decimals, locale);
+  const compact = `${lowText}\u2013${highText}`;
+  return {
+    amount: withPrecipitationUnit(high, compact, unitSystem, locale, "short"),
+    amountCompact: compact,
+    amountSpoken: withPrecipitationUnit(high, spokenRange(lowText, highText), unitSystem, locale, "long"),
+  };
+}
+
 export function formatPrecipitation(
   input: PrecipitationInput,
   unitSystem: UnitSystem,
   locale: string,
+  spokenRange: SpokenRange = DEFAULT_SPOKEN_RANGE,
 ): FormattedPrecipitation | null {
-  if (input.amount !== undefined) {
-    const decimals = unitSystem === "imperial" ? 2 : 1;
-    const rounded = roundTo(convertPrecipitation(input.amount, unitSystem), decimals);
-    if (rounded <= 0) return null;
-    return {
-      amount: formatPrecipitationAmount(input.amount, unitSystem, locale),
-      amountCompact: formatPrecipitationValue(input.amount, unitSystem, locale),
-      ...(input.probability !== undefined && { probability: formatPercent(input.probability, locale) }),
-    };
-  }
-  if (input.probability !== undefined) {
-    if (roundTo(input.probability, 0) < 20) return null;
-    return { probability: formatPercent(input.probability, locale) };
-  }
-  return null;
+  const chance = Number.isFinite(input.chance) ? roundTo(input.chance!, 0) : undefined;
+  if (chance !== undefined && chance < MIN_SHOWN_PRECIPITATION_CHANCE) return null;
+
+  const shown = shownPrecipitation(input, unitSystem);
+  if (chance === undefined && shown === undefined) return null;
+
+  return {
+    ...(chance !== undefined && {
+      chance: formatPercent(chance, locale),
+      chanceIsHigh: chance >= HIGH_PRECIPITATION_CHANCE,
+    }),
+    ...(shown !== undefined &&
+      ("mm" in shown
+        ? {
+            amount: formatPrecipitationAmount(shown.mm, unitSystem, locale),
+            amountCompact: formatPrecipitationValue(shown.mm, unitSystem, locale),
+            amountSpoken: formatPrecipitationSpoken(shown.mm, unitSystem, locale),
+          }
+        : formatPrecipitationRange(shown.low, shown.high, unitSystem, locale, spokenRange))),
+  };
 }
 
 export function formatPressure(
@@ -373,6 +486,7 @@ export function createFormatter({
   pressureLabels = DEFAULT_PRESSURE_LABELS,
   windDirections = DEFAULT_WIND_DIRECTIONS,
   windShortDirections = DEFAULT_WIND_SHORT_DIRECTIONS,
+  spokenRange = DEFAULT_SPOKEN_RANGE,
 }: FormatterOptions): Formatter {
   return {
     locale,
@@ -384,8 +498,9 @@ export function createFormatter({
     windSpeedValue: (ms) => formatWindSpeedValue(ms, windSpeedUnit, locale),
     windDirection: (degrees) => formatWindDirection(degrees, windDirections),
     windDirectionShort: (degrees) => formatWindDirectionShort(degrees, windShortDirections),
-    precipitation: (input) => formatPrecipitation(input, unitSystem, locale),
+    precipitation: (input) => formatPrecipitation(input, unitSystem, locale, spokenRange),
     precipitationAmount: (mm) => formatPrecipitationAmount(mm, unitSystem, locale),
+    precipitationUnit: () => formatPrecipitationUnit(unitSystem, locale),
     pressure: (hpa) => formatPressure(hpa, unitSystem, locale, pressureLabels),
     percent: (value) => formatPercent(value, locale),
     hour: (isoTime, timeZone) => formatHour(isoTime, timeZone, locale),

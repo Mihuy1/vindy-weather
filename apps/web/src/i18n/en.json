@@ -38,10 +38,15 @@
     "wind": "Wind",
     "gusts": "Gusts {{value}}",
     "precipitation": "Precipitation",
-    "chance": "{{probability}} chance",
     "humidity": "Humidity",
     "pressure": "Pressure",
     "cloudCover": "Cloud cover"
+  },
+  "precipitation": {
+    "chance": "{{chance}} chance",
+    "rangeSpoken": "{{low}} to {{high}}",
+    "heading": "Precipitation",
+    "headingWithUnit": "Precipitation · {{unit}}"
   },
   "hourly": {
     "heading": "Next 48 hours",

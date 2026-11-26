@@ -144,8 +144,8 @@ export function parseNwsForecast(
     const windDirection = parseWindDirection(entry.windDirection);
     if (windDirection !== undefined) interval.windDirection = windDirection;
 
-    const pop = finiteNumber(entry.probabilityOfPrecipitation?.value);
-    if (pop !== undefined) interval.precipitationProbability = pop;
+    const precipitationChance = finiteNumber(entry.probabilityOfPrecipitation?.value);
+    if (precipitationChance !== undefined) interval.precipitationChance = precipitationChance;
 
     const humidity = finiteNumber(entry.relativeHumidity?.value);
     if (humidity !== undefined) interval.humidity = humidity;

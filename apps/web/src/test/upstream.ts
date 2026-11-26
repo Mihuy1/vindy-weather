@@ -90,7 +90,8 @@ export function createFakeUpstream(responses: UpstreamResponses = {}): FakeUpstr
       failures.set(service, remaining - 1);
       throw new TypeError("fetch failed");
     }
-    return respond(responses[service] ?? fixtureFor(service, url));
+    const isNwsPoints = service === "nws" && url.pathname.startsWith("/points/");
+    return respond((isNwsPoints ? undefined : responses[service]) ?? fixtureFor(service, url));
   };
   return {
     fetch,

@@ -38,6 +38,7 @@ export const FIXTURES = {
   fmiOutOfCoverage: fixture("fmi/new-york.json", "fmi/new-york.xml"),
   smhi: fixture("smhi/helsinki.meta.json", "smhi/helsinki.body.txt"),
   metno: fixture("metno/helsinki.meta.json", "metno/helsinki.json"),
+  metnoTromso: fixture("metno/tromso.meta.json", "metno/tromso.json"),
   nwsPoints: fixture("nws/new-york.points.meta.json", "nws/new-york.points.json"),
   nwsHourly: fixture("nws/new-york.hourly.meta.json", "nws/new-york.hourly.json"),
   openmeteo: fixture("openmeteo/berlin.meta.json", "openmeteo/berlin.json"),
@@ -67,4 +68,17 @@ export function withFmiHour(base: Fixture, isoTime: string, values: Readonly<Rec
   }
   lines[index] = `                ${cells.join(" ")} `;
   return { meta: base.meta, body: lines.join("\n") };
+}
+
+interface NwsHourlyBody {
+  properties: { periods: { startTime: string; probabilityOfPrecipitation: { value: number | null } }[] };
+}
+
+export function withNwsHourChance(base: Fixture, isoTime: string, chance: number | null): Fixture {
+  const body = JSON.parse(base.body) as NwsHourlyBody;
+  const target = Date.parse(isoTime);
+  const period = body.properties.periods.find((candidate) => Date.parse(candidate.startTime) === target);
+  if (!period) throw new Error(`The NWS fixture has no hour at ${isoTime}`);
+  period.probabilityOfPrecipitation.value = chance;
+  return { meta: base.meta, body: JSON.stringify(body) };
 }

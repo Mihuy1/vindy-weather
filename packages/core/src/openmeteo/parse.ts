@@ -10,7 +10,7 @@ const NUMERIC_FIELDS = {
   wind_gusts_10m: "windGust",
   wind_direction_10m: "windDirection",
   precipitation: "precipitation",
-  precipitation_probability: "precipitationProbability",
+  precipitation_probability: "precipitationChance",
   relative_humidity_2m: "humidity",
   pressure_msl: "pressure",
   cloud_cover: "cloudCover",

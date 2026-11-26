@@ -815,6 +815,25 @@ h1 {
   font-weight: 600;
 }
 
+.card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 12px 6px;
+}
+
+.card-heading h2 {
+  margin: 0;
+}
+
+.card-heading-aside {
+  font-size: 12px;
+  color: var(--mut);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .hourly {
   container: hourly / inline-size;
 }
@@ -868,6 +887,19 @@ h1 {
 .hour-temp {
   font-weight: 600;
   font-size: 14px;
+}
+
+.hour-chance {
+  color: var(--mut);
+  font-size: 11px;
+  min-height: 15px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.hour-chance.high {
+  color: var(--acc);
+  font-weight: 700;
 }
 
 .hour-precip {

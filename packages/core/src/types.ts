@@ -68,7 +68,9 @@ export interface HourlyPoint {
   windGust?: number;
   windDirection?: number;
   precipitation?: number;
-  precipitationProbability?: number;
+  precipitationMin?: number;
+  precipitationMax?: number;
+  precipitationChance?: number;
   humidity?: number;
   pressure?: number;
   cloudCover?: number;

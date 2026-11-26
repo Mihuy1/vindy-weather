@@ -188,7 +188,7 @@ describe("GET /api/forecast: NWS forecast", () => {
       temperature: 11,
       windSpeed: 6.11,
       windDirection: 315,
-      precipitationProbability: 0,
+      precipitationChance: 0,
       humidity: 52,
     });
 
@@ -206,6 +206,14 @@ describe("GET /api/forecast: NWS forecast", () => {
     expect(body.daily.length).toBeLessThanOrEqual(10);
     for (const day of body.daily) {
       expect(day).not.toHaveProperty("precipitation");
+    }
+  });
+
+  it("leaves out the precipitation range on every hour and day", async () => {
+    const body = await forecastJson(getForecast(placeQuery("new-york")));
+    for (const point of [body.current, ...body.hourly, ...body.daily]) {
+      expect(point).not.toHaveProperty("precipitationMin");
+      expect(point).not.toHaveProperty("precipitationMax");
     }
   });
 
