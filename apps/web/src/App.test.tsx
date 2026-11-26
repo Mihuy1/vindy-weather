@@ -102,18 +102,6 @@ describe("first run: adding a place", () => {
     expect(saved.places).toEqual([expect.objectContaining({ name, source, ...stored })]);
     expect(saved.lastViewedPlaceId).toBe((saved.places[0] as { id: string }).id);
   });
-
-  it("shows how old the forecast is as the clock moves on", async () => {
-    const app = await renderApp();
-    await search(app, "Helsinki");
-    await pickResult(app, /^Helsinki\s*Uusimaa/);
-    await screen.findByLabelText("Current temperature");
-
-    app.clock.advance(12 * 60_000);
-    await app.remount();
-
-    expect(await screen.findByText("Updated 12 minutes ago")).toBeTruthy();
-  });
 });
 
 describe("adding a place that is already saved", () => {

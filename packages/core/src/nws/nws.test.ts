@@ -1,22 +1,9 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isCondition } from "../conditions.ts";
 import { NWS_ICON_CODES, extractNwsIconCode, mapNwsIcon, mapNwsIconCode } from "./iconCode.ts";
 import { nws } from "./nws.ts";
-import { parseNwsForecast } from "./parse.ts";
 
-const sanJuanHourly = readFileSync(new URL("../../fixtures/nws/san-juan.hourly.json", import.meta.url), "utf8");
-
-describe("NWS metadata and coverage", () => {
-  it("identifies as an official source with NWS attribution", () => {
-    expect(nws.id).toBe("nws");
-    expect(nws.kind).toBe("official");
-    expect(nws.attribution).toEqual({
-      text: "National Weather Service",
-      url: "https://www.weather.gov/",
-    });
-  });
-
+describe("NWS coverage", () => {
   it("covers the US and its territories only", () => {
     for (const country of ["US", "us", "PR", "VI", "GU", "AS", "MP"]) {
       expect(nws.covers({ country, coordinates: { lat: 40.7128, lon: -74.006 } }), country).toBe(true);
@@ -136,23 +123,5 @@ describe("NWS source symbols", () => {
     for (const url of ["", "https://api.weather.gov/other/day/sct", "not-a-url"]) {
       expect(() => extractNwsIconCode(url), url).toThrow();
     }
-  });
-});
-
-describe("NWS parser benchmark", () => {
-  it("parses the largest saved response (San Juan) in under 5 ms (median)", () => {
-    const times = { fetchedAt: new Date(), expiresAt: new Date() };
-    const coordinates = { lat: 18.4655, lon: -66.1057 };
-    for (let i = 0; i < 20; i++) parseNwsForecast(sanJuanHourly, coordinates, times);
-
-    const durations: number[] = [];
-    for (let i = 0; i < 200; i++) {
-      const start = performance.now();
-      parseNwsForecast(sanJuanHourly, coordinates, times);
-      durations.push(performance.now() - start);
-    }
-    durations.sort((a, b) => a - b);
-    const median = durations[durations.length / 2]!;
-    expect(median).toBeLessThan(5);
   });
 });

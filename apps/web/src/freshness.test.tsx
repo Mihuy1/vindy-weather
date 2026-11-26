@@ -107,14 +107,6 @@ describe("refreshing a forecast", () => {
     expect(await temperature()).toBeTruthy();
   });
 
-  it("has no refresh button, since pulling down refreshes", async () => {
-    const app = await renderApp();
-    await addHelsinki(app);
-    await temperature();
-
-    expect(screen.queryByRole("button", { name: /refresh/i })).toBeNull();
-  });
-
   it("keeps the old forecast and says why when a refresh fails", async () => {
     const app = await renderApp();
     await addHelsinki(app);

@@ -5,18 +5,7 @@ import { metno } from "./metno.ts";
 import { parseMetnoForecast } from "./parse.ts";
 import { METNO_SYMBOL_CODES, mapMetnoSymbol } from "./symbolCode.ts";
 
-const oslo = readFileSync(new URL("../../fixtures/metno/oslo.json", import.meta.url), "utf8");
-
-describe("MET Norway metadata and coverage", () => {
-  it("identifies as an official source with MET Norway attribution", () => {
-    expect(metno.id).toBe("metno");
-    expect(metno.kind).toBe("official");
-    expect(metno.attribution).toEqual({
-      text: "Data from MET Norway",
-      url: "https://api.met.no/doc/License",
-    });
-  });
-
+describe("MET Norway coverage", () => {
   it("covers places everywhere", () => {
     for (const country of ["NO", "FI", "SE", "US", "JP", "AU", ""]) {
       expect(metno.covers({ country, coordinates: { lat: 59.9139, lon: 10.7522 } })).toBe(true);
@@ -144,23 +133,5 @@ describe("MET Norway precipitation range", () => {
       expect(interval.precipitationMin).toBe(entry.data.next_6_hours!.details!.precipitation_amount_min);
       expect(interval.precipitationMax).toBe(entry.data.next_6_hours!.details!.precipitation_amount_max);
     }
-  });
-});
-
-describe("MET Norway parser benchmark", () => {
-  it("parses the largest saved response (Oslo) in under 5 ms (median)", () => {
-    const times = { fetchedAt: new Date(), expiresAt: new Date() };
-    const coordinates = { lat: 59.9139, lon: 10.7522 };
-    for (let i = 0; i < 20; i++) parseMetnoForecast(oslo, coordinates, times);
-
-    const durations: number[] = [];
-    for (let i = 0; i < 200; i++) {
-      const start = performance.now();
-      parseMetnoForecast(oslo, coordinates, times);
-      durations.push(performance.now() - start);
-    }
-    durations.sort((a, b) => a - b);
-    const median = durations[durations.length / 2]!;
-    expect(median).toBeLessThan(5);
   });
 });

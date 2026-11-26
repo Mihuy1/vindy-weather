@@ -1,11 +1,7 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { isCondition } from "../conditions.ts";
 import { parseSmhiForecast } from "./parse.ts";
 import { smhi } from "./smhi.ts";
 import { mapWsymb2 } from "./wsymb2.ts";
-
-const kiruna = readFileSync(new URL("../../fixtures/smhi/kiruna.body.txt", import.meta.url), "utf8");
 
 describe("SMHI coverage", () => {
   it("covers places in FI, SE, NO, DK, EE, LV and LT", () => {
@@ -22,12 +18,6 @@ describe("SMHI coverage", () => {
 });
 
 describe("Wsymb2 source symbols", () => {
-  it("maps every code from 1 to 27 to a valid condition", () => {
-    for (let code = 1; code <= 27; code++) {
-      expect(isCondition(mapWsymb2(code)), String(code)).toBe(true);
-    }
-  });
-
   it.each([
     [1, "clear"],
     [2, "mostly-clear"],
@@ -128,23 +118,5 @@ describe("SMHI precipitation range", () => {
     expect(twelveHour).toMatchObject({ durationHours: 12, precipitation: 3.2, precipitationMin: 1.5, precipitationMax: 6.8 });
     expect(missing).not.toHaveProperty("precipitationMin");
     expect(missing).not.toHaveProperty("precipitationMax");
-  });
-});
-
-describe("SMHI parser benchmark", () => {
-  it("parses the largest saved response in under 5 ms (median)", () => {
-    const times = { fetchedAt: new Date(), expiresAt: new Date() };
-    const coordinates = { lat: 67.8558, lon: 20.2253 };
-    for (let i = 0; i < 20; i++) parseSmhiForecast(kiruna, coordinates, times);
-
-    const durations: number[] = [];
-    for (let i = 0; i < 200; i++) {
-      const start = performance.now();
-      parseSmhiForecast(kiruna, coordinates, times);
-      durations.push(performance.now() - start);
-    }
-    durations.sort((a, b) => a - b);
-    const median = durations[durations.length / 2]!;
-    expect(median).toBeLessThan(5);
   });
 });

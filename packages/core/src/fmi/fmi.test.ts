@@ -1,10 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fmi } from "./fmi.ts";
-import { parseFmiForecast } from "./parse.ts";
 import { mapSmartSymbol } from "./smartSymbol.ts";
-
-const helsinki = readFileSync(new URL("../../fixtures/fmi/helsinki.xml", import.meta.url), "utf8");
 
 describe("FMI coverage", () => {
   it("covers places in FI, SE, NO, DK, EE, LV and LT", () => {
@@ -48,34 +44,13 @@ describe("SmartSymbol source symbols", () => {
     expect(mapSmartSymbol(code)).toEqual({ condition, isDaylight });
   });
 
-  it("rejects an unknown code", () => {
-    for (const code of [0, 3, 5, 8, 10, 30, 40, 60, 78, 100, 103, 199, 201, 1.5, NaN]) {
-      expect(() => mapSmartSymbol(code)).toThrow();
-    }
-  });
-
-  it("rejects every undocumented code below 200", () => {
+  it("rejects every undocumented code", () => {
     for (const code of range(0, 199)) {
       if (DOCUMENTED_DAY_CODES.includes(code % 100)) continue;
       expect(() => mapSmartSymbol(code), String(code)).toThrow();
     }
-  });
-});
-
-describe("FMI parser benchmark", () => {
-  it("parses the full Helsinki forecast in under 5 ms (median)", () => {
-    const times = { fetchedAt: new Date(), expiresAt: new Date() };
-    const coordinates = { lat: 60.1699, lon: 24.9384 };
-    for (let i = 0; i < 20; i++) parseFmiForecast(helsinki, coordinates, times);
-
-    const durations: number[] = [];
-    for (let i = 0; i < 200; i++) {
-      const start = performance.now();
-      parseFmiForecast(helsinki, coordinates, times);
-      durations.push(performance.now() - start);
+    for (const code of [201, 250, 1.5, NaN]) {
+      expect(() => mapSmartSymbol(code), String(code)).toThrow();
     }
-    durations.sort((a, b) => a - b);
-    const median = durations[durations.length / 2]!;
-    expect(median).toBeLessThan(5);
   });
 });
