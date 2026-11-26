@@ -14,6 +14,17 @@
 | Open-Meteo | Global | JSON | No | Yes (`*`) | CC BY 4.0, **free tier non-commercial** | No | No |
 | DWD | Germany-focused stations and models | Raw files (KMZ/XML, GRIB2, HDF5) | No | **No** | CC BY 4.0 | CAP files | RADOLAN files |
 
+## Warnings (probe, 2026-11-26)
+
+| Source | Endpoint | Point query? | Level | Languages | Notes |
+|---|---|---|---|---|---|
+| FMI | `https://alerts.fmi.fi/cap/feed/atom_en-GB.xml` (also `fi-FI`, `sv-FI`) | No: national Atom feed, about 700 KB, each entry an inline CAP 1.2 alert with `<polygon>` areas (lat,lon pairs) | Colour in the title ("Yellow …"), CAP `severity` | fi, sv, en in every entry | 0–5 days ahead. Includes sea-area wind warnings and traffic weather. `cache-control: no-cache`, `ETag` and `Last-Modified`. Updates carry CAP `references`. CC BY 4.0 |
+| SMHI | `https://opendata-download-warnings.smhi.se/ibww/api/version/1/warning.json` | No: national JSON, about 43 KB, each `warningAreas[].area` a GeoJSON Feature | `warningLevel.code`: `MESSAGE`, yellow, orange, red | sv, en | `MESSAGE` covers notices like months-long water shortage. Own licence terms, below |
+| MET Norway | `https://api.met.no/weatherapi/metalerts/2.0/current.json?lat&lon&lang=en` | Yes | `awareness_level` "2; yellow; Moderate", `riskMatrixColor` | no, en | `geographicDomain` land or marine. Same User-Agent rules as Locationforecast. `Expires` about 3 min |
+| NWS | `https://api.weather.gov/alerts/active?point=lat,lon` | Yes, and needed: 684 of 708 active alerts had no geometry (zone-based) | `severity` Minor / Moderate / Severe / Extreme, no colours | en | Includes watches, advisories and statements, many marine (Small Craft Advisory was 248 of 708) |
+
+**SMHI's terms for warnings and messages** (PDF "Villkor för konsekvensbaserade vädervarningar och meddelanden", in force October 2021, linked from https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning): free use, commercial included, no registration. The information **must not be changed**, and the source must always be named. **The time of delivery must always be shown.** Delivery must be real time: **at most 5 minutes behind SMHI, never more than 10.** Re-users are asked to show the original timestamp and the notice "Tidskillnad mellan denna websida/tjänst och SMHI.se kan förekomma. För varningar i realtid … hänvisas till www.smhi.se". Own warning symbols must use yellow, orange and red for those levels.
+
 ## FMI (Finnish Meteorological Institute)
 - Edited point forecast: `fmi::forecast::edited::weather::scandinavia::point::*`, edited by meteorologists. HARMONIE, MEPS and ECMWF point queries also exist.
 - Hourly forecast for about 9.4 days (probe): after the last forecast hour every value is `NaN`. Without an `endtime` the query returns only 72 hours, and a very late `endtime` returns thousands of `NaN` rows, so ask for a fixed span (Vindy asks for 12 days). Observations available. CAP warnings at alerts.fmi.fi. Radar via WMS.

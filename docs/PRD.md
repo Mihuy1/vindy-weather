@@ -59,7 +59,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 - Current conditions, meaning the place source's forecast for the current hour (not observations)
 - Hourly forecast for about 48 hours
 - Daily forecast for up to 10 days, or fewer if the source provides less
-- Warnings, always from **the national source of the place's country**, whatever the place source is. Hidden where the country has no national source.
+- Warnings, always from **the national source of the place's country**, whatever the place source is: FMI, SMHI, MET Norway or NWS. Hidden where the country has no national source. Only warnings whose area contains the place and that haven't ended are shown, each coloured by its warning level (yellow, orange or red), with at most two on the place page and the rest behind "+N more". Tapping one shows it in full, in the source's own words. Warnings are never more than 10 minutes behind the source, and offline they are hidden rather than shown out of date. Screen layout: [mockups/warnings.html](mockups/warnings.html).
 - Source symbols converted into one shared set of conditions, drawn with one icon set (Meteocons, MIT)
 - Times shown in the **place's** time zone, with the zone labelled when it differs from the device's
 

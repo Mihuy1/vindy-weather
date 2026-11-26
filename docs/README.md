@@ -9,8 +9,9 @@ Source of truth for what we're building and why.
 | [../GLOSSARY.md](../GLOSSARY.md) | The agreed terms: what each word means and which words to avoid. | Agreed |
 | [sources.md](sources.md) | Facts about each weather and radar source: API, coverage, terms, attribution, quirks | Research, 2026-11-23 |
 | [self-hosting.md](self-hosting.md) | Running your own copy and exposing it | Agreed |
-| [adr/](adr/) | Architecture Decision Records, one file per decision | 0001–0011 |
+| [adr/](adr/) | Architecture Decision Records, one file per decision | 0001–0013 |
 | [mockups/app.html](mockups/app.html) | Screen mock-ups for the web app: layout and behaviour, not final visuals (icons are stand-ins) | Draft, 2026-11-24 |
+| [mockups/warnings.html](mockups/warnings.html) | Warnings on the place page, the warning sheet and the places list | Draft, 2026-11-26 |
 
 ## Decisions
 
@@ -25,6 +26,8 @@ Source of truth for what we're building and why.
 9. [0009: The backend cache keeps expired entries for conditional requests, but never serves them](adr/0009-cache-keeps-expired-entries-but-never-serves-them.md)
 10. [0010: NWS uses the hourly forecast, not the raw grid data](adr/0010-nws-hourly-forecast-not-raw-grid.md)
 11. [0011: Nominatim names the current location](adr/0011-nominatim-for-current-location.md)
+12. [0012: The daily condition switches to precipitation from 0.5 mm](adr/0012-daily-condition-switches-to-precipitation-from-half-a-millimetre.md)
+13. [0013: Warnings: national feeds are cached whole and filtered by point in core](adr/0013-warnings-national-feeds-cached-whole-point-filtered-in-core.md)
 
 ## Conventions
 

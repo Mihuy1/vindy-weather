@@ -112,7 +112,9 @@ export interface Forecast {
   | Open-Meteo | only countries with no national source (ADR 0004) |
 - **Defaults:** `defaultSource(country)` and `coveringSources(place)` drive the `/api/sources` route.
 - **Errors:** adapters know nothing about HTTP status codes. They throw only two typed errors: `OutOfCoverageError` when the source doesn't cover the place, and `SourceUnavailableError` when the source is down, times out or returns a response that can't be parsed. Anything else they throw is a bug.
-- **Warnings adapters:** each country's adapter returns warnings in one format, parsed from the source's CAP feed or API.
+- **Warnings adapters:** one per national source, each returning warnings in one common format: `{ id, replaces?, event, level, onset, ends, issued, area, description, instruction?, web }` plus the polygon for feed adapters. Two kinds, see [ADR 0013](adr/0013-warnings-national-feeds-cached-whole-point-filtered-in-core.md): **feed adapters** (FMI's CAP Atom feed `alerts.fmi.fi/cap/feed/atom_en-GB.xml`, SMHI's `ibww/api/version/1/warning.json`) parse the whole national feed, and core's point-in-polygon check picks the warnings whose area contains the place; **point adapters** (MET Norway MetAlerts 2.0 `current.json?lat&lon&lang=en`, NWS `/alerts/active?point=`) ask about the place's coordinates. Text is the source's English, kept verbatim: SMHI's terms forbid changing it. `event` is the source's own event name (FMI `event`, SMHI `event.en`, MET `eventAwarenessName`, NWS `event`).
+- **Warning level:** every warning maps to yellow, orange or red. FMI, SMHI and MET give the colour directly. NWS maps `severity` Minor and Moderate to yellow, Severe to orange and Extreme to red. SMHI's `MESSAGE` level (such as months-long water-shortage notices) is not a warning and is dropped.
+- **Warnings in core:** `warningsAt(warnings, coordinates, now)` keeps warnings whose area contains the point (feed adapters only) and that haven't ended, drops a warning another one replaces (CAP `references`), collapses warnings with the same event, level and times into one, and sorts active ones first, then by start time, with the higher level first on ties. A sea-area warning drops out on its own for a place on land.
 - **`FetchContext`** carries `fetch`, the User-Agent (built from the required `CONTACT` setting) and the clock `now()`, so adapters never read the time themselves.
 
 ### Other adapters
@@ -140,7 +142,7 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 | ---------------------------------- | -------------------------------------------------------------------------- |
 | `GET /api/forecast?source&lat&lon&tz` | Forecast from the requested source, in the common format                |
 | `GET /api/sources?country&lat&lon` | Sources that cover this place, plus its default source                     |
-| `GET /api/warnings?lat&lon`        | Official warnings from the national source of the point's country         |
+| `GET /api/warnings?country&lat&lon` | Official warnings from the national source of the place's country        |
 | `GET /api/search?q`                | Place search through Open-Meteo geocoding, results include each place's time zone |
 | `GET /api/reverse?lat&lon`         | The current location's name and country, through Nominatim (OpenStreetMap) |
 
@@ -161,6 +163,13 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
   | 500 | Anything else, which is a bug. |
 
 - Error bodies are `{ error, source? }`: a short message such as "FMI doesn't cover this place" or "FMI isn't responding", with `source` set on 422 and 502. The 500 body says only "Something went wrong", with no details.
+
+### Warnings route
+
+- `GET /api/warnings?country&lat&lon`: all required, validated like `/api/sources`. The country comes from the place, never from the coordinates, so a place near a border gets its own country's warnings.
+- A country with no national source returns `{ warnings: [] }` with no source call.
+- Otherwise returns `{ source, fetchedAt, warnings }`, where `fetchedAt` is when the backend got the data from the source. Feed adapters cache the parsed national list under `warnings:{source}`. Point adapters cache under `warnings:{source}:{lat},{lon}` with 4-decimal coordinates. Both expire at `fetchedAt + WARNINGS_MAX_AGE` (10 minutes, one constant in core), never later, whatever the source's headers say.
+- Errors map as in the forecast route: `SourceUnavailableError` is 502 with `source` set.
 
 ### Sources route
 
@@ -196,7 +205,7 @@ Gives the current location its name and country. Open-Meteo's geocoding can't do
 | -------------------------------------- | ------------------ | -------------------------------------------------- |
 | `Cache` (get/put with expiry)          | SQLite table (`node:sqlite`) | Cache API (`caches.default`); KV fallback if `workers.dev` does not cache |
 | `Store` (push subscriptions, after v1) | SQLite table       | KV                                                 |
-| `Scheduler` (warning checks, after v1) | `node-cron`        | Cron Triggers                                      |
+| `Scheduler` (warning push checks, after v1) | `node-cron`   | Cron Triggers                                      |
 | Config / secrets                       | `.env`             | Worker vars and secrets                            |
 | Static files                           | `serveStatic`      | Static assets, with `run_worker_first: ["/api/*"]` |
 
@@ -217,6 +226,7 @@ Gives the current location its name and country. Open-Meteo's geocoding can't do
 
 - **No `useEffect` or `useLayoutEffect`.** An ESLint rule bans them in `apps/web`. React's own guidance is that Effects are only for synchronising with an external system, and that data fetching belongs in a client-side cache such as TanStack Query. Every case here has a better tool: a cache for server data, `useSyncExternalStore` for browser state, event handlers for user actions, module-level code for one-time startup.
 - **Forecasts use TanStack Query**, persisted to IndexedDB with its persister, so a cached forecast survives a restart and shows offline. The query key is source, rounded coordinates and time zone. Its `staleTime` comes from the forecast's own `expiresAt`, which gives the refresh rule directly: a refetch when the app comes back to the foreground (window focus) or a place page is shown (mount), but only after the expiry, and `refetch()` for pull-to-refresh. No refetch interval, so nothing refreshes in the background. Offline, fetches pause and the persisted forecast stays on screen with "updated X ago" from `fetchedAt`. A failed refresh keeps the old forecast and shows the error next to it.
+- **Warnings use TanStack Query**, keyed by country and rounded coordinates, with `staleTime` running out at `fetchedAt + WARNINGS_MAX_AGE`. They refresh on the same triggers as the forecast (place page shown, app back in the foreground, pull-to-refresh), in parallel with it but on their own expiry. They are not persisted, so offline or after a failed fetch with nothing fresh, the page shows "Warnings unavailable" rather than out-of-date warnings. Ended warnings are filtered out again at render time.
 - Place search and `/api/sources` also go through TanStack Query, without persistence.
 - **Places and settings** are not server data. They live in a small plain-TypeScript store backed by IndexedDB, loaded at module level before the first render and read with `useSyncExternalStore`. Changes go through the store's functions from event handlers. The store returns the same snapshot object until something changes.
 
@@ -236,7 +246,9 @@ Gives the current location its name and country. Open-Meteo's geocoding can't do
 
 Layout and behaviour follow [mockups/app.html](mockups/app.html) (its icons are stand-ins for Meteocons).
 
-- **Place pages:** one per place, swiped between. The current location is always first, then saved places in the user's order. The app opens on the place viewed last. Each page: a header with the name, the source badge ("Official · *Country*" or "Aggregator") and "updated X ago", then current conditions, the hourly strip, the daily forecast and the attribution footer.
+- **Place pages:** one per place, swiped between. The current location is always first, then saved places in the user's order. The app opens on the place viewed last. Each page: a header with the name, the source badge ("Official · *Country*" or "Aggregator") and "updated X ago", then current conditions, the warnings, the hourly strip, the daily forecast and the attribution footer.
+- **Warnings** follow [mockups/warnings.html](mockups/warnings.html). One strip per warning under current conditions, coloured by warning level, showing the event and when it applies ("Now – Fri 06:00" when active) in the place's time zone. The level is in each strip's accessible name ("Orange warning: Wind"). At most two strips, then "+N more warnings", which expands the rest inline. No warnings means nothing is shown. Tapping a strip opens a sheet: level, event, times, area, "What to expect" (description), "What to do" (instruction, when sent), "Issued *time* · checked *X* ago", the source badge and a link to the source's warnings page. SMHI warnings add SMHI's required notice: "Times may differ from smhi.se. For real-time warnings, see smhi.se." When warnings can't be loaded or the app is offline: one quiet line, "Warnings unavailable · *source*". The settings places list shows a pill in the highest level's colour naming the first warning's event ("Wind", "Wind +2"). The attribution footer adds the warnings source when it differs from the place source.
+- **Yellow, orange and red belong to warnings.** Source and network errors use neutral grey, so they never look like a weather warning.
 - **Settings:** search to add a place, the places list (the current location fixed first, saved places drag to reorder), units and about (sources and attributions). Tapping a place opens its source picker, which lists only covering sources with their badges, and a remove button. The settings list itself shows the source as plain text, without the badge.
 - **Swiping** uses native CSS scroll-snap, with no library: one horizontal row of pages that the browser snaps to page edges, each page scrolling vertically on its own. The page on screen is tracked with `IntersectionObserver`, set up in a ref callback, and arrow keys move between pages. If testing on an iPhone shows lost momentum or vertical scrolling fighting the swipe, only this pager component switches to Embla Carousel.
 - **Back gesture:** opening settings or a place's source picker adds a browser history entry, so the phone's back gesture closes it instead of leaving the app. No router.
@@ -315,4 +327,5 @@ For anyone adding or changing tests, people and agents alike. `pnpm lint` enforc
 1. **FMI XML on the Workers free plan:** converting the XML could exceed the 10 ms CPU limit per request. This doesn't affect self-hosting. Largely addressed: the `multipointcoverage` format is about 50 times smaller than `simple`, and a hand-written scanner took about 1 ms even on the large `simple` response, against about 39 ms for fast-xml-parser. The parser benchmark (`pnpm bench`, aim for under 5 ms) tracks it. It is a guide, not a Cloudflare measurement, because local `wrangler dev` doesn't enforce CPU limits. A real measurement on Cloudflare is done only if the operator decides to run the Cloudflare deployment. Options if it's ever too slow: request fewer fields, cache the converted result, or use the paid plan.
 2. **SMHI** retired PMP3g on 2026-03-31. Use SNOW1g v1. Its older docs are out of date.
 3. **Sources changing their terms or formats.** The saved-response tests catch format changes. Each source sits behind its own adapter so it can be replaced.
-4. **The Cache API on `*.workers.dev`:** Cloudflare documents it as working on custom domains and says nothing about `workers.dev`, which the Cloudflare deployment uses. If it's a no-op there, the Worker runs without a cache. Checked only if the operator runs the Cloudflare deployment. The fallback is KV, which allows 1,000 writes a day on the free plan.
+4. **FMI's warnings feed on the Workers free plan:** about 700 KB of CAP XML, parsed once per 10 minutes per instance and shared by every place ([ADR 0013](adr/0013-warnings-national-feeds-cached-whole-point-filtered-in-core.md)). The parse is tracked by `pnpm bench` and checked once on a deployed Worker before warnings merge.
+5. **The Cache API on `*.workers.dev`:** Cloudflare documents it as working on custom domains and says nothing about `workers.dev`, which the Cloudflare deployment uses. If it's a no-op there, the Worker runs without a cache. Checked only if the operator runs the Cloudflare deployment. The fallback is KV, which allows 1,000 writes a day on the free plan.

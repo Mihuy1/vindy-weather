@@ -94,6 +94,10 @@ _Avoid_: current conditions
 An official notice about dangerous weather from a place's national source.
 _Avoid_: alert, advisory, notice
 
+**Warning level**:
+How serious a warning is, on one scale for every source: yellow, orange or red.
+_Avoid_: severity, awareness level, colour
+
 **Source symbol**:
 A source's own code describing the weather, such as FMI's `31` or MET Norway's `lightrainshowers_day`.
 _Avoid_: weather code, icon
