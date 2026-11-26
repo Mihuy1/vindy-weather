@@ -497,6 +497,15 @@ describe("places list warning pill", () => {
     expect(pill(/^Helsinki/)).toBeNull();
   });
 
+  it("shows a warning the source issued without an end", async () => {
+    const app = await openPlaces([JONKOPING], { responses: { smhiWarnings: FIXTURES.smhiWarningsEdited } });
+    await warningsSection();
+
+    await openSettings(app);
+
+    expect(pill(/^Jönköping/)).toEqual({ level: "yellow", text: "Yellow warning: Risk for water shortage" });
+  });
+
   it("asks for no warnings when settings opens, even for warnings older than WARNINGS_MAX_AGE, and shows no pill for them", async () => {
     const app = await openPlaces([OULU], { responses: withWarnings(WIND) });
     await warningsSection();

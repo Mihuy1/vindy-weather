@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useServices } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { warningsQuery, type WarningsTarget } from "../query.ts";
-import { WarningTriangle } from "./Warnings.tsx";
+import { hasEnded, WarningTriangle } from "./Warnings.tsx";
 
 const LEVEL_RANK: Record<WarningLevel, number> = { yellow: 1, orange: 2, red: 3 };
 
@@ -16,7 +16,7 @@ export function WarningPill({ place }: { place: WarningsTarget }) {
 
   if (!data || !("fetchedAt" in data)) return null;
   if (clock.getTime() >= Date.parse(data.fetchedAt) + WARNINGS_MAX_AGE) return null;
-  const current = data.warnings.filter((warning) => Date.parse(warning.ends) > clock.getTime());
+  const current = data.warnings.filter((warning) => !hasEnded(warning, clock));
   const [first] = current;
   if (!first) return null;
 
