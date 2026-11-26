@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import type { WarningsResponse } from "@vindy/api";
-import { nationalSource, WARNINGS_MAX_AGE, type SourceId } from "@vindy/core";
+import { nationalSource, WARNINGS_MAX_AGE, type SourceId, type Warning } from "@vindy/core";
 import { useCallback } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -22,6 +22,7 @@ export interface PlacePageProps {
   place: Place;
   onOpenSettings?: () => void;
   onChangeSource: () => void;
+  onOpenWarning?: ((warning: Warning) => void) | undefined;
 }
 
 function SourceBadge({ source }: { source: SourceId }) {
@@ -71,7 +72,7 @@ function warningsState(
   return data ? { kind: "shown", warnings: data.warnings } : { kind: "none" };
 }
 
-export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePageProps) {
+export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning }: PlacePageProps) {
   const { t } = useTranslation();
   const { api, now, places, currentLocation } = useServices();
   const queryClient = useQueryClient();
@@ -164,6 +165,7 @@ export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePagePr
         state={warningsState(warningsSource, warnings, clock)}
         timeZone={place.timeZone}
         now={clock}
+        onOpen={onOpenWarning}
       />
       {data && <HourlyStrip hourly={data.hourly} timeZone={data.timeZone} />}
       {data && <DailyForecast daily={data.daily} timeZone={data.timeZone} />}

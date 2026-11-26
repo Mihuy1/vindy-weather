@@ -19,10 +19,10 @@ export function warningsAt(warnings: readonly SourceWarning[], coordinates: Coor
 
   const byKey = new Map<string, Warning>();
   for (const warning of warnings) {
-    if (Date.parse(warning.ends) <= nowMs) continue;
+    if (warning.ends !== undefined && Date.parse(warning.ends) <= nowMs) continue;
     if (replaced.has(warning.id)) continue;
     if (warning.polygons && !warning.polygons.some((polygon) => contains(polygon, coordinates))) continue;
-    const key = `${warning.event}\u0000${warning.level}\u0000${Date.parse(warning.onset)}\u0000${Date.parse(warning.ends)}`;
+    const key = `${warning.event}\u0000${warning.level}\u0000${Date.parse(warning.onset)}\u0000${warning.ends === undefined ? "" : Date.parse(warning.ends)}`;
     const kept = byKey.get(key);
     if (kept && Date.parse(kept.issued) >= Date.parse(warning.issued)) continue;
     byKey.set(key, withoutPolygons(warning));

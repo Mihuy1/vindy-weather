@@ -1,4 +1,4 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLOCK_TICK_MS } from "./clock.ts";
 import { PLACES_KEY, type Place } from "./store/places.ts";
@@ -65,6 +65,30 @@ const MALOY: Place = {
   timeZone: "Europe/Oslo",
   source: "metno",
   openMeteoId: "3146125",
+};
+
+const UPPSALA: Place = {
+  id: "place-uppsala",
+  name: "Uppsala",
+  region: "Uppsala",
+  country: "SE",
+  countryName: "Sweden",
+  coordinates: { lat: 59.8586, lon: 17.6389 },
+  timeZone: "Europe/Stockholm",
+  source: "smhi",
+  openMeteoId: "2666199",
+};
+
+const JONKOPING: Place = {
+  id: "place-jonkoping",
+  name: "Jönköping",
+  region: "Jönköping",
+  country: "SE",
+  countryName: "Sweden",
+  coordinates: { lat: 57.7826, lon: 14.1618 },
+  timeZone: "Europe/Stockholm",
+  source: "smhi",
+  openMeteoId: "2702979",
 };
 
 const WIND: FmiWarningEdit = {
@@ -313,5 +337,116 @@ describe("refreshing warnings", () => {
     await vi.waitFor(() => expect(app.upstream.callsTo("fmiWarnings")).toHaveLength(2));
     expect(app.apiCallsTo("/api/warnings")).toHaveLength(2);
     expect(app.apiCallsTo("/api/forecast")).toHaveLength(2);
+  });
+});
+
+describe("warning sheet", () => {
+  const SMHI_EDITED = { smhiWarnings: FIXTURES.smhiWarningsEdited };
+
+  function sheetTexts(dialog: HTMLElement) {
+    return [...dialog.querySelectorAll("h2, h3, p")].map((element) => element.textContent);
+  }
+
+  async function openStrip(app: Awaited<ReturnType<typeof openPlace>>, name: string) {
+    const strip = within(await warningsSection()).getByRole("button", { name });
+    await app.user.click(strip);
+    return { strip, dialog: await screen.findByRole("dialog") };
+  }
+
+  it("shows FMI's whole warning in its own words, with no \"What to do\" when FMI sends no instruction", async () => {
+    const app = await openPlace(OULU);
+    app.clock.advance(2 * MINUTE_MS);
+
+    const { dialog } = await openStrip(app, "Yellow warning: Traffic weather warning");
+
+    expect(screen.getByRole("dialog", { name: "Yellow warning Traffic weather warning" })).toBe(dialog);
+    expect(within(dialog).getByText("Yellow warning").closest("[data-warning-level]")?.getAttribute("data-warning-level")).toBe(
+      "yellow",
+    );
+    expect(sheetTexts(dialog)).toEqual([
+      "Traffic weather warning",
+      "Sat 11:00 – Sun 0:00",
+      "Oulu",
+      "What to expect",
+      "Traffic weather warning: From Saturday noon to the night between Saturday and Sunday, probability for bad road conditions is 20% because of freezing drizzle and rising temperature.",
+      "Issued Thu 20:07 · checked 2 minutes ago",
+    ]);
+    expect(within(dialog).getByText("Official · Finland")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "FMI warnings" }).getAttribute("href")).toBe(
+      "https://en.ilmatieteenlaitos.fi/warnings",
+    );
+    expect(within(dialog).queryByText(/smhi\.se/)).toBeNull();
+  });
+
+  it('shows "What to do" with the instruction exactly as the source sent it', async () => {
+    const app = await openPlace(NEW_YORK);
+    const sent = (JSON.parse(FIXTURES.nwsWarnings.body) as { features: { properties: Record<string, string> }[] }).features
+      .map((feature) => feature.properties)
+      .find((properties) => properties.event === "Wind Advisory")!;
+
+    const { dialog } = await openStrip(app, "Yellow warning: Wind Advisory");
+
+    const texts = sheetTexts(dialog);
+    expect(texts.slice(3, 7)).toEqual(["What to expect", sent.description, "What to do", sent.instruction]);
+    expect(within(dialog).getByText("Official · United States")).toBeTruthy();
+  });
+
+  it("adds SMHI's notice to an SMHI warning", async () => {
+    const app = await openPlace(UPPSALA, { responses: SMHI_EDITED });
+
+    const { dialog } = await openStrip(app, "Orange warning: Snow");
+
+    expect(within(dialog).getByText("Times may differ from smhi.se. For real-time warnings, see smhi.se.")).toBeTruthy();
+    expect(within(dialog).getByText("Official · Sweden")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "SMHI warnings" }).getAttribute("href")).toBe(
+      "https://www.smhi.se/en/weather/warnings-and-forecasts/warnings-and-advisories",
+    );
+  });
+
+  it('reads "Until further notice" for a warning the source issued without an end', async () => {
+    const app = await openPlace(JONKOPING, { responses: SMHI_EDITED });
+
+    const section = await warningsSection();
+    expect(strips(section)).toEqual([
+      { level: "yellow", name: "Yellow warning: Risk for water shortage", when: "Until further notice" },
+    ]);
+
+    const { dialog } = await openStrip(app, "Yellow warning: Risk for water shortage");
+    expect(sheetTexts(dialog).slice(0, 3)).toEqual(["Risk for water shortage", "Until further notice", "Jönköping County"]);
+  });
+
+  it("closes on browser back and returns focus to the strip", async () => {
+    const app = await openPlace(OULU);
+    const { strip } = await openStrip(app, "Yellow warning: Traffic weather warning");
+
+    await act(async () => window.history.back());
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(strip);
+    expect(screen.getByRole("heading", { level: 1, name: "Oulu" })).toBeTruthy();
+  });
+
+  it("opens from the keyboard with focus on Close, and Escape or Close takes it back off the history", async () => {
+    const app = await openPlace(OULU);
+    const strip = within(await warningsSection()).getByRole("button", {
+      name: "Yellow warning: Traffic weather warning",
+    });
+    const before = window.history.state;
+
+    strip.focus();
+    await app.user.keyboard("{Enter}");
+    const dialog = await screen.findByRole("dialog");
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Close" }));
+
+    await app.user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(strip);
+    expect(window.history.state).toEqual(before);
+
+    await app.user.keyboard("{Enter}");
+    await app.user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(strip);
+    expect(window.history.state).toEqual(before);
   });
 });

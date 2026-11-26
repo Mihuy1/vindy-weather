@@ -1,3 +1,4 @@
+import type { Warning } from "@vindy/core";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlaces, useServices } from "../AppContext.tsx";
@@ -8,6 +9,7 @@ import { PlacePage } from "./PlacePage.tsx";
 export interface PlacePagerProps {
   onOpenSettings: () => void;
   onChangeSource: (place: Place) => void;
+  onOpenWarning?: (place: Place, warning: Warning) => void;
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -20,7 +22,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
   );
 }
 
-export function PlacePager({ onOpenSettings, onChangeSource }: PlacePagerProps) {
+export function PlacePager({ onOpenSettings, onChangeSource, onOpenWarning }: PlacePagerProps) {
   const { t } = useTranslation();
   const { places, lastViewedPlaceId } = usePlaces();
   const { places: placesStore } = useServices();
@@ -169,7 +171,11 @@ export function PlacePager({ onOpenSettings, onChangeSource }: PlacePagerProps) 
               aria-hidden={!isActive}
               inert={!isActive}
             >
-              <PlacePage place={place} onChangeSource={() => onChangeSource(place)} />
+              <PlacePage
+                place={place}
+                onChangeSource={() => onChangeSource(place)}
+                onOpenWarning={onOpenWarning && ((warning) => onOpenWarning(place, warning))}
+              />
             </div>
           );
         })}

@@ -1,4 +1,6 @@
+import type { Warning } from "@vindy/core";
 import { usePlaces, useScreen, useServices } from "./AppContext.tsx";
+import { WarningSheet } from "./components/WarningSheet.tsx";
 import { Attributions } from "./screens/Attributions.tsx";
 import { FirstRun } from "./screens/FirstRun.tsx";
 import { PlacePager } from "./screens/PlacePager.tsx";
@@ -14,6 +16,10 @@ export function App() {
 
   function openSourcePicker(place: Place) {
     navigation.push({ name: "source-picker", placeId: place.id });
+  }
+
+  function openWarning(place: Place, warning: Warning) {
+    navigation.push({ name: "warning", placeId: place.id, warningId: warning.id });
   }
 
   function onPlaceRemoved() {
@@ -48,7 +54,22 @@ export function App() {
       />
     );
   }
+  const warningPlace = screen.name === "warning" ? places.find((entry) => entry.id === screen.placeId) : undefined;
   return (
-    <PlacePager onOpenSettings={() => navigation.push({ name: "settings" })} onChangeSource={openSourcePicker} />
+    <>
+      <PlacePager
+        onOpenSettings={() => navigation.push({ name: "settings" })}
+        onChangeSource={openSourcePicker}
+        onOpenWarning={openWarning}
+      />
+      {screen.name === "warning" && warningPlace && (
+        <WarningSheet
+          key={`${warningPlace.id}:${screen.warningId}`}
+          place={warningPlace}
+          warningId={screen.warningId}
+          onClose={() => navigation.back()}
+        />
+      )}
+    </>
   );
 }

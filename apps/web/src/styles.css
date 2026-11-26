@@ -636,6 +636,141 @@ h1 {
   font-size: 13px;
 }
 
+.warn-sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100dvh - 56px);
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--card);
+  color: var(--fg);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.warn-sheet::backdrop {
+  background: rgb(0 0 0 / 0.38);
+}
+
+.warn-sheet-body {
+  position: relative;
+  padding: 8px 16px 20px;
+}
+
+.warn-grab {
+  width: 36px;
+  height: 5px;
+  margin: 0 auto 10px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.warn-sheet-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  background: var(--line);
+  color: var(--mut);
+}
+
+.warn-lvl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.warn-lvl[data-warning-level="yellow"] {
+  background: var(--warn-yellow-bg);
+  color: var(--warn-yellow-fg);
+  border-color: var(--warn-yellow-border);
+}
+
+.warn-lvl[data-warning-level="orange"] {
+  background: var(--warn-orange-bg);
+  color: var(--warn-orange-fg);
+  border-color: var(--warn-orange-border);
+}
+
+.warn-lvl[data-warning-level="red"] {
+  background: var(--warn-red-bg);
+  color: var(--warn-red-fg);
+  border-color: var(--warn-red-border);
+}
+
+.warn-sheet h2 {
+  margin: 10px 40px 4px 0;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.warn-when {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.warn-area {
+  margin: 2px 0 0;
+  color: var(--mut);
+  font-size: 13px;
+}
+
+.warn-k {
+  margin: 14px 0 4px;
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.warn-text {
+  margin: 0;
+  font-size: 14.5px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.warn-issued,
+.warn-notice {
+  margin: 12px 0 0;
+  color: var(--mut);
+  font-size: 12.5px;
+}
+
+.warn-notice {
+  margin-top: 6px;
+}
+
+.warn-src {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--mut);
+  font-size: 13px;
+}
+
+.warn-src a {
+  color: var(--acc);
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .warnings .quiet {
   margin: 0 2px;
   color: var(--mut);

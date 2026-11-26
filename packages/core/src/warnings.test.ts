@@ -92,6 +92,13 @@ describe("warningsAt: time", () => {
     const endingNow = warning({ onset: "2026-11-25T00:00:00Z", ends: "2026-11-26T12:00:00Z" });
     expect(events([ended, upcoming, endingNow, active])).toEqual([active.id, upcoming.id]);
   });
+
+  it("keeps a warning with no end, which runs until further notice", () => {
+    const { ends: _ends, ...untilFurtherNotice } = warning({ onset: "2026-05-18T22:00:00Z" });
+    const [result] = warningsAt([untilFurtherNotice], HELSINKI, new Date("2027-11-26T12:00:00Z"));
+    expect(result?.id).toBe(untilFurtherNotice.id);
+    expect(result).not.toHaveProperty("ends");
+  });
 });
 
 describe("warningsAt: updates and duplicates", () => {
@@ -122,7 +129,8 @@ describe("warningsAt: updates and duplicates", () => {
       warning({ onset: "2026-11-26T11:00:00Z" }),
       warning({ ends: "2026-11-27T06:00:00Z" }),
     ];
-    expect(events([base, ...others])).toHaveLength(5);
+    const { ends: _ends, ...untilFurtherNotice } = warning();
+    expect(events([base, ...others, untilFurtherNotice])).toHaveLength(6);
   });
 });
 

@@ -128,7 +128,7 @@ export interface Warning {
   event: string;
   level: WarningLevel;
   onset: string;
-  ends: string;
+  ends?: string;
   issued: string;
   area: string;
   description: string;
