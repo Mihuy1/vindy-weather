@@ -1,0 +1,13 @@
+{
+  "coordinates": {
+    "lat": 37.5,
+    "lon": -76.1
+  },
+  "url": "https://api.weather.gov/alerts/active?point=37.5%2C-76.1",
+  "status": 200,
+  "headers": {
+    "cache-control": "public, max-age=5, s-maxage=5",
+    "expires": "Thu, 26 Nov 2026 18:37:16 GMT"
+  },
+  "recordedAt": "2026-11-26T18:37:11.511Z"
+}

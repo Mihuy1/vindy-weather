@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>2.49.0.1.578.0.20261126083856.053</identifier>
+  <sender>meteorologi@met.no</sender>
+  <sent>2026-11-26T08:39:06+00:00</sent>
+  <status>Actual</status>
+  <msgType>Update</msgType>
+  <scope>Public</scope>
+  <code>profile:cap:https://git.smhi.se/metcoop/metcoop-cap-profile/blob/version-1.0/metcoop-cap-profile.md</code>
+  <references>meteorologi@met.no,2.49.0.1.578.0.20261126072210.063,2026-11-26T08:37:54+00:00</references>
+  <info>
+    <language>no</language>
+    <category>Met</category>
+    <event>Kuling</event>
+    <responseType>Monitor</responseType>
+    <urgency>Future</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+        <valueName>OET:v1.0</valueName>
+        <value>OET-221</value>
+    </eventCode>
+    <eventCode>
+        <valueName>eventType</valueName>
+        <value>gale</value>
+    </eventCode>
+    <onset>2026-11-27T01:00:00+00:00</onset>
+    <expires>2026-11-27T10:00:00+00:00</expires>
+    <senderName>Meteorologisk Institutt</senderName>
+    <headline>Kuling, gult nivå, Fedje - Måløy, 2026-11-27T01:00:00+00:00, 2026-11-27T10:00:00+00:00</headline>
+    <description>Fra natt til fredag sørøst stiv kuling 15 m/s, fredag morgen økende til sterk kuling 20.</description>
+    <instruction>Ikke dra ut i småbåt: Det er farlig å være ute i småbåt. </instruction>
+    <web>https://www.met.no/vaer-og-klima/ekstremvaervarsler-og-andre-farevarsler/vaerfenomener-som-kan-gi-farevarsel-fra-met/kuling-stormvarsel-for-kyst-og-naere-fiskebanker</web>
+    <contact>https://www.met.no/kontakt-oss</contact>
+    <parameter>
+        <valueName>consequences</valueName>
+        <value>Sjøen bygger seg opp: Det er farlig å være ute i småbåt. Middels høye bølger: Bølgekammene er ved å brytes opp til sjørokk. </value>
+    </parameter>
+    <parameter>
+        <valueName>eventAwarenessName</valueName>
+        <value>Kuling</value>
+    </parameter>
+    <parameter>        
+        <valueName>awareness_level</valueName>
+        <value>2; yellow; Moderate</value>
+    </parameter>
+    <parameter>
+    <valueName>riskMatrixColor</valueName>
+    <value>Yellow</value>
+    </parameter>
+    <parameter>
+        <valueName>awarenessSeriousness</valueName>
+        <value>Utfordrende situasjon</value>
+    </parameter>
+    <parameter>
+        <valueName>awareness_type</valueName>
+        <value>1; Wind</value>
+    </parameter>
+    <parameter>
+        <valueName>triggerLevel</valueName>
+        <value>17.2m/s</value>
+    </parameter>
+    <parameter>
+        <valueName>awarenessResponse</valueName>
+        <value>Følg med</value>
+    </parameter>
+    <parameter>
+        <valueName>geographicDomain</valueName>
+        <value>marine</value>
+    </parameter>
+    <area>
+      <areaDesc>Fedje - Måløy</areaDesc>
+      
+          <polygon>60.7737,4.605 60.7867,4.6945 60.8532,4.7027 60.949,4.6967 61.0522,4.6747 61.1565,4.6952 61.3027,4.6917 61.298,4.4903 61.2533,4.4853 61.0742,4.4648 61.0732,4.4648 61.034,4.4655 61.0333,4.4655 61.0277,4.4662 61.0258,4.4665 61.0242,4.4673 61.0035,4.4787 60.8302,4.5743 60.7737,4.605 60.7737,4.605</polygon>
+          <polygon>61.298,4.4903 61.3027,4.6917 61.4032,4.7402 61.5632,4.7767 61.7027,4.8447 62.0217,5.0192 62.034,4.8643 61.9435,4.7838 61.9433,4.7838 61.8233,4.6783 61.6573,4.534 61.6572,4.534 61.6555,4.5327 61.6537,4.532 61.652,4.5315 61.6118,4.5268 61.4327,4.5058 61.298,4.4903 61.298,4.4903</polygon>
+    <altitude>0</altitude>
+    <ceiling>900</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>en-GB</language>
+    <category>Met</category>
+    <event>Gale</event>
+    <responseType>Monitor</responseType>
+    <urgency>Future</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+        <valueName>OET:v1.0</valueName>
+        <value>OET-221</value>
+    </eventCode>
+    <eventCode>
+        <valueName>eventType</valueName>
+        <value>gale</value>
+    </eventCode>
+    <onset>2026-11-27T01:00:00+00:00</onset>
+    <expires>2026-11-27T10:00:00+00:00</expires>
+    <senderName>MET Norway</senderName>
+    <headline>Gale, yellow level, Fedje - Maaloey, 2026-11-27T01:00:00+00:00, 2026-11-27T10:00:00+00:00</headline>
+    <description>From early Friday morning southeast near gale force 7, Friday morning increasing to gale force 8.</description>
+    <instruction>Do not go out in a small boat: High risk of dangerous situations when in a small boat at sea. </instruction>
+    <web>https://www.met.no/vaer-og-klima/ekstremvaervarsler-og-andre-farevarsler/vaerfenomener-som-kan-gi-farevarsel-fra-met/kuling-stormvarsel-for-kyst-og-naere-fiskebanker</web>
+    <contact>https://www.met.no/en/contact-us</contact>
+    <parameter>
+        <valueName>consequences</valueName>
+        <value>Moderate waves: Risk of dangerous situations when in a small boat at sea. Moderately high waves: Waves with breaking crests forming spindrift. Considerable airborne spray. </value>
+    </parameter>
+    <parameter>
+        <valueName>eventAwarenessName</valueName>
+        <value>Gale</value>
+    </parameter>
+    <parameter>        
+        <valueName>awareness_level</valueName>
+        <value>2; yellow; Moderate</value>
+    </parameter>
+    <parameter>
+    <valueName>riskMatrixColor</valueName>
+    <value>Yellow</value>
+    </parameter>
+    <parameter>
+        <valueName>awarenessSeriousness</valueName>
+        <value>Challenging situation</value>
+    </parameter>
+    <parameter>
+        <valueName>awareness_type</valueName>
+        <value>1; Wind</value>
+    </parameter>
+    <parameter>
+        <valueName>triggerLevel</valueName>
+        <value>17.2m/s</value>
+    </parameter>
+    <parameter>
+        <valueName>awarenessResponse</valueName>
+        <value>Be aware</value>
+    </parameter>
+    <parameter>
+        <valueName>geographicDomain</valueName>
+        <value>marine</value>
+    </parameter>
+    <area>
+      <areaDesc>Fedje - Maaloey</areaDesc>
+      
+          <polygon>60.7737,4.605 60.7867,4.6945 60.8532,4.7027 60.949,4.6967 61.0522,4.6747 61.1565,4.6952 61.3027,4.6917 61.298,4.4903 61.2533,4.4853 61.0742,4.4648 61.0732,4.4648 61.034,4.4655 61.0333,4.4655 61.0277,4.4662 61.0258,4.4665 61.0242,4.4673 61.0035,4.4787 60.8302,4.5743 60.7737,4.605 60.7737,4.605</polygon>
+          <polygon>61.298,4.4903 61.3027,4.6917 61.4032,4.7402 61.5632,4.7767 61.7027,4.8447 62.0217,5.0192 62.034,4.8643 61.9435,4.7838 61.9433,4.7838 61.8233,4.6783 61.6573,4.534 61.6572,4.534 61.6555,4.5327 61.6537,4.532 61.652,4.5315 61.6118,4.5268 61.4327,4.5058 61.298,4.4903 61.298,4.4903</polygon>
+    <altitude>0</altitude>
+    <ceiling>900</ceiling>
+    </area>
+  </info>
+</alert>
