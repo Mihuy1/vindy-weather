@@ -116,6 +116,13 @@ describe("MET Norway warnings", () => {
     const { warnings } = await metnoWarnings.fetchWarnings(COAST, context({ body }).ctx);
     expect(warnings).toEqual([]);
   });
+
+  it("leaves out ends when MET Norway sends a null interval end (until further notice)", async () => {
+    const body = LAND.replace('"2026-11-27T10:00:00+00:00"', "null");
+    const { warnings } = await metnoWarnings.fetchWarnings(COAST, context({ body }).ctx);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).not.toHaveProperty("ends");
+  });
 });
 
 describe("MET Norway warnings: failures", () => {

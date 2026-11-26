@@ -102,6 +102,12 @@ describe("SMHI warnings feed", () => {
 
     const muchLater = new Date("2027-06-01T00:00:00Z");
     expect(warningsAt(warnings, JONKOPING, muchLater).map((w) => w.event)).toEqual(["Risk for water shortage"]);
+
+    const withNullEnd = edited(SODERMANLAND_WIND, (_warning, area) => {
+      area.approximateEnd = null;
+    });
+    const [wind] = await warningsFor(withNullEnd, NYKOPING);
+    expect(wind).not.toHaveProperty("ends");
   });
 
   it("takes the red warning level from the area's level code", async () => {

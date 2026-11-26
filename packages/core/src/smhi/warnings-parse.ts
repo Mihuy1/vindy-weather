@@ -57,7 +57,7 @@ function readArea(area: Json, event: string, shared: unknown[]): SourceWarning |
     event,
     level,
     onset: time(area.approximateStart, "start"),
-    ...(area.approximateEnd === undefined ? {} : { ends: time(area.approximateEnd, "end") }),
+    ...(area.approximateEnd == null ? {} : { ends: time(area.approximateEnd, "end") }),
     issued: time(area.published, "publishing time"),
     area: areaName(area),
     description,
@@ -77,7 +77,7 @@ function readSection(section: Json): { code: string; title: string; text: string
 }
 
 function areaName(area: Json): string {
-  const name = area.areaName === undefined ? {} : object(area.areaName, "area name");
+  const name = area.areaName == null ? {} : object(area.areaName, "area name");
   if (typeof name.en === "string" && name.en) return name.en;
   const affected = list(area.affectedAreas ?? [], "affected areas").map(
     (affectedArea) => object(affectedArea, "affected area").en,

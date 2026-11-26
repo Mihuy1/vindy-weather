@@ -38,7 +38,7 @@ export function parseMetnoWarnings(json: string): MetnoAlert[] {
           event: text(properties, "eventAwarenessName"),
           level: level(properties),
           onset: time(interval[0]),
-          ends: time(interval[1]),
+          ...(interval[1] === null ? {} : { ends: time(interval[1]) }),
           area: text(properties, "area"),
           description: text(properties, "description"),
           ...(instruction ? { instruction } : {}),
