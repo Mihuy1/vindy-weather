@@ -54,7 +54,11 @@ function metnoFake() {
 }
 
 function editedOslo(edit: (data: Record<string, unknown>) => void): typeof fetch {
-  const parsed = JSON.parse(fixtures.oslo.body) as Record<string, unknown>;
+  return editedMetno("oslo", edit);
+}
+
+function editedMetno(place: Place, edit: (data: Record<string, unknown>) => void): typeof fetch {
+  const parsed = JSON.parse(fixtures[place].body) as Record<string, unknown>;
   edit(parsed);
   const edited = JSON.stringify(parsed);
   const fake = metnoFake();
@@ -164,6 +168,8 @@ describe("GET /api/forecast: MET Norway forecast", () => {
       windGust: 1.6,
       windDirection: 161,
       precipitation: 0,
+      precipitationMin: 0,
+      precipitationMax: 0,
       precipitationChance: 0,
       humidity: 72.8,
       pressure: 1028.9,
@@ -199,6 +205,50 @@ describe("GET /api/forecast: MET Norway forecast", () => {
     expect(body.hourly).toHaveLength(48);
     expect(body.daily.length).toBeGreaterThan(5);
     expect(body.daily.length).toBeLessThanOrEqual(10);
+  });
+
+  it("returns MET Norway's precipitation range on each hour, as the source sends it", async () => {
+    type Details = Record<string, number>;
+    const timeseries = (
+      JSON.parse(fixtures.tromso.body) as {
+        properties: { timeseries: { time: string; data: { next_1_hours?: { details: Details } } }[] };
+      }
+    ).properties.timeseries;
+    const sourceHours = new Map(
+      timeseries.map((entry) => [new Date(entry.time).toISOString(), entry.data.next_1_hours?.details]),
+    );
+
+    const body = await forecastJson(getForecast(placeQuery("tromso")));
+    expect(body.hourly).toHaveLength(48);
+    for (const hour of body.hourly) {
+      const details = sourceHours.get(hour.time);
+      expect(details, hour.time).toBeDefined();
+      expect(hour.precipitationMin, hour.time).toBe(details!.precipitation_amount_min);
+      expect(hour.precipitationMax, hour.time).toBe(details!.precipitation_amount_max);
+    }
+    expect(body.hourly.some((hour) => (hour.precipitationMax ?? 0) > 0)).toBe(true);
+    expect(body.current).toMatchObject({ precipitationMin: body.hourly[0]!.precipitationMin });
+  });
+
+  it("leaves the daily forecast unchanged by the precipitation range", async () => {
+    const withRange = await forecastJson(getForecast(placeQuery("tromso")));
+    const fetch = editedMetno("tromso", (doc) => {
+      const timeseries = (doc.properties as { timeseries: { data: Record<string, { details?: Record<string, unknown> }> }[] }).timeseries;
+      for (const entry of timeseries) {
+        for (const block of Object.values(entry.data)) {
+          delete block.details?.precipitation_amount_min;
+          delete block.details?.precipitation_amount_max;
+        }
+      }
+    });
+    const withoutRange = await forecastJson(getForecast(placeQuery("tromso"), fetch));
+    expect(withoutRange.current).not.toHaveProperty("precipitationMin");
+    expect(withoutRange.current).not.toHaveProperty("precipitationMax");
+    expect(withRange.daily).toEqual(withoutRange.daily);
+    for (const day of withRange.daily) {
+      expect(day).not.toHaveProperty("precipitationMin");
+      expect(day).not.toHaveProperty("precipitationMax");
+    }
   });
 
   it("leaves out absent fields in non-Nordic and edited responses", async () => {

@@ -268,6 +268,14 @@ describe("GET /api/forecast: the forecast", () => {
     });
   });
 
+  it("leaves out the precipitation range on every hour and day", async () => {
+    const body = await forecastJson(getForecast(placeQuery("helsinki")));
+    for (const point of [body.current, ...body.hourly, ...body.daily]) {
+      expect(point).not.toHaveProperty("precipitationMin");
+      expect(point).not.toHaveProperty("precipitationMax");
+    }
+  });
+
   it("returns the next 48 hours, starting with the current hour", async () => {
     const now = new Date("2026-11-23T18:30:00Z");
     const body = await forecastJson(getForecast(placeQuery("helsinki"), undefined, now));
@@ -1131,6 +1139,46 @@ describe("GET /api/forecast: SMHI", () => {
     expect(midday?.isDaylight).toBe(true);
     expect(body.hourly.some((h) => h.isDaylight === false)).toBe(true);
     expect(body.hourly.some((h) => h.isDaylight === true)).toBe(true);
+  });
+
+  it("returns SMHI's precipitation range on each hour, as the source sends it", async () => {
+    const payload = JSON.parse(smhiFixtures.stockholm.body) as {
+      timeSeries: { time: string; intervalParametersStartTime?: string; data: Record<string, number> }[];
+    };
+    const sourceHours = new Map(
+      payload.timeSeries
+        .filter((entry) => entry.intervalParametersStartTime !== undefined)
+        .map((entry) => [new Date(entry.intervalParametersStartTime!).toISOString(), entry.data]),
+    );
+
+    const body = await forecastJson(getSmhiForecast(smhiQuery("stockholm")));
+    expect(body.hourly).toHaveLength(48);
+    for (const hour of body.hourly) {
+      const data = sourceHours.get(hour.time);
+      expect(data, hour.time).toBeDefined();
+      expect(hour.precipitationMin, hour.time).toBe(data!.precipitation_amount_min);
+      expect(hour.precipitationMax, hour.time).toBe(data!.precipitation_amount_max);
+    }
+    expect(body.hourly.some((hour) => (hour.precipitationMax ?? 0) > 0)).toBe(true);
+    expect(body.current).toMatchObject({ precipitationMin: 0.1, precipitationMax: 0.1 });
+  });
+
+  it("leaves the daily forecast unchanged by the precipitation range", async () => {
+    const withRange = await forecastJson(getSmhiForecast(smhiQuery("stockholm")));
+    const fetch = editedStockholm((payload) => {
+      for (const entry of payload.timeSeries) {
+        delete entry.data.precipitation_amount_min;
+        delete entry.data.precipitation_amount_max;
+      }
+    });
+    const withoutRange = await forecastJson(getSmhiForecast(smhiQuery("stockholm"), fetch));
+    expect(withoutRange.current).not.toHaveProperty("precipitationMin");
+    expect(withoutRange.current).not.toHaveProperty("precipitationMax");
+    expect(withRange.daily).toEqual(withoutRange.daily);
+    for (const day of withRange.daily) {
+      expect(day).not.toHaveProperty("precipitationMin");
+      expect(day).not.toHaveProperty("precipitationMax");
+    }
   });
 
   it("leaves out fields whose value SMHI sends as 9999", async () => {

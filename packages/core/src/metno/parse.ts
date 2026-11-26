@@ -21,6 +21,8 @@ interface MetnoIntervalData {
   };
   details?: {
     precipitation_amount?: unknown;
+    precipitation_amount_min?: unknown;
+    precipitation_amount_max?: unknown;
     probability_of_precipitation?: unknown;
   };
 }
@@ -150,6 +152,10 @@ export function parseMetnoForecast(
     if (intervalDetails) {
       const precipitation = finiteNumber(intervalDetails.precipitation_amount);
       if (precipitation !== undefined) interval.precipitation = precipitation;
+      const precipitationMin = finiteNumber(intervalDetails.precipitation_amount_min);
+      if (precipitationMin !== undefined) interval.precipitationMin = precipitationMin;
+      const precipitationMax = finiteNumber(intervalDetails.precipitation_amount_max);
+      if (precipitationMax !== undefined) interval.precipitationMax = precipitationMax;
       const precipitationChance = finiteNumber(intervalDetails.probability_of_precipitation);
       if (precipitationChance !== undefined) interval.precipitationChance = precipitationChance;
     }

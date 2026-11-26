@@ -87,7 +87,10 @@ export interface Forecast {
 // ForecastInterval: an HourlyPoint plus durationHours (1, 3, 6 or 12). time is the interval's start;
 // precipitation is the total over the whole interval. current and hourly use one-hour intervals only.
 // HourlyPoint: time and condition are required. isDaylight and every other field
-// (temperature, feelsLike, wind, precipitation, precipitationChance, humidity, pressure, cloudCover) are optional.
+// (temperature, feelsLike, wind, precipitation, precipitationMin, precipitationMax, precipitationChance,
+// humidity, pressure, cloudCover) are optional.
+// precipitationMin and precipitationMax are the precipitation range in mm for the forecast interval, set only by
+// sources that give one (MET Norway, SMHI).
 // precipitationChance is the precipitation chance in percent for the forecast interval.
 // DailyPoint: date and condition are required. temperatureMin/Max and precipitation are optional.
 // A field is absent if the source doesn't provide it. Never estimate it (PRD principle 6).
@@ -116,8 +119,8 @@ export interface Forecast {
 
 Each one follows the FMI pattern: a pure parser, a thin fetch step, saved real responses and a `record-<source>.ts` script. Facts in [sources.md](sources.md).
 
-- **MET Norway:** Locationforecast 2.0 `/complete`, without `altitude`. One-hour intervals for about 2.5 days, then 6-hour intervals. Feels-like comes from `apparent_air_temperature` when it's present (live responses have it, MET's docs don't). `_night` and `_polartwilight` mean no daylight, `_day` means daylight, and symbols without a suffix take daylight from `isDaylight`. Trailing entries with only `instant` values are dropped. Sends `If-Modified-Since`.
-- **SMHI:** SNOW1g v1. Each `time` marks the **end** of its interval, so the adapter converts it to the start. Intervals run 1 h, then 3, 6 and 12 h. Cloud cover in oktas is converted to %. Daylight comes from `isDaylight`. Its 404 "out of bounds" becomes `OutOfCoverageError`.
+- **MET Norway:** Locationforecast 2.0 `/complete`, without `altitude`. One-hour intervals for about 2.5 days, then 6-hour intervals. Feels-like comes from `apparent_air_temperature` when it's present (live responses have it, MET's docs don't). `_night` and `_polartwilight` mean no daylight, `_day` means daylight, and symbols without a suffix take daylight from `isDaylight`. The precipitation range comes from `precipitation_amount_min` and `precipitation_amount_max` in the same `next_1_hours` or `next_6_hours` block as `precipitation_amount`. Trailing entries with only `instant` values are dropped. Sends `If-Modified-Since`.
+- **SMHI:** SNOW1g v1. Each `time` marks the **end** of its interval, so the adapter converts it to the start. Intervals run 1 h, then 3, 6 and 12 h. Precipitation is `precipitation_amount_mean`, and the precipitation range is `precipitation_amount_min` and `precipitation_amount_max`, kept as SMHI sends them even when the mean lies outside the range (SMHI often sends a mean of 0 with a range of 0.1–0.1). Cloud cover in oktas is converted to %. Daylight comes from `isDaylight`. Its 404 "out of bounds" becomes `OutOfCoverageError`.
 - **Open-Meteo:** `past_hours=25&forecast_hours=264`, unix times, wind in m/s, the default `best_match` models. Not `forecast_days`, which is ignored once `past_hours` is set. Trailing `null` hours are dropped. It sends no cache headers, so the expiry is one hour.
 - **NWS:** `/points` gives the place's forecast office grid cell (cached for 24 hours under `nws:point:{lat},{lon}` in the same backend `Cache` via `FetchContext.lookupCache`), then that cell's `/forecast/hourly?units=si`. The condition comes from the icon code, with the intensity from "Light" or "Heavy" in `shortForecast`. Wind is converted from km/h strings to m/s. Daylight comes from `isDaylight`. No precipitation amount, gusts, pressure or cloud cover. Sends `If-Modified-Since`. See [ADR 0010](adr/0010-nws-hourly-forecast-not-raw-grid.md). Its 404 `InvalidPoint` becomes `OutOfCoverageError`.
 
