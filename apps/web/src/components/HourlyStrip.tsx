@@ -31,21 +31,30 @@ export function HourlyStrip({ hourly, timeZone }: HourlyStripProps) {
   const dateKeys = hours.map((point) => localDateKey(point.time, timeZone));
   const hasDayDivider = dateKeys.some((key, index) => index > 0 && key !== dateKeys[index - 1]);
   const precipitations = hours.map((point) =>
-    format.precipitation({ amount: point.precipitation, probability: point.precipitationChance }),
+    format.precipitation({ amount: point.precipitation, chance: point.precipitationChance }),
   );
-  const hasPrecipitation = precipitations.some((item) => item !== null);
+  const hasChanceLine = precipitations.some((item) => item?.chance !== undefined);
+  const hasAmountLine = precipitations.some((item) => item?.amountCompact !== undefined);
+  const precipitationHeading = hasAmountLine
+    ? t("precipitation.headingWithUnit", { unit: format.precipitationUnit() })
+    : hasChanceLine
+      ? t("precipitation.heading")
+      : undefined;
 
   return (
     <section className="card hourly" aria-labelledby={headingId}>
-      <h2 id={headingId}>{heading}</h2>
+      <div className="card-heading">
+        <h2 id={headingId}>{heading}</h2>
+        {precipitationHeading && <span className="card-heading-aside">{precipitationHeading}</span>}
+      </div>
       <ol className={hasDayDivider ? "hours has-day-divider" : "hours"}>
         {hours.map((point, index) => {
           const isNewDay = index > 0 && dateKeys[index] !== dateKeys[index - 1];
           const precip = precipitations[index];
           const precipLabel = precip
-            ? precip.amount && precip.probability
-              ? `${precip.amount}, ${precip.probability}`
-              : (precip.amount ?? precip.probability)
+            ? [precip.chance && t("precipitation.chance", { chance: precip.chance }), precip.amountSpoken]
+                .filter(Boolean)
+                .join(", ")
             : undefined;
           const hasWind = point.windSpeed !== undefined || point.windDirection !== undefined;
 
@@ -63,14 +72,17 @@ export function HourlyStrip({ hourly, timeZone }: HourlyStripProps) {
               {point.temperature !== undefined && (
                 <span className="hour-temp">{format.degrees(point.temperature)}</span>
               )}
-              {hasPrecipitation &&
-                (precip ? (
-                  <span className="hour-precip" aria-label={precipLabel}>
-                    {precip.amountCompact ?? precip.probability}
-                  </span>
-                ) : (
-                  <span className="hour-precip" aria-hidden="true" />
-                ))}
+              {hasChanceLine && (
+                <span className={precip?.chanceIsHigh ? "hour-chance high" : "hour-chance"} aria-hidden="true">
+                  {precip?.chance}
+                </span>
+              )}
+              {hasAmountLine && (
+                <span className="hour-precip" aria-hidden="true">
+                  {precip?.amountCompact}
+                </span>
+              )}
+              {precipLabel && <span className="hour-precip-label visually-hidden">{precipLabel}</span>}
               {hasWind && (
                 <span className="hour-wind">
                   {point.windDirection !== undefined && <WindArrow degrees={point.windDirection} size={10} />}
