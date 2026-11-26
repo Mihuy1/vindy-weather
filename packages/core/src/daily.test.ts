@@ -213,8 +213,8 @@ describe("dailyFromHourly", () => {
     const intervals: ForecastInterval[] = [
       interval("2026-01-15T08:00:00Z", 12, "clear", { temperature: 5, precipitation: 1.2 }),
       interval("2026-01-15T20:00:00Z", 12, "snow", { temperature: -3, precipitation: 6.4 }),
-      interval("2026-01-16T08:00:00Z", 6, "overcast", { temperature: 1, precipitation: 0.5 }),
-      interval("2026-01-16T14:00:00Z", 6, "snow", { temperature: 0, precipitation: 2.1 }),
+      interval("2026-01-16T08:00:00Z", 6, "overcast", { temperature: 1, precipitation: 0.1 }),
+      interval("2026-01-16T14:00:00Z", 6, "snow", { temperature: 0, precipitation: 0.2 }),
     ];
     expect(dailyFromHourly(intervals, "UTC")).toEqual([
       {
@@ -229,7 +229,7 @@ describe("dailyFromHourly", () => {
         condition: "snow",
         temperatureMin: 0,
         temperatureMax: 1,
-        precipitation: 2.6,
+        precipitation: 0.3,
       },
     ]);
   });
