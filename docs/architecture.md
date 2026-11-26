@@ -297,6 +297,19 @@ Places and settings are stored with a version number. On load, a migration funct
 - The reverse route is tested like the search route, against saved real Nominatim responses (a city, a village, the open sea).
 - **Web app:** Vitest. Stores and the formatting module are tested without React, with `fake-indexeddb`. Components are tested with React Testing Library on happy-dom, against a fake `fetch` returning the backend's real response shapes. No end-to-end browser tests in v1.
 
+### Test rules
+
+For anyone adding or changing tests, people and agents alike. `pnpm lint` enforces the ones marked *(lint)* in test files.
+
+- **Test through public seams:** core functions, API routes, and the web app through `apps/web/src/test/harness.tsx`. Don't assert cache keys, internal call counts or private helpers. Assert what the caller sees: responses, the screen, and the requests sent upstream.
+- **Fake only the outside world:** upstream `fetch` with saved real responses, the clock, geolocation and storage. No `vi.mock` *(lint)*. No hand-written fake that re-implements real logic, such as a fake adapter.
+- **Cover each behaviour in one place.** Search before adding a test. A route test doesn't repeat a core table: it gets one example case, plus what only the route does (validation, errors, caching).
+- **No tests that only restate a constant,** repeat a table that's already tested, or check that removed UI is still gone.
+- **Deterministic:** use the injected clock, fake timers for debounce and intervals, and wait for a visible result (`findBy*`, `vi.waitFor`). No real-time sleeps *(lint)*. Speed goes in a `*.bench.ts` file, never in a test *(lint)*.
+- **A "must not happen" check needs proof it can fail:** break the code once and watch it go red.
+- **Test names describe current behaviour** in [glossary](../GLOSSARY.md) terms, never history ("replaces the old rule").
+- **No focused tests:** don't commit `.only` *(lint)*.
+
 ## Known risks
 
 1. **FMI XML on the Workers free plan:** converting the XML could exceed the 10 ms CPU limit per request. This doesn't affect self-hosting. Largely addressed: the `multipointcoverage` format is about 50 times smaller than `simple`, and a hand-written scanner took about 1 ms even on the large `simple` response, against about 39 ms for fast-xml-parser. The parser benchmark (`pnpm bench`, aim for under 5 ms) tracks it. It is a guide, not a Cloudflare measurement, because local `wrangler dev` doesn't enforce CPU limits. A real measurement on Cloudflare is done only if the operator decides to run the Cloudflare deployment. Options if it's ever too slow: request fewer fields, cache the converted result, or use the paid plan.

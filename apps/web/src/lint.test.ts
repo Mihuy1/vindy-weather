@@ -27,3 +27,23 @@ describe("no Effects in the web app", () => {
     expect(await lint('import { useEffect } from "react";\n', "apps/api/src/probe.ts")).toEqual([]);
   });
 });
+
+describe("test rules", () => {
+  it.each([
+    ["vi.mock", 'import { vi } from "vitest";\nvi.mock("./app.ts");\n'],
+    ["performance.now", "const start = performance.now();\n"],
+    ["a focused test", 'it.only("x", () => {});\n'],
+    ["a focused describe", 'describe.only("x", () => {});\n'],
+    ["a real-time sleep", "await new Promise((resolve) => setTimeout(resolve, 10));\n"],
+  ])("bans %s in test files", async (_case, code) => {
+    expect(await lint(code, "apps/api/src/probe.test.ts")).toContain("vindy/test-rules");
+  });
+
+  it("allows yielding to the event loop with a zero delay", async () => {
+    expect(await lint("await new Promise((resolve) => setTimeout(resolve, 0));\n", "apps/api/src/probe.test.ts")).toEqual([]);
+  });
+
+  it("applies only to test files", async () => {
+    expect(await lint("const start = performance.now();\n", "packages/core/src/probe.bench.ts")).toEqual([]);
+  });
+});

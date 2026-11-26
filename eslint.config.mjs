@@ -1,5 +1,6 @@
 import { noCommentsPlugin } from "./eslint/no-comments.mjs";
 import { noEffectsRule } from "./eslint/no-effects.mjs";
+import { testRulesRule } from "./eslint/test-rules.mjs";
 import { tsCommentParser } from "./eslint/ts-comment-parser.mjs";
 
 export default [
@@ -20,10 +21,16 @@ export default [
       sourceType: "module",
     },
     plugins: {
-      vindy: { rules: { ...noCommentsPlugin.rules, "no-effects": noEffectsRule } },
+      vindy: { rules: { ...noCommentsPlugin.rules, "no-effects": noEffectsRule, "test-rules": testRulesRule } },
     },
     rules: {
       "vindy/no-comments": ["error", { ratchetPath: "eslint/comment-ratchet.json" }],
+    },
+  },
+  {
+    files: ["**/*.test.{ts,tsx}", "**/test/**/*.{ts,tsx}"],
+    rules: {
+      "vindy/test-rules": "error",
     },
   },
   {
