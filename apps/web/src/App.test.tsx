@@ -43,7 +43,11 @@ async function placeHeading(name: string) {
   return screen.findByRole("heading", { level: 1, name });
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+async function browserHistory(step: () => void) {
+  await act(async () => {
+    step();
+  });
+}
 
 describe("first run: adding a place", () => {
   it.each([
@@ -130,15 +134,24 @@ describe("adding a place that is already saved", () => {
 });
 
 describe("place search", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("does nothing for a single character", async () => {
     const app = await renderApp();
-    await search(app, "H");
-    await act(() => sleep(SEARCH_DEBOUNCE_MS * 2));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    fireEvent.change(searchBox(), { target: { value: "H" } });
+    await act(() => vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS));
 
     expect(screen.queryByRole("list", { name: "Places found" })).toBeNull();
     expect(screen.queryByText("No places found")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(app.apiCallsTo("/api/search")).toHaveLength(0);
+
+    fireEvent.change(searchBox(), { target: { value: "He" } });
+    await act(() => vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS));
+    expect(app.apiCallsTo("/api/search")).toHaveLength(1);
   });
 
   it("says when no places match", async () => {
@@ -359,10 +372,7 @@ describe("settings screen and history back", () => {
     expect(screen.getByRole("heading", { level: 2, name: "About" })).toBeTruthy();
     expect(screen.getByText("Open source · MIT")).toBeTruthy();
 
-    await act(async () => {
-      window.history.back();
-      await sleep(10);
-    });
+    await browserHistory(() => window.history.back());
 
     expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
     expect(await placeHeading("Springfield")).toBeTruthy();
@@ -377,7 +387,6 @@ describe("settings screen and history back", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
 
     await app.user.click(screen.getByRole("button", { name: "Back" }));
-    await act(() => sleep(10));
 
     expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
     expect(await placeHeading("Helsinki")).toBeTruthy();
@@ -390,24 +399,16 @@ describe("settings screen and history back", () => {
 
     await openSettings(app);
     await app.user.click(screen.getByRole("button", { name: "Back" }));
-    await act(() => sleep(10));
     expect(await placeHeading("Helsinki")).toBeTruthy();
 
-    await act(async () => {
-      window.history.forward();
-      await sleep(10);
-    });
-    await act(() => sleep(10));
+    await browserHistory(() => window.history.forward());
 
     expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
     expect(await placeHeading("Helsinki")).toBeTruthy();
 
     await openSettings(app);
     expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
-    await act(async () => {
-      window.history.back();
-      await sleep(10);
-    });
+    await browserHistory(() => window.history.back());
     expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
     expect(await placeHeading("Helsinki")).toBeTruthy();
   });
@@ -422,30 +423,16 @@ describe("settings screen and history back", () => {
     await app.user.click(within(list).getAllByRole("button")[0]!);
     expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
 
-    await act(async () => {
-      window.history.back();
-      await sleep(10);
-    });
+    await browserHistory(() => window.history.back());
     expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
 
-    await act(async () => {
-      window.history.forward();
-      await sleep(10);
-    });
-    await act(() => sleep(10));
+    await browserHistory(() => window.history.forward());
     expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
 
-    await act(async () => {
-      window.history.back();
-      await sleep(10);
-    });
+    await browserHistory(() => window.history.back());
     expect(await placeHeading("Helsinki")).toBeTruthy();
 
-    await act(async () => {
-      window.history.go(2);
-      await sleep(10);
-    });
-    await act(() => sleep(10));
+    await browserHistory(() => window.history.go(2));
     expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
     expect(await placeHeading("Helsinki")).toBeTruthy();
   });
