@@ -33,13 +33,15 @@ export interface PressureLabels {
 
 export interface PrecipitationInput {
   amount?: number;
-  probability?: number;
+  chance?: number;
 }
 
 export interface FormattedPrecipitation {
+  chance?: string;
+  chanceIsHigh?: boolean;
   amount?: string;
   amountCompact?: string;
-  probability?: string;
+  amountSpoken?: string;
 }
 
 export interface FormatterOptions {
@@ -63,6 +65,7 @@ export interface Formatter {
   windDirectionShort(degrees: number): string;
   precipitation(input: PrecipitationInput): FormattedPrecipitation | null;
   precipitationAmount(mm: number): string;
+  precipitationUnit(): string;
   pressure(hpa: number): string;
   percent(value: number): string;
   hour(isoTime: string, timeZone: string): string;
@@ -111,6 +114,14 @@ function roundTo(value: number, decimals: number): number {
   const factor = 10 ** decimals;
   const rounded = Math.round(value * factor) / factor;
   return rounded === 0 ? 0 : rounded;
+}
+
+function precipitationDecimals(unitSystem: UnitSystem): number {
+  return unitSystem === "imperial" ? 2 : 1;
+}
+
+function precipitationUnit(unitSystem: UnitSystem): string {
+  return unitSystem === "imperial" ? "inch" : "millimeter";
 }
 
 export function browserRegion(browserLanguage?: string): string | undefined {
@@ -226,18 +237,18 @@ export function formatWindSpeedValue(ms: number, windSpeedUnit: WindSpeedUnit, l
 }
 
 export function formatPrecipitationAmount(mm: number, unitSystem: UnitSystem, locale: string): string {
-  const decimals = unitSystem === "imperial" ? 2 : 1;
+  const decimals = precipitationDecimals(unitSystem);
   const value = roundTo(convertPrecipitation(mm, unitSystem), decimals);
   return new Intl.NumberFormat(locale, {
     style: "unit",
-    unit: unitSystem === "imperial" ? "inch" : "millimeter",
+    unit: precipitationUnit(unitSystem),
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(value);
 }
 
 export function formatPrecipitationValue(mm: number, unitSystem: UnitSystem, locale: string): string {
-  const decimals = unitSystem === "imperial" ? 2 : 1;
+  const decimals = precipitationDecimals(unitSystem);
   const value = roundTo(convertPrecipitation(mm, unitSystem), decimals);
   return new Intl.NumberFormat(locale, {
     minimumFractionDigits: decimals,
@@ -250,26 +261,52 @@ export function formatPercent(percent: number, locale: string): string {
   return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(value / 100);
 }
 
+export const MIN_SHOWN_PRECIPITATION_CHANCE = 10;
+export const HIGH_PRECIPITATION_CHANCE = 50;
+
+export function formatPrecipitationSpoken(mm: number, unitSystem: UnitSystem, locale: string): string {
+  const decimals = precipitationDecimals(unitSystem);
+  const value = roundTo(convertPrecipitation(mm, unitSystem), decimals);
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: precipitationUnit(unitSystem),
+    unitDisplay: "long",
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(value);
+}
+
+export function formatPrecipitationUnit(unitSystem: UnitSystem, locale: string): string {
+  const parts = new Intl.NumberFormat(locale, { style: "unit", unit: precipitationUnit(unitSystem) }).formatToParts(1);
+  return parts.find((part) => part.type === "unit")?.value ?? (unitSystem === "imperial" ? "in" : "mm");
+}
+
 export function formatPrecipitation(
   input: PrecipitationInput,
   unitSystem: UnitSystem,
   locale: string,
 ): FormattedPrecipitation | null {
-  if (input.amount !== undefined) {
-    const decimals = unitSystem === "imperial" ? 2 : 1;
-    const rounded = roundTo(convertPrecipitation(input.amount, unitSystem), decimals);
-    if (rounded <= 0) return null;
-    return {
-      amount: formatPrecipitationAmount(input.amount, unitSystem, locale),
-      amountCompact: formatPrecipitationValue(input.amount, unitSystem, locale),
-      ...(input.probability !== undefined && { probability: formatPercent(input.probability, locale) }),
-    };
-  }
-  if (input.probability !== undefined) {
-    if (roundTo(input.probability, 0) < 20) return null;
-    return { probability: formatPercent(input.probability, locale) };
-  }
-  return null;
+  const chance = input.chance === undefined ? undefined : roundTo(input.chance, 0);
+  if (chance !== undefined && chance < MIN_SHOWN_PRECIPITATION_CHANCE) return null;
+
+  const decimals = precipitationDecimals(unitSystem);
+  const amount =
+    input.amount !== undefined && roundTo(convertPrecipitation(input.amount, unitSystem), decimals) > 0
+      ? input.amount
+      : undefined;
+  if (chance === undefined && amount === undefined) return null;
+
+  return {
+    ...(chance !== undefined && {
+      chance: formatPercent(chance, locale),
+      chanceIsHigh: chance >= HIGH_PRECIPITATION_CHANCE,
+    }),
+    ...(amount !== undefined && {
+      amount: formatPrecipitationAmount(amount, unitSystem, locale),
+      amountCompact: formatPrecipitationValue(amount, unitSystem, locale),
+      amountSpoken: formatPrecipitationSpoken(amount, unitSystem, locale),
+    }),
+  };
 }
 
 export function formatPressure(
@@ -386,6 +423,7 @@ export function createFormatter({
     windDirectionShort: (degrees) => formatWindDirectionShort(degrees, windShortDirections),
     precipitation: (input) => formatPrecipitation(input, unitSystem, locale),
     precipitationAmount: (mm) => formatPrecipitationAmount(mm, unitSystem, locale),
+    precipitationUnit: () => formatPrecipitationUnit(unitSystem, locale),
     pressure: (hpa) => formatPressure(hpa, unitSystem, locale, pressureLabels),
     percent: (value) => formatPercent(value, locale),
     hour: (isoTime, timeZone) => formatHour(isoTime, timeZone, locale),

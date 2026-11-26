@@ -92,7 +92,7 @@ describe("current conditions", () => {
 
   it("shows no precipitation tile when the current hour is dry", async () => {
     const { current } = await openPlace(HELSINKI, {
-      responses: { fmi: withFmiHour(FIXTURES.fmi, "2026-11-24T08:00:00Z", { Precipitation1h: 0.04, PoP: 30 }) },
+      responses: { fmi: withFmiHour(FIXTURES.fmi, "2026-11-24T08:00:00Z", { Precipitation1h: 0.04, PoP: 5 }) },
     });
 
     expect(tileNames(current)).toEqual(["Wind", "Humidity", "Pressure", "Cloud cover"]);

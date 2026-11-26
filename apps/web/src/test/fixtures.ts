@@ -68,3 +68,16 @@ export function withFmiHour(base: Fixture, isoTime: string, values: Readonly<Rec
   lines[index] = `                ${cells.join(" ")} `;
   return { meta: base.meta, body: lines.join("\n") };
 }
+
+interface NwsHourlyBody {
+  properties: { periods: { startTime: string; probabilityOfPrecipitation: { value: number | null } }[] };
+}
+
+export function withNwsHourChance(base: Fixture, isoTime: string, chance: number | null): Fixture {
+  const body = JSON.parse(base.body) as NwsHourlyBody;
+  const target = Date.parse(isoTime);
+  const period = body.properties.periods.find((candidate) => Date.parse(candidate.startTime) === target);
+  if (!period) throw new Error(`The NWS fixture has no hour at ${isoTime}`);
+  period.probabilityOfPrecipitation.value = chance;
+  return { meta: base.meta, body: JSON.stringify(body) };
+}

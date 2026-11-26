@@ -12,6 +12,7 @@ import {
   formatHour,
   formatPercent,
   formatPrecipitation,
+  formatPrecipitationUnit,
   formatPressure,
   formatTemperature,
   formatTime,
@@ -134,84 +135,112 @@ describe("rounding after converting and display precision", () => {
 });
 
 describe("precipitation visibility rules", () => {
+  const metric = "metric" as UnitSystem;
+  const imperial = "imperial" as UnitSystem;
+  const mm = (value: string) => ({ amount: `${value} mm`, amountCompact: value, amountSpoken: `${value} millimeters` });
+  const inches = (value: string) => ({ amount: `${value} in`, amountCompact: value, amountSpoken: `${value} inches` });
+
   it.each([
-    { label: "empty input", input: {}, unitSystem: "metric" as UnitSystem, expected: null },
-    { label: "0 mm", input: { amount: 0 }, unitSystem: "metric" as UnitSystem, expected: null },
-    { label: "0.04 mm rounds to 0", input: { amount: 0.04 }, unitSystem: "metric" as UnitSystem, expected: null },
+    { label: "empty input", input: {}, unitSystem: metric, expected: null },
+    { label: "0 mm with no chance", input: { amount: 0 }, unitSystem: metric, expected: null },
+    { label: "0.04 mm rounds to 0", input: { amount: 0.04 }, unitSystem: metric, expected: null },
     {
-      label: "0 mm with high probability is still hidden",
-      input: { amount: 0, probability: 80 },
-      unitSystem: "metric" as UnitSystem,
+      label: "a missing chance shows the amount alone",
+      input: { amount: 0.05 },
+      unitSystem: metric,
+      expected: mm("0.1"),
+    },
+    {
+      label: "0 mm with a high chance shows the chance alone",
+      input: { amount: 0, chance: 80 },
+      unitSystem: metric,
+      expected: { chance: "80%", chanceIsHigh: true },
+    },
+    {
+      label: "0.2 mm with a 40% chance shows both, not high",
+      input: { amount: 0.2, chance: 40 },
+      unitSystem: metric,
+      expected: { chance: "40%", chanceIsHigh: false, ...mm("0.2") },
+    },
+    {
+      label: "a 10% chance is shown with the amount",
+      input: { amount: 0.2, chance: 10 },
+      unitSystem: metric,
+      expected: { chance: "10%", chanceIsHigh: false, ...mm("0.2") },
+    },
+    {
+      label: "a 9% chance hides the amount too",
+      input: { amount: 0.6, chance: 9 },
+      unitSystem: metric,
       expected: null,
     },
     {
-      label: "0.05 mm rounds to 0.1 mm",
-      input: { amount: 0.05 },
-      unitSystem: "metric" as UnitSystem,
-      expected: { amount: "0.1 mm", amountCompact: "0.1" },
+      label: "a 9.4% chance rounds to 9% and hides everything",
+      input: { amount: 0.6, chance: 9.4 },
+      unitSystem: metric,
+      expected: null,
     },
     {
-      label: "0.2 mm with probability shows both",
-      input: { amount: 0.2, probability: 40 },
-      unitSystem: "metric" as UnitSystem,
-      expected: { amount: "0.2 mm", amountCompact: "0.2", probability: "40%" },
+      label: "a 9.5% chance rounds to 10% and is shown",
+      input: { amount: 0.6, chance: 9.5 },
+      unitSystem: metric,
+      expected: { chance: "10%", chanceIsHigh: false, ...mm("0.6") },
     },
     {
-      label: "0.2 mm with low probability still shows both",
-      input: { amount: 0.2, probability: 10 },
-      unitSystem: "metric" as UnitSystem,
-      expected: { amount: "0.2 mm", amountCompact: "0.2", probability: "10%" },
+      label: "a 0% chance with no amount is hidden",
+      input: { chance: 0 },
+      unitSystem: metric,
+      expected: null,
+    },
+    {
+      label: "a 19% chance alone is shown, since the 10% rule replaces the old 20% rule",
+      input: { chance: 19 },
+      unitSystem: imperial,
+      expected: { chance: "19%", chanceIsHigh: false },
+    },
+    {
+      label: "a 49.4% chance rounds to 49% and is not high",
+      input: { chance: 49.4 },
+      unitSystem: metric,
+      expected: { chance: "49%", chanceIsHigh: false },
+    },
+    {
+      label: "a 49.5% chance rounds to 50% and is high",
+      input: { chance: 49.5 },
+      unitSystem: metric,
+      expected: { chance: "50%", chanceIsHigh: true },
+    },
+    {
+      label: "a 50% chance is high",
+      input: { amount: 1.2, chance: 50 },
+      unitSystem: metric,
+      expected: { chance: "50%", chanceIsHigh: true, ...mm("1.2") },
     },
     {
       label: "0.1 mm rounds to 0.00 in and is hidden in imperial",
       input: { amount: 0.1 },
-      unitSystem: "imperial" as UnitSystem,
+      unitSystem: imperial,
       expected: null,
     },
     {
       label: "0.13 mm rounds to 0.01 in and is shown in imperial",
       input: { amount: 0.13 },
-      unitSystem: "imperial" as UnitSystem,
-      expected: { amount: "0.01 in", amountCompact: "0.01" },
+      unitSystem: imperial,
+      expected: inches("0.01"),
     },
     {
       label: "2.54 mm formats as 0.10 in",
-      input: { amount: 2.54, probability: 65 },
-      unitSystem: "imperial" as UnitSystem,
-      expected: { amount: "0.10 in", amountCompact: "0.10", probability: "65%" },
-    },
-    {
-      label: "probability only below 20% is hidden",
-      input: { probability: 19 },
-      unitSystem: "imperial" as UnitSystem,
-      expected: null,
-    },
-    {
-      label: "probability only at 19.4% rounds below 20% and is hidden",
-      input: { probability: 19.4 },
-      unitSystem: "metric" as UnitSystem,
-      expected: null,
-    },
-    {
-      label: "probability only at 19.6% rounds to 20% and is shown",
-      input: { probability: 19.6 },
-      unitSystem: "metric" as UnitSystem,
-      expected: { probability: "20%" },
-    },
-    {
-      label: "probability only at 20% is shown",
-      input: { probability: 20 },
-      unitSystem: "imperial" as UnitSystem,
-      expected: { probability: "20%" },
-    },
-    {
-      label: "probability only at 75% is shown",
-      input: { probability: 75 },
-      unitSystem: "metric" as UnitSystem,
-      expected: { probability: "75%" },
+      input: { amount: 2.54, chance: 65 },
+      unitSystem: imperial,
+      expected: { chance: "65%", chanceIsHigh: true, ...inches("0.10") },
     },
   ])("$label", ({ input, unitSystem, expected }) => {
     expect(formatPrecipitation(input, unitSystem, "en-US")).toEqual(expected);
+  });
+
+  it("names the precipitation unit for the heading", () => {
+    expect(formatPrecipitationUnit("metric", "en-FI")).toBe("mm");
+    expect(formatPrecipitationUnit("imperial", "en-US")).toBe("in");
   });
 });
 
@@ -394,11 +423,14 @@ describe("createFormatter", () => {
     expect(formatter.windSpeedValue(5.1)).toBe("5");
     expect(formatter.windDirection(225)).toBe("southwest");
     expect(formatter.windDirectionShort(225)).toBe("SW");
-    expect(formatter.precipitation({ amount: 0.2, probability: 40 })).toEqual({
+    expect(formatter.precipitation({ amount: 0.2, chance: 40 })).toEqual({
+      chance: "40\u00a0%",
+      chanceIsHigh: false,
       amount: "0,2 mm",
       amountCompact: "0,2",
-      probability: "40\u00a0%",
+      amountSpoken: "0,2 millimetres",
     });
+    expect(formatter.precipitationUnit()).toBe("mm");
     expect(formatter.pressure(1012)).toMatch(/^1.?012 hPa$/);
     expect(formatter.time("2026-11-24T13:00:00Z", "Europe/Helsinki")).toBe("15.00");
   });
