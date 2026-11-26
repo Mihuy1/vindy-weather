@@ -47,6 +47,7 @@ export type { PlaceSearchFetchResult } from "./openmeteo/geocoding.ts";
 export { parseOpenMeteoGeocoding } from "./openmeteo/geocoding-parse.ts";
 export { smhi } from "./smhi/smhi.ts";
 export { SMHI_ATTRIBUTION } from "./smhi/attribution.ts";
+export { SMHI_WARNINGS_URL, smhiWarnings } from "./smhi/warnings.ts";
 export { metno } from "./metno/metno.ts";
 export { METNO_ATTRIBUTION } from "./metno/attribution.ts";
 export { nws } from "./nws/nws.ts";
