@@ -81,7 +81,10 @@
     "issued": "Issued {{time}} · checked {{ago}}",
     "issuedJustChecked": "Issued {{time}} · checked just now",
     "sourceLink": "{{source}} warnings",
-    "smhiNotice": "Times may differ from smhi.se. For real-time warnings, see smhi.se."
+    "smhiNotice": "Times may differ from smhi.se. For real-time warnings, see smhi.se.",
+    "pill_one": "{{event}} +{{count}}",
+    "pill_other": "{{event}} +{{count}}",
+    "credit": "Warnings:"
   },
   "conditions": {
     "clear": "Clear",

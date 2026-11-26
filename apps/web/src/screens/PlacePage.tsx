@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
+import { sourceCredits } from "../attributions.ts";
 import { CurrentConditions } from "../components/CurrentConditions.tsx";
 import { DailyForecast } from "../components/DailyForecast.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
@@ -181,6 +182,21 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
     </p>
   );
 
+  const warningsCreditSource =
+    !locationOff && warnings.data && "source" in warnings.data && warnings.data.source !== place.source
+      ? warnings.data.source
+      : undefined;
+  const warningsCredit = warningsCreditSource && (
+    <p>
+      {t("warnings.credit")}{" "}
+      {sourceCredits(warningsCreditSource).map((credit) => (
+        <a key={credit.url} href={credit.url} target="_blank" rel="noreferrer">
+          {credit.text}
+        </a>
+      ))}
+    </p>
+  );
+
   const content = (
     <article className="scroll" aria-labelledby={`place-${place.id}`} ref={pullRef}>
       <div className="pull" aria-hidden="true">
@@ -195,13 +211,14 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
           {locationOff ? locationOffNotice : forecastHeader}
         </header>
         {!locationOff && forecastBody}
-        {((data && !locationOff) || nameCredit) && (
+        {((data && !locationOff) || warningsCredit || nameCredit) && (
           <footer className="foot">
             {data && !locationOff && (
               <a href={data.attribution.url} target="_blank" rel="noreferrer">
                 {data.attribution.text}
               </a>
             )}
+            {warningsCredit}
             {nameCredit}
           </footer>
         )}
