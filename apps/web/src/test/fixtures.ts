@@ -28,6 +28,12 @@ export function fixture(metaPath: string, bodyPath: string): Fixture {
   return { meta: JSON.parse(file(metaPath)) as FixtureMeta, body: file(bodyPath) };
 }
 
+function savedBody(bodyPath: string, url: string): Fixture {
+  return { meta: { url, status: 200, headers: {} }, body: file(bodyPath) };
+}
+
+const METNO_CAP_ID = "2.49.0.1.578.0.20261126083856.053";
+
 export const FIXTURES = {
   search: {
     helsinki: fixture("openmeteo-geocoding/helsinki.meta.json", "openmeteo-geocoding/helsinki.json"),
@@ -38,10 +44,18 @@ export const FIXTURES = {
   fmiOutOfCoverage: fixture("fmi/new-york.json", "fmi/new-york.xml"),
   fmiWarnings: fixture("fmi-warnings/feed.json", "fmi-warnings/feed.xml"),
   smhi: fixture("smhi/helsinki.meta.json", "smhi/helsinki.body.txt"),
+  smhiWarnings: fixture("smhi-warnings/feed.meta.json", "smhi-warnings/feed.json"),
   metno: fixture("metno/helsinki.meta.json", "metno/helsinki.json"),
   metnoTromso: fixture("metno/tromso.meta.json", "metno/tromso.json"),
+  metnoWarnings: fixture("metno-warnings/oslo.meta.json", "metno-warnings/oslo.json"),
+  metnoWarningsLand: fixture("metno-warnings/coastal-waters.meta.json", "metno-warnings/land.json"),
+  metnoWarningsCap: savedBody(
+    `metno-warnings/cap/${METNO_CAP_ID}.xml`,
+    `https://api.met.no/weatherapi/metalerts/2.0/current?cap=${METNO_CAP_ID}`,
+  ),
   nwsPoints: fixture("nws/new-york.points.meta.json", "nws/new-york.points.json"),
   nwsHourly: fixture("nws/new-york.hourly.meta.json", "nws/new-york.hourly.json"),
+  nwsWarnings: fixture("nws-warnings/boston.meta.json", "nws-warnings/boston.json"),
   openmeteo: fixture("openmeteo/berlin.meta.json", "openmeteo/berlin.json"),
   nominatim: {
     helsinki: fixture("nominatim/helsinki.meta.json", "nominatim/helsinki.json"),

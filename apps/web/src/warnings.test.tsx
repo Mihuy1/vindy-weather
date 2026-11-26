@@ -43,6 +43,30 @@ const BERLIN: Place = {
   openMeteoId: "2950159",
 };
 
+const NEW_YORK: Place = {
+  id: "place-new-york",
+  name: "New York",
+  region: "New York",
+  country: "US",
+  countryName: "United States",
+  coordinates: { lat: 40.7128, lon: -74.006 },
+  timeZone: "America/New_York",
+  source: "nws",
+  openMeteoId: "5128581",
+};
+
+const MALOY: Place = {
+  id: "place-maloy",
+  name: "Måløy",
+  region: "Vestland",
+  country: "NO",
+  countryName: "Norway",
+  coordinates: { lat: 60.9, lon: 4.65 },
+  timeZone: "Europe/Oslo",
+  source: "metno",
+  openMeteoId: "3146125",
+};
+
 const WIND: FmiWarningEdit = {
   event: "Wind warning",
   level: "orange",
@@ -120,6 +144,24 @@ describe("warning strips", () => {
     });
     expect(strip.dataset.warningLevel).toBe("yellow");
     expect(strips(section)).toHaveLength(1);
+  });
+
+  it("shows NWS's warnings for a US place, with NWS severity as the level", async () => {
+    await openPlace(NEW_YORK);
+
+    const section = await warningsSection();
+    expect(strips(section)).toEqual([
+      { level: "yellow", name: "Yellow warning: Wind Advisory", when: "Thu 12:00 – Fri 7:00" },
+      { level: "yellow", name: "Yellow warning: Coastal Flood Advisory", when: "Fri 8:00 – Fri 15:00" },
+    ]);
+  });
+
+  it("shows MET Norway's warnings for a Norwegian place", async () => {
+    const app = await openPlace(MALOY, { responses: { metnoWarnings: FIXTURES.metnoWarningsLand } });
+
+    const section = await warningsSection();
+    expect(strips(section)).toEqual([{ level: "yellow", name: "Yellow warning: Gale", when: "Fri 2:00 – Fri 11:00" }]);
+    expect(app.upstream.callsTo("metnoWarnings")).toHaveLength(2);
   });
 
   it('reads "Now" for an active warning, in the place\'s time zone', async () => {

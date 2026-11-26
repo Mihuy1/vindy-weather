@@ -1,6 +1,17 @@
 import { FIXTURES, type Fixture } from "./fixtures.ts";
 
-export type UpstreamService = "search" | "fmi" | "fmiWarnings" | "smhi" | "metno" | "nws" | "openmeteo" | "nominatim";
+export type UpstreamService =
+  | "search"
+  | "fmi"
+  | "fmiWarnings"
+  | "smhi"
+  | "smhiWarnings"
+  | "metno"
+  | "metnoWarnings"
+  | "nws"
+  | "nwsWarnings"
+  | "openmeteo"
+  | "nominatim";
 
 export interface FakeUpstream {
   fetch: typeof globalThis.fetch;
@@ -19,10 +30,12 @@ function serviceOf(url: URL): UpstreamService {
       return "fmiWarnings";
     case "opendata-download-metfcst.smhi.se":
       return "smhi";
+    case "opendata-download-warnings.smhi.se":
+      return "smhiWarnings";
     case "api.met.no":
-      return "metno";
+      return url.pathname.startsWith("/weatherapi/metalerts/") ? "metnoWarnings" : "metno";
     case "api.weather.gov":
-      return "nws";
+      return url.pathname.startsWith("/alerts/") ? "nwsWarnings" : "nws";
     case "api.open-meteo.com":
       return "openmeteo";
     case "nominatim.openstreetmap.org":
@@ -55,6 +68,12 @@ function nominatimFixture(url: URL): Fixture {
   return saved;
 }
 
+function isFollowUp(service: UpstreamService, url: URL): boolean {
+  if (service === "nws") return url.pathname.startsWith("/points/");
+  if (service === "metnoWarnings") return url.searchParams.has("cap");
+  return false;
+}
+
 function fixtureFor(service: UpstreamService, url: URL): Fixture {
   switch (service) {
     case "search":
@@ -63,6 +82,8 @@ function fixtureFor(service: UpstreamService, url: URL): Fixture {
       return fmiFixture(url);
     case "nws":
       return url.pathname.startsWith("/points/") ? FIXTURES.nwsPoints : FIXTURES.nwsHourly;
+    case "metnoWarnings":
+      return url.searchParams.has("cap") ? FIXTURES.metnoWarningsCap : FIXTURES.metnoWarnings;
     case "nominatim":
       return nominatimFixture(url);
     default:
@@ -92,8 +113,7 @@ export function createFakeUpstream(responses: UpstreamResponses = {}): FakeUpstr
       failures.set(service, remaining - 1);
       throw new TypeError("fetch failed");
     }
-    const isNwsPoints = service === "nws" && url.pathname.startsWith("/points/");
-    return respond((isNwsPoints ? undefined : responses[service]) ?? fixtureFor(service, url));
+    return respond((isFollowUp(service, url) ? undefined : responses[service]) ?? fixtureFor(service, url));
   };
   return {
     fetch,
