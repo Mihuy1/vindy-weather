@@ -164,6 +164,14 @@ describe("GET /api/forecast: Open-Meteo forecast", () => {
     });
   });
 
+  it("leaves out the precipitation range on every hour and day", async () => {
+    const body = await forecastJson(getForecast(placeQuery("berlin")));
+    for (const point of [body.current, ...body.hourly, ...body.daily]) {
+      expect(point).not.toHaveProperty("precipitationMin");
+      expect(point).not.toHaveProperty("precipitationMax");
+    }
+  });
+
   it("returns 48 hourly entries starting with the current hour", async () => {
     const body = await forecastJson(getForecast(placeQuery("berlin")));
     expect(body.hourly).toHaveLength(48);

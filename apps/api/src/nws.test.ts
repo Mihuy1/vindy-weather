@@ -209,6 +209,14 @@ describe("GET /api/forecast: NWS forecast", () => {
     }
   });
 
+  it("leaves out the precipitation range on every hour and day", async () => {
+    const body = await forecastJson(getForecast(placeQuery("new-york")));
+    for (const point of [body.current, ...body.hourly, ...body.daily]) {
+      expect(point).not.toHaveProperty("precipitationMin");
+      expect(point).not.toHaveProperty("precipitationMax");
+    }
+  });
+
   it.each([
     ["anchorage", "America/Anchorage"],
     ["san-juan", "America/Puerto_Rico"],
