@@ -17,5 +17,5 @@ The most common daytime condition ([0005](0005-condition-taxonomy-and-daily-aggr
 
 ## Consequences
 
-- Today's total and condition only count the hours still to come, so a morning shower that has passed no longer switches the icon.
+- Today is the whole local day, as for every other day ([0008](0008-forecast-intervals-and-calculated-daily-values.md)). When the source gives today's past hours (FMI does), a morning shower that has already passed still counts towards today's total and can switch today's icon. When it doesn't, today is a partial day and the rule applies to the hours that are there.
 - The threshold is in millimetres; imperial users see it converted (about 0.02 in).
