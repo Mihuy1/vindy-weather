@@ -1,15 +1,19 @@
 import { readFileSync } from "node:fs";
 import { describe, test } from "vitest";
 import { parseFmiForecast } from "./fmi/parse.ts";
+import { parseFmiWarnings } from "./fmi/warnings-parse.ts";
 import { parseMetnoForecast } from "./metno/parse.ts";
 import { parseNwsForecast } from "./nws/parse.ts";
 import { parseOpenMeteoForecast } from "./openmeteo/parse.ts";
 import { parseSmhiForecast } from "./smhi/parse.ts";
+import { parseSmhiWarnings } from "./smhi/warnings-parse.ts";
 
 const fixture = (path: string) => readFileSync(new URL(`../fixtures/${path}`, import.meta.url), "utf8");
 
 const helsinki = fixture("fmi/helsinki.xml");
+const fmiWarningsFeed = fixture("fmi-warnings/feed.xml");
 const kiruna = fixture("smhi/kiruna.body.txt");
+const smhiWarningsFeed = fixture("smhi-warnings/edited.json");
 const oslo = fixture("metno/oslo.json");
 const sanJuanHourly = fixture("nws/san-juan.hourly.json");
 const saoPaulo = fixture("openmeteo/sao-paulo.json");
@@ -44,6 +48,20 @@ describe("forecast parsers", () => {
   test("Open-Meteo", async ({ bench }) => {
     await bench("São Paulo", () => {
       parseOpenMeteoForecast(saoPaulo, { lat: -23.5505, lon: -46.6333 }, times);
+    }).run();
+  });
+});
+
+describe("warnings parsers", () => {
+  test("FMI", async ({ bench }) => {
+    await bench("national feed", () => {
+      parseFmiWarnings(fmiWarningsFeed);
+    }).run();
+  });
+
+  test("SMHI", async ({ bench }) => {
+    await bench("national feed", () => {
+      parseSmhiWarnings(smhiWarningsFeed);
     }).run();
   });
 });

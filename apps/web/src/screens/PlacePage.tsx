@@ -1,17 +1,21 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { SourceId } from "@vindy/core";
+import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import type { WarningsResponse } from "@vindy/api";
+import { nationalSource, WARNINGS_MAX_AGE, type SourceId, type Warning } from "@vindy/core";
+import { useCallback } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
+import { sourceCredits } from "../attributions.ts";
 import { CurrentConditions } from "../components/CurrentConditions.tsx";
 import { DailyForecast } from "../components/DailyForecast.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
 import { HourlyStrip } from "../components/HourlyStrip.tsx";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
+import { Warnings, type WarningsState } from "../components/Warnings.tsx";
 import { useCurrentLocationStatus, useServices, useFormatter } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { usePullToRefresh } from "../pullToRefresh.ts";
-import { forecastQuery, removeUnusedForecastQuery } from "../query.ts";
+import { forecastQuery, removeUnusedForecastQuery, warningsQuery } from "../query.ts";
 import { SOURCE_COUNTRY } from "../sources.ts";
 import type { Place } from "../store/places.ts";
 
@@ -19,6 +23,7 @@ export interface PlacePageProps {
   place: Place;
   onOpenSettings?: () => void;
   onChangeSource: () => void;
+  onOpenWarning?: ((warning: Warning) => void) | undefined;
 }
 
 function SourceBadge({ source }: { source: SourceId }) {
@@ -55,7 +60,20 @@ function loadErrorText(error: unknown, t: TFunction): string {
   return t("place.loadFailed");
 }
 
-export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePageProps) {
+function warningsState(
+  source: SourceId | undefined,
+  query: UseQueryResult<WarningsResponse>,
+  now: Date,
+): WarningsState {
+  if (!source) return { kind: "none" };
+  const data = query.data;
+  const fresh = data && "fetchedAt" in data && now.getTime() < Date.parse(data.fetchedAt) + WARNINGS_MAX_AGE;
+  const failed = query.isError || query.fetchStatus === "paused";
+  if (failed && !fresh) return { kind: "unavailable", source };
+  return data ? { kind: "shown", warnings: data.warnings } : { kind: "none" };
+}
+
+export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning }: PlacePageProps) {
   const { t } = useTranslation();
   const { api, now, places, currentLocation } = useServices();
   const queryClient = useQueryClient();
@@ -63,8 +81,16 @@ export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePagePr
   const format = useFormatter();
   const clock = useMinuteClock();
   const forecast = useQuery(forecastQuery(api, now, place));
+  const warningsSource = nationalSource(place.country);
+  const warnings = useQuery(warningsQuery(api, now, place));
   const refresh = () => void forecast.refetch();
-  const pullRef = usePullToRefresh(forecast.refetch);
+  const refetchForecast = forecast.refetch;
+  const refetchWarnings = warnings.refetch;
+  const refreshAll = useCallback(
+    () => Promise.all([refetchForecast(), warningsSource && refetchWarnings()]),
+    [refetchForecast, refetchWarnings, warningsSource],
+  );
+  const pullRef = usePullToRefresh(refreshAll);
   const data = forecast.data;
   const ago = data ? format.ago(data.fetchedAt, clock) : undefined;
   const notCovered = isNotCovered(forecast.error);
@@ -135,6 +161,13 @@ export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePagePr
         </div>
       )}
       {data && <CurrentConditions current={data.current} today={data.daily[0]} />}
+      <Warnings
+        key={`${place.country}:${place.coordinates.lat},${place.coordinates.lon}`}
+        state={warningsState(warningsSource, warnings, clock)}
+        timeZone={place.timeZone}
+        now={clock}
+        onOpen={onOpenWarning}
+      />
       {data && <HourlyStrip hourly={data.hourly} timeZone={data.timeZone} />}
       {data && <DailyForecast daily={data.daily} timeZone={data.timeZone} />}
     </>
@@ -146,6 +179,21 @@ export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePagePr
       <a href={place.nameAttribution.url} target="_blank" rel="noreferrer">
         {place.nameAttribution.text}
       </a>
+    </p>
+  );
+
+  const warningsCreditSource =
+    !locationOff && warnings.data && "source" in warnings.data && warnings.data.source !== place.source
+      ? warnings.data.source
+      : undefined;
+  const warningsCredit = warningsCreditSource && (
+    <p>
+      {t("warnings.credit")}{" "}
+      {sourceCredits(warningsCreditSource).map((credit) => (
+        <a key={credit.url} href={credit.url} target="_blank" rel="noreferrer">
+          {credit.text}
+        </a>
+      ))}
     </p>
   );
 
@@ -163,13 +211,14 @@ export function PlacePage({ place, onOpenSettings, onChangeSource }: PlacePagePr
           {locationOff ? locationOffNotice : forecastHeader}
         </header>
         {!locationOff && forecastBody}
-        {((data && !locationOff) || nameCredit) && (
+        {((data && !locationOff) || warningsCredit || nameCredit) && (
           <footer className="foot">
             {data && !locationOff && (
               <a href={data.attribution.url} target="_blank" rel="noreferrer">
                 {data.attribution.text}
               </a>
             )}
+            {warningsCredit}
             {nameCredit}
           </footer>
         )}

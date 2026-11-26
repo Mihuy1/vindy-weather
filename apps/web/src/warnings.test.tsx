@@ -1,0 +1,549 @@
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CLOCK_TICK_MS } from "./clock.ts";
+import { PLACES_KEY, type Place } from "./store/places.ts";
+import { FIXTURES, withFmiWarnings, type FmiWarningEdit } from "./test/fixtures.ts";
+import { pullDown, renderApp, type RenderAppOptions } from "./test/harness.tsx";
+
+const MINUTE_MS = 60_000;
+
+const OULU: Place = {
+  id: "place-oulu",
+  name: "Oulu",
+  region: "North Ostrobothnia",
+  country: "FI",
+  countryName: "Finland",
+  coordinates: { lat: 65.0121, lon: 25.4651 },
+  timeZone: "Europe/Helsinki",
+  source: "fmi",
+  openMeteoId: "643492",
+};
+
+const HELSINKI: Place = {
+  id: "place-helsinki",
+  name: "Helsinki",
+  region: "Uusimaa",
+  country: "FI",
+  countryName: "Finland",
+  coordinates: { lat: 60.1695, lon: 24.9355 },
+  timeZone: "Europe/Helsinki",
+  source: "fmi",
+  openMeteoId: "658225",
+};
+
+const BERLIN: Place = {
+  id: "place-berlin",
+  name: "Berlin",
+  region: "Land Berlin",
+  country: "DE",
+  countryName: "Germany",
+  coordinates: { lat: 52.5244, lon: 13.4105 },
+  timeZone: "Europe/Berlin",
+  source: "openmeteo",
+  openMeteoId: "2950159",
+};
+
+const NEW_YORK: Place = {
+  id: "place-new-york",
+  name: "New York",
+  region: "New York",
+  country: "US",
+  countryName: "United States",
+  coordinates: { lat: 40.7128, lon: -74.006 },
+  timeZone: "America/New_York",
+  source: "nws",
+  openMeteoId: "5128581",
+};
+
+const MALOY: Place = {
+  id: "place-maloy",
+  name: "Måløy",
+  region: "Vestland",
+  country: "NO",
+  countryName: "Norway",
+  coordinates: { lat: 60.9, lon: 4.65 },
+  timeZone: "Europe/Oslo",
+  source: "metno",
+  openMeteoId: "3146125",
+};
+
+const UPPSALA: Place = {
+  id: "place-uppsala",
+  name: "Uppsala",
+  region: "Uppsala",
+  country: "SE",
+  countryName: "Sweden",
+  coordinates: { lat: 59.8586, lon: 17.6389 },
+  timeZone: "Europe/Stockholm",
+  source: "smhi",
+  openMeteoId: "2666199",
+};
+
+const JONKOPING: Place = {
+  id: "place-jonkoping",
+  name: "Jönköping",
+  region: "Jönköping",
+  country: "SE",
+  countryName: "Sweden",
+  coordinates: { lat: 57.7826, lon: 14.1618 },
+  timeZone: "Europe/Stockholm",
+  source: "smhi",
+  openMeteoId: "2702979",
+};
+
+const WIND: FmiWarningEdit = {
+  event: "Wind warning",
+  level: "orange",
+  onset: "2026-11-24T08:00:00+02:00",
+  ends: "2026-11-27T06:00:00+02:00",
+};
+
+const RAIN: FmiWarningEdit = {
+  event: "Rain warning",
+  level: "red",
+  onset: "2026-11-25T12:00:00+02:00",
+  ends: "2026-11-25T20:00:00+02:00",
+};
+
+const TRAFFIC: FmiWarningEdit = {
+  event: "Traffic weather warning",
+  level: "yellow",
+  onset: "2026-11-26T06:00:00+02:00",
+  ends: "2026-11-26T18:00:00+02:00",
+};
+
+beforeEach(() => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+async function openPlace(place: Place, options: RenderAppOptions = {}) {
+  const app = await renderApp({
+    language: "en-GB",
+    ...options,
+    stored: { [PLACES_KEY]: { version: 1, places: [place], lastViewedPlaceId: place.id } },
+  });
+  await screen.findByLabelText("Current temperature");
+  return app;
+}
+
+function withWarnings(...edits: FmiWarningEdit[]): RenderAppOptions["responses"] {
+  return { fmiWarnings: withFmiWarnings(FIXTURES.fmiWarnings, edits) };
+}
+
+function warningsSection() {
+  return screen.findByRole("region", { name: "Warnings" });
+}
+
+function strips(section: HTMLElement) {
+  return within(section)
+    .queryAllByRole("button")
+    .filter((button) => button.dataset.warningLevel)
+    .map((button) => ({
+      level: button.dataset.warningLevel,
+      name: document.getElementById(button.getAttribute("aria-labelledby")!)!.textContent,
+      when: document.getElementById(button.getAttribute("aria-describedby")!)!.textContent,
+    }));
+}
+
+async function bringToForeground() {
+  await act(async () => {
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+    window.dispatchEvent(new Event("focus"));
+  });
+}
+
+describe("warning strips", () => {
+  it("shows FMI's warnings for a Finnish place, with the event, when it applies and the level in the name", async () => {
+    await openPlace(OULU);
+
+    const section = await warningsSection();
+    const strip = within(section).getByRole("button", {
+      name: "Yellow warning: Traffic weather warning",
+      description: "Sat 11:00 – Sun 0:00",
+    });
+    expect(strip.dataset.warningLevel).toBe("yellow");
+    expect(strips(section)).toHaveLength(1);
+  });
+
+  it("shows NWS's warnings for a US place, with NWS severity as the level", async () => {
+    await openPlace(NEW_YORK);
+
+    const section = await warningsSection();
+    expect(strips(section)).toEqual([
+      { level: "yellow", name: "Yellow warning: Wind Advisory", when: "Thu 12:00 – Fri 7:00" },
+      { level: "yellow", name: "Yellow warning: Coastal Flood Advisory", when: "Fri 8:00 – Fri 15:00" },
+    ]);
+  });
+
+  it("shows MET Norway's warnings for a Norwegian place", async () => {
+    const app = await openPlace(MALOY, { responses: { metnoWarnings: FIXTURES.metnoWarningsLand } });
+
+    const section = await warningsSection();
+    expect(strips(section)).toEqual([{ level: "yellow", name: "Yellow warning: Gale", when: "Fri 2:00 – Fri 11:00" }]);
+    expect(app.upstream.callsTo("metnoWarnings")).toHaveLength(2);
+  });
+
+  it('reads "Now" for an active warning, in the place\'s time zone', async () => {
+    await openPlace(OULU, { responses: withWarnings(WIND), timeZone: "America/New_York" });
+
+    const section = await warningsSection();
+    expect(
+      within(section).getByRole("button", { name: "Orange warning: Wind warning", description: "Now – Fri 6:00" }),
+    ).toBeTruthy();
+  });
+
+  it('shows two strips, active first, then "+N more warnings" that expands the rest inline from the keyboard', async () => {
+    const app = await openPlace(OULU, { responses: withWarnings(TRAFFIC, RAIN, WIND) });
+
+    const section = await warningsSection();
+    expect(strips(section)).toEqual([
+      { level: "orange", name: "Orange warning: Wind warning", when: "Now – Fri 6:00" },
+      { level: "red", name: "Red warning: Rain warning", when: "Wed 12:00 – Wed 20:00" },
+    ]);
+    const more = within(section).getByRole("button", { name: "+1 more warning" });
+
+    more.focus();
+    await app.user.keyboard("{Enter}");
+
+    expect(strips(section).map((strip) => strip.name)).toEqual([
+      "Orange warning: Wind warning",
+      "Red warning: Rain warning",
+      "Yellow warning: Traffic weather warning",
+    ]);
+    expect(within(section).queryByRole("button", { name: /more warning/ })).toBeNull();
+    expect(document.activeElement).toBe(
+      within(section).getByRole("button", { name: "Yellow warning: Traffic weather warning" }),
+    );
+  });
+
+  it("counts every hidden warning in the more button", async () => {
+    await openPlace(OULU, { responses: withWarnings(WIND, RAIN, TRAFFIC, { ...TRAFFIC, event: "Forest fire warning" }) });
+
+    const section = await warningsSection();
+    expect(within(section).getByRole("button", { name: "+2 more warnings" })).toBeTruthy();
+  });
+
+  it("shows no warnings section when the national source has no warnings for the place", async () => {
+    const app = await openPlace(HELSINKI);
+
+    await vi.waitFor(() => expect(app.upstream.callsTo("fmiWarnings")).toHaveLength(1));
+    await act(async () => {});
+    expect(screen.queryByRole("region", { name: "Warnings" })).toBeNull();
+    expect(screen.queryByText(/Warnings unavailable/)).toBeNull();
+  });
+
+  it("shows nothing and asks for nothing for a country with no national source, even offline", async () => {
+    const app = await openPlace(BERLIN);
+    app.setOffline(true);
+    app.clock.advance(61 * MINUTE_MS);
+    await bringToForeground();
+    await screen.findByRole("alert");
+
+    expect(app.apiCallsTo("/api/warnings")).toEqual([]);
+    expect(screen.queryByRole("region", { name: "Warnings" })).toBeNull();
+    expect(screen.queryByText(/Warnings unavailable/)).toBeNull();
+  });
+
+  it("hides a warning once the clock passes its end, without asking again", async () => {
+    const app = await openPlace(OULU, {
+      responses: withWarnings({ ...WIND, ends: "2026-11-24T10:05:00+02:00" }, TRAFFIC),
+    });
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    await app.remount();
+    const section = await warningsSection();
+    await within(section).findByRole("button", { name: "Orange warning: Wind warning" });
+    const calls = app.apiCallsTo("/api/warnings").length;
+
+    app.clock.advance(6 * MINUTE_MS);
+    act(() => vi.advanceTimersByTime(CLOCK_TICK_MS));
+
+    expect(strips(section).map((strip) => strip.name)).toEqual(["Yellow warning: Traffic weather warning"]);
+    expect(app.apiCallsTo("/api/warnings")).toHaveLength(calls);
+  });
+});
+
+describe("warnings that can't be loaded", () => {
+  it('shows "Warnings unavailable · FMI" when the request fails, with the forecast still shown', async () => {
+    const down = { meta: { ...FIXTURES.fmiWarnings.meta, status: 503 }, body: "Service Unavailable" };
+    await openPlace(OULU, { responses: { fmiWarnings: down } });
+
+    const section = await warningsSection();
+    expect(within(section).getByText("Warnings unavailable · FMI")).toBeTruthy();
+    expect(strips(section)).toEqual([]);
+    expect(await screen.findByLabelText("Current temperature")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("replaces warnings with the unavailable line when they can't be refreshed offline", async () => {
+    const app = await openPlace(OULU);
+    await warningsSection();
+
+    app.setOffline(true);
+    app.clock.advance(11 * MINUTE_MS);
+    await bringToForeground();
+
+    const section = await warningsSection();
+    expect(await within(section).findByText("Warnings unavailable · FMI")).toBeTruthy();
+    expect(strips(section)).toEqual([]);
+    expect(screen.getByLabelText("Current temperature")).toBeTruthy();
+  });
+
+  it("keeps error lines in the neutral error style, apart from the warning levels", async () => {
+    const app = await openPlace(OULU, { responses: withWarnings(WIND) });
+    await warningsSection();
+
+    app.clock.advance(2 * 60 * MINUTE_MS);
+    app.upstream.fail("fmi", 1);
+    await bringToForeground();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.className).toBe("err");
+    expect(alert.closest("[data-warning-level]")).toBeNull();
+    expect(alert.querySelector("[data-warning-level]")).toBeNull();
+  });
+});
+
+describe("refreshing warnings", () => {
+  it("refetches on focus only once older than WARNINGS_MAX_AGE, while the fresh forecast isn't refetched", async () => {
+    const app = await openPlace(OULU, { responses: withWarnings(WIND) });
+    await warningsSection();
+    expect(app.apiCallsTo("/api/warnings")).toHaveLength(1);
+
+    app.clock.advance(9 * MINUTE_MS);
+    await bringToForeground();
+    expect(app.apiCallsTo("/api/warnings")).toHaveLength(1);
+
+    app.clock.advance(2 * MINUTE_MS);
+    await bringToForeground();
+
+    await vi.waitFor(() => expect(app.upstream.callsTo("fmiWarnings")).toHaveLength(2));
+    expect(app.apiCallsTo("/api/warnings")).toHaveLength(2);
+    expect(app.apiCallsTo("/api/forecast")).toHaveLength(1);
+    expect(app.upstream.callsTo("fmi")).toHaveLength(1);
+  });
+
+  it("refetches when the page is pulled down, together with the forecast", async () => {
+    const app = await openPlace(OULU, { responses: withWarnings(WIND) });
+    await warningsSection();
+    app.clock.advance(11 * MINUTE_MS);
+
+    pullDown(screen.getByRole("article", { name: "Oulu" }));
+
+    await vi.waitFor(() => expect(app.upstream.callsTo("fmiWarnings")).toHaveLength(2));
+    expect(app.apiCallsTo("/api/warnings")).toHaveLength(2);
+    expect(app.apiCallsTo("/api/forecast")).toHaveLength(2);
+  });
+});
+
+describe("warning sheet", () => {
+  const SMHI_EDITED = { smhiWarnings: FIXTURES.smhiWarningsEdited };
+
+  function sheetTexts(dialog: HTMLElement) {
+    return [...dialog.querySelectorAll("h2, h3, p")].map((element) => element.textContent);
+  }
+
+  async function openStrip(app: Awaited<ReturnType<typeof openPlace>>, name: string) {
+    const strip = within(await warningsSection()).getByRole("button", { name });
+    await app.user.click(strip);
+    return { strip, dialog: await screen.findByRole("dialog") };
+  }
+
+  it("shows FMI's whole warning in its own words, with no \"What to do\" when FMI sends no instruction", async () => {
+    const app = await openPlace(OULU);
+    app.clock.advance(2 * MINUTE_MS);
+
+    const { dialog } = await openStrip(app, "Yellow warning: Traffic weather warning");
+
+    expect(screen.getByRole("dialog", { name: "Yellow warning Traffic weather warning" })).toBe(dialog);
+    expect(within(dialog).getByText("Yellow warning").closest("[data-warning-level]")?.getAttribute("data-warning-level")).toBe(
+      "yellow",
+    );
+    expect(sheetTexts(dialog)).toEqual([
+      "Traffic weather warning",
+      "Sat 11:00 – Sun 0:00",
+      "Oulu",
+      "What to expect",
+      "Traffic weather warning: From Saturday noon to the night between Saturday and Sunday, probability for bad road conditions is 20% because of freezing drizzle and rising temperature.",
+      "Issued Thu 20:07 · checked 2 minutes ago",
+    ]);
+    expect(within(dialog).getByText("Official · Finland")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "FMI warnings" }).getAttribute("href")).toBe(
+      "https://en.ilmatieteenlaitos.fi/warnings",
+    );
+    expect(within(dialog).queryByText(/smhi\.se/)).toBeNull();
+  });
+
+  it('shows "What to do" with the instruction exactly as the source sent it', async () => {
+    const app = await openPlace(NEW_YORK);
+    const sent = (JSON.parse(FIXTURES.nwsWarnings.body) as { features: { properties: Record<string, string> }[] }).features
+      .map((feature) => feature.properties)
+      .find((properties) => properties.event === "Wind Advisory")!;
+
+    const { dialog } = await openStrip(app, "Yellow warning: Wind Advisory");
+
+    const texts = sheetTexts(dialog);
+    expect(texts.slice(3, 7)).toEqual(["What to expect", sent.description, "What to do", sent.instruction]);
+    expect(within(dialog).getByText("Official · United States")).toBeTruthy();
+  });
+
+  it("adds SMHI's notice to an SMHI warning", async () => {
+    const app = await openPlace(UPPSALA, { responses: SMHI_EDITED });
+
+    const { dialog } = await openStrip(app, "Orange warning: Snow");
+
+    expect(within(dialog).getByText("Times may differ from smhi.se. For real-time warnings, see smhi.se.")).toBeTruthy();
+    expect(within(dialog).getByText("Official · Sweden")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "SMHI warnings" }).getAttribute("href")).toBe(
+      "https://www.smhi.se/en/weather/warnings-and-forecasts/warnings-and-advisories",
+    );
+  });
+
+  it('reads "Until further notice" for a warning the source issued without an end', async () => {
+    const app = await openPlace(JONKOPING, { responses: SMHI_EDITED });
+
+    const section = await warningsSection();
+    expect(strips(section)).toEqual([
+      { level: "yellow", name: "Yellow warning: Risk for water shortage", when: "Until further notice" },
+    ]);
+
+    const { dialog } = await openStrip(app, "Yellow warning: Risk for water shortage");
+    expect(sheetTexts(dialog).slice(0, 3)).toEqual(["Risk for water shortage", "Until further notice", "Jönköping County"]);
+  });
+
+  it("closes on browser back and returns focus to the strip", async () => {
+    const app = await openPlace(OULU);
+    const { strip } = await openStrip(app, "Yellow warning: Traffic weather warning");
+
+    await act(async () => window.history.back());
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(strip);
+    expect(screen.getByRole("heading", { level: 1, name: "Oulu" })).toBeTruthy();
+  });
+
+  it("opens from the keyboard with focus on Close, and Escape or Close takes it back off the history", async () => {
+    const app = await openPlace(OULU);
+    const strip = within(await warningsSection()).getByRole("button", {
+      name: "Yellow warning: Traffic weather warning",
+    });
+    const before = window.history.state;
+
+    strip.focus();
+    await app.user.keyboard("{Enter}");
+    const dialog = await screen.findByRole("dialog");
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Close" }));
+
+    await app.user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(strip);
+    expect(window.history.state).toEqual(before);
+
+    await app.user.keyboard("{Enter}");
+    await app.user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(strip);
+    expect(window.history.state).toEqual(before);
+  });
+});
+
+async function openPlaces(places: Place[], options: RenderAppOptions = {}) {
+  const app = await renderApp({
+    language: "en-GB",
+    ...options,
+    stored: { [PLACES_KEY]: { version: 1, places, lastViewedPlaceId: places[0]!.id } },
+  });
+  await screen.findAllByLabelText("Current temperature");
+  return app;
+}
+
+async function openSettings(app: Awaited<ReturnType<typeof renderApp>>) {
+  await app.user.click(screen.getByRole("button", { name: "Settings" }));
+  await screen.findByRole("heading", { level: 1, name: "Settings" });
+}
+
+function pill(name: RegExp) {
+  const row = screen.getByRole("button", { name });
+  const marker = row.querySelector<HTMLElement>("[data-warning-level]");
+  return marker && { level: marker.dataset.warningLevel, text: marker.textContent };
+}
+
+describe("places list warning pill", () => {
+  it("marks a place with its highest warning level and first warning's event, plus a count of the rest", async () => {
+    const app = await openPlaces([OULU, NEW_YORK, BERLIN], { responses: withWarnings(TRAFFIC, RAIN, WIND) });
+    await warningsSection();
+    await vi.waitFor(() => expect(app.upstream.callsTo("nwsWarnings")).toHaveLength(1));
+
+    await openSettings(app);
+
+    expect(pill(/^Oulu/)).toEqual({ level: "red", text: "Red warning: Wind warning +2" });
+    expect(screen.getByRole("button", { name: /^Oulu.*Red warning: Wind warning \+2$/ })).toBeTruthy();
+    expect(pill(/^New York/)).toEqual({ level: "yellow", text: "Yellow warning: Wind Advisory +1" });
+    expect(pill(/^Berlin/)).toBeNull();
+  });
+
+  it("shows the event alone when there is one warning, and nothing for a place without warnings", async () => {
+    const app = await openPlaces([OULU, HELSINKI], { responses: withWarnings(WIND) });
+    await warningsSection();
+    await vi.waitFor(() => expect(app.apiCallsTo("/api/warnings")).toHaveLength(2));
+
+    await openSettings(app);
+
+    expect(pill(/^Oulu/)).toEqual({ level: "orange", text: "Orange warning: Wind warning" });
+    expect(pill(/^Helsinki/)).toBeNull();
+  });
+
+  it("shows a warning the source issued without an end", async () => {
+    const app = await openPlaces([JONKOPING], { responses: { smhiWarnings: FIXTURES.smhiWarningsEdited } });
+    await warningsSection();
+
+    await openSettings(app);
+
+    expect(pill(/^Jönköping/)).toEqual({ level: "yellow", text: "Yellow warning: Risk for water shortage" });
+  });
+
+  it("asks for no warnings when settings opens, even for warnings older than WARNINGS_MAX_AGE, and shows no pill for them", async () => {
+    const app = await openPlaces([OULU], { responses: withWarnings(WIND) });
+    await warningsSection();
+    const calls = app.apiCallsTo("/api/warnings").length;
+
+    await openSettings(app);
+    expect(pill(/^Oulu/)).not.toBeNull();
+    await app.user.click(screen.getByRole("button", { name: "Back" }));
+    await warningsSection();
+
+    app.clock.advance(11 * MINUTE_MS);
+    await openSettings(app);
+    await act(async () => {});
+
+    expect(app.apiCallsTo("/api/warnings")).toHaveLength(calls);
+    expect(pill(/^Oulu/)).toBeNull();
+  });
+});
+
+describe("warnings attribution", () => {
+  const FMI_CREDIT = "Finnish Meteorological Institute, CC BY 4.0";
+
+  it("credits the warnings source in the footer when it differs from the place source", async () => {
+    await openPlace({ ...OULU, source: "smhi" }, { responses: withWarnings(WIND) });
+    await warningsSection();
+
+    const footer = screen.getByRole("article", { name: "Oulu" }).querySelector("footer")!;
+    expect(await within(footer).findByRole("link", { name: FMI_CREDIT })).toBeTruthy();
+    expect(within(footer).getByRole("link", { name: "SMHI, CC BY 4.0" })).toBeTruthy();
+    expect(footer.textContent).toContain(`Warnings: ${FMI_CREDIT}`);
+  });
+
+  it("credits the place source once when it is also the warnings source", async () => {
+    await openPlace(OULU, { responses: withWarnings(WIND) });
+    await warningsSection();
+
+    const footer = screen.getByRole("article", { name: "Oulu" }).querySelector("footer")!;
+    expect(within(footer).getAllByRole("link", { name: FMI_CREDIT })).toHaveLength(1);
+    expect(footer.textContent).not.toContain("Warnings:");
+  });
+});

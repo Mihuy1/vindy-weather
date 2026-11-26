@@ -1,0 +1,256 @@
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { WARNINGS_MAX_AGE } from "@vindy/core";
+import { createApp, type ErrorBody, type WarningsResponse } from "./app.ts";
+
+const config = { contact: "test@example.com" };
+const dir = new URL("../../../packages/core/fixtures/fmi-warnings/", import.meta.url);
+const FEED = readFileSync(new URL("feed.xml", dir), "utf8");
+const RECORDED_AT = new Date(
+  (JSON.parse(readFileSync(new URL("feed.json", dir), "utf8")) as { recordedAt: string }).recordedAt,
+);
+
+const smhiDir = new URL("../../../packages/core/fixtures/smhi-warnings/", import.meta.url);
+const SMHI_FEED = readFileSync(new URL("edited.json", smhiDir), "utf8");
+
+const YLIVIESKA = { country: "FI", lat: "64.0722", lon: "24.5336" };
+const PORI = { country: "FI", lat: "61.4851", lon: "21.7974" };
+const HELSINKI = { country: "FI", lat: "60.1699", lon: "24.9384" };
+
+function upstream(respond: () => Response | Promise<Response> = () => new Response(FEED, { status: 200 })) {
+  const calls: string[] = [];
+  const fetch: typeof globalThis.fetch = async (input) => {
+    calls.push(String(input));
+    return respond();
+  };
+  return { fetch, calls };
+}
+
+function clock(start = RECORDED_AT) {
+  let current = start;
+  return {
+    now: () => current,
+    advance: (ms: number) => {
+      current = new Date(current.getTime() + ms);
+    },
+  };
+}
+
+function warningsPath(query: Record<string, string>): string {
+  return `/api/warnings?${new URLSearchParams(query)}`;
+}
+
+async function getWarnings(query: Record<string, string>, fetch = upstream().fetch) {
+  return createApp({ config, fetch, now: () => RECORDED_AT }).request(warningsPath(query));
+}
+
+beforeEach(() => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("GET /api/warnings: query validation", () => {
+  it.each([
+    ["no country", { lat: YLIVIESKA.lat, lon: YLIVIESKA.lon }],
+    ["no lat", { country: "FI", lon: YLIVIESKA.lon }],
+    ["no lon", { country: "FI", lat: YLIVIESKA.lat }],
+    ["a three-letter country", { ...YLIVIESKA, country: "FIN" }],
+    ["lat above 90", { ...YLIVIESKA, lat: "90.1" }],
+    ["a lon in exponent notation", { ...YLIVIESKA, lon: "2e1" }],
+  ])("rejects %s with 400 without calling the source", async (_case, query) => {
+    const { fetch, calls } = upstream();
+    const res = await getWarnings(query, fetch);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: expect.stringMatching(/^Invalid query/) });
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("GET /api/warnings: countries", () => {
+  it.each(["DE", "DK"])("returns no warnings and calls no source for %s, which has no national source", async (country) => {
+    const { fetch, calls } = upstream();
+    const res = await getWarnings({ country, lat: "55.6761", lon: "12.5683" }, fetch);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ warnings: [] });
+    expect(calls).toEqual([]);
+  });
+
+  it("asks the national source of the place's country, whatever the coordinates", async () => {
+    const { fetch, calls } = upstream();
+    const res = await getWarnings({ ...YLIVIESKA, country: "fi" }, fetch);
+    expect(res.status).toBe(200);
+    expect(calls).toEqual(["https://alerts.fmi.fi/cap/feed/atom_en-GB.xml"]);
+  });
+});
+
+describe("GET /api/warnings: FMI", () => {
+  it("returns the FMI warning whose area contains a Finnish place", async () => {
+    const res = await getWarnings(YLIVIESKA);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      source: "fmi",
+      fetchedAt: RECORDED_AT.toISOString(),
+      warnings: [
+        {
+          id: "urn:oid:2.49.0.1.246.0.0.2026.28490849.47319883865070637693896504865793868268",
+          replaces: [
+            "urn:oid:2.49.0.1.246.0.0.2026.28481191.47319883865070637693896504865793868268",
+            "urn:oid:2.49.0.1.246.0.0.2026.28470541.47319883865070637693896504865793868268",
+          ],
+          event: "Traffic weather warning",
+          level: "yellow",
+          onset: "2026-11-28T09:00:00.000Z",
+          ends: "2026-11-28T22:00:00.000Z",
+          issued: "2026-11-26T18:07:29.000Z",
+          area: "Ylivieska",
+          description:
+            "Traffic weather warning: From Saturday noon to the night between Saturday and Sunday, probability for bad road conditions is 20% because of freezing drizzle and rising temperature.",
+          web: "https://en.ilmatieteenlaitos.fi/warnings",
+        },
+      ],
+    } satisfies WarningsResponse);
+  });
+
+  it.each([
+    ["Pori, on the coast of a sea area with a wind warning", PORI],
+    ["Hanko, inside the polygon of a sea area with a wind warning", { country: "FI", lat: "59.8236", lon: "22.9681" }],
+    ["Helsinki", HELSINKI],
+  ])("returns no warnings for %s", async (_case, query) => {
+    const res = await getWarnings(query);
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as WarningsResponse).warnings).toEqual([]);
+  });
+
+  it("returns only the land warning for Kaskinen, inside both a sea area's and Ostrobothnia's polygons", async () => {
+    const res = await getWarnings({ country: "FI", lat: "62.3844", lon: "21.2231" });
+    const { warnings } = (await res.json()) as WarningsResponse;
+    expect(warnings.map((w) => [w.event, w.area])).toEqual([["Traffic weather warning", "Ostrobothnia"]]);
+  });
+
+  it("drops warnings that have ended by the time of the request", async () => {
+    const app = createApp({ config, fetch: upstream().fetch, now: () => new Date("2026-11-28T22:00:00Z") });
+    const res = await app.request(warningsPath(YLIVIESKA));
+    expect(((await res.json()) as WarningsResponse).warnings).toEqual([]);
+  });
+});
+
+describe("GET /api/warnings: SMHI", () => {
+  const UPPSALA = { country: "SE", lat: "59.8586", lon: "17.6389" };
+
+  function byUrl() {
+    const calls: string[] = [];
+    const fetch: typeof globalThis.fetch = async (input) => {
+      calls.push(String(input));
+      return new Response(String(input).includes("smhi.se") ? SMHI_FEED : FEED, { status: 200 });
+    };
+    return { fetch, calls };
+  }
+
+  it("returns the SMHI warning whose area contains a Swedish place", async () => {
+    const res = await getWarnings(UPPSALA, byUrl().fetch);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      source: "smhi",
+      fetchedAt: RECORDED_AT.toISOString(),
+      warnings: [
+        {
+          id: "10252",
+          event: "Snow",
+          level: "orange",
+          onset: "2026-11-26T15:00:00.000Z",
+          ends: "2026-11-27T12:00:00.000Z",
+          issued: "2026-11-26T12:30:00.000Z",
+          area: "Uppsala County",
+          description: "20-30 cm of snow.",
+          instruction: "Avoid unnecessary travel.",
+          web: "https://www.smhi.se/en/weather/warnings-and-forecasts/warnings-and-advisories",
+        },
+      ],
+    } satisfies WarningsResponse);
+  });
+
+  it("asks SMHI for Haparanda in Sweden and FMI for Tornio across the border in Finland", async () => {
+    const { fetch, calls } = byUrl();
+    const app = createApp({ config, fetch, now: () => RECORDED_AT });
+    const haparanda = (await (await app.request(warningsPath({ country: "SE", lat: "65.8355", lon: "24.1368" }))).json()) as {
+      source: string;
+    };
+    const tornio = (await (await app.request(warningsPath({ country: "FI", lat: "65.8481", lon: "24.1466" }))).json()) as {
+      source: string;
+    };
+    expect([haparanda.source, tornio.source]).toEqual(["smhi", "fmi"]);
+    expect(calls).toEqual([
+      "https://opendata-download-warnings.smhi.se/ibww/api/version/1/warning.json",
+      "https://alerts.fmi.fi/cap/feed/atom_en-GB.xml",
+    ]);
+  });
+
+  it("answers 502 with the source when SMHI sends something unparseable", async () => {
+    const res = await getWarnings(UPPSALA, upstream(() => new Response("<html>Maintenance</html>", { status: 200 })).fetch);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "SMHI isn't responding", source: "smhi" } satisfies ErrorBody);
+  });
+});
+
+describe("GET /api/warnings: cache", () => {
+  it("fetches the FMI feed once for different Finnish places within WARNINGS_MAX_AGE", async () => {
+    const { fetch, calls } = upstream();
+    const { now, advance } = clock();
+    const app = createApp({ config, fetch, now });
+    const first = (await (await app.request(warningsPath(YLIVIESKA))).json()) as WarningsResponse;
+    advance(WARNINGS_MAX_AGE - 1);
+    const second = (await (await app.request(warningsPath(PORI))).json()) as WarningsResponse;
+    expect(calls).toHaveLength(1);
+    expect(first.warnings).toHaveLength(1);
+    expect(second).toEqual({ source: "fmi", fetchedAt: RECORDED_AT.toISOString(), warnings: [] });
+  });
+
+  it("shares one FMI request between concurrent requests", async () => {
+    const { fetch, calls } = upstream();
+    const app = createApp({ config, fetch, now: () => RECORDED_AT });
+    const responses = await Promise.all([app.request(warningsPath(YLIVIESKA)), app.request(warningsPath(HELSINKI))]);
+    expect(responses.map((res) => res.status)).toEqual([200, 200]);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("fetches the FMI feed again once WARNINGS_MAX_AGE has passed since it was fetched", async () => {
+    const { fetch, calls } = upstream();
+    const { now, advance } = clock();
+    const app = createApp({ config, fetch, now });
+    await app.request(warningsPath(YLIVIESKA));
+    advance(WARNINGS_MAX_AGE);
+    const res = await app.request(warningsPath(YLIVIESKA));
+    expect(calls).toHaveLength(2);
+    expect(((await res.json()) as { fetchedAt: string }).fetchedAt).toBe(
+      new Date(RECORDED_AT.getTime() + WARNINGS_MAX_AGE).toISOString(),
+    );
+  });
+
+  it("answers 502 instead of serving expired warnings when FMI fails", async () => {
+    let up = true;
+    const { fetch } = upstream(() => (up ? new Response(FEED, { status: 200 }) : new Response("", { status: 503 })));
+    const { now, advance } = clock();
+    const app = createApp({ config, fetch, now });
+    expect((await app.request(warningsPath(YLIVIESKA))).status).toBe(200);
+    up = false;
+    advance(WARNINGS_MAX_AGE);
+    const res = await app.request(warningsPath(YLIVIESKA));
+    expect(res.status).toBe(502);
+  });
+});
+
+describe("GET /api/warnings: errors", () => {
+  it.each([
+    ["is down", () => new Response("Service Unavailable", { status: 503 })],
+    ["can't be reached", () => Promise.reject(new TypeError("fetch failed"))],
+    ["sends something unparseable", () => new Response("<html>Maintenance</html>", { status: 200 })],
+  ])("answers 502 with the source when FMI %s", async (_case, respond) => {
+    const res = await getWarnings(YLIVIESKA, upstream(respond).fetch);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "FMI isn't responding", source: "fmi" } satisfies ErrorBody);
+  });
+});

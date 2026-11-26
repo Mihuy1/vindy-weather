@@ -1,6 +1,7 @@
 import { QueryClient, queryOptions, type Query, keepPreviousData } from "@tanstack/react-query";
 import type { PersistedClient, Persister } from "@tanstack/react-query-persist-client";
-import type { Coordinates, Forecast, SourceId } from "@vindy/core";
+import type { WarningsResponse } from "@vindy/api";
+import { nationalSource, WARNINGS_MAX_AGE, type Coordinates, type Forecast, type SourceId } from "@vindy/core";
 import { apiError, type Api } from "./api.ts";
 import type { KeyValueStorage } from "./store/storage.ts";
 
@@ -81,6 +82,38 @@ export function forecastQuery(api: Api, now: () => Date, { source, coordinates, 
     refetchOnWindowFocus: true,
     refetchInterval: false,
     gcTime: FORECAST_GC_TIME_MS,
+  });
+}
+
+export interface WarningsTarget {
+  country: string;
+  coordinates: Coordinates;
+}
+
+export function warningsKey(country: string, coordinates: Coordinates) {
+  return ["warnings", country.toUpperCase(), roundCoordinate(coordinates.lat), roundCoordinate(coordinates.lon)] as const;
+}
+
+export function warningsStaleTime(data: WarningsResponse | undefined, now: Date): number {
+  if (!data || !("fetchedAt" in data)) return 0;
+  return now.getTime() >= Date.parse(data.fetchedAt) + WARNINGS_MAX_AGE ? 0 : Infinity;
+}
+
+export function warningsQuery(api: Api, now: () => Date, { country, coordinates }: WarningsTarget) {
+  const key = warningsKey(country, coordinates);
+  const [, code, lat, lon] = key;
+  return queryOptions({
+    queryKey: key,
+    queryFn: async (): Promise<WarningsResponse> => {
+      const res = await api.api.warnings.$get({ query: { country: code, lat: String(lat), lon: String(lon) } });
+      if (!res.ok) throw await apiError(res);
+      return (await res.json()) as WarningsResponse;
+    },
+    enabled: nationalSource(country) !== undefined,
+    staleTime: (query) => warningsStaleTime(query.state.data, now()),
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchInterval: false,
   });
 }
 

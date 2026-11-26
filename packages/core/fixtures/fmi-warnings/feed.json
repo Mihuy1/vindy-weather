@@ -1,0 +1,10 @@
+{
+  "url": "https://alerts.fmi.fi/cap/feed/atom_en-GB.xml",
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, no-store, must-revalidate",
+    "last-modified": "Thu, 26 Nov 2026 18:07:29 GMT",
+    "etag": "W/\"6b087561-ac301\""
+  },
+  "recordedAt": "2026-11-26T18:25:59.207Z"
+}

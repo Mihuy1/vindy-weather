@@ -60,6 +60,32 @@
     "low": "Low {{value}}",
     "high": "High {{value}}"
   },
+  "warnings": {
+    "title": "Warnings",
+    "level": {
+      "yellow": "Yellow warning",
+      "orange": "Orange warning",
+      "red": "Red warning"
+    },
+    "at": "{{day}} {{time}}",
+    "activeRange": "Now – {{end}}",
+    "range": "{{start}} – {{end}}",
+    "more_one": "+{{count}} more warning",
+    "more_other": "+{{count}} more warnings",
+    "unavailable": "Warnings unavailable · {{source}}",
+    "untilFurtherNotice": "Until further notice",
+    "fromUntilFurtherNotice": "From {{start}} until further notice",
+    "close": "Close",
+    "whatToExpect": "What to expect",
+    "whatToDo": "What to do",
+    "issued": "Issued {{time}} · checked {{ago}}",
+    "issuedJustChecked": "Issued {{time}} · checked just now",
+    "sourceLink": "{{source}} warnings",
+    "smhiNotice": "Times may differ from smhi.se. For real-time warnings, see smhi.se.",
+    "pill_one": "{{event}} +{{count}}",
+    "pill_other": "{{event}} +{{count}}",
+    "credit": "Warnings:"
+  },
   "conditions": {
     "clear": "Clear",
     "mostly-clear": "Mostly clear",
