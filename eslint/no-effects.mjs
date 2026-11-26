@@ -2,7 +2,7 @@ import { parse } from "@babel/parser";
 
 const BANNED = new Set(["useEffect", "useLayoutEffect"]);
 
-function babelPlugins(filePath) {
+export function babelPlugins(filePath) {
   const plugins = [];
   if (/\.([cm]?ts|tsx)$/.test(filePath)) plugins.push("typescript");
   if (/\.(tsx|jsx)$/.test(filePath)) plugins.push("jsx");
@@ -15,7 +15,7 @@ function bannedName(node) {
   return undefined;
 }
 
-function* walk(node) {
+export function* walk(node) {
   if (!node || typeof node.type !== "string") return;
   yield node;
   for (const [key, value] of Object.entries(node)) {
