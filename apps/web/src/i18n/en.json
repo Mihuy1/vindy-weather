@@ -72,7 +72,10 @@
     "range": "{{start}} – {{end}}",
     "more_one": "+{{count}} more warning",
     "more_other": "+{{count}} more warnings",
-    "unavailable": "Warnings unavailable · {{source}}"
+    "unavailable": "Warnings unavailable · {{source}}",
+    "pill_one": "{{event}} +{{count}}",
+    "pill_other": "{{event}} +{{count}}",
+    "credit": "Warnings:"
   },
   "conditions": {
     "clear": "Clear",

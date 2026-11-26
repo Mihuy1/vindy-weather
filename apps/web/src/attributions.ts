@@ -36,3 +36,7 @@ export const CREDITED: readonly Credited[] = [
   { kind: "service", id: "openstreetmap", use: "currentLocation", credits: [NOMINATIM_ATTRIBUTION] },
   { kind: "service", id: "meteocons", use: "weatherIcons", credits: [METEOCONS_ATTRIBUTION] },
 ];
+
+export function sourceCredits(id: SourceId): readonly Attribution[] {
+  return CREDITED.find((entry) => entry.kind === "source" && entry.id === id)?.credits ?? [];
+}

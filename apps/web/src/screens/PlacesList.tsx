@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFormatter, usePlaces, useServices } from "../AppContext.tsx";
+import { WarningPill } from "../components/WarningPill.tsx";
 import type { Place } from "../store/places.ts";
 
 export interface PlacesListProps {
@@ -45,6 +46,12 @@ export function PlacesList({ onSelectPlace }: PlacesListProps) {
               </b>
               <span>{summary}</span>
             </span>
+          );
+          const rowContent = (
+            <>
+              {labelContent}
+              <WarningPill place={place} />
+            </>
           );
 
           return (
@@ -101,10 +108,10 @@ export function PlacesList({ onSelectPlace }: PlacesListProps) {
               </svg>
               {onSelectPlace ? (
                 <button type="button" className="place-row-main" onClick={() => onSelectPlace(place)}>
-                  {labelContent}
+                  {rowContent}
                 </button>
               ) : (
-                <div className="place-row-main">{labelContent}</div>
+                <div className="place-row-main">{rowContent}</div>
               )}
               {!isCurrent && (
                 <div className="reorder-btns">

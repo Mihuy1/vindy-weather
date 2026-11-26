@@ -636,6 +636,47 @@ h1 {
   font-size: 13px;
 }
 
+.warn-pill {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 4px;
+  flex: none;
+  max-width: 50%;
+  margin-left: 8px;
+  padding: 1px 8px 1px 6px;
+  border: 1px solid;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.warn-pill-tx {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.warn-pill[data-warning-level="yellow"] {
+  background: var(--warn-yellow-bg);
+  color: var(--warn-yellow-fg);
+  border-color: var(--warn-yellow-border);
+}
+
+.warn-pill[data-warning-level="orange"] {
+  background: var(--warn-orange-bg);
+  color: var(--warn-orange-fg);
+  border-color: var(--warn-orange-border);
+}
+
+.warn-pill[data-warning-level="red"] {
+  background: var(--warn-red-bg);
+  color: var(--warn-red-fg);
+  border-color: var(--warn-red-border);
+}
+
 .warnings .quiet {
   margin: 0 2px;
   color: var(--mut);

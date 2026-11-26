@@ -315,3 +315,91 @@ describe("refreshing warnings", () => {
     expect(app.apiCallsTo("/api/forecast")).toHaveLength(2);
   });
 });
+
+async function openPlaces(places: Place[], options: RenderAppOptions = {}) {
+  const app = await renderApp({
+    language: "en-GB",
+    ...options,
+    stored: { [PLACES_KEY]: { version: 1, places, lastViewedPlaceId: places[0]!.id } },
+  });
+  await screen.findAllByLabelText("Current temperature");
+  return app;
+}
+
+async function openSettings(app: Awaited<ReturnType<typeof renderApp>>) {
+  await app.user.click(screen.getByRole("button", { name: "Settings" }));
+  await screen.findByRole("heading", { level: 1, name: "Settings" });
+}
+
+function pill(name: RegExp) {
+  const row = screen.getByRole("button", { name });
+  const marker = row.querySelector<HTMLElement>("[data-warning-level]");
+  return marker && { level: marker.dataset.warningLevel, text: marker.textContent };
+}
+
+describe("places list warning pill", () => {
+  it("marks a place with its highest warning level and first warning's event, plus a count of the rest", async () => {
+    const app = await openPlaces([OULU, NEW_YORK, BERLIN], { responses: withWarnings(TRAFFIC, RAIN, WIND) });
+    await warningsSection();
+    await vi.waitFor(() => expect(app.upstream.callsTo("nwsWarnings")).toHaveLength(1));
+
+    await openSettings(app);
+
+    expect(pill(/^Oulu/)).toEqual({ level: "red", text: "Red warning: Wind warning +2" });
+    expect(screen.getByRole("button", { name: /^Oulu.*Red warning: Wind warning \+2$/ })).toBeTruthy();
+    expect(pill(/^New York/)).toEqual({ level: "yellow", text: "Yellow warning: Wind Advisory +1" });
+    expect(pill(/^Berlin/)).toBeNull();
+  });
+
+  it("shows the event alone when there is one warning, and nothing for a place without warnings", async () => {
+    const app = await openPlaces([OULU, HELSINKI], { responses: withWarnings(WIND) });
+    await warningsSection();
+    await vi.waitFor(() => expect(app.apiCallsTo("/api/warnings")).toHaveLength(2));
+
+    await openSettings(app);
+
+    expect(pill(/^Oulu/)).toEqual({ level: "orange", text: "Orange warning: Wind warning" });
+    expect(pill(/^Helsinki/)).toBeNull();
+  });
+
+  it("asks for no warnings when settings opens, even for warnings older than WARNINGS_MAX_AGE, and shows no pill for them", async () => {
+    const app = await openPlaces([OULU], { responses: withWarnings(WIND) });
+    await warningsSection();
+    const calls = app.apiCallsTo("/api/warnings").length;
+
+    await openSettings(app);
+    expect(pill(/^Oulu/)).not.toBeNull();
+    await app.user.click(screen.getByRole("button", { name: "Back" }));
+    await warningsSection();
+
+    app.clock.advance(11 * MINUTE_MS);
+    await openSettings(app);
+    await act(async () => {});
+
+    expect(app.apiCallsTo("/api/warnings")).toHaveLength(calls);
+    expect(pill(/^Oulu/)).toBeNull();
+  });
+});
+
+describe("warnings attribution", () => {
+  const FMI_CREDIT = "Finnish Meteorological Institute, CC BY 4.0";
+
+  it("credits the warnings source in the footer when it differs from the place source", async () => {
+    await openPlace({ ...OULU, source: "smhi" }, { responses: withWarnings(WIND) });
+    await warningsSection();
+
+    const footer = screen.getByRole("article", { name: "Oulu" }).querySelector("footer")!;
+    expect(await within(footer).findByRole("link", { name: FMI_CREDIT })).toBeTruthy();
+    expect(within(footer).getByRole("link", { name: "SMHI, CC BY 4.0" })).toBeTruthy();
+    expect(footer.textContent).toContain(`Warnings: ${FMI_CREDIT}`);
+  });
+
+  it("credits the place source once when it is also the warnings source", async () => {
+    await openPlace(OULU, { responses: withWarnings(WIND) });
+    await warningsSection();
+
+    const footer = screen.getByRole("article", { name: "Oulu" }).querySelector("footer")!;
+    expect(within(footer).getAllByRole("link", { name: FMI_CREDIT })).toHaveLength(1);
+    expect(footer.textContent).not.toContain("Warnings:");
+  });
+});
