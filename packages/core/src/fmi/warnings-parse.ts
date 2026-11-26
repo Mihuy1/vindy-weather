@@ -29,7 +29,7 @@ function readAlert(alert: string, warnings: SourceWarning[], cancelled: Set<stri
   }
   const issued = time(required(alert, "sent"));
   const info = englishInfo(alert);
-  if (info === undefined) return;
+  if (info === undefined || isSeaArea(info)) return;
 
   const onset = time(optional(info, "onset") ?? optional(info, "effective") ?? issued);
   const ends = time(required(info, "expires"));
@@ -60,6 +60,10 @@ function englishInfo(alert: string): string | undefined {
     if (optional(info, "language")?.startsWith("en")) return info;
   }
   return undefined;
+}
+
+function isSeaArea(info: string): boolean {
+  return blocks(info, "eventCode").some((code) => optional(code, "value")?.startsWith("sea"));
 }
 
 function level(info: string): WarningLevel {

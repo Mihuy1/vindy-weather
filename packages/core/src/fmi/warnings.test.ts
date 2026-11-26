@@ -60,10 +60,8 @@ describe("FMI warnings feed", () => {
 
   it("returns one warning per area of each alert, in English, with the event verbatim", async () => {
     const { warnings } = await fmiWarnings.fetchWarnings(feed().ctx);
-    expect(warnings).toHaveLength(45);
-    expect(new Set(warnings.map((w) => w.event))).toEqual(
-      new Set(["Wind warning for sea areas", "Traffic weather warning"]),
-    );
+    expect(warnings).toHaveLength(29);
+    expect(new Set(warnings.map((w) => w.event))).toEqual(new Set(["Traffic weather warning"]));
     const kalajoki = warnings.find((w) => w.area === "Kalajoki");
     expect(kalajoki).toEqual({
       id: TRAFFIC_ID,
@@ -92,8 +90,13 @@ describe("FMI warnings feed", () => {
       [64.268737, 24.347522],
     ]);
     expect(polygon!.at(-1)).toEqual(polygon![0]);
-    const sea = warnings.filter((w) => w.area === "Southern Sea of Bothnia");
-    expect(sea.map((w) => w.polygons!.length)).toEqual([2, 2, 2]);
+  });
+
+  it("leaves out sea-area alerts, and keeps a land alert's warnings", async () => {
+    const { warnings } = await fmiWarnings.fetchWarnings(feed().ctx);
+    expect(warnings.some((w) => w.event === "Wind warning for sea areas")).toBe(false);
+    const asSea = editedTraffic((alert) => alert.replaceAll("<value>trafficWeather</value>", "<value>seaWind</value>"));
+    expect((await fmiWarnings.fetchWarnings(feed(asSea).ctx)).warnings).toEqual([]);
   });
 
   it.each(["orange", "red"] as const)("takes the %s warning level from the alert's colour", async (colour) => {
@@ -102,7 +105,6 @@ describe("FMI warnings feed", () => {
     );
     const { warnings } = await fmiWarnings.fetchWarnings(feed(body).ctx);
     expect(warnings.find((w) => w.area === "Kalajoki")!.level).toBe(colour);
-    expect(warnings.find((w) => w.area === "The Quark")!.level).toBe("yellow");
   });
 
   it("keeps the instruction when the alert has one, with XML entities decoded", async () => {
@@ -113,20 +115,18 @@ describe("FMI warnings feed", () => {
     );
     const { warnings } = await fmiWarnings.fetchWarnings(feed(body).ctx);
     expect(warnings.find((w) => w.area === "Kalajoki")!.instruction).toBe("Drive slowly & keep your distance.");
-    expect(warnings.find((w) => w.area === "The Quark")).not.toHaveProperty("instruction");
+    expect((await fmiWarnings.fetchWarnings(feed().ctx)).warnings[0]).not.toHaveProperty("instruction");
   });
 
   it("drops a cancelled alert and the alert it cancels", async () => {
-    const body = editedTraffic((alert) =>
-      alert
-        .replace("<msgType>Update</msgType>", "<msgType>Cancel</msgType>")
-        .replace(/<references>[^<]*<\/references>/, `<references>urn:oid:2.49.0.0.246.0,${BOTHNIA_ID},2026-11-26T20:07:29+02:00</references>`),
+    const cancelTraffic = FEED.replace(
+      new RegExp(`(<identifier>${BOTHNIA_ID}</identifier>[\\s\\S]*?)<msgType>Update</msgType>[\\s\\S]*?<references>[^<]*</references>`),
+      `$1<msgType>Cancel</msgType><references>urn:oid:2.49.0.0.246.0,${TRAFFIC_ID},2026-11-26T20:07:29+02:00</references>`,
     );
-    const { warnings } = await fmiWarnings.fetchWarnings(feed(body).ctx);
-    const ids = new Set(warnings.map((w) => w.id));
-    expect(ids.has(TRAFFIC_ID)).toBe(false);
-    expect(ids.has(BOTHNIA_ID)).toBe(false);
-    expect(warnings).toHaveLength(13);
+    expect((await fmiWarnings.fetchWarnings(feed(cancelTraffic).ctx)).warnings).toEqual([]);
+
+    const cancelled = editedTraffic((alert) => alert.replace("<msgType>Update</msgType>", "<msgType>Cancel</msgType>"));
+    expect((await fmiWarnings.fetchWarnings(feed(cancelled).ctx)).warnings).toEqual([]);
   });
 
   it("returns no warnings for a feed with no entries", async () => {

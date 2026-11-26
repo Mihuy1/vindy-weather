@@ -114,11 +114,18 @@ describe("GET /api/warnings: FMI", () => {
 
   it.each([
     ["Pori, on the coast of a sea area with a wind warning", PORI],
+    ["Hanko, inside the polygon of a sea area with a wind warning", { country: "FI", lat: "59.8236", lon: "22.9681" }],
     ["Helsinki", HELSINKI],
-  ])("returns no warnings for %s, outside every warning's area", async (_case, query) => {
+  ])("returns no warnings for %s", async (_case, query) => {
     const res = await getWarnings(query);
     expect(res.status).toBe(200);
     expect(((await res.json()) as WarningsResponse).warnings).toEqual([]);
+  });
+
+  it("returns only the land warning for Kaskinen, inside both a sea area's and Ostrobothnia's polygons", async () => {
+    const res = await getWarnings({ country: "FI", lat: "62.3844", lon: "21.2231" });
+    const { warnings } = (await res.json()) as WarningsResponse;
+    expect(warnings.map((w) => [w.event, w.area])).toEqual([["Traffic weather warning", "Ostrobothnia"]]);
   });
 
   it("drops warnings that have ended by the time of the request", async () => {
