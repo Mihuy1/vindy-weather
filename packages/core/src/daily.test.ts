@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Condition } from "./conditions.ts";
-import { dailyFromHourly } from "./daily.ts";
+import { DAILY_PRECIPITATION_THRESHOLD_MM, dailyFromHourly } from "./daily.ts";
 import type { ForecastInterval, IntervalDurationHours } from "./types.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -188,7 +188,7 @@ describe("dailyFromHourly", () => {
 
   it("weights a mix of 1-hour and 6-hour intervals by hours in 06:00-18:00", () => {
     const clearWins: ForecastInterval[] = [
-      ...hours("2026-01-15T06:00:00Z", 5, () => ({ condition: "rain", temperature: 2, precipitation: 0.4 })),
+      ...hours("2026-01-15T06:00:00Z", 5, () => ({ condition: "rain", temperature: 2, precipitation: 0.08 })),
       interval("2026-01-15T11:00:00Z", 6, "clear", { temperature: 7, precipitation: 0 }),
       interval("2026-01-15T17:00:00Z", 1, "overcast", { temperature: 4, precipitation: 0 }),
     ];
@@ -198,7 +198,7 @@ describe("dailyFromHourly", () => {
         condition: "clear",
         temperatureMin: 2,
         temperatureMax: 7,
-        precipitation: 2,
+        precipitation: 0.4,
       },
     ]);
 
@@ -219,7 +219,7 @@ describe("dailyFromHourly", () => {
     expect(dailyFromHourly(intervals, "UTC")).toEqual([
       {
         date: "2026-01-15",
-        condition: "clear",
+        condition: "snow",
         temperatureMin: -3,
         temperatureMax: 5,
         precipitation: 7.6,
@@ -243,7 +243,7 @@ describe("dailyFromHourly", () => {
     expect(dailyFromHourly(intervals, "Europe/Helsinki")).toEqual([
       {
         date: "2026-01-15",
-        condition: "clear",
+        condition: "snow",
         temperatureMin: -6,
         temperatureMax: -1,
         precipitation: 4.7,
@@ -261,7 +261,7 @@ describe("dailyFromHourly", () => {
     expect(dailyFromHourly(aucklandIntervals, "Pacific/Auckland")).toEqual([
       {
         date: "2026-11-23",
-        condition: "clear",
+        condition: "rain",
         temperatureMin: 14,
         temperatureMax: 21,
         precipitation: 5.5,
@@ -356,6 +356,122 @@ describe("dailyFromHourly", () => {
   it("rounds total precipitation to 0.1 mm", () => {
     const day = hours("2026-01-14T22:00:00Z", 3, (i) => ({ precipitation: [0.1, 0.2, 0.4][i] }));
     expect(dailyFromHourly(day, "Europe/Helsinki")[0]!.precipitation).toBe(0.7);
+  });
+
+  describe("daily condition switch to precipitation", () => {
+    function cloudyDayWith(wetHours: Record<number, Partial<ForecastInterval>>): ForecastInterval[] {
+      return hours("2026-01-14T22:00:00Z", 24, (i) => ({ condition: "overcast", precipitation: 0, ...wetHours[i] }));
+    }
+
+    const eveningShowers = (mm: number) =>
+      Object.fromEntries(
+        [15, 16, 17, 18].map((h) => [h, { condition: "light-rain-showers" as Condition, precipitation: mm }]),
+      );
+
+    it("is 0.5 mm", () => {
+      expect(DAILY_PRECIPITATION_THRESHOLD_MM).toBe(0.5);
+    });
+
+    it("switches a cloudy day with 0.6 mm of evening showers to the shower condition", () => {
+      const day = cloudyDayWith({
+        18: { condition: "light-rain-showers", precipitation: 0.3 },
+        19: { condition: "light-rain-showers", precipitation: 0.3 },
+      });
+      expect(dailyFromHourly(day, "Europe/Helsinki")).toEqual([
+        { date: "2026-01-15", condition: "light-rain-showers", precipitation: 0.6 },
+      ]);
+    });
+
+    it("keeps the usual condition at 0.4 mm", () => {
+      expect(dailyFromHourly(cloudyDayWith(eveningShowers(0.1)), "Europe/Helsinki")).toEqual([
+        { date: "2026-01-15", condition: "overcast", precipitation: 0.4 },
+      ]);
+    });
+
+    it("switches at exactly 0.5 mm and at a total that rounds up to 0.5 mm", () => {
+      const exactly = cloudyDayWith({
+        ...eveningShowers(0.1),
+        19: { condition: "light-rain-showers", precipitation: 0.1 },
+      });
+      expect(dailyFromHourly(exactly, "Europe/Helsinki")[0]).toEqual({
+        date: "2026-01-15",
+        condition: "light-rain-showers",
+        precipitation: 0.5,
+      });
+
+      const roundsUp = cloudyDayWith(eveningShowers(0.12));
+      expect(dailyFromHourly(roundsUp, "Europe/Helsinki")[0]).toEqual({
+        date: "2026-01-15",
+        condition: "light-rain-showers",
+        precipitation: 0.5,
+      });
+    });
+
+    it("keeps a drizzle day under 0.5 mm as drizzle", () => {
+      const day = hours("2026-01-14T22:00:00Z", 24, (i) => ({
+        condition: i >= 6 && i <= 17 ? "drizzle" : "overcast",
+        precipitation: i === 8 ? 0.3 : 0,
+      }));
+      expect(dailyFromHourly(day, "Europe/Helsinki")[0]!.condition).toBe("drizzle");
+    });
+
+    it("gives a tie between precipitation conditions to the more severe one", () => {
+      const day = cloudyDayWith({
+        8: { condition: "light-snow", precipitation: 0.2 },
+        9: { condition: "light-snow", precipitation: 0.2 },
+        20: { condition: "light-rain", precipitation: 0.2 },
+        21: { condition: "light-rain", precipitation: 0.2 },
+      });
+      expect(dailyFromHourly(day, "Europe/Helsinki")[0]!.condition).toBe("light-snow");
+    });
+
+    it("picks the more common of light snow and light rain", () => {
+      const day = cloudyDayWith({
+        8: { condition: "light-snow", precipitation: 0.2 },
+        20: { condition: "light-rain", precipitation: 0.2 },
+        21: { condition: "light-rain", precipitation: 0.2 },
+      });
+      expect(dailyFromHourly(day, "Europe/Helsinki")[0]!.condition).toBe("light-rain");
+    });
+
+    it("keeps the usual condition and the amount when the only precipitation comes from a dry-condition interval", () => {
+      const intervals: ForecastInterval[] = [
+        interval("2026-01-15T00:00:00Z", 6, "clear", { precipitation: 0 }),
+        interval("2026-01-15T06:00:00Z", 6, "partly-cloudy", { precipitation: 0 }),
+        interval("2026-01-15T12:00:00Z", 6, "partly-cloudy", { precipitation: 1.2 }),
+        interval("2026-01-15T18:00:00Z", 6, "overcast", { precipitation: 0 }),
+      ];
+      expect(dailyFromHourly(intervals, "UTC")).toEqual([
+        { date: "2026-01-15", condition: "partly-cloudy", precipitation: 1.2 },
+      ]);
+    });
+
+    it("weights multi-hour intervals by their hours on that local date", () => {
+      const intervals: ForecastInterval[] = [
+        interval("2026-01-14T18:00:00Z", 12, "overcast", { precipitation: 0 }),
+        interval("2026-01-15T06:00:00Z", 6, "overcast", { precipitation: 0 }),
+        interval("2026-01-15T12:00:00Z", 3, "overcast", { precipitation: 0 }),
+        interval("2026-01-15T15:00:00Z", 6, "light-rain", { precipitation: 0.6 }),
+        interval("2026-01-15T21:00:00Z", 1, "rain", { precipitation: 0 }),
+        interval("2026-01-15T22:00:00Z", 1, "rain", { precipitation: 0 }),
+        interval("2026-01-15T23:00:00Z", 1, "rain", { precipitation: 0 }),
+      ];
+      expect(dailyFromHourly(intervals, "UTC")).toEqual([
+        { date: "2026-01-14", condition: "overcast", precipitation: 0 },
+        { date: "2026-01-15", condition: "light-rain", precipitation: 0.6 },
+      ]);
+    });
+
+    it("applies the rule to the hours that are there on a partial first day", () => {
+      const all = hours("2026-01-15T14:00:00Z", 14, (i) => ({
+        condition: i < 2 ? "rain-showers" : i < 8 ? "light-rain-showers" : "overcast",
+        precipitation: i < 8 ? 0.1 : 0,
+      }));
+      expect(dailyFromHourly(all, "Europe/Helsinki")).toEqual([
+        { date: "2026-01-15", condition: "light-rain-showers", precipitation: 0.8 },
+        { date: "2026-01-16", condition: "overcast", precipitation: 0 },
+      ]);
+    });
   });
 
   it("throws a RangeError for an invalid time zone", () => {

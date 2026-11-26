@@ -394,4 +394,30 @@ describe("daily forecast", () => {
     expect(fills.some((fill) => fill.style.left === "0%")).toBe(true);
     expect(fills.some((fill) => fill.style.right === "0%")).toBe(true);
   });
+
+  it("shows a precipitation icon for a cloudy day with 0.5 mm or more of evening showers", async () => {
+    const startMs = Date.parse("2026-11-24T22:00:00Z");
+    let fixture = FIXTURES.fmi;
+    for (let hour = 0; hour < 24; hour += 1) {
+      const iso = new Date(startMs + hour * 60 * 60 * 1000).toISOString().replace(".000Z", "Z");
+      const evening = hour >= 17 && hour <= 20;
+      fixture = withFmiHour(fixture, iso, {
+        SmartSymbol: evening ? 21 : 7,
+        Precipitation1h: evening ? 0.2 : 0,
+        PoP: evening ? 20 : 0,
+      });
+    }
+    const { daily } = await openPlace(HELSINKI, {
+      language: "en-FI",
+      timeZone: "Europe/Helsinki",
+      responses: { fmi: fixture },
+    });
+
+    const tomorrow = within(daily).getAllByRole("listitem")[1]!;
+    expect(within(tomorrow).getByText("Wed 25")).toBeTruthy();
+    expect(within(tomorrow).getByText("0,8 mm")).toBeTruthy();
+    expect(within(tomorrow).getByRole("img", { name: "Light rain showers" }).getAttribute("src")).toBe(
+      CONDITION_ICONS["light-rain-showers"].day,
+    );
+  });
 });

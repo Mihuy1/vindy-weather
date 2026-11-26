@@ -20,7 +20,7 @@ export type {
 } from "./types.ts";
 export { CONDITIONS, isCondition, severity } from "./conditions.ts";
 export type { Condition } from "./conditions.ts";
-export { dailyFromHourly } from "./daily.ts";
+export { DAILY_PRECIPITATION_THRESHOLD_MM, dailyFromHourly } from "./daily.ts";
 export { isDaylight } from "./daylight.ts";
 export { buildForecast } from "./forecast.ts";
 export { NominatimUnavailableError, OutOfCoverageError, SourceUnavailableError } from "./errors.ts";
