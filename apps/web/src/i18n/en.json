@@ -60,6 +60,20 @@
     "low": "Low {{value}}",
     "high": "High {{value}}"
   },
+  "warnings": {
+    "title": "Warnings",
+    "level": {
+      "yellow": "Yellow warning",
+      "orange": "Orange warning",
+      "red": "Red warning"
+    },
+    "at": "{{day}} {{time}}",
+    "activeRange": "Now – {{end}}",
+    "range": "{{start}} – {{end}}",
+    "more_one": "+{{count}} more warning",
+    "more_other": "+{{count}} more warnings",
+    "unavailable": "Warnings unavailable · {{source}}"
+  },
   "conditions": {
     "clear": "Clear",
     "mostly-clear": "Mostly clear",
