@@ -323,6 +323,42 @@ describe("precipitation visibility rules", () => {
       unitSystem: metric,
       expected: null,
     },
+    {
+      label: "a range in inches whose high end rounds to 0 is hidden",
+      input: { min: 0, max: 0.1 },
+      unitSystem: imperial,
+      expected: null,
+    },
+    {
+      label: "a range in inches whose ends round equal collapses to one number",
+      input: { min: 0.15, max: 0.35 },
+      unitSystem: imperial,
+      expected: inches("0.01"),
+    },
+    {
+      label: "a NaN chance is treated as missing",
+      input: { amount: 0.4, chance: Number.NaN },
+      unitSystem: metric,
+      expected: mm("0.4"),
+    },
+    {
+      label: "a NaN chance with no amount is hidden",
+      input: { chance: Number.NaN },
+      unitSystem: metric,
+      expected: null,
+    },
+    {
+      label: "a NaN range end falls back to the single amount",
+      input: { amount: 0.4, min: Number.NaN, max: 0.9 },
+      unitSystem: metric,
+      expected: mm("0.4"),
+    },
+    {
+      label: "a NaN high end with no amount is hidden",
+      input: { min: 0.1, max: Number.NaN },
+      unitSystem: metric,
+      expected: null,
+    },
   ])("$label", ({ input, unitSystem, expected }) => {
     expect(formatPrecipitation(input, unitSystem, "en-US")).toEqual(expected);
   });

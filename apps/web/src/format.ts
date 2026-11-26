@@ -295,14 +295,14 @@ type PrecipitationShown = { mm: number } | { low: number; high: number };
 function shownPrecipitation(input: PrecipitationInput, unitSystem: UnitSystem): PrecipitationShown | undefined {
   const decimals = precipitationDecimals(unitSystem);
   const round = (mm: number) => roundTo(convertPrecipitation(mm, unitSystem), decimals);
-  if (input.min !== undefined && input.max !== undefined) {
-    const low = round(input.min);
-    const high = round(input.max);
+  if (Number.isFinite(input.min) && Number.isFinite(input.max)) {
+    const low = round(input.min!);
+    const high = round(input.max!);
     if (high <= 0) return undefined;
-    return low === high ? { mm: input.max } : { low, high };
+    return low === high ? { mm: input.max! } : { low, high };
   }
-  if (input.amount === undefined) return undefined;
-  return round(input.amount) > 0 ? { mm: input.amount } : undefined;
+  if (!Number.isFinite(input.amount)) return undefined;
+  return round(input.amount!) > 0 ? { mm: input.amount! } : undefined;
 }
 
 function formatRangeEnd(value: number, decimals: number, locale: string): string {
@@ -363,7 +363,7 @@ export function formatPrecipitation(
   locale: string,
   spokenRange: SpokenRange = DEFAULT_SPOKEN_RANGE,
 ): FormattedPrecipitation | null {
-  const chance = input.chance === undefined ? undefined : roundTo(input.chance, 0);
+  const chance = Number.isFinite(input.chance) ? roundTo(input.chance!, 0) : undefined;
   if (chance !== undefined && chance < MIN_SHOWN_PRECIPITATION_CHANCE) return null;
 
   const shown = shownPrecipitation(input, unitSystem);
