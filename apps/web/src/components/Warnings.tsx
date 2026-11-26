@@ -28,14 +28,23 @@ export function WarningTriangle({ size = 18 }: { size?: number }) {
   );
 }
 
-function useWarningTime(timeZone: string, now: Date) {
+export function hasEnded(warning: Warning, now: Date): boolean {
+  return warning.ends !== undefined && Date.parse(warning.ends) <= now.getTime();
+}
+
+export function useWarningTime(timeZone: string, now: Date) {
   const { t } = useTranslation();
   const format = useFormatter();
   const at = (iso: string) => t("warnings.at", { day: format.weekday(iso, timeZone), time: format.time(iso, timeZone) });
-  return (warning: Warning) =>
-    Date.parse(warning.onset) <= now.getTime()
+  return (warning: Warning) => {
+    const active = Date.parse(warning.onset) <= now.getTime();
+    if (warning.ends === undefined) {
+      return active ? t("warnings.untilFurtherNotice") : t("warnings.fromUntilFurtherNotice", { start: at(warning.onset) });
+    }
+    return active
       ? t("warnings.activeRange", { end: at(warning.ends) })
       : t("warnings.range", { start: at(warning.onset), end: at(warning.ends) });
+  };
 }
 
 interface StripProps {
@@ -87,7 +96,7 @@ export function Warnings({ state, timeZone, now, onOpen }: WarningsProps) {
     );
   }
 
-  const current = state.kind === "shown" ? state.warnings.filter((w) => Date.parse(w.ends) > now.getTime()) : [];
+  const current = state.kind === "shown" ? state.warnings.filter((w) => !hasEnded(w, now)) : [];
   if (current.length === 0) return null;
 
   const hidden = expanded ? 0 : Math.max(0, current.length - VISIBLE_WARNINGS);

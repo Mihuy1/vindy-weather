@@ -45,6 +45,7 @@ export const FIXTURES = {
   fmiWarnings: fixture("fmi-warnings/feed.json", "fmi-warnings/feed.xml"),
   smhi: fixture("smhi/helsinki.meta.json", "smhi/helsinki.body.txt"),
   smhiWarnings: fixture("smhi-warnings/feed.meta.json", "smhi-warnings/feed.json"),
+  smhiWarningsEdited: fixture("smhi-warnings/feed.meta.json", "smhi-warnings/edited.json"),
   metno: fixture("metno/helsinki.meta.json", "metno/helsinki.json"),
   metnoTromso: fixture("metno/tromso.meta.json", "metno/tromso.json"),
   metnoWarnings: fixture("metno-warnings/oslo.meta.json", "metno-warnings/oslo.json"),

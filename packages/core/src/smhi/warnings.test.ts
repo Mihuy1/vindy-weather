@@ -16,6 +16,7 @@ const KATRINEHOLM: Coordinates = { lat: 58.9959, lon: 16.2072 };
 const UPPSALA: Coordinates = { lat: 59.8586, lon: 17.6389 };
 const BORGHOLM: Coordinates = { lat: 56.879, lon: 16.656 };
 const KALMAR: Coordinates = { lat: 56.6634, lon: 16.3566 };
+const JONKOPING: Coordinates = { lat: 57.7826, lon: 14.1618 };
 
 const SODERMANLAND_WIND = 3277;
 const KALMAR_WATER = 3180;
@@ -74,6 +75,7 @@ describe("SMHI warnings feed", () => {
   it("returns a warning area in English, with the event verbatim and the instruction apart", async () => {
     const { warnings } = await smhiWarnings.fetchWarnings(feed().ctx);
     expect(warnings.map((w) => [w.event, w.level, w.area])).toEqual([
+      ["Risk for water shortage", "yellow", "Jönköping County"],
       ["Snow", "orange", "Uppsala County"],
       ["Wind", "yellow", "Södermanland County"],
     ]);
@@ -90,6 +92,16 @@ describe("SMHI warnings feed", () => {
       web: "https://www.smhi.se/en/weather/warnings-and-forecasts/warnings-and-advisories",
       polygons: [expect.any(Array)],
     });
+  });
+
+  it("leaves out the end of a warning area that runs until further notice, and keeps it active", async () => {
+    const { warnings } = await smhiWarnings.fetchWarnings(feed().ctx);
+    const untilFurtherNotice = warnings.find((w) => w.area === "Jönköping County")!;
+    expect(untilFurtherNotice).not.toHaveProperty("ends");
+    expect(untilFurtherNotice.onset).toBe("2026-05-18T22:00:00.000Z");
+
+    const muchLater = new Date("2027-06-01T00:00:00Z");
+    expect(warningsAt(warnings, JONKOPING, muchLater).map((w) => w.event)).toEqual(["Risk for water shortage"]);
   });
 
   it("takes the red warning level from the area's level code", async () => {
@@ -176,7 +188,7 @@ describe("SMHI warnings feed: failures", () => {
     ["an unknown level", edited(SODERMANLAND_WIND, (_w, area) => void (area.warningLevel.code = "PURPLE"))],
     ["a garbled polygon point", edited(SODERMANLAND_WIND, (_w, area) => void (area.area.geometry.coordinates[0][0] = ["x", 1]))],
     ["a garbled time", edited(SODERMANLAND_WIND, (_w, area) => void (area.approximateStart = "Friday"))],
-    ["a warning with no end", edited(SODERMANLAND_WIND, (_w, area) => void delete area.approximateEnd)],
+    ["a garbled end", edited(SODERMANLAND_WIND, (_w, area) => void (area.approximateEnd = "until further notice"))],
   ])("throws SourceUnavailableError for %s", async (_case, body) => {
     await expect(smhiWarnings.fetchWarnings(feed(body).ctx)).rejects.toMatchObject({
       name: "SourceUnavailableError",

@@ -57,7 +57,7 @@ function readArea(area: Json, event: string, shared: unknown[]): SourceWarning |
     event,
     level,
     onset: time(area.approximateStart, "start"),
-    ends: time(area.approximateEnd, "end"),
+    ...(area.approximateEnd === undefined ? {} : { ends: time(area.approximateEnd, "end") }),
     issued: time(area.published, "publishing time"),
     area: areaName(area),
     description,
