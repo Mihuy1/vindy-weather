@@ -9,8 +9,18 @@
   --accs: #e7effc;
   --agg-bg: #f1ece2;
   --agg-fg: #7a5c22;
-  --err-bg: #fdf1e4;
-  --err-fg: #8a4b0f;
+  --err-bg: #e8ebef;
+  --err-fg: #14181f;
+  --warn-yellow-bg: #fff6d6;
+  --warn-yellow-fg: #5c4600;
+  --warn-yellow-border: #e3b710;
+  --warn-orange-bg: #ffe8d4;
+  --warn-orange-fg: #7a3300;
+  --warn-orange-border: #ec7a12;
+  --warn-red-bg: #ffe0de;
+  --warn-red-fg: #86110b;
+  --warn-red-border: #d8261c;
+  --warn-glyph: #ffffff;
   --danger-bg: #fbe9e7;
   --danger-fg: #b3261e;
   --cold: #4a8fe0;
@@ -31,8 +41,18 @@
     --accs: #1d2a40;
     --agg-bg: #332a1a;
     --agg-fg: #e4c48a;
-    --err-bg: #3a2614;
-    --err-fg: #f3c18f;
+    --err-bg: #2b313b;
+    --err-fg: #eef1f5;
+    --warn-yellow-bg: #3a3110;
+    --warn-yellow-fg: #ffe48a;
+    --warn-yellow-border: #d9b21c;
+    --warn-orange-bg: #3d2410;
+    --warn-orange-fg: #ffc394;
+    --warn-orange-border: #f08a2c;
+    --warn-red-bg: #41161a;
+    --warn-red-fg: #ffb1ab;
+    --warn-red-border: #f0483d;
+    --warn-glyph: #1b2028;
     --danger-bg: #3b1c1a;
     --danger-fg: #f8a9a3;
     --cold: #6ba8f2;
@@ -535,6 +555,91 @@ h1 {
   padding: 6px 10px;
   font-size: 13px;
   margin-top: 8px;
+}
+
+.warnings {
+  margin: 10px 0 4px;
+}
+
+.warnings ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.warn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid;
+  border-left-width: 5px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.warn[data-warning-level="yellow"] {
+  background: var(--warn-yellow-bg);
+  color: var(--warn-yellow-fg);
+  border-color: var(--warn-yellow-border);
+}
+
+.warn[data-warning-level="orange"] {
+  background: var(--warn-orange-bg);
+  color: var(--warn-orange-fg);
+  border-color: var(--warn-orange-border);
+}
+
+.warn[data-warning-level="red"] {
+  background: var(--warn-red-bg);
+  color: var(--warn-red-fg);
+  border-color: var(--warn-red-border);
+}
+
+.warn-tri {
+  flex: none;
+}
+
+.warn-tx {
+  flex: 1;
+  min-width: 0;
+}
+
+.warn-tx b {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.warn-tx > span {
+  font-size: 13px;
+}
+
+.warn-chev {
+  opacity: 0.6;
+  font-size: 16px;
+}
+
+.warn-more {
+  margin-top: 4px;
+  padding: 2px 4px;
+  color: var(--acc);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.warnings .quiet {
+  margin: 0 2px;
+  color: var(--mut);
+  font-size: 13px;
 }
 
 .link {

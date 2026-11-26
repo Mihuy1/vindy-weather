@@ -36,6 +36,7 @@ export const FIXTURES = {
   },
   fmi: fixture("fmi/helsinki.json", "fmi/helsinki.xml"),
   fmiOutOfCoverage: fixture("fmi/new-york.json", "fmi/new-york.xml"),
+  fmiWarnings: fixture("fmi-warnings/feed.json", "fmi-warnings/feed.xml"),
   smhi: fixture("smhi/helsinki.meta.json", "smhi/helsinki.body.txt"),
   metno: fixture("metno/helsinki.meta.json", "metno/helsinki.json"),
   metnoTromso: fixture("metno/tromso.meta.json", "metno/tromso.json"),
@@ -81,4 +82,34 @@ export function withNwsHourChance(base: Fixture, isoTime: string, chance: number
   if (!period) throw new Error(`The NWS fixture has no hour at ${isoTime}`);
   period.probabilityOfPrecipitation.value = chance;
   return { meta: base.meta, body: JSON.stringify(body) };
+}
+
+const FMI_TRAFFIC_ID = "urn:oid:2.49.0.1.246.0.0.2026.28490849.47319883865070637693896504865793868268";
+const FMI_TRAFFIC_ONSET = "2026-11-28T11:00:00+02:00";
+const FMI_TRAFFIC_EXPIRES = "2026-11-29T00:00:00+02:00";
+
+export interface FmiWarningEdit {
+  event: string;
+  level: "yellow" | "orange" | "red";
+  onset: string;
+  ends: string;
+}
+
+export function withFmiWarnings(base: Fixture, edits: readonly FmiWarningEdit[]): Fixture {
+  const body = base.body;
+  const firstEntry = body.indexOf("<entry>");
+  const identifier = body.indexOf(`<identifier>${FMI_TRAFFIC_ID}</identifier>`);
+  if (firstEntry < 0 || identifier < 0) throw new Error("The FMI warnings fixture has no traffic weather alert");
+  const start = body.lastIndexOf("<entry>", identifier);
+  const end = body.indexOf("</entry>", identifier) + "</entry>".length;
+  const traffic = body.slice(start, end);
+  const entries = edits.map(({ event, level, onset, ends }, index) =>
+    traffic
+      .replaceAll(FMI_TRAFFIC_ID, `${FMI_TRAFFIC_ID}.${index + 1}`)
+      .replace("<event>Traffic weather warning</event>", `<event>${event}</event>`)
+      .replaceAll("<value>yellow</value>", `<value>${level}</value>`)
+      .replaceAll(FMI_TRAFFIC_ONSET, onset)
+      .replaceAll(FMI_TRAFFIC_EXPIRES, ends),
+  );
+  return { meta: base.meta, body: `${body.slice(0, firstEntry)}${entries.join("\n")}\n</feed>\n` };
 }

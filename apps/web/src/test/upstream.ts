@@ -1,6 +1,6 @@
 import { FIXTURES, type Fixture } from "./fixtures.ts";
 
-export type UpstreamService = "search" | "fmi" | "smhi" | "metno" | "nws" | "openmeteo" | "nominatim";
+export type UpstreamService = "search" | "fmi" | "fmiWarnings" | "smhi" | "metno" | "nws" | "openmeteo" | "nominatim";
 
 export interface FakeUpstream {
   fetch: typeof globalThis.fetch;
@@ -15,6 +15,8 @@ function serviceOf(url: URL): UpstreamService {
       return "search";
     case "opendata.fmi.fi":
       return "fmi";
+    case "alerts.fmi.fi":
+      return "fmiWarnings";
     case "opendata-download-metfcst.smhi.se":
       return "smhi";
     case "api.met.no":
