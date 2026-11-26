@@ -193,7 +193,7 @@ describe("precipitation visibility rules", () => {
       expected: null,
     },
     {
-      label: "a 19% chance alone is shown, since the 10% rule replaces the old 20% rule",
+      label: "a 19% chance alone is shown",
       input: { chance: 19 },
       unitSystem: imperial,
       expected: { chance: "19%", chanceIsHigh: false },

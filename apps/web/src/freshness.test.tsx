@@ -97,13 +97,15 @@ describe("refreshing a forecast", () => {
     expect(app.apiCallsTo("/api/forecast")).toHaveLength(1);
     const page = screen.getByRole("article", { name: "Helsinki" });
 
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     pullDown(page, PULL_THRESHOLD_PX / 2);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+    await act(() => vi.runOnlyPendingTimersAsync());
     expect(app.apiCallsTo("/api/forecast")).toHaveLength(1);
 
     pullDown(page);
-
-    await vi.waitFor(() => expect(app.apiCallsTo("/api/forecast")).toHaveLength(2));
+    await act(() => vi.runOnlyPendingTimersAsync());
+    expect(app.apiCallsTo("/api/forecast")).toHaveLength(2);
+    vi.useRealTimers();
     expect(await temperature()).toBeTruthy();
   });
 

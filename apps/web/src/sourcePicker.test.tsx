@@ -79,8 +79,6 @@ async function expectedTemperature(app: AppHarness, query: Record<string, string
   return `${new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(value)}°C`;
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 describe("source picker", () => {
   it("lists only covering sources with badges and marks the default source", async () => {
     const app = await renderApp({
@@ -108,7 +106,6 @@ describe("source picker", () => {
     expect(helsinkiSources.textContent).not.toContain("Open-Meteo");
 
     await app.user.click(screen.getByRole("button", { name: "Back" }));
-    await act(() => sleep(10));
     expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
 
     await openPlaceInSettings(app, /^Springfield/);
@@ -128,7 +125,7 @@ describe("source picker", () => {
     expect(nwsBtn.getAttribute("aria-pressed")).toBe("true");
 
     await app.user.click(screen.getByRole("button", { name: "Back" }));
-    await act(() => sleep(10));
+    expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
 
     await openPlaceInSettings(app, /^Helsinkibreen/);
     expect(await screen.findByRole("heading", { level: 1, name: "Helsinkibreen" })).toBeTruthy();
@@ -222,7 +219,6 @@ describe("source picker", () => {
 
     await act(async () => {
       window.history.back();
-      await sleep(10);
     });
 
     expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
@@ -248,7 +244,6 @@ describe("source picker", () => {
 
     await act(async () => {
       window.history.back();
-      await sleep(10);
     });
 
     expect(screen.queryByRole("heading", { level: 2, name: "Source" })).toBeNull();
@@ -274,7 +269,6 @@ describe("source picker", () => {
     await openSettings(app);
     await openPlaceInSettings(app, /^Helsinki\s+Finland/);
     await app.user.click(await screen.findByRole("button", { name: "Remove place" }));
-    await act(() => sleep(10));
 
     expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
     const list = screen.getByRole("list", { name: "Places" });
@@ -317,7 +311,7 @@ describe("source picker", () => {
     await openSettings(app);
     await openPlaceInSettings(app, /^Helsinki\s+Finland/);
     await app.user.click(await screen.findByRole("button", { name: "Remove place" }));
-    await act(() => sleep(10));
+    expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
 
     const persisted = (await app.stored(QUERY_CACHE_KEY)) as PersistedClient | undefined;
     expect(persisted?.clientState.queries.some((q) => JSON.stringify(q.queryKey) === sharedKey)).toBe(true);

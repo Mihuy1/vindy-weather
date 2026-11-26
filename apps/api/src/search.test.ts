@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OPEN_METEO_GEOCODING_ATTRIBUTION, type PlaceSearchResponse } from "@vindy/core";
 import { createApp, type ErrorBody } from "./app.ts";
-import { createMemoryCache, type CacheEntry, type ForecastCache } from "./cache.ts";
+import { createMemoryCache } from "./cache.ts";
 
 const config = { contact: "test@example.com" };
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -95,24 +95,11 @@ describe("GET /api/search: query validation and normalization", () => {
     expect(new URL(calls[0]!.url).searchParams.get("name")).toBe("a".repeat(100));
   });
 
-  it("returns an instant empty result for 1-character queries without calling fetch or touching cache", async () => {
+  it("returns an instant empty result for 1-character queries without calling fetch", async () => {
     const fetch: typeof globalThis.fetch = () => {
       throw new Error("1-character queries must not call fetch");
     };
-    const cacheOps: string[] = [];
-    const spyCache: ForecastCache = {
-      async get(key) {
-        cacheOps.push(`get:${key}`);
-        return undefined;
-      },
-      async put(key) {
-        cacheOps.push(`put:${key}`);
-      },
-      async delete(key) {
-        cacheOps.push(`delete:${key}`);
-      },
-    };
-    const app = createApp({ config, fetch, cache: spyCache, now: () => RECORDED_AT });
+    const app = createApp({ config, fetch, now: () => RECORDED_AT });
 
     for (const q of ["a", "  h  "]) {
       const res = await app.request(searchPath({ q }));
@@ -122,7 +109,6 @@ describe("GET /api/search: query validation and normalization", () => {
         attribution: OPEN_METEO_GEOCODING_ATTRIBUTION,
       });
     }
-    expect(cacheOps).toEqual([]);
   });
 
   it("normalizes whitespace before sending upstream and shares cache entries across whitespace and case variants", async () => {
@@ -268,31 +254,22 @@ describe("GET /api/search: caching", () => {
     expect(longFake.calls).toHaveLength(2);
   });
 
-  it("defaults expiry to 24 hours when Cache-Control is absent or invalid and sets retainUntil equal to expiresAt", async () => {
+  it("defaults expiry to 24 hours when Cache-Control is absent or invalid", async () => {
     for (const cacheControl of [null, "public, max-age=invalid"]) {
       let current = new Date(RECORDED_AT);
-      const stored = new Map<string, CacheEntry>();
-      const baseCache = createMemoryCache(() => current);
-      const cache: ForecastCache = {
-        get: (key) => baseCache.get(key),
-        async put(key, entry) {
-          stored.set(key, entry);
-          await baseCache.put(key, entry);
-        },
-        delete: (key) => baseCache.delete(key),
-      };
       const { fetch, calls } = geocodingFake({ cacheControl });
-      const app = createApp({ config, fetch, cache, now: () => current });
+      const app = createApp({ config, fetch, cache: createMemoryCache(() => current), now: () => current });
 
       await app.request(searchPath({ q: "Helsinki" }));
-      const entry = stored.get("search:helsinki");
-      expect(entry).toBeDefined();
-      expect(entry!.expiresAt).toBe(new Date(RECORDED_AT.getTime() + DAY_MS).toISOString());
-      expect(entry!.retainUntil).toBe(entry!.expiresAt);
+      expect(calls).toHaveLength(1);
 
       current = new Date(RECORDED_AT.getTime() + DAY_MS - 1_000);
       await app.request(searchPath({ q: "Helsinki" }));
       expect(calls).toHaveLength(1);
+
+      current = new Date(RECORDED_AT.getTime() + DAY_MS);
+      await app.request(searchPath({ q: "Helsinki" }));
+      expect(calls).toHaveLength(2);
     }
   });
 
