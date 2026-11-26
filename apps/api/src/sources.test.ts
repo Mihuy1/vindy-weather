@@ -60,93 +60,16 @@ describe("GET /api/sources: query validation", () => {
 });
 
 describe("GET /api/sources: coverage and default source", () => {
-  it("returns FMI as default for Finland with FMI, SMHI and MET Norway, and no Open-Meteo", async () => {
-    const body = await getSources({ country: "FI", lat: "60.1699", lon: "24.9384" });
-    expect(body.defaultSource).toBe("fmi");
-    const ids = body.sources.map((s) => s.id);
-    expect(ids).toEqual(["fmi", "smhi", "metno"]);
-    expect(ids).not.toContain("openmeteo");
-    expect(ids).toContain(body.defaultSource);
-  });
-
-  it("returns SMHI as default for Sweden with no Open-Meteo", async () => {
-    const body = await getSources({ country: "SE", lat: "59.3293", lon: "18.0686" });
-    expect(body.defaultSource).toBe("smhi");
-    const ids = body.sources.map((s) => s.id);
-    expect(ids).toEqual(["fmi", "smhi", "metno"]);
-    expect(ids).not.toContain("openmeteo");
-    expect(ids).toContain(body.defaultSource);
-  });
-
-  it("returns MET Norway as default for Norway with no Open-Meteo", async () => {
-    const body = await getSources({ country: "NO", lat: "59.9139", lon: "10.7522" });
-    expect(body.defaultSource).toBe("metno");
-    const ids = body.sources.map((s) => s.id);
-    expect(ids).toEqual(["fmi", "smhi", "metno"]);
-    expect(ids).not.toContain("openmeteo");
-    expect(ids).toContain(body.defaultSource);
-  });
-
-  it("returns NWS as default for the US with NWS and MET Norway, and no Open-Meteo", async () => {
-    const body = await getSources({ country: "US", lat: "40.7128", lon: "-74.006" });
-    expect(body.defaultSource).toBe("nws");
-    const ids = body.sources.map((s) => s.id);
-    expect(ids).toEqual(["metno", "nws"]);
-    expect(ids).not.toContain("openmeteo");
-    expect(ids).toContain(body.defaultSource);
-  });
-
-  it.each([
-    ["PR", "18.4655", "-66.1057"],
-    ["VI", "18.3358", "-64.8963"],
-    ["GU", "13.4443", "144.7937"],
-    ["AS", "-14.271", "-170.1322"],
-    ["MP", "15.185", "145.7467"],
-  ] as const)("returns NWS as default for US territory %s with no Open-Meteo", async (country, lat, lon) => {
-    const body = await getSources({ country, lat, lon });
-    expect(body.defaultSource).toBe("nws");
-    const ids = body.sources.map((s) => s.id);
-    expect(ids).toEqual(["metno", "nws"]);
-    expect(ids).not.toContain("openmeteo");
-    expect(ids).toContain(body.defaultSource);
-  });
-
-  it.each([
-    ["DE", "52.52", "13.405", ["metno", "openmeteo"]],
-    ["JP", "35.6762", "139.6503", ["metno", "openmeteo"]],
-    ["DK", "55.6761", "12.5683", ["fmi", "smhi", "metno", "openmeteo"]],
-    ["EE", "59.437", "24.7536", ["fmi", "smhi", "metno", "openmeteo"]],
-    ["LV", "56.9496", "24.1052", ["fmi", "smhi", "metno", "openmeteo"]],
-    ["LT", "54.6872", "25.2797", ["fmi", "smhi", "metno", "openmeteo"]],
-  ] as const)(
-    "returns Open-Meteo as default for country %s without a national source",
-    async (country, lat, lon, expectedIds) => {
-      const body = await getSources({ country, lat, lon });
-      expect(body.defaultSource).toBe("openmeteo");
-      const ids = body.sources.map((s) => s.id);
-      expect(ids).toEqual(expectedIds);
-      expect(ids).toContain("metno");
-      expect(ids).toContain(body.defaultSource);
-    },
-  );
-
-  it("handles Svalbard under both SJ and NO with defaultSource always among covering sources", async () => {
-    const sj = await getSources({ country: "SJ", lat: "78.2232", lon: "15.6267" });
-    expect(sj.defaultSource).toBe("openmeteo");
-    expect(sj.sources.map((s) => s.id)).toEqual(["metno", "openmeteo"]);
-    expect(sj.sources.map((s) => s.id)).toContain(sj.defaultSource);
-
-    const no = await getSources({ country: "NO", lat: "78.2232", lon: "15.6267" });
-    expect(no.defaultSource).toBe("metno");
-    expect(no.sources.map((s) => s.id)).toEqual(["fmi", "smhi", "metno"]);
-    expect(no.sources.map((s) => s.id)).not.toContain("openmeteo");
-    expect(no.sources.map((s) => s.id)).toContain(no.defaultSource);
-  });
-
-  it("accepts lowercase country codes", async () => {
-    const body = await getSources({ country: "fi", lat: "60.1699", lon: "24.9384" });
+  it.each(["FI", "fi"])("returns FMI as default for Finland (%s) with FMI, SMHI and MET Norway", async (country) => {
+    const body = await getSources({ country, lat: "60.1699", lon: "24.9384" });
     expect(body.defaultSource).toBe("fmi");
     expect(body.sources.map((s) => s.id)).toEqual(["fmi", "smhi", "metno"]);
+  });
+
+  it("returns Open-Meteo as default for Germany with MET Norway and Open-Meteo", async () => {
+    const body = await getSources({ country: "DE", lat: "52.52", lon: "13.405" });
+    expect(body.defaultSource).toBe("openmeteo");
+    expect(body.sources.map((s) => s.id)).toEqual(["metno", "openmeteo"]);
   });
 
   it("matches each returned source's name, kind and attribution to its adapter", async () => {

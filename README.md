@@ -21,6 +21,7 @@ cp .env.example .env   # set CONTACT
 pnpm dev               # web app on http://localhost:5173, API on :8787
 pnpm test
 pnpm typecheck
+pnpm bench             # parser speed, run after changing a parser
 ```
 
 License: [MIT](LICENSE)

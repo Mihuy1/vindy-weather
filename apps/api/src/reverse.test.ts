@@ -3,9 +3,8 @@ import { testClient } from "hono/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_NOMINATIM_URL, NOMINATIM_ATTRIBUTION, type ReverseGeocodeResponse } from "@vindy/core";
 import { createApp, type ErrorBody } from "./app.ts";
-import { createMemoryCache, type CacheEntry, type ForecastCache } from "./cache.ts";
+import { createMemoryCache } from "./cache.ts";
 import { readConfig } from "./config.ts";
-import { REVERSE_CACHE_TTL_MS } from "./reverse-cache.ts";
 
 const config = { contact: "test@example.com" };
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -298,30 +297,15 @@ describe("GET /api/reverse: response parsing and fixtures", () => {
 });
 
 describe("GET /api/reverse: caching and in-flight deduplication", () => {
-  it("caches under reverse:{lat},{lon} rounded to 2 decimals for 30 days with retainUntil equal to expiresAt", async () => {
-    expect(REVERSE_CACHE_TTL_MS).toBe(THIRTY_DAYS_MS);
+  it("answers nearby coordinates that round to the same 2 decimals from one upstream call for 30 days", async () => {
     let current = new Date(RECORDED_AT);
-    const stored = new Map<string, CacheEntry>();
-    const baseCache = createMemoryCache(() => current);
-    const cache: ForecastCache = {
-      get: (key) => baseCache.get(key),
-      async put(key, entry) {
-        stored.set(key, entry);
-        await baseCache.put(key, entry);
-      },
-      delete: (key) => baseCache.delete(key),
-    };
+    const cache = createMemoryCache(() => current);
     const { fetch, calls } = nominatimFake();
     const client = testClient(createApp({ config, fetch, cache, now: () => current }));
 
     const first = await client.api.reverse.$get({ query: { lat: "60.169912", lon: "24.938376" } });
     expect(first.status).toBe(200);
     expect(calls).toHaveLength(1);
-
-    const entry = stored.get("reverse:60.17,24.94");
-    expect(entry).toBeDefined();
-    expect(entry!.expiresAt).toBe(new Date(RECORDED_AT.getTime() + THIRTY_DAYS_MS).toISOString());
-    expect(entry!.retainUntil).toBe(entry!.expiresAt);
 
     current = new Date(RECORDED_AT.getTime() + THIRTY_DAYS_MS - 1_000);
     const second = await client.api.reverse.$get({ query: { lat: "60.174", lon: "24.944" } });

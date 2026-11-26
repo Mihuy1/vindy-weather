@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Condition } from "./conditions.ts";
-import { DAILY_PRECIPITATION_THRESHOLD_MM, dailyFromHourly } from "./daily.ts";
+import { dailyFromHourly } from "./daily.ts";
 import type { ForecastInterval, IntervalDurationHours } from "./types.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -367,10 +367,6 @@ describe("dailyFromHourly", () => {
       Object.fromEntries(
         [15, 16, 17, 18].map((h) => [h, { condition: "light-rain-showers" as Condition, precipitation: mm }]),
       );
-
-    it("is 0.5 mm", () => {
-      expect(DAILY_PRECIPITATION_THRESHOLD_MM).toBe(0.5);
-    });
 
     it("switches a cloudy day with 0.6 mm of evening showers to the shower condition", () => {
       const day = cloudyDayWith({

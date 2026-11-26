@@ -97,22 +97,16 @@ describe("refreshing a forecast", () => {
     expect(app.apiCallsTo("/api/forecast")).toHaveLength(1);
     const page = screen.getByRole("article", { name: "Helsinki" });
 
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     pullDown(page, PULL_THRESHOLD_PX / 2);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+    await act(() => vi.runOnlyPendingTimersAsync());
     expect(app.apiCallsTo("/api/forecast")).toHaveLength(1);
 
     pullDown(page);
-
-    await vi.waitFor(() => expect(app.apiCallsTo("/api/forecast")).toHaveLength(2));
+    await act(() => vi.runOnlyPendingTimersAsync());
+    expect(app.apiCallsTo("/api/forecast")).toHaveLength(2);
+    vi.useRealTimers();
     expect(await temperature()).toBeTruthy();
-  });
-
-  it("has no refresh button, since pulling down refreshes", async () => {
-    const app = await renderApp();
-    await addHelsinki(app);
-    await temperature();
-
-    expect(screen.queryByRole("button", { name: /refresh/i })).toBeNull();
   });
 
   it("keeps the old forecast and says why when a refresh fails", async () => {

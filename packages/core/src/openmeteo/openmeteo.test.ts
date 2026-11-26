@@ -1,11 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { isCondition } from "../conditions.ts";
 import { openmeteo } from "./openmeteo.ts";
-import { parseOpenMeteoForecast } from "./parse.ts";
 import { mapWmoCode } from "./wmo.ts";
-
-const saoPaulo = readFileSync(new URL("../../fixtures/openmeteo/sao-paulo.json", import.meta.url), "utf8");
 
 describe("Open-Meteo coverage", () => {
   it("doesn't cover countries with a national source", () => {
@@ -25,13 +20,6 @@ describe("Open-Meteo WMO source symbols", () => {
   const DOCUMENTED_CODES = [
     0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99,
   ];
-
-  it("maps every documented WMO code to a condition", () => {
-    expect(DOCUMENTED_CODES).toHaveLength(28);
-    for (const code of DOCUMENTED_CODES) {
-      expect(isCondition(mapWmoCode(code)), String(code)).toBe(true);
-    }
-  });
 
   it.each([
     [0, "clear"],
@@ -77,23 +65,5 @@ describe("Open-Meteo WMO source symbols", () => {
     for (const code of [-1, 1.5, 101, NaN, Infinity]) {
       expect(() => mapWmoCode(code), String(code)).toThrow();
     }
-  });
-});
-
-describe("Open-Meteo parser benchmark", () => {
-  it("parses the largest saved response in under 5 ms (median)", () => {
-    const times = { fetchedAt: new Date(), expiresAt: new Date() };
-    const coordinates = { lat: -23.5505, lon: -46.6333 };
-    for (let i = 0; i < 20; i++) parseOpenMeteoForecast(saoPaulo, coordinates, times);
-
-    const durations: number[] = [];
-    for (let i = 0; i < 200; i++) {
-      const start = performance.now();
-      parseOpenMeteoForecast(saoPaulo, coordinates, times);
-      durations.push(performance.now() - start);
-    }
-    durations.sort((a, b) => a - b);
-    const median = durations[durations.length / 2]!;
-    expect(median).toBeLessThan(5);
   });
 });

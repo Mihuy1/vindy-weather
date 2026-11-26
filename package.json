@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "lint:ratchet:update": "node eslint/update-comment-ratchet.mjs",
     "test": "vitest run",
+    "bench": "vitest bench --run",
     "typecheck": "pnpm -r typecheck"
   },
   "devDependencies": {

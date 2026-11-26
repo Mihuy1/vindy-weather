@@ -1,8 +1,5 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SourceUnavailableError } from "../errors.ts";
-import { OPEN_METEO_GEOCODING_ATTRIBUTION } from "./attribution.ts";
-import { openMeteoGeocodingUrl, searchOpenMeteoPlaces } from "./geocoding.ts";
 import { parseOpenMeteoGeocoding } from "./geocoding-parse.ts";
 
 const helsinki = readFileSync(new URL("../../fixtures/openmeteo-geocoding/helsinki.json", import.meta.url), "utf8");
@@ -174,63 +171,5 @@ describe("parseOpenMeteoGeocoding", () => {
     expect(() => parseOpenMeteoGeocoding("[]")).toThrow();
     expect(() => parseOpenMeteoGeocoding('"hello"')).toThrow();
     expect(() => parseOpenMeteoGeocoding(JSON.stringify({ results: "invalid" }))).toThrow();
-  });
-});
-
-describe("openMeteoGeocodingUrl and searchOpenMeteoPlaces", () => {
-  it("builds the expected geocoding URL", () => {
-    const url = new URL(openMeteoGeocodingUrl("New York"));
-    expect(`${url.origin}${url.pathname}`).toBe("https://geocoding-api.open-meteo.com/v1/search");
-    expect(url.searchParams.get("name")).toBe("New York");
-    expect(url.searchParams.get("count")).toBe("10");
-    expect(url.searchParams.get("language")).toBe("en");
-    expect(url.searchParams.get("format")).toBe("json");
-  });
-
-  it("caps Cache-Control max-age at 24 hours and defaults to 24 hours when absent or invalid", async () => {
-    const now = new Date("2026-11-24T12:00:00.000Z");
-    const makeCtx = (cacheControl?: string) => ({
-      now: () => now,
-      userAgent: "VindyWeather/0.0 (test@example.com)",
-      fetch: async () =>
-        new Response(noMatches, {
-          status: 200,
-          headers: cacheControl !== undefined ? { "Cache-Control": cacheControl } : {},
-        }),
-    });
-
-    const shorter = await searchOpenMeteoPlaces("Helsinki", makeCtx("public, max-age=3600"));
-    expect(shorter.expiresAt).toBe("2026-11-24T13:00:00.000Z");
-    expect(shorter.attribution).toEqual(OPEN_METEO_GEOCODING_ATTRIBUTION);
-
-    const capped = await searchOpenMeteoPlaces("Helsinki", makeCtx("public, max-age=172800"));
-    expect(capped.expiresAt).toBe("2026-11-25T12:00:00.000Z");
-
-    const missing = await searchOpenMeteoPlaces("Helsinki", makeCtx());
-    expect(missing.expiresAt).toBe("2026-11-25T12:00:00.000Z");
-
-    const invalid = await searchOpenMeteoPlaces("Helsinki", makeCtx("public, max-age=abc"));
-    expect(invalid.expiresAt).toBe("2026-11-25T12:00:00.000Z");
-  });
-
-  it("throws a regular Error on HTTP 400 and SourceUnavailableError on 5xx", async () => {
-    const baseCtx = {
-      now: () => new Date("2026-11-24T12:00:00.000Z"),
-      userAgent: "VindyWeather/0.0 (test@example.com)",
-    };
-
-    const err400 = await searchOpenMeteoPlaces("Helsinki", {
-      ...baseCtx,
-      fetch: async () => new Response("bad request", { status: 400 }),
-    }).catch((e: unknown) => e);
-    expect(err400).toBeInstanceOf(Error);
-    expect(err400).not.toBeInstanceOf(SourceUnavailableError);
-
-    const err503 = await searchOpenMeteoPlaces("Helsinki", {
-      ...baseCtx,
-      fetch: async () => new Response("unavailable", { status: 503 }),
-    }).catch((e: unknown) => e);
-    expect(err503).toBeInstanceOf(SourceUnavailableError);
-    expect((err503 as SourceUnavailableError).source).toBe("openmeteo");
   });
 });

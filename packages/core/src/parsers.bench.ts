@@ -1,0 +1,49 @@
+import { readFileSync } from "node:fs";
+import { describe, test } from "vitest";
+import { parseFmiForecast } from "./fmi/parse.ts";
+import { parseMetnoForecast } from "./metno/parse.ts";
+import { parseNwsForecast } from "./nws/parse.ts";
+import { parseOpenMeteoForecast } from "./openmeteo/parse.ts";
+import { parseSmhiForecast } from "./smhi/parse.ts";
+
+const fixture = (path: string) => readFileSync(new URL(`../fixtures/${path}`, import.meta.url), "utf8");
+
+const helsinki = fixture("fmi/helsinki.xml");
+const kiruna = fixture("smhi/kiruna.body.txt");
+const oslo = fixture("metno/oslo.json");
+const sanJuanHourly = fixture("nws/san-juan.hourly.json");
+const saoPaulo = fixture("openmeteo/sao-paulo.json");
+
+const times = { fetchedAt: new Date(), expiresAt: new Date() };
+
+describe("forecast parsers", () => {
+  test("FMI", async ({ bench }) => {
+    await bench("Helsinki", () => {
+      parseFmiForecast(helsinki, { lat: 60.1699, lon: 24.9384 }, times);
+    }).run();
+  });
+
+  test("SMHI", async ({ bench }) => {
+    await bench("Kiruna", () => {
+      parseSmhiForecast(kiruna, { lat: 67.8558, lon: 20.2253 }, times);
+    }).run();
+  });
+
+  test("MET Norway", async ({ bench }) => {
+    await bench("Oslo", () => {
+      parseMetnoForecast(oslo, { lat: 59.9139, lon: 10.7522 }, times);
+    }).run();
+  });
+
+  test("NWS", async ({ bench }) => {
+    await bench("San Juan", () => {
+      parseNwsForecast(sanJuanHourly, { lat: 18.4655, lon: -66.1057 }, times);
+    }).run();
+  });
+
+  test("Open-Meteo", async ({ bench }) => {
+    await bench("São Paulo", () => {
+      parseOpenMeteoForecast(saoPaulo, { lat: -23.5505, lon: -46.6333 }, times);
+    }).run();
+  });
+});

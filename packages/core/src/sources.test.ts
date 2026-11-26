@@ -46,7 +46,10 @@ describe("coveringSources", () => {
     ["Lithuania", { country: "LT", coordinates: { lat: 54.6872, lon: 25.2797 } }, ["fmi", "smhi", "metno", "openmeteo"]],
     ["United States", { country: "US", coordinates: { lat: 40.7128, lon: -74.006 } }, ["metno", "nws"]],
     ["Puerto Rico", { country: "PR", coordinates: { lat: 18.4655, lon: -66.1057 } }, ["metno", "nws"]],
+    ["US Virgin Islands", { country: "VI", coordinates: { lat: 18.3358, lon: -64.8963 } }, ["metno", "nws"]],
     ["Guam", { country: "GU", coordinates: { lat: 13.4443, lon: 144.7937 } }, ["metno", "nws"]],
+    ["American Samoa", { country: "AS", coordinates: { lat: -14.271, lon: -170.1322 } }, ["metno", "nws"]],
+    ["Northern Mariana Islands", { country: "MP", coordinates: { lat: 15.185, lon: 145.7467 } }, ["metno", "nws"]],
     ["Germany", { country: "DE", coordinates: { lat: 52.52, lon: 13.405 } }, ["metno", "openmeteo"]],
     ["Japan", { country: "JP", coordinates: { lat: 35.6762, lon: 139.6503 } }, ["metno", "openmeteo"]],
   ];
