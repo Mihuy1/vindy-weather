@@ -1,4 +1,4 @@
-import type { DailyPoint } from "@vindy/core";
+import { DAILY_PRECIPITATION_THRESHOLD_MM, type DailyPoint } from "@vindy/core";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useFormatter } from "../AppContext.tsx";
@@ -10,6 +10,17 @@ export interface DailyForecastProps {
 }
 
 const MAX_DAYS = 10;
+const MODERATE_AMOUNT_MM = 1;
+const HEAVY_AMOUNT_MM = 5;
+
+type AmountLevel = "muted" | "light" | "moderate" | "heavy";
+
+function amountLevel(mm: number): AmountLevel {
+  if (mm >= HEAVY_AMOUNT_MM) return "heavy";
+  if (mm >= MODERATE_AMOUNT_MM) return "moderate";
+  if (mm >= DAILY_PRECIPITATION_THRESHOLD_MM) return "light";
+  return "muted";
+}
 
 function clampPercent(value: number): number {
   return Math.max(0, Math.min(100, value));
@@ -53,7 +64,11 @@ export function DailyForecast({ daily, timeZone }: DailyForecastProps) {
               </span>
               <ConditionIcon condition={day.condition} isDaylight={true} size={32} />
               {hasPrecipitation && (
-                <span className="daily-precip" aria-hidden={!precip}>
+                <span
+                  className="daily-precip"
+                  aria-hidden={!precip}
+                  data-amount-level={precip && day.precipitation !== undefined ? amountLevel(day.precipitation) : undefined}
+                >
                   {precip?.amount ?? ""}
                 </span>
               )}

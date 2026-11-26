@@ -6,6 +6,8 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAYTIME_FIRST_HOUR = 6;
 const DAYTIME_LAST_HOUR = 17;
 export const MAX_DAILY_DAYS = 10;
+export const DAILY_PRECIPITATION_THRESHOLD_MM = 0.5;
+const LAST_DRY_SEVERITY = severity("smoke");
 
 interface LocalTime {
   date: string;
@@ -67,6 +69,10 @@ function increment(counts: Map<Condition, number>, condition: Condition): void {
   counts.set(condition, (counts.get(condition) ?? 0) + 1);
 }
 
+function isPrecipitation(condition: Condition): boolean {
+  return severity(condition) > LAST_DRY_SEVERITY;
+}
+
 function mostCommon(counts: Map<Condition, number>): Condition {
   let best: Condition | undefined;
   let bestCount = 0;
@@ -94,6 +100,10 @@ function toDailyPoint(date: string, day: DayAccumulator): DailyPoint {
 
   if (day.precipitations.length > 0) {
     point.precipitation = roundPrecipitation(day.precipitations.reduce((sum, mm) => sum + mm, 0));
+    if (point.precipitation >= DAILY_PRECIPITATION_THRESHOLD_MM) {
+      const precipitationCounts = new Map([...day.allConditions].filter(([condition]) => isPrecipitation(condition)));
+      if (precipitationCounts.size > 0) point.condition = mostCommon(precipitationCounts);
+    }
   }
 
   return point;

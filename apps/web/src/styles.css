@@ -15,6 +15,9 @@
   --danger-fg: #b3261e;
   --cold: #4a8fe0;
   --warm: #e8913a;
+  --amount-light: #3a7bdc;
+  --amount-moderate: #1a56c0;
+  --amount-heavy: #0b3a94;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -34,6 +37,9 @@
     --danger-fg: #f8a9a3;
     --cold: #6ba8f2;
     --warm: #f0a456;
+    --amount-light: #86b0f7;
+    --amount-moderate: #5797ff;
+    --amount-heavy: #3a82ff;
   }
 }
 
@@ -972,9 +978,27 @@ h1 {
 }
 
 .daily-precip {
-  color: var(--acc);
   font-size: 12px;
   white-space: nowrap;
+}
+
+.daily-precip[data-amount-level="muted"] {
+  color: var(--mut);
+}
+
+.daily-precip[data-amount-level="light"] {
+  color: var(--amount-light);
+  font-weight: 500;
+}
+
+.daily-precip[data-amount-level="moderate"] {
+  color: var(--amount-moderate);
+  font-weight: 600;
+}
+
+.daily-precip[data-amount-level="heavy"] {
+  color: var(--amount-heavy);
+  font-weight: 700;
 }
 
 .daily-min {
