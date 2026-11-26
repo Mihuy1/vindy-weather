@@ -78,6 +78,14 @@ _Avoid_: long-range, 10-day
 The stretch of time a source gives one set of values for: one hour early in the forecast, and 3, 6 or 12 hours further out. An amount such as precipitation is the total over the whole interval.
 _Avoid_: step, period, time slot
 
+**Precipitation chance**:
+The likelihood, in percent, that at least the source's threshold of precipitation (such as 0.1 mm) falls at the place during a forecast interval. It says nothing about how much falls or for how long.
+_Avoid_: PoP, probability, chance of rain
+
+**Precipitation range**:
+The low and high precipitation amount a source expects for a forecast interval, such as 0.2–1.4 mm.
+_Avoid_: interval, uncertainty, spread
+
 **Observation**:
 A reading measured at a weather station, as opposed to a forecast.
 _Avoid_: current conditions
