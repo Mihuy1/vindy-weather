@@ -364,6 +364,25 @@ describe("add place and settings in the larger layout", () => {
     expect(await placeHeading("Springfield")).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull());
   });
+
+  it("returns to the place in one back step after clicking Settings from a nested screen", async () => {
+    const app = await openPlaces([HELSINKI]);
+    await placeHeading("Helsinki");
+
+    await app.user.click(screen.getByRole("button", { name: "Settings" }));
+    await placeHeading("Settings");
+
+    await app.user.click(screen.getByRole("button", { name: "Sources and attributions" }));
+    expect(await placeHeading("Sources and attributions")).toBeTruthy();
+
+    await app.user.click(screen.getByRole("button", { name: "Settings" }));
+    expect(await placeHeading("Settings")).toBeTruthy();
+
+    await act(async () => window.history.back());
+
+    expect(await placeHeading("Helsinki")).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
+  });
 });
 
 describe("place navigation setting", () => {
@@ -496,6 +515,7 @@ describe("place sidebar", () => {
     const oulu = within(sidebarNav()).getByRole("button", { name: /^Oulu/ });
     await waitFor(() => expect(oulu.querySelector("[data-warning-level]")?.getAttribute("data-warning-level")).toBe("orange"));
     expect(oulu.querySelector("[data-warning-level]")?.textContent).toBe("Orange warning: Wind warning");
+    expect(oulu.textContent).toMatch(/\sOrange warning: Wind warning$/);
     await vi.waitFor(() => expect(app.apiCallsTo("/api/warnings")).toHaveLength(3));
 
     const helsinki = within(sidebarNav()).getByRole("button", { name: /^Helsinki/ });

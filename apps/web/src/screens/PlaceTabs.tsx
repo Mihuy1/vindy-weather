@@ -17,7 +17,7 @@ export function placeTabId(placeId: string): string {
   return `place-tab-${placeId}`;
 }
 
-export interface PlaceTabsProps {
+export interface PlaceNavigationProps {
   activeView: "place" | "add-place" | "settings" | "other";
   onSelectPlace: (place: Place) => void;
   onAddPlace: () => void;
@@ -95,7 +95,7 @@ function PlaceTab({ place, active, controlsPanel, onSelect }: PlaceTabProps) {
   );
 }
 
-export function PlaceTabs({ activeView, onSelectPlace, onAddPlace, onOpenSettings }: PlaceTabsProps) {
+export function PlaceTabs({ activeView, onSelectPlace, onAddPlace, onOpenSettings }: PlaceNavigationProps) {
   const { t } = useTranslation();
   const { places, lastViewedPlaceId } = usePlaces();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -139,7 +139,9 @@ export function PlaceTabs({ activeView, onSelectPlace, onAddPlace, onOpenSetting
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (reorderKey(event)) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const index = places.findIndex((place) => place.id === activeId);
+    const focusedId = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-place-id]")?.dataset.placeId;
+    const index = places.findIndex((place) => place.id === (focusedId ?? activeId));
+    if (index === -1) return;
     let next: number | undefined;
     if (event.key === "ArrowRight") next = Math.min(places.length - 1, index + 1);
     else if (event.key === "ArrowLeft") next = Math.max(0, index - 1);

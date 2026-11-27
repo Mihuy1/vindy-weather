@@ -5,7 +5,7 @@ import type { Screen } from "../navigation.ts";
 import type { Place } from "../store/places.ts";
 import { PlacePage } from "./PlacePage.tsx";
 import { PlaceSidebar } from "./PlaceSidebar.tsx";
-import { PLACE_PANEL_ID, placeTabId, PlaceTabs, type PlaceTabsProps } from "./PlaceTabs.tsx";
+import { PLACE_PANEL_ID, placeTabId, PlaceTabs, type PlaceNavigationProps } from "./PlaceTabs.tsx";
 
 export interface LargerScreenShellProps {
   content: ReactNode;
@@ -14,7 +14,7 @@ export interface LargerScreenShellProps {
   onOpenWarning: (place: Place, warning: Warning) => void;
 }
 
-function activeView(screen: Screen, content: ReactNode): PlaceTabsProps["activeView"] {
+function activeView(screen: Screen, content: ReactNode): PlaceNavigationProps["activeView"] {
   if (!content) return "place";
   if (screen.name === "settings" || screen.name === "add-place") return screen.name;
   return "other";
@@ -39,7 +39,7 @@ export function LargerScreenShell({ content, overlay, onChangeSource, onOpenWarn
     else navigation.replace({ name });
   }
 
-  const navProps: PlaceTabsProps = {
+  const navProps: PlaceNavigationProps = {
     activeView: view,
     onSelectPlace: selectPlace,
     onAddPlace: () => openScreen("add-place"),

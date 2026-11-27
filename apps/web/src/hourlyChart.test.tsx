@@ -149,6 +149,10 @@ describe("48-hour chart", () => {
     await app.user.keyboard("{ArrowRight}");
 
     expect(readout(region).textContent).toMatch(/^Tue 13[.:]00/);
+
+    await app.user.keyboard("{Escape}");
+
+    expect(readout(region).textContent).toBe("");
   });
 
   it("leaves out the precipitation of an hour under 10% chance", async () => {

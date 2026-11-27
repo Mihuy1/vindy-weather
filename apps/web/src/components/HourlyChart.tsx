@@ -29,6 +29,7 @@ interface Selection {
 
 const MAX_HOURS = 48;
 const DEFAULT_WIDTH = 960;
+const MIN_WIDTH = 200;
 const HEIGHT = 292;
 const PAD = 14;
 const WEEKDAY_Y = 12;
@@ -59,8 +60,9 @@ function barOpacity(chance: number | undefined): number {
 }
 
 function barMillimetres(point: HourlyPoint): number | undefined {
-  if (Number.isFinite(point.precipitation)) return point.precipitation;
+  if (Number.isFinite(point.precipitation) && point.precipitation! > 0) return point.precipitation;
   if (Number.isFinite(point.precipitationMax)) return point.precipitationMax;
+  if (Number.isFinite(point.precipitation)) return point.precipitation;
   return undefined;
 }
 
@@ -82,7 +84,7 @@ function observeWidth(element: HTMLElement, onWidth: (width: number) => void): (
   if (typeof ResizeObserver !== "function") return () => {};
   const observer = new ResizeObserver((entries) => {
     const width = entries[0]?.contentRect.width;
-    if (width && width > 0) onWidth(Math.round(width));
+    if (width && width >= MIN_WIDTH) onWidth(Math.round(width));
   });
   observer.observe(element);
   return () => observer.disconnect();
@@ -157,10 +159,11 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
   const left = (index: number) => PAD + step * index;
   const centre = (index: number) => left(index) + step / 2;
   const temperatures = hours.flatMap((point) => (point.temperature === undefined ? [] : [point.temperature]));
-  const tMin = Math.min(...temperatures) - 1;
-  const tMax = Math.max(...temperatures) + 1;
+  const hasTemperatures = temperatures.length > 0;
+  const tMin = hasTemperatures ? Math.min(...temperatures) - 1 : COLD_AT_C;
+  const tMax = hasTemperatures ? Math.max(...temperatures) + 1 : WARM_AT_C;
   const tempY = (celsius: number) => TEMP_BOTTOM - ((celsius - tMin) / (tMax - tMin)) * (TEMP_BOTTOM - TEMP_TOP);
-  const iconSize = Math.min(MAX_ICON, Math.floor(step * 2 - 2));
+  const iconSize = Math.max(1, Math.min(MAX_ICON, Math.floor(step * 2 - 2)));
   const dateKeys = hours.map((point) => localDateKey(point.time, timeZone));
 
   const selected = selection && selection.index < hours.length ? selection : null;
@@ -174,7 +177,7 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
   }
 
   function onPointerMove(event: PointerEvent<SVGSVGElement>) {
-    if (event.pointerType !== "mouse") return;
+    if (event.pointerType === "touch") return;
     const index = hourIndex(event.target);
     if (index !== undefined) select(index, "pointer");
   }
@@ -189,6 +192,13 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
   }
 
   function onKeyDown(event: KeyboardEvent<SVGSVGElement>) {
+    if (event.key === "Escape") {
+      if (selected) {
+        event.preventDefault();
+        setSelection(null);
+      }
+      return;
+    }
     const last = hours.length - 1;
     const current = selected?.index;
     let next: number | undefined;
@@ -225,7 +235,7 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
       />,
     );
     const label = precipitation.amountCompact;
-    if (label === undefined || mm === undefined || mm < BAR_LABEL_FROM_MM) return;
+    if (label === undefined || mm === undefined || Math.round(mm * 10) / 10 < BAR_LABEL_FROM_MM) return;
     const halfWidth = (label.length * BAR_LABEL_CHAR_WIDTH) / 2;
     if (centre(index) - halfWidth < lastLabelEnd) return;
     lastLabelEnd = centre(index) + halfWidth;
@@ -269,19 +279,21 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
           onKeyDown={onKeyDown}
           onBlur={onBlur}
         >
-          <defs>
-            <linearGradient
-              id={gradientId}
-              gradientUnits="userSpaceOnUse"
-              x1={0}
-              x2={0}
-              y1={tempY(COLD_AT_C)}
-              y2={tempY(WARM_AT_C)}
-            >
-              <stop className="chart-cold" offset={0} />
-              <stop className="chart-warm" offset={1} />
-            </linearGradient>
-          </defs>
+          {hasTemperatures && (
+            <defs>
+              <linearGradient
+                id={gradientId}
+                gradientUnits="userSpaceOnUse"
+                x1={0}
+                x2={0}
+                y1={tempY(COLD_AT_C)}
+                y2={tempY(WARM_AT_C)}
+              >
+                <stop className="chart-cold" offset={0} />
+                <stop className="chart-warm" offset={1} />
+              </linearGradient>
+            </defs>
+          )}
           {hours.map((point, index) =>
             index > 0 && dateKeys[index] !== dateKeys[index - 1] ? (
               <g key={`day-${point.time}`}>

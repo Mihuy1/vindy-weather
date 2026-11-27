@@ -7,7 +7,7 @@ export interface PlaceDragProps {
   draggable: boolean;
   onDragStart?: (event: DragEvent<HTMLElement>) => void;
   onDragOver?: (event: DragEvent<HTMLElement>) => void;
-  onDragLeave: () => void;
+  onDragLeave: (event: DragEvent<HTMLElement>) => void;
   onDrop?: (event: DragEvent<HTMLElement>) => void;
   onDragEnd: () => void;
 }
@@ -29,7 +29,8 @@ export function usePlaceDragReorder(): PlaceDragReorder {
 
   return {
     dragProps(place, index) {
-      const onDragLeave = () => {
+      const onDragLeave = (event: DragEvent<HTMLElement>) => {
+        if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
         if (dropTargetId === place.id) setDropTargetId(null);
       };
       if (place.isCurrentLocation) return { draggable: false, onDragLeave, onDragEnd: reset };

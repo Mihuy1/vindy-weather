@@ -1237,7 +1237,7 @@ h1 {
   grid-template-columns: minmax(60px, auto) 32px minmax(46px, auto) 34px 1fr 34px;
 }
 
-.daily-row + .daily-row {
+.daily-list > li + li {
   border-top: 1px solid var(--line);
 }
 
@@ -1967,10 +1967,6 @@ h1 {
 }
 
 /* Expandable days */
-.daily-item + .daily-item {
-  border-top: 1px solid var(--line);
-}
-
 .daily-row-btn {
   width: 100%;
   text-align: left;

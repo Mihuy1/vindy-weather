@@ -9,7 +9,7 @@ import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { WarningPill } from "../components/WarningPill.tsx";
 import { forecastQuery, warningsQuery } from "../query.ts";
 import type { Place } from "../store/places.ts";
-import type { PlaceTabsProps } from "./PlaceTabs.tsx";
+import type { PlaceNavigationProps } from "./PlaceTabs.tsx";
 
 interface PlaceSidebarRowProps {
   place: Place;
@@ -67,14 +67,14 @@ function PlaceSidebarRow({ place, active, onSelect, dragProps, dragClassName }: 
             {" "}
             <span className="place-sidebar-temp">{format.degrees(current.temperature)}</span>
           </>
-        )}
+        )}{" "}
         <WarningPill place={place} />
       </button>
     </li>
   );
 }
 
-export function PlaceSidebar({ activeView, onSelectPlace, onAddPlace, onOpenSettings }: PlaceTabsProps) {
+export function PlaceSidebar({ activeView, onSelectPlace, onAddPlace, onOpenSettings }: PlaceNavigationProps) {
   const { t } = useTranslation();
   const { places, lastViewedPlaceId } = usePlaces();
   const listRef = useRef<HTMLUListElement | null>(null);
