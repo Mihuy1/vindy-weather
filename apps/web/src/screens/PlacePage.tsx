@@ -169,7 +169,7 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
         onOpen={onOpenWarning}
       />
       {data && <HourlyStrip hourly={data.hourly} timeZone={data.timeZone} />}
-      {data && <DailyForecast daily={data.daily} timeZone={data.timeZone} />}
+      {data && <DailyForecast key={place.id} daily={data.daily} intervals={data.intervals} timeZone={data.timeZone} />}
     </>
   );
 
