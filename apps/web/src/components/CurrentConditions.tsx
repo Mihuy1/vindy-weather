@@ -101,35 +101,37 @@ export function CurrentConditions({ current, today }: CurrentConditionsProps) {
 
   return (
     <section className="current" aria-label={t("current.title")}>
-      <div className="now">
-        <ConditionIcon
-          className="now-icon"
-          condition={current.condition}
-          isDaylight={current.isDaylight}
-          size={72}
-        />
-        {current.temperature !== undefined && (
-          <p className="big" aria-label={t("place.currentTemperature")}>
-            {format.temperature(current.temperature)}
-          </p>
-        )}
-        <div className="now-text">
-          <p className="cond" aria-hidden="true">
-            {t(`conditions.${current.condition}`)}
-          </p>
-          {current.feelsLike !== undefined && (
-            <p className="sub">{t("current.feelsLike", { value: format.degrees(current.feelsLike) })}</p>
+      <div className="current-row">
+        <div className="now">
+          <ConditionIcon
+            className="now-icon"
+            condition={current.condition}
+            isDaylight={current.isDaylight}
+            size={72}
+          />
+          {current.temperature !== undefined && (
+            <p className="big" aria-label={t("place.currentTemperature")}>
+              {format.temperature(current.temperature)}
+            </p>
           )}
-          {today && <HighLow today={today} />}
+          <div className="now-text">
+            <p className="cond" aria-hidden="true">
+              {t(`conditions.${current.condition}`)}
+            </p>
+            {current.feelsLike !== undefined && (
+              <p className="sub">{t("current.feelsLike", { value: format.degrees(current.feelsLike) })}</p>
+            )}
+            {today && <HighLow today={today} />}
+          </div>
         </div>
+        {tiles.length > 0 && (
+          <ul className="tiles" aria-label={t("current.details")}>
+            {tiles.map(({ key, ...tile }) => (
+              <Tile key={key} {...tile} />
+            ))}
+          </ul>
+        )}
       </div>
-      {tiles.length > 0 && (
-        <ul className="tiles" aria-label={t("current.details")}>
-          {tiles.map(({ key, ...tile }) => (
-            <Tile key={key} {...tile} />
-          ))}
-        </ul>
-      )}
     </section>
   );
 }

@@ -1,0 +1,66 @@
+import type { Warning } from "@vindy/core";
+import type { ReactNode } from "react";
+import { usePlaces, useScreen, useServices } from "../AppContext.tsx";
+import type { Screen } from "../navigation.ts";
+import type { Place } from "../store/places.ts";
+import { PlacePage } from "./PlacePage.tsx";
+import { PLACE_PANEL_ID, placeTabId, PlaceTabs, type PlaceTabsProps } from "./PlaceTabs.tsx";
+
+export interface LargerScreenShellProps {
+  content: ReactNode;
+  overlay: ReactNode;
+  onChangeSource: (place: Place) => void;
+  onOpenWarning: (place: Place, warning: Warning) => void;
+}
+
+function activeView(screen: Screen, content: ReactNode): PlaceTabsProps["activeView"] {
+  if (!content) return "place";
+  if (screen.name === "settings" || screen.name === "add-place") return screen.name;
+  return "other";
+}
+
+export function LargerScreenShell({ content, overlay, onChangeSource, onOpenWarning }: LargerScreenShellProps) {
+  const { places, lastViewedPlaceId } = usePlaces();
+  const screen = useScreen();
+  const { navigation, places: placesStore } = useServices();
+  const activePlace = places.find((place) => place.id === lastViewedPlaceId) ?? places[0];
+  const view = activeView(screen, content);
+
+  function selectPlace(place: Place) {
+    if (view !== "place") navigation.closeAll();
+    placesStore.openPlace(place.id);
+  }
+
+  function openScreen(name: "settings" | "add-place") {
+    if (screen.name === name) return;
+    if (view === "place") navigation.push({ name });
+    else navigation.replace({ name });
+  }
+
+  return (
+    <div className="wide-shell">
+      <PlaceTabs
+        activeView={view}
+        onSelectPlace={selectPlace}
+        onAddPlace={() => openScreen("add-place")}
+        onOpenSettings={() => openScreen("settings")}
+      />
+      <div className="wide-main">
+        {content ??
+          (activePlace && (
+            <main className="screen wide-place">
+              <div className="wide-panel" role="tabpanel" id={PLACE_PANEL_ID} aria-labelledby={placeTabId(activePlace.id)}>
+                <PlacePage
+                  key={activePlace.id}
+                  place={activePlace}
+                  onChangeSource={() => onChangeSource(activePlace)}
+                  onOpenWarning={(warning) => onOpenWarning(activePlace, warning)}
+                />
+              </div>
+            </main>
+          ))}
+      </div>
+      {overlay}
+    </div>
+  );
+}

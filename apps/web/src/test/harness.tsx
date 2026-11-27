@@ -9,6 +9,7 @@ import { createIdbStorage, type KeyValueStorage } from "../store/storage.ts";
 import { createFakeUpstream, type FakeUpstream, type UpstreamResponses } from "./upstream.ts";
 
 export const DEFAULT_NOW = new Date("2026-11-24T08:00:00Z");
+export const PHONE_VIEWPORT = { width: 390, height: 844 };
 
 export interface TestClock {
   now(): Date;
@@ -121,6 +122,7 @@ export interface RenderAppOptions {
   responses?: UpstreamResponses;
   timeZone?: string;
   nominatimUrl?: string | null;
+  viewportWidth?: number;
 }
 
 export interface AppHarness {
@@ -136,6 +138,8 @@ export interface AppHarness {
   storedPlaces(): Promise<unknown>;
   flushStorage(): Promise<void>;
   swipeTo(placeIdOrIndex: string | number): void;
+  resizeTo(width: number): void;
+  lastScrolledIntoView(): Element | undefined;
   remount(): Promise<void>;
   unmount(): void;
 }
@@ -224,6 +228,43 @@ function stubIntersectionObserver() {
 
 const restorers: (() => void)[] = [];
 
+interface HappyDomWindow {
+  happyDOM?: { setViewport(viewport: { width?: number; height?: number }): void };
+}
+
+function setViewport(viewport: { width?: number; height?: number }) {
+  const happyDOM = (window as unknown as HappyDomWindow).happyDOM;
+  if (!happyDOM) throw new Error("The web app tests need happy-dom to set the window size");
+  happyDOM.setViewport(viewport);
+}
+
+function stubViewport(width: number) {
+  const original = { width: window.innerWidth, height: window.innerHeight };
+  setViewport({ width, height: PHONE_VIEWPORT.height });
+  restorers.push(() => setViewport(original));
+  return {
+    resizeTo(nextWidth: number) {
+      act(() => setViewport({ width: nextWidth }));
+    },
+  };
+}
+
+function stubScrollIntoView() {
+  const original = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+  let last: Element | undefined;
+  Object.defineProperty(Element.prototype, "scrollIntoView", {
+    configurable: true,
+    writable: true,
+    value(this: Element) {
+      last = this;
+    },
+  });
+  restorers.push(() => {
+    if (original) Object.defineProperty(Element.prototype, "scrollIntoView", original);
+  });
+  return { lastScrolledIntoView: () => last };
+}
+
 export function resetHarness() {
   while (restorers.length > 0) restorers.pop()!();
 }
@@ -254,6 +295,8 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
 
   stubLanguage(options.language ?? "en");
   const observerStub = stubIntersectionObserver();
+  const viewport = stubViewport(options.viewportWidth ?? PHONE_VIEWPORT.width);
+  const scrolling = stubScrollIntoView();
   window.history.replaceState(null, "");
   restorers.push(() => {
     window.history.replaceState(null, "");
@@ -300,6 +343,8 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
     },
     flushStorage: () => storage.flush(),
     swipeTo: observerStub.swipeTo,
+    resizeTo: viewport.resizeTo,
+    lastScrolledIntoView: scrolling.lastScrolledIntoView,
     async remount() {
       await storage.flush();
       current.unmount();

@@ -235,5 +235,10 @@
     "retry": "Try again",
     "remove": "Remove current location",
     "nameCredit": "Place name:"
+  },
+  "placeTabs": {
+    "addPlace": "Add place",
+    "scrollBack": "Scroll places back",
+    "scrollForward": "Scroll places forward"
   }
 }
