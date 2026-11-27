@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useFormatter, usePlaces, useServices } from "../AppContext.tsx";
 import { ConditionIcon } from "../components/ConditionIcon.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
+import { usePlaceDragReorder, usePlaceKeyboardReorder, type PlaceDragProps } from "../components/placeReorder.ts";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { WarningPill } from "../components/WarningPill.tsx";
 import { forecastQuery, warningsQuery } from "../query.ts";
@@ -14,9 +15,11 @@ interface PlaceSidebarRowProps {
   place: Place;
   active: boolean;
   onSelect: () => void;
+  dragProps: PlaceDragProps;
+  dragClassName: string;
 }
 
-function PlaceSidebarRow({ place, active, onSelect }: PlaceSidebarRowProps) {
+function PlaceSidebarRow({ place, active, onSelect, dragProps, dragClassName }: PlaceSidebarRowProps) {
   const { t } = useTranslation();
   const { api, now } = useServices();
   const format = useFormatter();
@@ -34,7 +37,7 @@ function PlaceSidebarRow({ place, active, onSelect }: PlaceSidebarRowProps) {
   const subtitle = place.isCurrentLocation ? t("settings.currentLocation") : t(`source.names.${place.source}`);
 
   return (
-    <li>
+    <li className={`place-sidebar-item ${dragClassName}`.trimEnd()} {...dragProps}>
       <button
         ref={scrollIntoView}
         type="button"
@@ -76,6 +79,8 @@ export function PlaceSidebar({ activeView, onSelectPlace, onAddPlace, onOpenSett
   const { places, lastViewedPlaceId } = usePlaces();
   const listRef = useRef<HTMLUListElement | null>(null);
   const activeId = places.some((place) => place.id === lastViewedPlaceId) ? lastViewedPlaceId : places[0]?.id;
+  const drag = usePlaceDragReorder();
+  const reorderKey = usePlaceKeyboardReorder(places, { previous: "ArrowUp", next: "ArrowDown" });
 
   function selectAndFocus(place: Place) {
     onSelectPlace(place);
@@ -83,6 +88,7 @@ export function PlaceSidebar({ activeView, onSelectPlace, onAddPlace, onOpenSett
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLUListElement>) {
+    if (reorderKey(event)) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const focusedId = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-place-id]")?.dataset.placeId;
     const index = places.findIndex((place) => place.id === (focusedId ?? activeId));
@@ -102,12 +108,14 @@ export function PlaceSidebar({ activeView, onSelectPlace, onAddPlace, onOpenSett
     <aside className="place-sidebar">
       <nav className="place-sidebar-nav" aria-label={t("pager.places")}>
         <ul ref={listRef} className="place-sidebar-list" onKeyDown={onKeyDown}>
-          {places.map((place) => (
+          {places.map((place, index) => (
             <PlaceSidebarRow
               key={place.id}
               place={place}
               active={place.id === activeId}
               onSelect={() => onSelectPlace(place)}
+              dragProps={drag.dragProps(place, index)}
+              dragClassName={drag.dragClassName(place)}
             />
           ))}
         </ul>

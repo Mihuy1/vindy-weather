@@ -1406,6 +1406,20 @@ h1 {
   background: var(--sideon);
 }
 
+.place-sidebar-item {
+  border-radius: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.place-sidebar-item.dragging {
+  opacity: 0.45;
+}
+
+.place-sidebar-item.drop-target {
+  box-shadow: inset 0 2px 0 var(--acc);
+}
+
 .place-sidebar-row:focus-visible,
 .place-sidebar-btn:focus-visible {
   outline: 2px solid var(--acc);
@@ -1575,6 +1589,21 @@ h1 {
   background: var(--card);
   border-color: var(--line);
   font-weight: 600;
+}
+
+.place-tab-slot {
+  display: flex;
+  border-radius: 999px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.place-tab-slot.dragging {
+  opacity: 0.45;
+}
+
+.place-tab-slot.drop-target {
+  box-shadow: -4px 0 0 -1px var(--acc);
 }
 
 .place-tab-loc {

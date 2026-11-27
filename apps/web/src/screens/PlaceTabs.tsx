@@ -5,6 +5,7 @@ import { useFormatter, usePlaces, useServices } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { ConditionIcon } from "../components/ConditionIcon.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
+import { usePlaceDragReorder, usePlaceKeyboardReorder } from "../components/placeReorder.ts";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { currentWarnings } from "../components/WarningPill.tsx";
 import { forecastQuery, warningsQuery } from "../query.ts";
@@ -100,6 +101,8 @@ export function PlaceTabs({ activeView, onSelectPlace, onAddPlace, onOpenSetting
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [overflow, setOverflow] = useState<Overflow>(NO_OVERFLOW);
   const activeId = places.some((place) => place.id === lastViewedPlaceId) ? lastViewedPlaceId : places[0]?.id;
+  const drag = usePlaceDragReorder();
+  const reorderKey = usePlaceKeyboardReorder(places, { previous: "ArrowLeft", next: "ArrowRight" });
 
   const watchOverflow = useCallback((node: HTMLDivElement | null) => {
     if (!node) return;
@@ -134,6 +137,7 @@ export function PlaceTabs({ activeView, onSelectPlace, onAddPlace, onOpenSetting
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (reorderKey(event)) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const index = places.findIndex((place) => place.id === activeId);
     let next: number | undefined;
@@ -167,14 +171,20 @@ export function PlaceTabs({ activeView, onSelectPlace, onAddPlace, onOpenSetting
         )}
         <div className="place-tabs-scroller" ref={watchOverflow}>
           <div className="place-tabs" role="tablist" aria-label={t("pager.places")} onKeyDown={onKeyDown}>
-            {places.map((place) => (
-              <PlaceTab
+            {places.map((place, index) => (
+              <div
                 key={place.id}
-                place={place}
-                active={place.id === activeId}
-                controlsPanel={place.id === activeId && activeView === "place"}
-                onSelect={() => onSelectPlace(place)}
-              />
+                role="none"
+                className={`place-tab-slot ${drag.dragClassName(place)}`.trimEnd()}
+                {...drag.dragProps(place, index)}
+              >
+                <PlaceTab
+                  place={place}
+                  active={place.id === activeId}
+                  controlsPanel={place.id === activeId && activeView === "place"}
+                  onSelect={() => onSelectPlace(place)}
+                />
+              </div>
             ))}
           </div>
         </div>

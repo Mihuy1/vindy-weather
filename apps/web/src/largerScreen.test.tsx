@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { Forecast } from "@vindy/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "./i18n/en.json";
@@ -513,5 +513,152 @@ describe("place sidebar", () => {
     await app.user.click(within(sidebarNav()).getByRole("button", { name: /^Springfield/ }));
     expect(await placeHeading("Springfield")).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "Add place" })).toBeNull());
+  });
+});
+
+function dataTransfer() {
+  const data: Record<string, string> = {};
+  return {
+    effectAllowed: "",
+    dropEffect: "",
+    setData(type: string, value: string) {
+      data[type] = value;
+    },
+    getData(type: string) {
+      return data[type] ?? "";
+    },
+  };
+}
+
+function drag(from: HTMLElement, onto: HTMLElement) {
+  const transfer = dataTransfer();
+  fireEvent.dragStart(from, { dataTransfer: transfer });
+  fireEvent.dragOver(onto, { dataTransfer: transfer });
+  fireEvent.drop(onto, { dataTransfer: transfer });
+  fireEvent.dragEnd(from, { dataTransfer: transfer });
+}
+
+function tabNames() {
+  return tabs().map((tab) => tab.getAttribute("aria-label")?.split(", ")[0]);
+}
+
+function sidebarNames() {
+  return sidebarRows().map((row) => row.textContent?.split(" ")[0]);
+}
+
+async function expectOrderInSettingsAndStorage(app: AppHarness, names: string[]) {
+  const saved = (await app.storedPlaces()) as { places: Place[] };
+  expect(saved.places.map((place) => place.name)).toEqual(names);
+
+  await app.user.click(screen.getByRole("button", { name: "Settings" }));
+  const list = await screen.findByRole("list", { name: "Places" });
+  expect(within(list).getAllByRole("listitem").map((item) => item.querySelector("b")?.textContent)).toEqual(
+    names.map((name, index) => (index === 0 && saved.places[0]!.isCurrentLocation ? "Current location" : name)),
+  );
+}
+
+const CURRENT_AND_SAVED = [CURRENT_LOCATION, SPRINGFIELD, HELSINKIBREEN, OULU];
+const GEOLOCATION = { geolocation: { coordinates: HELSINKI.coordinates } };
+
+describe("reordering places", () => {
+  it("drags a saved place to a new position in the place tabs, the same order settings shows and saves", async () => {
+    const app = await openPlaces(CURRENT_AND_SAVED, GEOLOCATION);
+    await placeHeading("Helsinki");
+    expect(tabNames()).toEqual(["Current location", "Springfield", "Helsinkibreen", "Oulu"]);
+
+    drag(tabs()[3]!, tabs()[1]!);
+    expect(tabNames()).toEqual(["Current location", "Oulu", "Springfield", "Helsinkibreen"]);
+
+    drag(tabs()[1]!, tabs()[3]!);
+    expect(tabNames()).toEqual(["Current location", "Springfield", "Helsinkibreen", "Oulu"]);
+
+    await expectOrderInSettingsAndStorage(app, ["Helsinki", "Springfield", "Helsinkibreen", "Oulu"]);
+  });
+
+  it("keeps the current location first when dragging in the place tabs", async () => {
+    const app = await openPlaces(CURRENT_AND_SAVED, GEOLOCATION);
+    await placeHeading("Helsinki");
+
+    drag(tabs()[2]!, tabs()[0]!);
+    expect(tabNames()).toEqual(["Current location", "Springfield", "Helsinkibreen", "Oulu"]);
+
+    drag(tabs()[0]!, tabs()[2]!);
+    expect(tabNames()).toEqual(["Current location", "Springfield", "Helsinkibreen", "Oulu"]);
+
+    const saved = (await app.storedPlaces()) as { places: Place[] };
+    expect(saved.places.map((place) => place.id)).toEqual(CURRENT_AND_SAVED.map((place) => place.id));
+  });
+
+  it("moves the focused tab's place with Alt + ← →, never past the current location, keeping focus on it", async () => {
+    const app = await openPlaces(CURRENT_AND_SAVED, GEOLOCATION);
+    await placeHeading("Helsinki");
+
+    await app.user.click(within(tabList()).getByRole("tab", { name: /^Helsinkibreen/ }));
+    expect(await placeHeading("Helsinkibreen")).toBeTruthy();
+
+    await app.user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+    expect(tabNames()).toEqual(["Current location", "Springfield", "Oulu", "Helsinkibreen"]);
+    expect(document.activeElement?.getAttribute("aria-label")).toMatch(/^Helsinkibreen/);
+
+    await app.user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+    expect(tabNames()).toEqual(["Current location", "Springfield", "Oulu", "Helsinkibreen"]);
+
+    await app.user.keyboard("{Alt>}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}{/Alt}");
+    expect(tabNames()).toEqual(["Current location", "Helsinkibreen", "Springfield", "Oulu"]);
+    expect(document.activeElement).toBe(selectedTab());
+    expect(selectedTab().getAttribute("aria-label")).toMatch(/^Helsinkibreen/);
+    expect(screen.getByRole("heading", { level: 1, name: "Helsinkibreen" })).toBeTruthy();
+
+    await app.user.keyboard("{ArrowRight}");
+    expect(await placeHeading("Springfield")).toBeTruthy();
+    expect(tabNames()).toEqual(["Current location", "Helsinkibreen", "Springfield", "Oulu"]);
+
+    await app.user.keyboard("{Home}{Alt>}{ArrowRight}{/Alt}");
+    expect(await placeHeading("Helsinki")).toBeTruthy();
+    expect(tabNames()).toEqual(["Current location", "Helsinkibreen", "Springfield", "Oulu"]);
+
+    await expectOrderInSettingsAndStorage(app, ["Helsinki", "Helsinkibreen", "Springfield", "Oulu"]);
+  });
+
+  it("drags a saved place to a new position in the place sidebar, keeping the current location first", async () => {
+    const app = await openSidebarPlaces(CURRENT_AND_SAVED, GEOLOCATION);
+    await placeHeading("Helsinki");
+    expect(sidebarNames()).toEqual(["Helsinki", "Springfield", "Helsinkibreen", "Oulu"]);
+
+    drag(sidebarRows()[3]!, sidebarRows()[1]!);
+    expect(sidebarNames()).toEqual(["Helsinki", "Oulu", "Springfield", "Helsinkibreen"]);
+
+    drag(sidebarRows()[2]!, sidebarRows()[0]!);
+    drag(sidebarRows()[0]!, sidebarRows()[3]!);
+    expect(sidebarNames()).toEqual(["Helsinki", "Oulu", "Springfield", "Helsinkibreen"]);
+
+    await expectOrderInSettingsAndStorage(app, ["Helsinki", "Oulu", "Springfield", "Helsinkibreen"]);
+  });
+
+  it("moves the focused sidebar row's place with Alt + ↑ ↓, never past the current location, keeping focus on it", async () => {
+    const app = await openSidebarPlaces(CURRENT_AND_SAVED, GEOLOCATION);
+    await placeHeading("Helsinki");
+
+    await app.user.click(within(sidebarNav()).getByRole("button", { name: /^Oulu/ }));
+    expect(await placeHeading("Oulu")).toBeTruthy();
+
+    await app.user.keyboard("{Alt>}{ArrowUp}{ArrowUp}{ArrowUp}{/Alt}");
+    expect(sidebarNames()).toEqual(["Helsinki", "Oulu", "Springfield", "Helsinkibreen"]);
+    expect(document.activeElement).toBe(activeSidebarRow());
+    expect(activeSidebarRow().textContent).toContain("Oulu");
+
+    await app.user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    expect(sidebarNames()).toEqual(["Helsinki", "Springfield", "Oulu", "Helsinkibreen"]);
+    expect(document.activeElement).toBe(activeSidebarRow());
+
+    await app.user.keyboard("{ArrowUp}");
+    expect(await placeHeading("Springfield")).toBeTruthy();
+    expect(sidebarNames()).toEqual(["Helsinki", "Springfield", "Oulu", "Helsinkibreen"]);
+
+    await app.user.keyboard("{ArrowUp}{Alt>}{ArrowDown}{/Alt}");
+    expect(await placeHeading("Helsinki")).toBeTruthy();
+    expect(sidebarNames()).toEqual(["Helsinki", "Springfield", "Oulu", "Helsinkibreen"]);
+
+    await expectOrderInSettingsAndStorage(app, ["Helsinki", "Springfield", "Oulu", "Helsinkibreen"]);
   });
 });
