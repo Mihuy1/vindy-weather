@@ -4,6 +4,7 @@ import { usePlaces, useScreen, useServices } from "../AppContext.tsx";
 import type { Screen } from "../navigation.ts";
 import type { Place } from "../store/places.ts";
 import { PlacePage } from "./PlacePage.tsx";
+import { PlaceSidebar } from "./PlaceSidebar.tsx";
 import { PLACE_PANEL_ID, placeTabId, PlaceTabs, type PlaceTabsProps } from "./PlaceTabs.tsx";
 
 export interface LargerScreenShellProps {
@@ -20,11 +21,12 @@ function activeView(screen: Screen, content: ReactNode): PlaceTabsProps["activeV
 }
 
 export function LargerScreenShell({ content, overlay, onChangeSource, onOpenWarning }: LargerScreenShellProps) {
-  const { places, lastViewedPlaceId } = usePlaces();
+  const { places, lastViewedPlaceId, placeNavigation } = usePlaces();
   const screen = useScreen();
   const { navigation, places: placesStore } = useServices();
   const activePlace = places.find((place) => place.id === lastViewedPlaceId) ?? places[0];
   const view = activeView(screen, content);
+  const useSidebar = placeNavigation === "sidebar";
 
   function selectPlace(place: Place) {
     if (view !== "place") navigation.closeAll();
@@ -37,29 +39,35 @@ export function LargerScreenShell({ content, overlay, onChangeSource, onOpenWarn
     else navigation.replace({ name });
   }
 
-  return (
-    <div className="wide-shell">
-      <PlaceTabs
-        activeView={view}
-        onSelectPlace={selectPlace}
-        onAddPlace={() => openScreen("add-place")}
-        onOpenSettings={() => openScreen("settings")}
-      />
-      <div className="wide-main">
-        {content ??
-          (activePlace && (
-            <main className="screen wide-place">
-              <div className="wide-panel" role="tabpanel" id={PLACE_PANEL_ID} aria-labelledby={placeTabId(activePlace.id)}>
-                <PlacePage
-                  key={activePlace.id}
-                  place={activePlace}
-                  onChangeSource={() => onChangeSource(activePlace)}
-                  onOpenWarning={(warning) => onOpenWarning(activePlace, warning)}
-                />
-              </div>
-            </main>
-          ))}
+  const navProps: PlaceTabsProps = {
+    activeView: view,
+    onSelectPlace: selectPlace,
+    onAddPlace: () => openScreen("add-place"),
+    onOpenSettings: () => openScreen("settings"),
+  };
+
+  const placeView = activePlace && (
+    <main className="screen wide-place">
+      <div
+        className="wide-panel"
+        role={useSidebar ? undefined : "tabpanel"}
+        id={useSidebar ? undefined : PLACE_PANEL_ID}
+        aria-labelledby={useSidebar ? undefined : placeTabId(activePlace.id)}
+      >
+        <PlacePage
+          key={activePlace.id}
+          place={activePlace}
+          onChangeSource={() => onChangeSource(activePlace)}
+          onOpenWarning={(warning) => onOpenWarning(activePlace, warning)}
+        />
       </div>
+    </main>
+  );
+
+  return (
+    <div className={useSidebar ? "wide-shell wide-shell-sidebar" : "wide-shell"}>
+      {useSidebar ? <PlaceSidebar {...navProps} /> : <PlaceTabs {...navProps} />}
+      <div className="wide-main">{content ?? placeView}</div>
       {overlay}
     </div>
   );

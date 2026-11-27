@@ -1,9 +1,37 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { usePlaces, useServices } from "../AppContext.tsx";
+import { Segmented } from "../components/Segmented.tsx";
 import { UseMyLocation } from "../components/UseMyLocation.tsx";
-import type { Place } from "../store/places.ts";
+import type { Place, PlaceNavigation } from "../store/places.ts";
+import { useLargerScreen } from "../viewport.ts";
 import { PlacesList } from "./PlacesList.tsx";
 import { PlaceSearch } from "./PlaceSearch.tsx";
 import { UnitsSettings } from "./UnitsSettings.tsx";
+
+const PLACE_NAVIGATION_OPTIONS: readonly PlaceNavigation[] = ["tabs", "sidebar"];
+
+function PlaceNavigationSettings() {
+  const { t } = useTranslation();
+  const { places } = useServices();
+  const { placeNavigation } = usePlaces();
+  const name = useId();
+
+  return (
+    <section className="units place-nav-setting" aria-label={t("settings.placeNavigation")}>
+      <ul className="list">
+        <Segmented
+          legend={t("settings.placeNavigation")}
+          name={`${name}-place-navigation`}
+          options={PLACE_NAVIGATION_OPTIONS}
+          value={placeNavigation ?? "tabs"}
+          label={(option) => t(`settings.placeNavigationOptions.${option}`)}
+          onPick={(option) => places.setPlaceNavigation(option)}
+        />
+      </ul>
+    </section>
+  );
+}
 
 export interface SettingsProps {
   onClose: () => void;
@@ -13,6 +41,7 @@ export interface SettingsProps {
 
 export function Settings({ onClose, onSelectPlace, onOpenAttributions }: SettingsProps) {
   const { t } = useTranslation();
+  const largerScreen = useLargerScreen();
   return (
     <main className="screen settings-screen">
       <div className="top top-start">
@@ -32,6 +61,7 @@ export function Settings({ onClose, onSelectPlace, onOpenAttributions }: Setting
           </h2>
           <PlacesList onSelectPlace={onSelectPlace} />
         </section>
+        {largerScreen && <PlaceNavigationSettings />}
         <UnitsSettings />
         <section aria-labelledby="settings-about-heading">
           <h2 id="settings-about-heading" className="sect">
