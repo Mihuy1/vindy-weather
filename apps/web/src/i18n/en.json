@@ -260,14 +260,5 @@
     "addPlace": "Add place",
     "scrollBack": "Scroll places back",
     "scrollForward": "Scroll places forward"
-  },
-  "placeReorder": {
-    "optionKey": "⌥ Option",
-    "altKey": "Alt",
-    "hint": "Drag, or press {{key}} + {{arrows}}, to move this place",
-    "settingsHint": {
-      "tabs": "To move a place, select it in the place tabs and press {{key}} + ← →, or drag it.",
-      "sidebar": "To move a place, select it in the place sidebar and press {{key}} + ↑ ↓, or drag it."
-    }
   }
 }

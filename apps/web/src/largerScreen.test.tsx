@@ -4,13 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "./i18n/en.json";
 import { PLACES_KEY, type Place, type PlaceNavigation } from "./store/places.ts";
 import { FIXTURES, withFmiWarnings, type FmiWarningEdit } from "./test/fixtures.ts";
-import {
-  LINUX_FIREFOX,
-  renderApp,
-  type AppHarness,
-  type NavigatorPlatform,
-  type RenderAppOptions,
-} from "./test/harness.tsx";
+import { renderApp, type AppHarness, type RenderAppOptions } from "./test/harness.tsx";
 
 const LARGER = 1024;
 const PHONE = 1023;
@@ -245,6 +239,19 @@ describe("place tabs", () => {
     expect(selectedTab().getAttribute("aria-label")).toMatch(/^Springfield/);
     const saved = (await app.storedPlaces()) as { lastViewedPlaceId: string };
     expect(saved.lastViewedPlaceId).toBe(SPRINGFIELD.id);
+  });
+
+  it("focuses a clicked tab, so arrow keys switch places in browsers that don't focus buttons on click", async () => {
+    const app = await openPlaces([HELSINKI, SPRINGFIELD, HELSINKIBREEN]);
+    await placeHeading("Helsinki");
+
+    fireEvent.click(within(tabList()).getByRole("tab", { name: /^Springfield/ }));
+    expect(await placeHeading("Springfield")).toBeTruthy();
+    expect(document.activeElement).toBe(selectedTab());
+
+    await app.user.keyboard("{ArrowRight}");
+    expect(await placeHeading("Helsinkibreen")).toBeTruthy();
+    expect(document.activeElement).toBe(selectedTab());
   });
 
   it("scrolls the active tab into view when the app opens and when the place changes", async () => {
@@ -512,6 +519,19 @@ describe("place sidebar", () => {
     expect(document.activeElement).toBe(activeSidebarRow());
   });
 
+  it("focuses a clicked sidebar row, so arrow keys switch places in browsers that don't focus buttons on click", async () => {
+    const app = await openSidebarPlaces([HELSINKI, SPRINGFIELD, HELSINKIBREEN]);
+    await placeHeading("Helsinki");
+
+    fireEvent.click(within(sidebarNav()).getByRole("button", { name: /^Springfield/ }));
+    expect(await placeHeading("Springfield")).toBeTruthy();
+    expect(document.activeElement).toBe(activeSidebarRow());
+
+    await app.user.keyboard("{ArrowDown}");
+    expect(await placeHeading("Helsinkibreen")).toBeTruthy();
+    expect(document.activeElement).toBe(activeSidebarRow());
+  });
+
   it("shows the warning pill on rows with warnings, and nothing without warnings or when warnings can't be loaded", async () => {
     const app = await openSidebarPlaces([OULU, HELSINKI, SPRINGFIELD], {
       language: "en-GB",
@@ -637,37 +657,6 @@ describe("reordering places", () => {
     expect(saved.places.map((place) => place.id)).toEqual(CURRENT_AND_SAVED.map((place) => place.id));
   });
 
-  it("moves the focused tab's place with Alt + ← →, never past the current location, keeping focus on it", async () => {
-    const app = await openPlaces(CURRENT_AND_SAVED, GEOLOCATION);
-    await placeHeading("Helsinki");
-
-    await app.user.click(within(tabList()).getByRole("tab", { name: /^Helsinkibreen/ }));
-    expect(await placeHeading("Helsinkibreen")).toBeTruthy();
-
-    await app.user.keyboard("{Alt>}{ArrowRight}{/Alt}");
-    expect(tabNames()).toEqual(["Current location", "Springfield", "Oulu", "Helsinkibreen"]);
-    expect(document.activeElement?.getAttribute("aria-label")).toMatch(/^Helsinkibreen/);
-
-    await app.user.keyboard("{Alt>}{ArrowRight}{/Alt}");
-    expect(tabNames()).toEqual(["Current location", "Springfield", "Oulu", "Helsinkibreen"]);
-
-    await app.user.keyboard("{Alt>}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}{/Alt}");
-    expect(tabNames()).toEqual(["Current location", "Helsinkibreen", "Springfield", "Oulu"]);
-    expect(document.activeElement).toBe(selectedTab());
-    expect(selectedTab().getAttribute("aria-label")).toMatch(/^Helsinkibreen/);
-    expect(screen.getByRole("heading", { level: 1, name: "Helsinkibreen" })).toBeTruthy();
-
-    await app.user.keyboard("{ArrowRight}");
-    expect(await placeHeading("Springfield")).toBeTruthy();
-    expect(tabNames()).toEqual(["Current location", "Helsinkibreen", "Springfield", "Oulu"]);
-
-    await app.user.keyboard("{Home}{Alt>}{ArrowRight}{/Alt}");
-    expect(await placeHeading("Helsinki")).toBeTruthy();
-    expect(tabNames()).toEqual(["Current location", "Helsinkibreen", "Springfield", "Oulu"]);
-
-    await expectOrderInSettingsAndStorage(app, ["Helsinki", "Helsinkibreen", "Springfield", "Oulu"]);
-  });
-
   it("drags a saved place to a new position in the place sidebar, keeping the current location first", async () => {
     const app = await openSidebarPlaces(CURRENT_AND_SAVED, GEOLOCATION);
     await placeHeading("Helsinki");
@@ -681,112 +670,5 @@ describe("reordering places", () => {
     expect(sidebarNames()).toEqual(["Helsinki", "Oulu", "Springfield", "Helsinkibreen"]);
 
     await expectOrderInSettingsAndStorage(app, ["Helsinki", "Oulu", "Springfield", "Helsinkibreen"]);
-  });
-
-  it("moves the focused sidebar row's place with Alt + ↑ ↓, never past the current location, keeping focus on it", async () => {
-    const app = await openSidebarPlaces(CURRENT_AND_SAVED, GEOLOCATION);
-    await placeHeading("Helsinki");
-
-    await app.user.click(within(sidebarNav()).getByRole("button", { name: /^Oulu/ }));
-    expect(await placeHeading("Oulu")).toBeTruthy();
-
-    await app.user.keyboard("{Alt>}{ArrowUp}{ArrowUp}{ArrowUp}{/Alt}");
-    expect(sidebarNames()).toEqual(["Helsinki", "Oulu", "Springfield", "Helsinkibreen"]);
-    expect(document.activeElement).toBe(activeSidebarRow());
-    expect(activeSidebarRow().textContent).toContain("Oulu");
-
-    await app.user.keyboard("{Alt>}{ArrowDown}{/Alt}");
-    expect(sidebarNames()).toEqual(["Helsinki", "Springfield", "Oulu", "Helsinkibreen"]);
-    expect(document.activeElement).toBe(activeSidebarRow());
-
-    await app.user.keyboard("{ArrowUp}");
-    expect(await placeHeading("Springfield")).toBeTruthy();
-    expect(sidebarNames()).toEqual(["Helsinki", "Springfield", "Oulu", "Helsinkibreen"]);
-
-    await app.user.keyboard("{ArrowUp}{Alt>}{ArrowDown}{/Alt}");
-    expect(await placeHeading("Helsinki")).toBeTruthy();
-    expect(sidebarNames()).toEqual(["Helsinki", "Springfield", "Oulu", "Helsinkibreen"]);
-
-    await expectOrderInSettingsAndStorage(app, ["Helsinki", "Springfield", "Oulu", "Helsinkibreen"]);
-  });
-
-  it("focuses a clicked tab, so Alt + ← → moves it in browsers that don't focus buttons on click", async () => {
-    const app = await openPlaces(CURRENT_AND_SAVED, GEOLOCATION);
-    await placeHeading("Helsinki");
-
-    fireEvent.click(within(tabList()).getByRole("tab", { name: /^Oulu/ }));
-    expect(await placeHeading("Oulu")).toBeTruthy();
-    expect(document.activeElement).toBe(selectedTab());
-
-    await app.user.keyboard("{Alt>}{ArrowLeft}{/Alt}");
-    expect(tabNames()).toEqual(["Current location", "Springfield", "Oulu", "Helsinkibreen"]);
-    expect(document.activeElement).toBe(selectedTab());
-  });
-
-  it("focuses a clicked sidebar row, so Alt + ↑ ↓ moves it in browsers that don't focus buttons on click", async () => {
-    const app = await openSidebarPlaces(CURRENT_AND_SAVED, GEOLOCATION);
-    await placeHeading("Helsinki");
-
-    fireEvent.click(within(sidebarNav()).getByRole("button", { name: /^Springfield/ }));
-    expect(await placeHeading("Springfield")).toBeTruthy();
-    expect(document.activeElement).toBe(activeSidebarRow());
-
-    await app.user.keyboard("{Alt>}{ArrowDown}{/Alt}");
-    expect(sidebarNames()).toEqual(["Helsinki", "Helsinkibreen", "Springfield", "Oulu"]);
-    expect(document.activeElement).toBe(activeSidebarRow());
-  });
-
-  it("doesn't move places with Ctrl + arrows, which macOS keeps for switching spaces", async () => {
-    const app = await openPlaces(CURRENT_AND_SAVED, GEOLOCATION);
-    await placeHeading("Helsinki");
-    await app.user.click(within(tabList()).getByRole("tab", { name: /^Springfield/ }));
-    expect(await placeHeading("Springfield")).toBeTruthy();
-
-    await app.user.keyboard("{Control>}{ArrowRight}{/Control}");
-    expect(tabNames()).toEqual(["Current location", "Springfield", "Helsinkibreen", "Oulu"]);
-    expect(selectedTab().getAttribute("aria-label")).toMatch(/^Springfield/);
-
-    await app.user.keyboard("{Control>}{ArrowLeft}{/Control}");
-    expect(tabNames()).toEqual(["Current location", "Springfield", "Helsinkibreen", "Oulu"]);
-    expect(selectedTab().getAttribute("aria-label")).toMatch(/^Springfield/);
-
-    await app.user.keyboard("{ArrowRight}");
-    expect(await placeHeading("Helsinkibreen")).toBeTruthy();
-    expect(tabNames()).toEqual(["Current location", "Springfield", "Helsinkibreen", "Oulu"]);
-  });
-});
-
-describe("reorder shortcut hint", () => {
-  const MAC_SAFARI: NavigatorPlatform = { platform: "MacIntel" };
-  const MAC_CHROME: NavigatorPlatform = { platform: "MacIntel", userAgentData: { platform: "macOS" } };
-  const IPAD_SAFARI: NavigatorPlatform = { platform: "iPad" };
-  const WINDOWS_CHROME: NavigatorPlatform = { platform: "Win32", userAgentData: { platform: "Windows" } };
-
-  it.each([
-    ["⌥ Option", "Safari on a Mac", MAC_SAFARI],
-    ["⌥ Option", "Chrome on a Mac", MAC_CHROME],
-    ["⌥ Option", "Safari on an iPad", IPAD_SAFARI],
-    ["Alt", "Chrome on Windows", WINDOWS_CHROME],
-    ["Alt", "Firefox on Linux", LINUX_FIREFOX],
-  ])("names the %s key for %s on saved places' tabs, sidebar rows and in settings", async (key, _, platform) => {
-    const app = await openPlaces(CURRENT_AND_SAVED, { ...GEOLOCATION, platform });
-    await placeHeading("Helsinki");
-
-    const [current, saved] = tabs();
-    expect(current!.getAttribute("aria-keyshortcuts")).toBeNull();
-    expect(current!.getAttribute("title")).toBeNull();
-    expect(saved!.getAttribute("aria-keyshortcuts")).toBe("Alt+ArrowLeft Alt+ArrowRight");
-    expect(saved!.getAttribute("title")).toBe(`Drag, or press ${key} + ← →, to move this place`);
-
-    await app.user.click(screen.getByRole("button", { name: "Settings" }));
-    const setting = await screen.findByRole("region", { name: "Place navigation" });
-    expect(within(setting).getByText(`To move a place, select it in the place tabs and press ${key} + ← →, or drag it.`)).toBeTruthy();
-
-    await app.user.click(within(setting).getByRole("radio", { name: "Place sidebar" }));
-    expect(within(setting).getByText(`To move a place, select it in the place sidebar and press ${key} + ↑ ↓, or drag it.`)).toBeTruthy();
-    const rows = sidebarRows();
-    expect(rows[0]!.getAttribute("aria-keyshortcuts")).toBeNull();
-    expect(rows[1]!.getAttribute("aria-keyshortcuts")).toBe("Alt+ArrowUp Alt+ArrowDown");
-    expect(rows[1]!.getAttribute("title")).toBe(`Drag, or press ${key} + ↑ ↓, to move this place`);
   });
 });

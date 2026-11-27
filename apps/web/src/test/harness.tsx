@@ -123,15 +123,7 @@ export interface RenderAppOptions {
   timeZone?: string;
   nominatimUrl?: string | null;
   viewportWidth?: number;
-  platform?: NavigatorPlatform;
 }
-
-export interface NavigatorPlatform {
-  platform: string;
-  userAgentData?: { platform: string };
-}
-
-export const LINUX_FIREFOX: NavigatorPlatform = { platform: "Linux x86_64" };
 
 export interface AppHarness {
   user: UserEvent;
@@ -393,16 +385,6 @@ function stubLanguage(language: string) {
   });
 }
 
-function stubPlatform({ platform, userAgentData }: NavigatorPlatform) {
-  const navigator = globalThis.navigator;
-  Object.defineProperty(navigator, "platform", { configurable: true, get: () => platform });
-  Object.defineProperty(navigator, "userAgentData", { configurable: true, get: () => userAgentData });
-  restorers.push(() => {
-    Reflect.deleteProperty(navigator, "platform");
-    Reflect.deleteProperty(navigator, "userAgentData");
-  });
-}
-
 export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarness> {
   const clock = createClock(options.now);
   const upstream = createFakeUpstream(options.responses);
@@ -418,7 +400,6 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
   let offline = options.offline ?? false;
 
   stubLanguage(options.language ?? "en");
-  stubPlatform(options.platform ?? LINUX_FIREFOX);
   const observerStub = stubIntersectionObserver();
   const viewport = stubViewport(options.viewportWidth ?? PHONE_VIEWPORT.width);
   const scrolling = stubScrollIntoView();
