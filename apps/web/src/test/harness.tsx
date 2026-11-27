@@ -87,6 +87,8 @@ export interface TrackedStorage extends KeyValueStorage {
   flush(): Promise<void>;
 }
 
+const FLUSH_IDLE_TURNS = 20;
+
 export function createTrackedStorage(): TrackedStorage {
   const idb = createIdbStorage();
   const pending = new Set<Promise<unknown>>();
@@ -101,7 +103,14 @@ export function createTrackedStorage(): TrackedStorage {
     set: (key, value) => track(idb.set(key, value)),
     del: (key) => track(idb.del(key)),
     async flush() {
-      while (pending.size > 0) await Promise.allSettled([...pending]);
+      for (let idleTurns = 0; idleTurns < FLUSH_IDLE_TURNS; idleTurns++) {
+        if (pending.size === 0) {
+          await Promise.resolve();
+          continue;
+        }
+        idleTurns = -1;
+        await Promise.allSettled([...pending]);
+      }
     },
   };
 }
