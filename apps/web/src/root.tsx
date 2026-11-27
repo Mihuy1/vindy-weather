@@ -7,7 +7,7 @@ import { AppContext, type AppServices } from "./AppContext.tsx";
 import "./i18n/index.ts";
 import { createHistoryNavigation, type Navigation } from "./navigation.ts";
 import { createQueryClient, createQueryPersister, FORECAST_GC_TIME_MS, isPersistedQuery } from "./query.ts";
-import { loadPlacesStore } from "./store/places.ts";
+import { loadPlacesStore, type PlacesStore } from "./store/places.ts";
 import { createIdbStorage, type KeyValueStorage } from "./store/storage.ts";
 
 export interface AppDeps {
@@ -18,6 +18,7 @@ export interface AppDeps {
   timeZone?: () => string;
   apiBaseUrl?: string;
   storage?: KeyValueStorage;
+  places?: PlacesStore;
   navigation?: Navigation;
 }
 
@@ -29,9 +30,10 @@ export async function startApp({
   timeZone = deviceTimeZone,
   apiBaseUrl = "/",
   storage = createIdbStorage(),
+  places: injectedPlaces,
   navigation = createHistoryNavigation(),
 }: AppDeps): Promise<ReactElement> {
-  const places = await loadPlacesStore(storage);
+  const places = injectedPlaces ?? (await loadPlacesStore(storage));
   const api = createApi(fetch, apiBaseUrl);
   const queryClient = createQueryClient();
   const currentLocation = createCurrentLocation({ api, geolocation, places, queryClient, timeZone });

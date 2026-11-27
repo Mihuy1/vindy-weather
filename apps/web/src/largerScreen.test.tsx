@@ -165,6 +165,28 @@ describe("layout by window width", () => {
     const dots = screen.getByRole("navigation", { name: "Places" });
     expect(within(dots).getByRole("button", { name: "Helsinkibreen" }).getAttribute("aria-current")).toBe("true");
   });
+
+  it("switches down to the place pager when starting at 1024px and narrowing below it, keeping the place", async () => {
+    const app = await renderApp({
+      viewportWidth: LARGER,
+      stored: stored([HELSINKI, SPRINGFIELD, HELSINKIBREEN], SPRINGFIELD.id),
+    });
+
+    expect(await placeHeading("Springfield")).toBeTruthy();
+    expect(selectedTab().getAttribute("aria-label")).toMatch(/^Springfield/);
+
+    app.resizeTo(PHONE);
+
+    expect(await placeHeading("Springfield")).toBeTruthy();
+    expect(screen.queryByRole("tablist")).toBeNull();
+    const dots = screen.getByRole("navigation", { name: "Places" });
+    expect(within(dots).getByRole("button", { name: "Springfield" }).getAttribute("aria-current")).toBe("true");
+
+    app.resizeTo(LARGER);
+
+    expect(await placeHeading("Springfield")).toBeTruthy();
+    expect(selectedTab().getAttribute("aria-label")).toMatch(/^Springfield/);
+  });
 });
 
 describe("place tabs", () => {
