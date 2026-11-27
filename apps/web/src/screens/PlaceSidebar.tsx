@@ -4,7 +4,14 @@ import { useTranslation } from "react-i18next";
 import { useFormatter, usePlaces, useServices } from "../AppContext.tsx";
 import { ConditionIcon } from "../components/ConditionIcon.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
-import { usePlaceDragReorder, usePlaceKeyboardReorder, type PlaceDragProps } from "../components/placeReorder.ts";
+import {
+  focusOnClick,
+  SIDEBAR_KEYS,
+  usePlaceDragReorder,
+  usePlaceKeyboardReorder,
+  type PlaceDragProps,
+  type PlaceShortcutProps,
+} from "../components/placeReorder.ts";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { WarningPill } from "../components/WarningPill.tsx";
 import { forecastQuery, warningsQuery } from "../query.ts";
@@ -17,9 +24,10 @@ interface PlaceSidebarRowProps {
   onSelect: () => void;
   dragProps: PlaceDragProps;
   dragClassName: string;
+  shortcutProps: PlaceShortcutProps;
 }
 
-function PlaceSidebarRow({ place, active, onSelect, dragProps, dragClassName }: PlaceSidebarRowProps) {
+function PlaceSidebarRow({ place, active, onSelect, dragProps, dragClassName, shortcutProps }: PlaceSidebarRowProps) {
   const { t } = useTranslation();
   const { api, now } = useServices();
   const format = useFormatter();
@@ -44,7 +52,11 @@ function PlaceSidebarRow({ place, active, onSelect, dragProps, dragClassName }: 
         className="place-sidebar-row"
         data-place-id={place.id}
         aria-current={active ? "true" : undefined}
-        onClick={onSelect}
+        {...shortcutProps}
+        onClick={(event) => {
+          focusOnClick(event);
+          onSelect();
+        }}
       >
         <span className="place-sidebar-main">
           {place.isCurrentLocation && <LocationArrow className="place-sidebar-loc" />}
@@ -80,7 +92,7 @@ export function PlaceSidebar({ activeView, onSelectPlace, onAddPlace, onOpenSett
   const listRef = useRef<HTMLUListElement | null>(null);
   const activeId = places.some((place) => place.id === lastViewedPlaceId) ? lastViewedPlaceId : places[0]?.id;
   const drag = usePlaceDragReorder();
-  const reorderKey = usePlaceKeyboardReorder(places, { previous: "ArrowUp", next: "ArrowDown" });
+  const reorder = usePlaceKeyboardReorder(places, SIDEBAR_KEYS);
 
   function selectAndFocus(place: Place) {
     onSelectPlace(place);
@@ -88,7 +100,7 @@ export function PlaceSidebar({ activeView, onSelectPlace, onAddPlace, onOpenSett
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLUListElement>) {
-    if (reorderKey(event)) return;
+    if (reorder.onReorderKey(event)) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const focusedId = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-place-id]")?.dataset.placeId;
     const index = places.findIndex((place) => place.id === (focusedId ?? activeId));
@@ -116,6 +128,7 @@ export function PlaceSidebar({ activeView, onSelectPlace, onAddPlace, onOpenSett
               onSelect={() => onSelectPlace(place)}
               dragProps={drag.dragProps(place, index)}
               dragClassName={drag.dragClassName(place)}
+              shortcutProps={reorder.shortcutProps(place)}
             />
           ))}
         </ul>
