@@ -24,7 +24,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 4. **One app everywhere.** A single installable web app (PWA) that works well on iOS, Android and desktop.
 5. **Your choice of source.** The user decides where the forecast comes from.
 6. **Show what the source says.** Fields appear only when the place source provides them. Nothing is estimated or filled in. Calculating from the source's own numbers is fine when the source doesn't provide that value itself: a day's minimum, maximum and total precipitation from its hours, and its daily condition from the hours' conditions by one fixed rule. Estimating a value the source doesn't provide is not.
-7. **Open source and self-hostable.** MIT licensed. Runs on your own machine or on Cloudflare's free plan.
+7. **Open source and self-hostable.** MIT licensed. Runs on your own machine or on Cloudflare.
 8. **$0 to run.** No app store fees, no paid hosting, no paid domain.
 
 ## 4. Audience and goal for v1

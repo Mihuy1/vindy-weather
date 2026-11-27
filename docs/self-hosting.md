@@ -31,4 +31,4 @@ The free Cloudflare "quick tunnel" address changes every time it restarts, which
 
 ## Alternative: Cloudflare Workers
 
-The same app also deploys as a single Cloudflare Worker on the free plan, with no machine needed. See [architecture.md](architecture.md#deployment). Set `CONTACT` as a Worker variable.
+The same app also deploys as a single Cloudflare Worker, with no machine needed. See [architecture.md](architecture.md#deployment). Set `CONTACT` as a Worker variable.
