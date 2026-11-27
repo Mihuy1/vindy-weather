@@ -53,6 +53,18 @@
     "headingWithZone": "Next 48 hours · {{zone}} time",
     "now": "Now"
   },
+  "chart": {
+    "label": "48-hour forecast chart. Use the left and right arrow keys to read each hour.",
+    "precipitationUnit": "Precipitation {{unit}}",
+    "windUnit": "Wind {{unit}}",
+    "windUnitWithGusts": "Wind {{unit}} (gusts)",
+    "at": "{{day}} {{time}}",
+    "feelsLike": "Feels like",
+    "precipitation": "Precipitation",
+    "chance": "Chance",
+    "wind": "Wind",
+    "gusts": "Gusts"
+  },
   "daily": {
     "heading_one": "{{count}} day",
     "heading_other": "{{count}} days",
