@@ -1,5 +1,6 @@
 import {
   DAILY_PRECIPITATION_THRESHOLD_MM,
+  intervalHasEnded,
   type DailyPoint,
   type ForecastInterval,
   type IntervalDurationHours,
@@ -16,6 +17,7 @@ export interface DailyForecastProps {
   daily: DailyPoint[];
   intervals?: ForecastInterval[];
   timeZone: string;
+  now: Date;
 }
 
 const MAX_DAYS = 10;
@@ -39,9 +41,11 @@ function clampPercent(value: number): number {
 function groupIntervalsByDate(
   intervals: readonly ForecastInterval[],
   timeZone: string,
+  now: Date,
 ): Map<string, ForecastInterval[]> {
   const byDate = new Map<string, ForecastInterval[]>();
   for (const interval of intervals) {
+    if (intervalHasEnded(interval, now)) continue;
     const date = localDateKey(interval.time, timeZone);
     const list = byDate.get(date);
     if (list) list.push(interval);
@@ -165,7 +169,7 @@ function DayIntervals({ intervals, timeZone }: { intervals: readonly ForecastInt
   );
 }
 
-export function DailyForecast({ daily, intervals, timeZone }: DailyForecastProps) {
+export function DailyForecast({ daily, intervals, timeZone, now }: DailyForecastProps) {
   const { t } = useTranslation();
   const format = useFormatter();
   const headingId = useId();
@@ -175,7 +179,9 @@ export function DailyForecast({ daily, intervals, timeZone }: DailyForecastProps
 
   if (days.length === 0) return null;
 
-  const intervalsByDate = intervals ? groupIntervalsByDate(intervals, timeZone) : new Map<string, ForecastInterval[]>();
+  const intervalsByDate = intervals
+    ? groupIntervalsByDate(intervals, timeZone, now)
+    : new Map<string, ForecastInterval[]>();
   const precipitations = days.map((day) => format.precipitation({ amount: day.precipitation }));
   const hasPrecipitation = precipitations.some((item) => item !== null);
 

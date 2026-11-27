@@ -1,5 +1,6 @@
-import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CLOCK_TICK_MS } from "./clock.ts";
 import { CONDITION_ICONS } from "./conditions.ts";
 import { QUERY_CACHE_KEY } from "./query.ts";
 import { PLACES_KEY, type Place } from "./store/places.ts";
@@ -93,6 +94,10 @@ function dryFmiWithSampleHours() {
   return fixture;
 }
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("expandable days", () => {
   it("starts every day closed, and expands and collapses with click, Enter and Space", async () => {
     const { app, daily } = await openLarger([HELSINKI], {
@@ -127,9 +132,9 @@ describe("expandable days", () => {
     expect(within(daily).queryByRole("region")).toBeNull();
   });
 
-  it("shows today's past and future intervals with daylight icons, temperature, shared precipitation rule and wind", async () => {
+  it("shows today's intervals from the current hour onward with daylight icons, temperature, shared precipitation rule and wind", async () => {
     const { app, daily } = await openLarger([HELSINKI], {
-      now: "2026-11-24T15:00:00Z",
+      now: "2026-11-24T04:30:00Z",
       language: "en-FI",
       timeZone: "Europe/Helsinki",
       responses: { fmi: dryFmiWithSampleHours() },
@@ -141,23 +146,24 @@ describe("expandable days", () => {
     expect(within(panel).getByText("Precipitation · mm")).toBeTruthy();
 
     const intervals = within(panel).getAllByRole("listitem");
-    expect(intervals).toHaveLength(24);
-    expect(within(intervals[0]!).getByText("00")).toBeTruthy();
-    expect(within(intervals[23]!).getByText("23")).toBeTruthy();
+    expect(intervals).toHaveLength(18);
+    expect(within(panel).queryByText("00")).toBeNull();
+    expect(within(panel).queryByText("05")).toBeNull();
+    expect(within(intervals[17]!).getByText("23")).toBeTruthy();
 
-    const pastWetHour = intervals[6]!;
-    expect(within(pastWetHour).getByText("06")).toBeTruthy();
-    expect(within(pastWetHour).getByRole("img", { name: "Partly cloudy" }).getAttribute("src")).toBe(
+    const currentWetHour = intervals[0]!;
+    expect(within(currentWetHour).getByText("06")).toBeTruthy();
+    expect(within(currentWetHour).getByRole("img", { name: "Partly cloudy" }).getAttribute("src")).toBe(
       CONDITION_ICONS["partly-cloudy"].night,
     );
-    expect(within(pastWetHour).getByText("-1°")).toBeTruthy();
-    expect(within(pastWetHour).getByText(/^60\s?%$/)).toBeTruthy();
-    expect(within(pastWetHour).getByText("0,4")).toBeTruthy();
-    expect(within(pastWetHour).getByText(/^60\s?% chance, 0,4 millimetres$/)).toBeTruthy();
-    expect(within(pastWetHour).getByRole("img", { name: "from south" })).toBeTruthy();
-    expect(within(pastWetHour).getByText("4 m/s")).toBeTruthy();
+    expect(within(currentWetHour).getByText("-1°")).toBeTruthy();
+    expect(within(currentWetHour).getByText(/^60\s?%$/)).toBeTruthy();
+    expect(within(currentWetHour).getByText("0,4")).toBeTruthy();
+    expect(within(currentWetHour).getByText(/^60\s?% chance, 0,4 millimetres$/)).toBeTruthy();
+    expect(within(currentWetHour).getByRole("img", { name: "from south" })).toBeTruthy();
+    expect(within(currentWetHour).getByText("4 m/s")).toBeTruthy();
 
-    const unlikelyDayHour = intervals[12]!;
+    const unlikelyDayHour = intervals[6]!;
     expect(within(unlikelyDayHour).getByText("12")).toBeTruthy();
     expect(within(unlikelyDayHour).getByRole("img", { name: "Clear" }).getAttribute("src")).toBe(
       CONDITION_ICONS.clear.day,
@@ -246,6 +252,7 @@ describe("expandable days", () => {
 
   it("converts expanded interval values using the unit settings", async () => {
     const { app, daily } = await openLarger([HELSINKI], {
+      now: "2026-11-24T04:30:00Z",
       language: "en-US",
       timeZone: "Europe/Helsinki",
       responses: { fmi: dryFmiWithSampleHours() },
@@ -264,10 +271,68 @@ describe("expandable days", () => {
     const panel = dayRegion(daily, /^Today/);
     expect(within(panel).getByText("Precipitation · in")).toBeTruthy();
 
-    const pastWetHour = within(panel).getAllByRole("listitem")[6]!;
-    expect(within(pastWetHour).getByText("29°")).toBeTruthy();
-    expect(within(pastWetHour).getByText("0.02")).toBeTruthy();
-    expect(within(pastWetHour).getByText("9 mph")).toBeTruthy();
+    const currentWetHour = within(panel).getAllByRole("listitem")[0]!;
+    expect(within(currentWetHour).getByText("29°")).toBeTruthy();
+    expect(within(currentWetHour).getByText("0.02")).toBeTruthy();
+    expect(within(currentWetHour).getByText("9 mph")).toBeTruthy();
+  });
+
+  it("drops intervals that ended before the current hour when showing a cached forecast later, leaving future days unchanged", async () => {
+    const first = await openLarger([HELSINKI], {
+      now: "2026-11-24T04:30:00Z",
+      language: "en-FI",
+      timeZone: "Europe/Helsinki",
+    });
+    const persisted = await first.app.stored(QUERY_CACHE_KEY);
+    first.app.unmount();
+
+    const later = await openLarger([HELSINKI], {
+      now: "2026-11-24T10:30:00Z",
+      offline: true,
+      language: "en-FI",
+      timeZone: "Europe/Helsinki",
+      stored: { ...stored([HELSINKI]), [QUERY_CACHE_KEY]: persisted },
+    });
+
+    await later.app.user.click(dayButton(later.daily, /^Today/));
+    const todayPanel = dayRegion(later.daily, /^Today/);
+    const todayItems = within(todayPanel).getAllByRole("listitem");
+    expect(todayItems).toHaveLength(12);
+    expect(within(todayItems[0]!).getByText("12")).toBeTruthy();
+    expect(within(todayItems[11]!).getByText("23")).toBeTruthy();
+    expect(within(todayPanel).queryByText("06")).toBeNull();
+    expect(within(todayPanel).queryByText("11")).toBeNull();
+
+    await later.app.user.click(dayButton(later.daily, /^Wed 25/));
+    const tomorrowPanel = dayRegion(later.daily, /^Wed 25/);
+    const tomorrowItems = within(tomorrowPanel).getAllByRole("listitem");
+    expect(tomorrowItems).toHaveLength(24);
+    expect(within(tomorrowItems[0]!).getByText("00")).toBeTruthy();
+    expect(within(tomorrowItems[23]!).getByText("23")).toBeTruthy();
+  });
+
+  it("updates today's expanded intervals as the clock passes an hour without refetching", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const { app, daily } = await openLarger([HELSINKI], {
+      now: "2026-11-24T04:30:00Z",
+      language: "en-FI",
+      timeZone: "Europe/Helsinki",
+    });
+    const calls = app.apiCallsTo("/api/forecast").length;
+
+    await app.user.click(dayButton(daily, /^Today/));
+    const panel = dayRegion(daily, /^Today/);
+    expect(within(panel).getAllByRole("listitem")).toHaveLength(18);
+    expect(within(panel).getByText("06")).toBeTruthy();
+
+    app.clock.advance(60 * 60_000);
+    act(() => vi.advanceTimersByTime(CLOCK_TICK_MS));
+
+    const updatedItems = within(panel).getAllByRole("listitem");
+    expect(updatedItems).toHaveLength(17);
+    expect(within(updatedItems[0]!).getByText("07")).toBeTruthy();
+    expect(within(panel).queryByText("06")).toBeNull();
+    expect(app.apiCallsTo("/api/forecast")).toHaveLength(calls);
   });
 
   it("does not expand daily rows at phone width", async () => {

@@ -177,7 +177,15 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
         ) : (
           <HourlyStrip hourly={data.hourly} timeZone={data.timeZone} />
         ))}
-      {data && <DailyForecast key={place.id} daily={data.daily} intervals={data.intervals} timeZone={data.timeZone} />}
+      {data && (
+        <DailyForecast
+          key={place.id}
+          daily={data.daily}
+          intervals={data.intervals}
+          timeZone={data.timeZone}
+          now={clock}
+        />
+      )}
     </>
   );
 

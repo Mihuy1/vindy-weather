@@ -80,7 +80,7 @@ export interface Forecast {
   current: HourlyPoint; // the current hour
   hourly: HourlyPoint[]; // the next 48 hours, starting with the current hour
   daily: DailyPoint[]; // today (the whole day, past hours included) and later days, at most 10 in all
-  intervals: ForecastInterval[]; // every forecast interval for the days in daily, today's past hours included
+  intervals: ForecastInterval[]; // every forecast interval for the days in daily, from the current hour onward
   attribution: Attribution;
   fetchedAt: string;
   expiresAt: string;
@@ -156,7 +156,7 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 ### Forecast route
 
 - `source`, `lat`, `lon` and `tz` are all required. `tz` is the place's IANA time zone, which the app always knows: search returns it, and the browser provides it for the current location.
-- The route validates the query, calls the adapter, then builds the forecast with `buildForecast(sourceForecast, timeZone, now)`: the current hour, the next 48 hours, the daily forecast from today (the whole local day) onward, and the forecast intervals that fall in those days (today's past hours included). It returns the forecast as JSON.
+- The route validates the query, calls the adapter, then builds the forecast with `buildForecast(sourceForecast, timeZone, now)`: the current hour, the next 48 hours, the daily forecast from today (the whole local day) onward, and the forecast intervals that fall in those days from the current hour onward. It returns the forecast as JSON.
 - The daily calculation runs **after** the cache (once there is one), so the cache stays keyed by source and coordinates only, whatever the place's time zone.
 - Adapters throw typed errors, and only the route turns them into status codes:
 
@@ -265,7 +265,7 @@ Layout and behaviour follow [mockups/app.html](mockups/app.html) (its icons are 
   - Both place tabs and the place sidebar observe each place's forecast and warnings queries with the same options as the place page, so every place refreshes on the same triggers as the pager's pages do on the phone, and no more. Before a place has a forecast, its icon and temperature are left out. Both share settings' native drag-and-drop hook and `Alt` + arrow key reordering through `movePlace`, keeping the current location first.
   - "＋ Add place" opens an "Add place" screen (place search and "Use my location") and "Settings" opens settings, both in the main area under the tabs or beside the sidebar and pushed onto history like settings on the phone, so back closes them. Choosing a place while one is open closes it.
   - The 48-hour chart replaces the hourly strip at this width: inline SVG sized to its container with `ResizeObserver`, showing condition icons every 2 hours, a cold-to-warm temperature line labelled every 3 hours, precipitation bars through the shared precipitation rule (opacity by chance, labelled from 0.5 mm), wind with gusts every 3 hours and day boundaries with the weekday. Hover, tap or keyboard focus selects one hour and renders its readout in a polite live region, leaving out absent values.
-  - Daily rows become buttons with `aria-expanded` at this width, expanding inline to show that local day's forecast intervals from `Forecast.intervals` grouped by duration ("Hourly", "Every 3 hours", "Every 6 hours", "Every 12 hours"). Open days stay local to the component and reset when the place changes. Persisted cached forecasts stored before `intervals` was added stay non-expandable until refreshed.
+  - Daily rows become buttons with `aria-expanded` at this width, expanding inline to show that local day's forecast intervals from `Forecast.intervals` (from the current hour onward, filtered against the current clock so cached forecasts drop intervals that have ended) grouped by duration ("Hourly", "Every 3 hours", "Every 6 hours", "Every 12 hours"). Open days stay local to the component and reset when the place changes. Persisted cached forecasts stored before `intervals` was added stay non-expandable until refreshed.
   - At this width current conditions sit in one row (icon, temperature and text, then the tiles) from a container width of 720px, and the warning sheet is a centred dialog at most 480px wide instead of a bottom sheet.
 - **First run:** with no places, an empty state with the search box and "Use my location". Location permission is asked for only when that button is tapped.
 

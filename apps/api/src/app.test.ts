@@ -367,15 +367,16 @@ describe("GET /api/forecast: the forecast", () => {
     expect(westOfUtc.daily.at(-1)?.date).toBe("2026-12-02");
   });
 
-  it("includes the forecast intervals for every day in daily, including today's past hours", async () => {
+  it("includes the forecast intervals for every day in daily from the current hour onward", async () => {
     const body = await forecastJson(getForecast(placeQuery("helsinki")));
     const dailyDates = new Set(body.daily.map((d) => d.date));
     expect(body.intervals.length).toBeGreaterThan(body.hourly.length);
     for (const interval of body.intervals) {
       expect(dailyDates.has(helsinkiDate(interval.time))).toBe(true);
+      expect(interval.time >= body.current.time).toBe(true);
       expect(interval.durationHours).toBe(1);
     }
-    expect(body.intervals[0]!.time < body.current.time).toBe(true);
+    expect(body.intervals[0]!.time).toBe(body.current.time);
     expect(helsinkiDate(body.intervals[0]!.time)).toBe(body.daily[0]!.date);
   });
 
