@@ -226,6 +226,7 @@ Gives the current location its name and country. Open-Meteo's geocoding can't do
 ## Web app (apps/web)
 
 - React + Vite + TypeScript, installable and offline-capable through vite-plugin-pwa.
+- **A new build reaches open pages by itself.** The service worker takes over as soon as it is installed and the page reloads onto the new build. The app checks for a new build when it starts and when it comes back to the foreground, so a deploy never needs a second manual reload or clearing site data.
 - Places (each with its place source), the settings and cached forecasts are kept in browser storage (IndexedDB, through `idb-keyval`). No accounts.
 
 ### State and refreshing
