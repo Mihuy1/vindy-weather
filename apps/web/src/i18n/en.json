@@ -70,7 +70,10 @@
     "heading_other": "{{count}} days",
     "today": "Today",
     "low": "Low {{value}}",
-    "high": "High {{value}}"
+    "high": "High {{value}}",
+    "intervalHourly": "Hourly",
+    "intervalEveryHours": "Every {{hours}} hours",
+    "intervalsRegion": "{{day}} forecast intervals"
   },
   "warnings": {
     "title": "Warnings",

@@ -1936,3 +1936,128 @@ h1 {
 .chart-readout dd .wind-arrow {
   vertical-align: -1px;
 }
+
+/* Expandable days */
+.daily-item + .daily-item {
+  border-top: 1px solid var(--line);
+}
+
+.daily-row-btn {
+  width: 100%;
+  text-align: left;
+  grid-template-columns: minmax(84px, auto) 32px 34px 1fr 34px 20px;
+  border-radius: 10px;
+}
+
+.daily-row-btn.has-precip {
+  grid-template-columns: minmax(84px, auto) 32px minmax(52px, auto) 34px 1fr 34px 20px;
+}
+
+.daily-row-btn:hover {
+  background: var(--bg);
+}
+
+.daily-row-btn:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+
+.daily-chev {
+  color: var(--mut);
+  text-align: center;
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 0.15s;
+}
+
+.daily-row-btn[aria-expanded="true"] .daily-chev {
+  transform: rotate(90deg);
+}
+
+.daily-expand {
+  padding: 4px 16px 12px;
+}
+
+.daily-expand-group + .daily-expand-group {
+  margin-top: 8px;
+}
+
+.daily-expand-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 2px 0 6px;
+  font-size: 12px;
+  color: var(--mut);
+}
+
+.daily-expand-length {
+  font-weight: 500;
+}
+
+.daily-intervals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--interval-cols, 8), minmax(36px, 1fr));
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.daily-interval {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  font-size: 12px;
+}
+
+.daily-interval-time {
+  color: var(--mut);
+  white-space: nowrap;
+}
+
+.daily-interval-temp {
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.daily-interval-chance {
+  color: var(--mut);
+  font-size: 11px;
+  min-height: 15px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.daily-interval-chance.high {
+  color: var(--acc);
+  font-weight: 700;
+}
+
+.daily-interval-precip {
+  color: var(--acc);
+  font-size: 11px;
+  min-height: 15px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.daily-interval-wind {
+  color: var(--mut);
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-chev {
+    transition: none;
+  }
+}

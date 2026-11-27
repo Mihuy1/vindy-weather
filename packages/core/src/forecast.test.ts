@@ -167,4 +167,24 @@ describe("buildForecast", () => {
   it("throws when the source has no intervals", () => {
     expect(() => buildForecast(source("2026-01-15T08:00:00Z", 0), "Europe/Helsinki", new Date())).toThrow(Error);
   });
+
+  it("includes today's past hours in intervals while excluding yesterday and days past the 10-day cap", () => {
+    const fourteenDays = source("2026-01-14T00:00:00Z", 14 * 24);
+    const forecast = buildForecast(fourteenDays, "Europe/Helsinki", new Date("2026-01-15T12:30:00Z"));
+    expect(forecast.daily).toHaveLength(10);
+    expect(forecast.intervals[0]!.time).toBe("2026-01-14T22:00:00.000Z");
+    expect(forecast.intervals.at(-1)!.time).toBe("2026-01-24T21:00:00.000Z");
+    expect(forecast.intervals).toHaveLength(10 * 24);
+  });
+
+  it("preserves durationHours across multi-hour intervals in forecast.intervals", () => {
+    const multiDay = sourceFromIntervals([
+      { time: "2026-01-15T08:00:00.000Z", durationHours: 1, condition: "clear", temperature: 1 },
+      { time: "2026-01-15T09:00:00.000Z", durationHours: 3, condition: "partly-cloudy", temperature: 2 },
+      { time: "2026-01-16T00:00:00.000Z", durationHours: 6, condition: "overcast", temperature: 3 },
+      { time: "2026-01-17T00:00:00.000Z", durationHours: 12, condition: "rain", temperature: 4 },
+    ]);
+    const forecast = buildForecast(multiDay, "UTC", new Date("2026-01-15T08:30:00Z"));
+    expect(forecast.intervals.map((interval) => interval.durationHours)).toEqual([1, 3, 6, 12]);
+  });
 });
