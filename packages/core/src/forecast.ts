@@ -8,22 +8,31 @@ function toHourlyPoint({ durationHours: _durationHours, ...point }: ForecastInte
   return point;
 }
 
+export function intervalHasEnded(interval: ForecastInterval, now: Date): boolean {
+  return Date.parse(interval.time) + interval.durationHours * HOUR_MS <= now.getTime();
+}
+
 export function buildForecast(source: SourceForecast, timeZone: string, now: Date): Forecast {
   const oneHourIntervals = source.intervals.filter((interval) => interval.durationHours === 1);
-  const nowMs = now.getTime();
-  const start = oneHourIntervals.findIndex((interval) => Date.parse(interval.time) + HOUR_MS > nowMs);
+  const start = oneHourIntervals.findIndex((interval) => !intervalHasEnded(interval, now));
   if (start === -1) {
     throw new Error(`${source.source} forecast has no one-hour intervals at or after ${now.toISOString()}`);
   }
   const hourly = oneHourIntervals.slice(start, start + HOURLY_LENGTH).map(toHourlyPoint);
   const today = localDate(now, timeZone);
+  const daily = dailyFromHourly(source.intervals, timeZone, today);
+  const dailyDates = new Set(daily.map((day) => day.date));
+  const intervals = source.intervals.filter(
+    (interval) => !intervalHasEnded(interval, now) && dailyDates.has(localDate(new Date(interval.time), timeZone)),
+  );
   return {
     source: source.source,
     coordinates: source.coordinates,
     timeZone,
     current: hourly[0]!,
     hourly,
-    daily: dailyFromHourly(source.intervals, timeZone, today),
+    daily,
+    intervals,
     attribution: source.attribution,
     fetchedAt: source.fetchedAt,
     expiresAt: source.expiresAt,

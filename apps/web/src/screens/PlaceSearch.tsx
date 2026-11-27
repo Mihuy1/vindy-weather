@@ -10,9 +10,10 @@ export const SEARCH_DEBOUNCE_MS = 250;
 
 export interface PlaceSearchProps {
   onPlaceOpened?: () => void;
+  autoFocus?: boolean;
 }
 
-export function PlaceSearch({ onPlaceOpened }: PlaceSearchProps) {
+export function PlaceSearch({ onPlaceOpened, autoFocus }: PlaceSearchProps) {
   const { t } = useTranslation();
   const { api, places } = useServices();
   const format = useFormatter();
@@ -72,6 +73,7 @@ export function PlaceSearch({ onPlaceOpened }: PlaceSearchProps) {
         className="search"
         type="search"
         autoComplete="off"
+        autoFocus={autoFocus}
         placeholder={t("search.placeholder")}
         value={text}
         onChange={(event) => onChange(event.target.value)}

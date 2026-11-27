@@ -30,7 +30,7 @@ export { CONDITIONS, isCondition, severity } from "./conditions.ts";
 export type { Condition } from "./conditions.ts";
 export { DAILY_PRECIPITATION_THRESHOLD_MM, dailyFromHourly } from "./daily.ts";
 export { isDaylight } from "./daylight.ts";
-export { buildForecast } from "./forecast.ts";
+export { buildForecast, intervalHasEnded } from "./forecast.ts";
 export { NominatimUnavailableError, OutOfCoverageError, SourceUnavailableError } from "./errors.ts";
 export { roundCoordinates, userAgent } from "./etiquette.ts";
 export { NOMINATIM_ATTRIBUTION } from "./nominatim/attribution.ts";

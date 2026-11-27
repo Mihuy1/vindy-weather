@@ -4,11 +4,12 @@ import { createApp } from "@vindy/api";
 import type { Coordinates } from "@vindy/core";
 import { PULL_THRESHOLD_PX } from "../pullToRefresh.ts";
 import { startApp } from "../root.tsx";
-import { PLACES_KEY } from "../store/places.ts";
+import { loadPlacesStore, PLACES_KEY, type PlacesStore } from "../store/places.ts";
 import { createIdbStorage, type KeyValueStorage } from "../store/storage.ts";
 import { createFakeUpstream, type FakeUpstream, type UpstreamResponses } from "./upstream.ts";
 
 export const DEFAULT_NOW = new Date("2026-11-24T08:00:00Z");
+export const PHONE_VIEWPORT = { width: 390, height: 844 };
 
 export interface TestClock {
   now(): Date;
@@ -121,6 +122,7 @@ export interface RenderAppOptions {
   responses?: UpstreamResponses;
   timeZone?: string;
   nominatimUrl?: string | null;
+  viewportWidth?: number;
 }
 
 export interface AppHarness {
@@ -136,6 +138,8 @@ export interface AppHarness {
   storedPlaces(): Promise<unknown>;
   flushStorage(): Promise<void>;
   swipeTo(placeIdOrIndex: string | number): void;
+  resizeTo(width: number): void;
+  lastScrolledIntoView(): Element | undefined;
   remount(): Promise<void>;
   unmount(): void;
 }
@@ -224,6 +228,149 @@ function stubIntersectionObserver() {
 
 const restorers: (() => void)[] = [];
 
+interface HappyDomWindow {
+  happyDOM?: { setViewport(viewport: { width?: number; height?: number }): void };
+}
+
+function setViewport(viewport: { width?: number; height?: number }) {
+  const happyDOM = (window as unknown as HappyDomWindow).happyDOM;
+  if (!happyDOM) throw new Error("The web app tests need happy-dom to set the window size");
+  happyDOM.setViewport(viewport);
+}
+
+interface TrackedMediaQuery {
+  real: MediaQueryList;
+  matches: boolean;
+  listeners: Set<EventListenerOrEventListenerObject>;
+  onchange: ((this: MediaQueryList, event: MediaQueryListEvent) => unknown) | null;
+  wrapper: MediaQueryList;
+}
+
+function stubViewport(width: number) {
+  const originalViewport = { width: window.innerWidth, height: window.innerHeight };
+  const originalMatchMedia = window.matchMedia;
+  const tracked = new Set<TrackedMediaQuery>();
+
+  function syncTrack(entry: TrackedMediaQuery) {
+    if (entry.listeners.size > 0 || entry.onchange !== null) {
+      if (!tracked.has(entry)) entry.matches = entry.real.matches;
+      tracked.add(entry);
+    } else {
+      tracked.delete(entry);
+    }
+  }
+
+  function onResize() {
+    for (const entry of [...tracked]) {
+      const next = entry.real.matches;
+      if (next === entry.matches) continue;
+      entry.matches = next;
+      const event =
+        typeof MediaQueryListEvent === "function"
+          ? new MediaQueryListEvent("change", { matches: next, media: entry.real.media })
+          : (Object.assign(new Event("change"), { matches: next, media: entry.real.media }) as MediaQueryListEvent);
+      entry.onchange?.call(entry.wrapper, event);
+      for (const listener of [...entry.listeners]) {
+        if (typeof listener === "function") listener.call(entry.wrapper, event);
+        else listener.handleEvent(event);
+      }
+    }
+  }
+
+  function matchMedia(query: string): MediaQueryList {
+    const real = originalMatchMedia.call(window, query);
+    const entry: TrackedMediaQuery = {
+      real,
+      matches: real.matches,
+      listeners: new Set(),
+      onchange: null,
+      wrapper: null as unknown as MediaQueryList,
+    };
+    const wrapper = {
+      get matches() {
+        return real.matches;
+      },
+      get media() {
+        return real.media;
+      },
+      get onchange() {
+        return entry.onchange;
+      },
+      set onchange(handler: ((this: MediaQueryList, event: MediaQueryListEvent) => unknown) | null) {
+        entry.onchange = handler;
+        syncTrack(entry);
+      },
+      addEventListener(type: string, listener: EventListenerOrEventListenerObject | null) {
+        if (type === "change" && listener) {
+          entry.listeners.add(listener);
+          syncTrack(entry);
+        }
+      },
+      removeEventListener(type: string, listener: EventListenerOrEventListenerObject | null) {
+        if (type === "change" && listener) {
+          entry.listeners.delete(listener);
+          syncTrack(entry);
+        }
+      },
+      addListener(listener: ((this: MediaQueryList, event: MediaQueryListEvent) => unknown) | null) {
+        if (listener) {
+          entry.listeners.add(listener as unknown as EventListener);
+          syncTrack(entry);
+        }
+      },
+      removeListener(listener: ((this: MediaQueryList, event: MediaQueryListEvent) => unknown) | null) {
+        if (listener) {
+          entry.listeners.delete(listener as unknown as EventListener);
+          syncTrack(entry);
+        }
+      },
+      dispatchEvent(event: Event) {
+        return real.dispatchEvent(event);
+      },
+    } as MediaQueryList;
+    entry.wrapper = wrapper;
+    return wrapper;
+  }
+
+  setViewport({ width, height: PHONE_VIEWPORT.height });
+  window.addEventListener("resize", onResize);
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: matchMedia,
+  });
+  restorers.push(() => {
+    window.removeEventListener("resize", onResize);
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: originalMatchMedia,
+    });
+    setViewport(originalViewport);
+  });
+  return {
+    resizeTo(nextWidth: number) {
+      act(() => setViewport({ width: nextWidth }));
+    },
+  };
+}
+
+function stubScrollIntoView() {
+  const original = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+  let last: Element | undefined;
+  Object.defineProperty(Element.prototype, "scrollIntoView", {
+    configurable: true,
+    writable: true,
+    value(this: Element) {
+      last = this;
+    },
+  });
+  restorers.push(() => {
+    if (original) Object.defineProperty(Element.prototype, "scrollIntoView", original);
+  });
+  return { lastScrolledIntoView: () => last };
+}
+
 export function resetHarness() {
   while (restorers.length > 0) restorers.pop()!();
 }
@@ -254,6 +401,8 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
 
   stubLanguage(options.language ?? "en");
   const observerStub = stubIntersectionObserver();
+  const viewport = stubViewport(options.viewportWidth ?? PHONE_VIEWPORT.width);
+  const scrolling = stubScrollIntoView();
   window.history.replaceState(null, "");
   restorers.push(() => {
     window.history.replaceState(null, "");
@@ -268,13 +417,32 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
     return backend.request(url.pathname + url.search, { method: request.method, headers: request.headers });
   };
 
+  let placesStore!: PlacesStore;
+
   async function mount(): Promise<RenderResult> {
-    const element = await startApp({ fetch, geolocation, now: clock.now, storage, timeZone: () => timeZone });
+    placesStore = await loadPlacesStore(storage);
+    const element = await startApp({
+      fetch,
+      geolocation,
+      now: clock.now,
+      storage,
+      places: placesStore,
+      timeZone: () => timeZone,
+    });
     let result: RenderResult | undefined;
     await act(async () => {
       result = render(element);
     });
     return result!;
+  }
+
+  async function flushAll(): Promise<void> {
+    let saved: Promise<void>;
+    do {
+      saved = placesStore.whenSaved();
+      await saved;
+      await storage.flush();
+    } while (placesStore.whenSaved() !== saved);
   }
 
   let current = await mount();
@@ -291,17 +459,19 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
       offline = value;
     },
     stored: async (key) => {
-      await storage.flush();
+      await flushAll();
       return storage.get(key);
     },
     storedPlaces: async () => {
-      await storage.flush();
+      await flushAll();
       return storage.get(PLACES_KEY);
     },
-    flushStorage: () => storage.flush(),
+    flushStorage: flushAll,
     swipeTo: observerStub.swipeTo,
+    resizeTo: viewport.resizeTo,
+    lastScrolledIntoView: scrolling.lastScrolledIntoView,
     async remount() {
-      await storage.flush();
+      await flushAll();
       current.unmount();
       window.history.replaceState(null, "");
       current = await mount();

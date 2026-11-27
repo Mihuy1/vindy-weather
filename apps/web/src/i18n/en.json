@@ -53,12 +53,27 @@
     "headingWithZone": "Next 48 hours · {{zone}} time",
     "now": "Now"
   },
+  "chart": {
+    "label": "48-hour forecast chart. Use the left and right arrow keys to read each hour.",
+    "precipitationUnit": "Precipitation {{unit}}",
+    "windUnit": "Wind {{unit}}",
+    "windUnitWithGusts": "Wind {{unit}} (gusts)",
+    "at": "{{day}} {{time}}",
+    "feelsLike": "Feels like",
+    "precipitation": "Precipitation",
+    "chance": "Chance",
+    "wind": "Wind",
+    "gusts": "Gusts"
+  },
   "daily": {
     "heading_one": "{{count}} day",
     "heading_other": "{{count}} days",
     "today": "Today",
     "low": "Low {{value}}",
-    "high": "High {{value}}"
+    "high": "High {{value}}",
+    "intervalHourly": "Hourly",
+    "intervalEveryHours": "Every {{hours}} hours",
+    "intervalsRegion": "{{day}} forecast intervals"
   },
   "warnings": {
     "title": "Warnings",
@@ -159,7 +174,12 @@
     "about": "About",
     "aboutLicense": "Open source · MIT",
     "units": "Units",
-    "sourcesAndAttributions": "Sources and attributions"
+    "sourcesAndAttributions": "Sources and attributions",
+    "placeNavigation": "Place navigation",
+    "placeNavigationOptions": {
+      "tabs": "Place tabs",
+      "sidebar": "Place sidebar"
+    }
   },
   "units": {
     "hpa": "hPa",
@@ -235,5 +255,10 @@
     "retry": "Try again",
     "remove": "Remove current location",
     "nameCredit": "Place name:"
+  },
+  "placeTabs": {
+    "addPlace": "Add place",
+    "scrollBack": "Scroll places back",
+    "scrollForward": "Scroll places forward"
   }
 }

@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFormatter, usePlaces, useServices } from "../AppContext.tsx";
+import { usePlaceDragReorder } from "../components/placeReorder.ts";
 import { WarningPill } from "../components/WarningPill.tsx";
 import type { Place } from "../store/places.ts";
 
@@ -13,8 +13,7 @@ export function PlacesList({ onSelectPlace }: PlacesListProps) {
   const format = useFormatter();
   const { places } = usePlaces();
   const { places: placesStore } = useServices();
-  const [draggedId, setDraggedId] = useState<string | null>(null);
-  const [dropTargetId, setDropTargetId] = useState<string | null>(null);
+  const drag = usePlaceDragReorder();
 
   const currentLocation = places[0]?.isCurrentLocation ? places[0] : undefined;
   const firstSavedIndex = currentLocation ? 1 : 0;
@@ -27,8 +26,6 @@ export function PlacesList({ onSelectPlace }: PlacesListProps) {
           const sourceName = t(`source.names.${place.source}`);
           const detail = isCurrent ? place.name : (place.countryName ?? format.country(place.country));
           const summary = t("settings.placeSummary", { detail, source: sourceName });
-          const isDragging = draggedId === place.id;
-          const isDropTarget = dropTargetId === place.id && draggedId !== place.id;
 
           const labelContent = (
             <span className="n">
@@ -57,45 +54,8 @@ export function PlacesList({ onSelectPlace }: PlacesListProps) {
           return (
             <li
               key={place.id}
-              className={`row place-row${isDragging ? " dragging" : ""}${isDropTarget ? " drop-target" : ""}`}
-              draggable={!isCurrent}
-              onDragStart={
-                isCurrent
-                  ? undefined
-                  : (event) => {
-                      setDraggedId(place.id);
-                      event.dataTransfer.effectAllowed = "move";
-                      event.dataTransfer.setData("text/plain", place.id);
-                    }
-              }
-              onDragOver={
-                isCurrent
-                  ? undefined
-                  : (event) => {
-                      if (!draggedId || draggedId === place.id) return;
-                      event.preventDefault();
-                      event.dataTransfer.dropEffect = "move";
-                      setDropTargetId(place.id);
-                    }
-              }
-              onDragLeave={() => {
-                if (dropTargetId === place.id) setDropTargetId(null);
-              }}
-              onDrop={
-                isCurrent
-                  ? undefined
-                  : (event) => {
-                      event.preventDefault();
-                      const sourceId = draggedId ?? event.dataTransfer.getData("text/plain");
-                      if (sourceId) placesStore.movePlace(sourceId, index);
-                      setDraggedId(null);
-                      setDropTargetId(null);
-                    }
-              }
-              onDragEnd={() => {
-                setDraggedId(null);
-                setDropTargetId(null);
-              }}
+              className={`row place-row ${drag.dragClassName(place)}`.trimEnd()}
+              {...drag.dragProps(place, index)}
             >
               <svg
                 className={isCurrent ? "handle handle-hidden" : "handle"}

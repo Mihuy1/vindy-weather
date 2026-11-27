@@ -4,7 +4,9 @@ import type { KeyValueStorage } from "./storage.ts";
 import { createId as newId } from "./createId.ts";
 
 export const PLACES_KEY = "places";
-export const CURRENT_VERSION = 2;
+export const CURRENT_VERSION = 3;
+
+export type PlaceNavigation = "tabs" | "sidebar";
 
 export interface Place {
   id: string;
@@ -28,6 +30,7 @@ export interface PlacesState {
   lastViewedPlaceId: string | null;
   unitSystem: UnitSystem | null;
   windSpeedUnit: WindSpeedUnit | null;
+  placeNavigation: PlaceNavigation | null;
 }
 
 export interface StoredPlacesV1 {
@@ -36,17 +39,22 @@ export interface StoredPlacesV1 {
   lastViewedPlaceId: string | null;
 }
 
-export interface StoredPlacesV2 extends PlacesState {
+export interface StoredPlacesV2 extends Omit<PlacesState, "placeNavigation"> {
   version: 2;
 }
 
-export type StoredPlaces = StoredPlacesV2;
+export interface StoredPlacesV3 extends PlacesState {
+  version: 3;
+}
+
+export type StoredPlaces = StoredPlacesV3;
 
 export const EMPTY_STATE: PlacesState = {
   places: [],
   lastViewedPlaceId: null,
   unitSystem: null,
   windSpeedUnit: null,
+  placeNavigation: null,
 };
 
 type Migration = (stored: Record<string, unknown>) => Record<string, unknown>;
@@ -57,6 +65,11 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     version: 2,
     unitSystem: null,
     windSpeedUnit: null,
+  }),
+  2: (stored) => ({
+    ...stored,
+    version: 3,
+    placeNavigation: null,
   }),
 };
 
@@ -70,6 +83,10 @@ function isUnitSystem(value: unknown): value is UnitSystem {
 
 function isWindSpeedUnit(value: unknown): value is WindSpeedUnit {
   return value === "m/s" || value === "km/h" || value === "mph";
+}
+
+function isPlaceNavigation(value: unknown): value is PlaceNavigation {
+  return value === "tabs" || value === "sidebar";
 }
 
 function pinCurrentLocationFirst(places: readonly Place[]): Place[] {
@@ -96,6 +113,7 @@ export function migrate(stored: unknown, migrations = MIGRATIONS): PlacesState {
     lastViewedPlaceId: places.some((place) => place.id === lastViewed) ? lastViewed : null,
     unitSystem: isUnitSystem(current.unitSystem) ? current.unitSystem : null,
     windSpeedUnit: isWindSpeedUnit(current.windSpeedUnit) ? current.windSpeedUnit : null,
+    placeNavigation: isPlaceNavigation(current.placeNavigation) ? current.placeNavigation : null,
   };
 }
 
@@ -111,6 +129,7 @@ export interface PlacesStore {
   removePlace(id: string): Place | undefined;
   setUnitSystem(unitSystem: UnitSystem): void;
   setWindSpeedUnit(windSpeedUnit: WindSpeedUnit | null): void;
+  setPlaceNavigation(placeNavigation: PlaceNavigation): void;
   movePlace(id: string, toIndex: number): void;
   whenSaved(): Promise<void>;
 }
@@ -201,6 +220,10 @@ export async function loadPlacesStore(
     setWindSpeedUnit(windSpeedUnit) {
       if (state.windSpeedUnit === windSpeedUnit) return;
       update({ ...state, windSpeedUnit });
+    },
+    setPlaceNavigation(placeNavigation) {
+      if (state.placeNavigation === placeNavigation) return;
+      update({ ...state, placeNavigation });
     },
     movePlace(id, toIndex) {
       const fromIndex = state.places.findIndex((place) => place.id === id);

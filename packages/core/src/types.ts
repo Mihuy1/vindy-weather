@@ -105,6 +105,7 @@ export interface Forecast {
   current: HourlyPoint;
   hourly: HourlyPoint[];
   daily: DailyPoint[];
+  intervals: ForecastInterval[];
   attribution: Attribution;
   fetchedAt: string;
   expiresAt: string;

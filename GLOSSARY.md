@@ -56,6 +56,18 @@ _Avoid_: fallback source, built-in default
 The source a place currently uses. It starts as the default source, and the user can switch it to any source that covers the place.
 _Avoid_: chosen source, selected source, current source, preferred source
 
+**Place navigation**:
+How the user moves between places on a larger screen: place tabs or the place sidebar. On a phone, places are swipeable pages instead.
+_Avoid_: layout setting, navigation mode, desktop mode
+
+**Place tabs**:
+The row of places across the top of a larger screen, one tab per place. The default place navigation.
+_Avoid_: tab bar, top bar, place bar
+
+**Place sidebar**:
+The list of places down the left side of a larger screen, each with its condition and temperature.
+_Avoid_: sidebar menu, place list, drawer
+
 ### Weather
 
 **Forecast**:

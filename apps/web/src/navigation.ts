@@ -1,6 +1,7 @@
 export type Screen =
   | { name: "places" }
   | { name: "settings" }
+  | { name: "add-place" }
   | { name: "attributions" }
   | { name: "source-picker"; placeId: string }
   | { name: "warning"; placeId: string; warningId: string };
@@ -33,6 +34,7 @@ function readScreen(state: unknown): Screen {
   const candidate = state[STATE_KEY];
   if (!isRecord(candidate)) return PLACES_SCREEN;
   if (candidate.name === "settings") return { name: "settings" };
+  if (candidate.name === "add-place") return { name: "add-place" };
   if (candidate.name === "attributions") return { name: "attributions" };
   if (candidate.name === "source-picker" && typeof candidate.placeId === "string" && candidate.placeId.length > 0) {
     return { name: "source-picker", placeId: candidate.placeId };
@@ -59,6 +61,7 @@ function sameScreen(a: Screen, b: Screen): boolean {
 export function createHistoryNavigation(target: Window = window): Navigation {
   let current: Screen = readScreen(target.history.state);
   let depth = readDepth(target.history.state);
+  let pendingReplace: Screen | null = null;
   const listeners = new Set<() => void>();
 
   function notify() {
@@ -71,8 +74,17 @@ export function createHistoryNavigation(target: Window = window): Navigation {
       target.history.go(depth - nextDepth);
       return;
     }
-    const next = readScreen(target.history.state);
     depth = nextDepth;
+    if (pendingReplace) {
+      const next = pendingReplace;
+      pendingReplace = null;
+      target.history.replaceState({ [STATE_KEY]: next, [DEPTH_KEY]: depth }, "");
+      if (sameScreen(current, next)) return;
+      current = next;
+      notify();
+      return;
+    }
+    const next = readScreen(target.history.state);
     if (sameScreen(current, next)) return;
     current = next;
     notify();
@@ -90,17 +102,25 @@ export function createHistoryNavigation(target: Window = window): Navigation {
     },
     push(screen) {
       if (sameScreen(current, screen)) return;
+      pendingReplace = null;
       current = screen;
       depth += 1;
       target.history.pushState({ [STATE_KEY]: screen, [DEPTH_KEY]: depth }, "");
       notify();
     },
     replace(screen) {
+      if (depth > 1) {
+        pendingReplace = screen;
+        target.history.go(1 - depth);
+        return;
+      }
+      pendingReplace = null;
       current = screen;
       target.history.replaceState({ [STATE_KEY]: screen, [DEPTH_KEY]: depth }, "");
       notify();
     },
     back() {
+      pendingReplace = null;
       if (current.name === "places") return;
       if (depth > 0) {
         target.history.back();
@@ -111,6 +131,7 @@ export function createHistoryNavigation(target: Window = window): Navigation {
       notify();
     },
     closeAll() {
+      pendingReplace = null;
       if (depth > 0) {
         target.history.go(-depth);
         return;

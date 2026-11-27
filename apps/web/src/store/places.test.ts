@@ -71,9 +71,23 @@ describe("places store", () => {
       lastViewedPlaceId: "place-1",
       unitSystem: null,
       windSpeedUnit: null,
+      placeNavigation: null,
     });
     const reloaded = await loadPlacesStore(createIdbStorage());
     expect(reloaded.getSnapshot().places).toEqual([{ id: "place-1", ...helsinki }]);
+  });
+
+  it("stores place navigation and persists it", async () => {
+    const storage = createIdbStorage();
+    const store = await loadPlacesStore(storage, { createId: ids() });
+
+    expect(store.getSnapshot().placeNavigation).toBeNull();
+    store.setPlaceNavigation("sidebar");
+    expect(store.getSnapshot().placeNavigation).toBe("sidebar");
+    await store.whenSaved();
+
+    const reloaded = await loadPlacesStore(storage);
+    expect(reloaded.getSnapshot().placeNavigation).toBe("sidebar");
   });
 
   it("stores unit system and wind speed unit independently", async () => {
@@ -221,7 +235,27 @@ describe("places store", () => {
 });
 
 describe("migrate", () => {
-  it("reads version 2 as is", () => {
+  it("reads version 3 as is", () => {
+    const place = { id: "a", ...helsinki };
+    expect(
+      migrate({
+        version: 3,
+        places: [place],
+        lastViewedPlaceId: "a",
+        unitSystem: "imperial",
+        windSpeedUnit: "km/h",
+        placeNavigation: "sidebar",
+      }),
+    ).toEqual({
+      places: [place],
+      lastViewedPlaceId: "a",
+      unitSystem: "imperial",
+      windSpeedUnit: "km/h",
+      placeNavigation: "sidebar",
+    });
+  });
+
+  it("migrates version 2 by defaulting place navigation to unset while keeping places and settings", () => {
     const place = { id: "a", ...helsinki };
     expect(
       migrate({
@@ -236,21 +270,23 @@ describe("migrate", () => {
       lastViewedPlaceId: "a",
       unitSystem: "imperial",
       windSpeedUnit: "km/h",
+      placeNavigation: null,
     });
   });
 
-  it("migrates version 1 by defaulting unit settings to unset", () => {
+  it("migrates version 1 by defaulting unit settings and place navigation to unset", () => {
     const place = { id: "a", ...helsinki };
     expect(migrate({ version: 1, places: [place], lastViewedPlaceId: "a" })).toEqual({
       places: [place],
       lastViewedPlaceId: "a",
       unitSystem: null,
       windSpeedUnit: null,
+      placeNavigation: null,
     });
   });
 
   it("drops a last viewed place that no longer exists", () => {
-    expect(migrate({ version: 2, places: [], lastViewedPlaceId: "gone" }).lastViewedPlaceId).toBeNull();
+    expect(migrate({ version: 3, places: [], lastViewedPlaceId: "gone" }).lastViewedPlaceId).toBeNull();
   });
 
   it("runs the migration for each older version in order", () => {
@@ -264,6 +300,10 @@ describe("migrate", () => {
         steps.push(1);
         return { ...stored, unitSystem: null, windSpeedUnit: null, version: 2 };
       },
+      2: (stored: Record<string, unknown>) => {
+        steps.push(2);
+        return { ...stored, placeNavigation: null, version: 3 };
+      },
     };
     const place = { id: "a", ...helsinki };
 
@@ -272,8 +312,9 @@ describe("migrate", () => {
       lastViewedPlaceId: null,
       unitSystem: null,
       windSpeedUnit: null,
+      placeNavigation: null,
     });
-    expect(steps).toEqual([0, 1]);
+    expect(steps).toEqual([0, 1, 2]);
   });
 
   it("keeps only the first current location and pins it first", () => {

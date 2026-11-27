@@ -80,6 +80,7 @@ export interface Forecast {
   current: HourlyPoint; // the current hour
   hourly: HourlyPoint[]; // the next 48 hours, starting with the current hour
   daily: DailyPoint[]; // today (the whole day, past hours included) and later days, at most 10 in all
+  intervals: ForecastInterval[]; // every forecast interval for the days in daily, from the current hour onward
   attribution: Attribution;
   fetchedAt: string;
   expiresAt: string;
@@ -155,7 +156,7 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 ### Forecast route
 
 - `source`, `lat`, `lon` and `tz` are all required. `tz` is the place's IANA time zone, which the app always knows: search returns it, and the browser provides it for the current location.
-- The route validates the query, calls the adapter, then builds the forecast with `buildForecast(sourceForecast, timeZone, now)`: the current hour, the next 48 hours, and the daily forecast from today (the whole local day) onward. It returns the forecast as JSON.
+- The route validates the query, calls the adapter, then builds the forecast with `buildForecast(sourceForecast, timeZone, now)`: the current hour, the next 48 hours, the daily forecast from today (the whole local day) onward, and the forecast intervals that fall in those days from the current hour onward. It returns the forecast as JSON.
 - The daily calculation runs **after** the cache (once there is one), so the cache stays keyed by source and coordinates only, whatever the place's time zone.
 - Adapters throw typed errors, and only the route turns them into status codes:
 
@@ -225,6 +226,7 @@ Gives the current location its name and country. Open-Meteo's geocoding can't do
 ## Web app (apps/web)
 
 - React + Vite + TypeScript, installable and offline-capable through vite-plugin-pwa.
+- **A new build reaches open pages by itself.** The service worker takes over as soon as it is installed and the page reloads onto the new build. The app checks for a new build when it starts and when it comes back to the foreground, so a deploy never needs a second manual reload or clearing site data.
 - Places (each with its place source), the settings and cached forecasts are kept in browser storage (IndexedDB, through `idb-keyval`). No accounts.
 
 ### State and refreshing
@@ -257,6 +259,15 @@ Layout and behaviour follow [mockups/app.html](mockups/app.html) (its icons are 
 - **Settings:** search to add a place, the places list (the current location fixed first, saved places drag to reorder), units and about (sources and attributions). Tapping a place opens its source picker, which lists only covering sources with their badges, and a remove button. The settings list itself shows the source as plain text, without the badge.
 - **Swiping** uses native CSS scroll-snap, with no library: one horizontal row of pages that the browser snaps to page edges, each page scrolling vertically on its own. The page on screen is tracked with `IntersectionObserver`, set up in a ref callback, and arrow keys move between pages. If testing on an iPhone shows lost momentum or vertical scrolling fighting the swipe, only this pager component switches to Embla Carousel.
 - **Back gesture:** opening settings or a place's source picker adds a browser history entry, so the phone's back gesture closes it instead of leaving the app. No router.
+- **Larger screens** (after v1, [mockups/desktop.html](mockups/desktop.html)): from a window width of about 1024px, decided by a media query on the window, the place pager is replaced by place navigation: place tabs (default) or the place sidebar, a setting stored with the other settings and shown only at that width. One place shows at a time in a centred column of at most about 1040px. ← → (↑ ↓ in the sidebar) switch places, and tabs and sidebar rows drag to reorder using settings' native drag and drop. The hourly strip becomes a 48-hour chart with a readout of one hour on hover, tap or keyboard focus, and the daily rows expand to show their forecast intervals. The components still size to their container, so the phone layout is unchanged below that width.
+  - The width is read in one place, `viewport.ts`: `matchMedia("(min-width: 1024px)")` through `useSyncExternalStore`. The app shell renders the place pager below it and the larger-screen shell at or above it, and both open on `lastViewedPlaceId`, so resizing keeps the place.
+  - Place tabs are an ARIA tab list. Each tab's accessible name gives the place ("Current location, *name*" for the current location), the condition, the temperature and, when the place has warnings, its highest warning level ("Orange warning"), which shows as a dot in that level's colour. The tab row scrolls sideways with ‹ › buttons and faded edges when it overflows, keeping the active tab scrolled into view.
+  - The place sidebar (272px wide) lists every place down the left with its name, "Current location" or the source name, its condition icon, temperature and the same warning pill as settings. In light mode its background (`#dde2e9`) contrasts with white cloud icons. "Place navigation" ("Place tabs" / "Place sidebar") is stored in storage version 3 and shown in settings only at the larger width.
+  - Both place tabs and the place sidebar observe each place's forecast and warnings queries with the same options as the place page, so every place refreshes on the same triggers as the pager's pages do on the phone, and no more. Before a place has a forecast, its icon and temperature are left out. Both share settings' native drag-and-drop hook through `movePlace`, keeping the current location first. Clicking a tab or row also focuses it, so arrow-key switching works in Safari and Firefox on macOS, which don't focus buttons on click.
+  - "＋ Add place" opens an "Add place" screen (place search and "Use my location") and "Settings" opens settings, both in the main area under the tabs or beside the sidebar and pushed onto history like settings on the phone, so back closes them. Choosing a place while one is open closes it.
+  - The 48-hour chart replaces the hourly strip at this width: inline SVG sized to its container with `ResizeObserver`, showing condition icons every 2 hours, a cold-to-warm temperature line labelled every 3 hours, precipitation bars through the shared precipitation rule (opacity by chance, labelled from 0.5 mm), wind with gusts every 3 hours and day boundaries with the weekday. Hover, tap or keyboard focus selects one hour and renders its readout in a polite live region, leaving out absent values.
+  - Daily rows become buttons with `aria-expanded` at this width, expanding inline to show that local day's forecast intervals from `Forecast.intervals` (from the current hour onward, filtered against the current clock so cached forecasts drop intervals that have ended) grouped by duration ("Hourly", "Every 3 hours", "Every 6 hours", "Every 12 hours"). Open days stay local to the component and reset when the place changes. Persisted cached forecasts stored before `intervals` was added stay non-expandable until refreshed.
+  - At this width current conditions sit in one row (icon, temperature and text, then the tiles) from a container width of 720px, and the warning sheet is a centred dialog at most 480px wide instead of a bottom sheet.
 - **First run:** with no places, an empty state with the search box and "Use my location". Location permission is asked for only when that button is tapped.
 
 ### Display rules
@@ -319,7 +330,7 @@ Places and settings are stored with a version number. On load, a migration funct
 For anyone adding or changing tests, people and agents alike. `pnpm lint` enforces the ones marked *(lint)* in test files.
 
 - **Test through public seams:** core functions, API routes, and the web app through `apps/web/src/test/harness.tsx`. Don't assert cache keys, internal call counts or private helpers. Assert what the caller sees: responses, the screen, and the requests sent upstream.
-- **Fake only the outside world:** upstream `fetch` with saved real responses, the clock, geolocation and storage. No `vi.mock` *(lint)*. No hand-written fake that re-implements real logic, such as a fake adapter.
+- **Fake only the outside world:** upstream `fetch` with saved real responses, the clock, geolocation, storage and the window size (the harness's `viewportWidth` option and `resizeTo`, which set happy-dom's window so `matchMedia` answers like a browser; phone width is the default), and scrolling an element into view (`lastScrolledIntoView`). No `vi.mock` *(lint)*. No hand-written fake that re-implements real logic, such as a fake adapter.
 - **Cover each behaviour in one place.** Search before adding a test. A route test doesn't repeat a core table: it gets one example case, plus what only the route does (validation, errors, caching).
 - **No tests that only restate a constant,** repeat a table that's already tested, or check that removed UI is still gone.
 - **Deterministic:** use the injected clock, fake timers for debounce and intervals, and wait for a visible result (`findBy*`, `vi.waitFor`). No real-time sleeps *(lint)*. Speed goes in a `*.bench.ts` file, never in a test *(lint)*.

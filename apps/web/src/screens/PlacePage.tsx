@@ -9,6 +9,7 @@ import { sourceCredits } from "../attributions.ts";
 import { CurrentConditions } from "../components/CurrentConditions.tsx";
 import { DailyForecast } from "../components/DailyForecast.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
+import { HourlyChart } from "../components/HourlyChart.tsx";
 import { HourlyStrip } from "../components/HourlyStrip.tsx";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { Warnings, type WarningsState } from "../components/Warnings.tsx";
@@ -17,6 +18,7 @@ import { useMinuteClock } from "../clock.ts";
 import { usePullToRefresh } from "../pullToRefresh.ts";
 import { forecastQuery, removeUnusedForecastQuery, warningsQuery } from "../query.ts";
 import { SOURCE_COUNTRY } from "../sources.ts";
+import { useLargerScreen } from "../viewport.ts";
 import type { Place } from "../store/places.ts";
 
 export interface PlacePageProps {
@@ -80,6 +82,7 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
   const { accessOff } = useCurrentLocationStatus();
   const format = useFormatter();
   const clock = useMinuteClock();
+  const largerScreen = useLargerScreen();
   const forecast = useQuery(forecastQuery(api, now, place));
   const warningsSource = nationalSource(place.country);
   const warnings = useQuery(warningsQuery(api, now, place));
@@ -168,8 +171,21 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
         now={clock}
         onOpen={onOpenWarning}
       />
-      {data && <HourlyStrip hourly={data.hourly} timeZone={data.timeZone} />}
-      {data && <DailyForecast daily={data.daily} timeZone={data.timeZone} />}
+      {data &&
+        (largerScreen ? (
+          <HourlyChart hourly={data.hourly} timeZone={data.timeZone} />
+        ) : (
+          <HourlyStrip hourly={data.hourly} timeZone={data.timeZone} />
+        ))}
+      {data && (
+        <DailyForecast
+          key={place.id}
+          daily={data.daily}
+          intervals={data.intervals}
+          timeZone={data.timeZone}
+          now={clock}
+        />
+      )}
     </>
   );
 
