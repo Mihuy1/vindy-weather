@@ -17,13 +17,19 @@ export function buildForecast(source: SourceForecast, timeZone: string, now: Dat
   }
   const hourly = oneHourIntervals.slice(start, start + HOURLY_LENGTH).map(toHourlyPoint);
   const today = localDate(now, timeZone);
+  const daily = dailyFromHourly(source.intervals, timeZone, today);
+  const dailyDates = new Set(daily.map((day) => day.date));
+  const intervals = source.intervals.filter((interval) =>
+    dailyDates.has(localDate(new Date(interval.time), timeZone)),
+  );
   return {
     source: source.source,
     coordinates: source.coordinates,
     timeZone,
     current: hourly[0]!,
     hourly,
-    daily: dailyFromHourly(source.intervals, timeZone, today),
+    daily,
+    intervals,
     attribution: source.attribution,
     fetchedAt: source.fetchedAt,
     expiresAt: source.expiresAt,
