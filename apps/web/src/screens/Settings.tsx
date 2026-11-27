@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlaces, useServices } from "../AppContext.tsx";
+import { useReorderModifierLabel } from "../components/placeReorder.ts";
 import { Segmented } from "../components/Segmented.tsx";
 import { UseMyLocation } from "../components/UseMyLocation.tsx";
 import type { Place, PlaceNavigation } from "../store/places.ts";
@@ -16,6 +17,8 @@ function PlaceNavigationSettings() {
   const { places } = useServices();
   const { placeNavigation } = usePlaces();
   const name = useId();
+  const modifier = useReorderModifierLabel();
+  const selected = placeNavigation ?? "tabs";
 
   return (
     <section className="units place-nav-setting" aria-label={t("settings.placeNavigation")}>
@@ -24,11 +27,12 @@ function PlaceNavigationSettings() {
           legend={t("settings.placeNavigation")}
           name={`${name}-place-navigation`}
           options={PLACE_NAVIGATION_OPTIONS}
-          value={placeNavigation ?? "tabs"}
+          value={selected}
           label={(option) => t(`settings.placeNavigationOptions.${option}`)}
           onPick={(option) => places.setPlaceNavigation(option)}
         />
       </ul>
+      <p className="foot">{t(`placeReorder.settingsHint.${selected}`, { key: modifier })}</p>
     </section>
   );
 }

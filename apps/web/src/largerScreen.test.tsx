@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "./i18n/en.json";
 import { PLACES_KEY, type Place, type PlaceNavigation } from "./store/places.ts";
 import { FIXTURES, withFmiWarnings, type FmiWarningEdit } from "./test/fixtures.ts";
-import { renderApp, type AppHarness, type RenderAppOptions } from "./test/harness.tsx";
+import {
+  LINUX_FIREFOX,
+  renderApp,
+  type AppHarness,
+  type NavigatorPlatform,
+  type RenderAppOptions,
+} from "./test/harness.tsx";
 
 const LARGER = 1024;
 const PHONE = 1023;
@@ -702,5 +708,85 @@ describe("reordering places", () => {
     expect(sidebarNames()).toEqual(["Helsinki", "Springfield", "Oulu", "Helsinkibreen"]);
 
     await expectOrderInSettingsAndStorage(app, ["Helsinki", "Springfield", "Oulu", "Helsinkibreen"]);
+  });
+
+  it("focuses a clicked tab, so Alt + ← → moves it in browsers that don't focus buttons on click", async () => {
+    const app = await openPlaces(CURRENT_AND_SAVED, GEOLOCATION);
+    await placeHeading("Helsinki");
+
+    fireEvent.click(within(tabList()).getByRole("tab", { name: /^Oulu/ }));
+    expect(await placeHeading("Oulu")).toBeTruthy();
+    expect(document.activeElement).toBe(selectedTab());
+
+    await app.user.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+    expect(tabNames()).toEqual(["Current location", "Springfield", "Oulu", "Helsinkibreen"]);
+    expect(document.activeElement).toBe(selectedTab());
+  });
+
+  it("focuses a clicked sidebar row, so Alt + ↑ ↓ moves it in browsers that don't focus buttons on click", async () => {
+    const app = await openSidebarPlaces(CURRENT_AND_SAVED, GEOLOCATION);
+    await placeHeading("Helsinki");
+
+    fireEvent.click(within(sidebarNav()).getByRole("button", { name: /^Springfield/ }));
+    expect(await placeHeading("Springfield")).toBeTruthy();
+    expect(document.activeElement).toBe(activeSidebarRow());
+
+    await app.user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    expect(sidebarNames()).toEqual(["Helsinki", "Helsinkibreen", "Springfield", "Oulu"]);
+    expect(document.activeElement).toBe(activeSidebarRow());
+  });
+
+  it("doesn't move places with Ctrl + arrows, which macOS keeps for switching spaces", async () => {
+    const app = await openPlaces(CURRENT_AND_SAVED, GEOLOCATION);
+    await placeHeading("Helsinki");
+    await app.user.click(within(tabList()).getByRole("tab", { name: /^Springfield/ }));
+    expect(await placeHeading("Springfield")).toBeTruthy();
+
+    await app.user.keyboard("{Control>}{ArrowRight}{/Control}");
+    expect(tabNames()).toEqual(["Current location", "Springfield", "Helsinkibreen", "Oulu"]);
+    expect(selectedTab().getAttribute("aria-label")).toMatch(/^Springfield/);
+
+    await app.user.keyboard("{Control>}{ArrowLeft}{/Control}");
+    expect(tabNames()).toEqual(["Current location", "Springfield", "Helsinkibreen", "Oulu"]);
+    expect(selectedTab().getAttribute("aria-label")).toMatch(/^Springfield/);
+
+    await app.user.keyboard("{ArrowRight}");
+    expect(await placeHeading("Helsinkibreen")).toBeTruthy();
+    expect(tabNames()).toEqual(["Current location", "Springfield", "Helsinkibreen", "Oulu"]);
+  });
+});
+
+describe("reorder shortcut hint", () => {
+  const MAC_SAFARI: NavigatorPlatform = { platform: "MacIntel" };
+  const MAC_CHROME: NavigatorPlatform = { platform: "MacIntel", userAgentData: { platform: "macOS" } };
+  const IPAD_SAFARI: NavigatorPlatform = { platform: "iPad" };
+  const WINDOWS_CHROME: NavigatorPlatform = { platform: "Win32", userAgentData: { platform: "Windows" } };
+
+  it.each([
+    ["⌥ Option", "Safari on a Mac", MAC_SAFARI],
+    ["⌥ Option", "Chrome on a Mac", MAC_CHROME],
+    ["⌥ Option", "Safari on an iPad", IPAD_SAFARI],
+    ["Alt", "Chrome on Windows", WINDOWS_CHROME],
+    ["Alt", "Firefox on Linux", LINUX_FIREFOX],
+  ])("names the %s key for %s on saved places' tabs, sidebar rows and in settings", async (key, _, platform) => {
+    const app = await openPlaces(CURRENT_AND_SAVED, { ...GEOLOCATION, platform });
+    await placeHeading("Helsinki");
+
+    const [current, saved] = tabs();
+    expect(current!.getAttribute("aria-keyshortcuts")).toBeNull();
+    expect(current!.getAttribute("title")).toBeNull();
+    expect(saved!.getAttribute("aria-keyshortcuts")).toBe("Alt+ArrowLeft Alt+ArrowRight");
+    expect(saved!.getAttribute("title")).toBe(`Drag, or press ${key} + ← →, to move this place`);
+
+    await app.user.click(screen.getByRole("button", { name: "Settings" }));
+    const setting = await screen.findByRole("region", { name: "Place navigation" });
+    expect(within(setting).getByText(`To move a place, select it in the place tabs and press ${key} + ← →, or drag it.`)).toBeTruthy();
+
+    await app.user.click(within(setting).getByRole("radio", { name: "Place sidebar" }));
+    expect(within(setting).getByText(`To move a place, select it in the place sidebar and press ${key} + ↑ ↓, or drag it.`)).toBeTruthy();
+    const rows = sidebarRows();
+    expect(rows[0]!.getAttribute("aria-keyshortcuts")).toBeNull();
+    expect(rows[1]!.getAttribute("aria-keyshortcuts")).toBe("Alt+ArrowUp Alt+ArrowDown");
+    expect(rows[1]!.getAttribute("title")).toBe(`Drag, or press ${key} + ↑ ↓, to move this place`);
   });
 });

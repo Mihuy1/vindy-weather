@@ -5,7 +5,13 @@ import { useFormatter, usePlaces, useServices } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { ConditionIcon } from "../components/ConditionIcon.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
-import { usePlaceDragReorder, usePlaceKeyboardReorder } from "../components/placeReorder.ts";
+import {
+  focusOnClick,
+  TAB_KEYS,
+  usePlaceDragReorder,
+  usePlaceKeyboardReorder,
+  type PlaceShortcutProps,
+} from "../components/placeReorder.ts";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { currentWarnings } from "../components/WarningPill.tsx";
 import { forecastQuery, warningsQuery } from "../query.ts";
@@ -36,10 +42,11 @@ interface PlaceTabProps {
   place: Place;
   active: boolean;
   controlsPanel: boolean;
+  shortcutProps: PlaceShortcutProps;
   onSelect: () => void;
 }
 
-function PlaceTab({ place, active, controlsPanel, onSelect }: PlaceTabProps) {
+function PlaceTab({ place, active, controlsPanel, shortcutProps, onSelect }: PlaceTabProps) {
   const { t } = useTranslation();
   const { api, now } = useServices();
   const format = useFormatter();
@@ -77,7 +84,11 @@ function PlaceTab({ place, active, controlsPanel, onSelect }: PlaceTabProps) {
       aria-selected={active}
       aria-controls={controlsPanel ? PLACE_PANEL_ID : undefined}
       tabIndex={active ? 0 : -1}
-      onClick={onSelect}
+      {...shortcutProps}
+      onClick={(event) => {
+        focusOnClick(event);
+        onSelect();
+      }}
     >
       {place.isCurrentLocation && <LocationArrow className="place-tab-loc" />}
       <span className="place-tab-name">{place.name}</span>
@@ -102,7 +113,7 @@ export function PlaceTabs({ activeView, onSelectPlace, onAddPlace, onOpenSetting
   const [overflow, setOverflow] = useState<Overflow>(NO_OVERFLOW);
   const activeId = places.some((place) => place.id === lastViewedPlaceId) ? lastViewedPlaceId : places[0]?.id;
   const drag = usePlaceDragReorder();
-  const reorderKey = usePlaceKeyboardReorder(places, { previous: "ArrowLeft", next: "ArrowRight" });
+  const reorder = usePlaceKeyboardReorder(places, TAB_KEYS);
 
   const watchOverflow = useCallback((node: HTMLDivElement | null) => {
     if (!node) return;
@@ -137,7 +148,7 @@ export function PlaceTabs({ activeView, onSelectPlace, onAddPlace, onOpenSetting
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (reorderKey(event)) return;
+    if (reorder.onReorderKey(event)) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const focusedId = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-place-id]")?.dataset.placeId;
     const index = places.findIndex((place) => place.id === (focusedId ?? activeId));
@@ -184,6 +195,7 @@ export function PlaceTabs({ activeView, onSelectPlace, onAddPlace, onOpenSetting
                   place={place}
                   active={place.id === activeId}
                   controlsPanel={place.id === activeId && activeView === "place"}
+                  shortcutProps={reorder.shortcutProps(place)}
                   onSelect={() => onSelectPlace(place)}
                 />
               </div>
