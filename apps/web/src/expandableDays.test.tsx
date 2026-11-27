@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { CONDITION_ICONS } from "./conditions.ts";
+import { QUERY_CACHE_KEY } from "./query.ts";
 import { PLACES_KEY, type Place } from "./store/places.ts";
 import { FIXTURES, withFmiHour } from "./test/fixtures.ts";
 import { renderApp, type RenderAppOptions } from "./test/harness.tsx";
@@ -290,5 +291,32 @@ describe("expandable days", () => {
     const backToPhone = await screen.findByRole("region", { name: /^\d+ days?$/ });
     expect(within(backToPhone).queryAllByRole("button")).toHaveLength(0);
     expect(within(backToPhone).queryByRole("region")).toBeNull();
+  });
+
+  it("keeps daily rows plain when a persisted cached forecast has no intervals", async () => {
+    const first = await openLarger([HELSINKI], {
+      language: "en-FI",
+      timeZone: "Europe/Helsinki",
+    });
+    const persisted = (await first.app.stored(QUERY_CACHE_KEY)) as {
+      clientState: { queries: { state: { data?: Record<string, unknown> } }[] };
+    };
+    for (const query of persisted.clientState.queries) {
+      if (query.state.data) delete query.state.data.intervals;
+    }
+    first.app.unmount();
+
+    await renderApp({
+      viewportWidth: LARGER,
+      offline: true,
+      language: "en-FI",
+      timeZone: "Europe/Helsinki",
+      stored: { ...stored([HELSINKI]), [QUERY_CACHE_KEY]: persisted },
+    });
+
+    const daily = await screen.findByRole("region", { name: /^\d+ days?$/ });
+    expect(within(daily).getByText("Today")).toBeTruthy();
+    expect(within(daily).queryAllByRole("button")).toHaveLength(0);
+    expect(daily.querySelector("[aria-expanded]")).toBeNull();
   });
 });
