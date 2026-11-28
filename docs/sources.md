@@ -1,6 +1,6 @@
 # Sources: research notes
 
-> Facts checked 2026-11-23 against official docs, plus direct probes of the endpoints. "Probe" means verified by a live request that day. Items marked **Unverified** still need confirming.
+> Facts checked 2026-11-23 against official docs, plus direct probes of the endpoints. Keskkonnaagentuur, DWD, Météo-France and MeteoAlarm checked 2026-11-28. "Probe" means verified by a live request that day. Items marked **Unverified** still need confirming.
 > These are facts, not decisions. Which sources ship is decided in the PRD. Terms follow [GLOSSARY.md](../GLOSSARY.md).
 
 ## Summary
@@ -12,7 +12,26 @@
 | SMHI (SNOW1g v1) | Irregular shape within lon -18.1…54.2, lat 49.8…75.2 | JSON | No | Yes (`*`) | CC BY 4.0 | Yes (CAP) | Yes |
 | NWS | US and territories (PR, GU confirmed) | GeoJSON | No, but User-Agent with contact details required | Yes (`*`) | Public domain / open | Yes | Separate NOAA map services |
 | Open-Meteo | Global | JSON | No | Yes (`*`) | CC BY 4.0, **free tier non-commercial** | No | No |
-| DWD | Germany-focused stations and models | Raw files (KMZ/XML, GRIB2, HDF5) | No | **No** | CC BY 4.0 | CAP files | RADOLAN files |
+| DWD via Bright Sky | Germany (MOSMIX stations worldwide, sparse outside Germany) | JSON (wrapper of DWD open data) | No | Yes (`*`) | DWD terms (CC BY 4.0) | Yes (point query, Germany) | Yes (DWD WMS, `*`) |
+| DWD direct | Germany-focused stations and models | Raw files (KMZ/XML, GRIB2, HDF5) | No | **No** (opendata.dwd.de) | CC BY 4.0 | JSON and CAP files | WMS, RADOLAN files |
+| Keskkonnaagentuur | Estonia | XML, national text forecast only | No | **No** | Attribution and link required, commercial use not stated | Via MeteoAlarm | Yes (WMS and tiles, `*`) |
+| Météo-France | France and overseas | GRIB2 / WMS, key-only API portal | Portal: yes | Portal: preflight fails | Licence Ouverte 2.0 | Via MeteoAlarm (portal: key) | Portal: key |
+| MeteoAlarm | 39 European countries, not Russia | JSON / Atom (CAP 1.2) | No (feeds) | **No** (feeds) | CC BY 4.0 plus redistribution rules | Yes (warnings only) | No |
+
+## Country coverage (2026-11-28)
+
+Which sources serve which countries. Facts only; the default source per country is decided in the PRD.
+
+| Country | Official forecast | Easiest usable path | Warnings |
+|---|---|---|---|
+| Finland | FMI | FMI | FMI CAP feed (also MeteoAlarm) |
+| Sweden | SMHI | SMHI | SMHI JSON (also MeteoAlarm) |
+| Norway | MET Norway | MET Norway | MET MetAlerts (also MeteoAlarm) |
+| United States | NWS | NWS | NWS alerts |
+| Estonia | Keskkonnaagentuur: national text only; per-place service blocked to scripted clients | FMI (Tallinn covered) or MET Norway, both official but foreign; Open-Meteo | MeteoAlarm (Keskkonnaagentuur's own warnings, polygons) |
+| Germany | DWD: MOSMIX files, no CORS | **Bright Sky** (wrapper of DWD) | Bright Sky `/alerts` (DWD's warnings, point query) |
+| France | Météo-France: models end after about 4 days, no free point API | Open-Meteo (blend); its Météo-France endpoint gives only about 4 days | MeteoAlarm (Météo-France Vigilance, region codes) |
+| Russia | No usable official API | Open-Meteo or MET Norway (both global) | None (not in MeteoAlarm) |
 
 ## Warnings (probe, 2026-11-26)
 
@@ -22,6 +41,8 @@
 | SMHI | `https://opendata-download-warnings.smhi.se/ibww/api/version/1/warning.json` | No: national JSON, about 43 KB, each `warningAreas[].area` a GeoJSON Feature | `warningLevel.code`: `MESSAGE`, yellow, orange, red | sv, en | `MESSAGE` covers notices like months-long water shortage. Own licence terms, below |
 | MET Norway | `https://api.met.no/weatherapi/metalerts/2.0/current.json?lat&lon&lang=en` | Yes | `awareness_level` "2; yellow; Moderate", `riskMatrixColor` | no, en | `geographicDomain` land or marine. Same User-Agent rules as Locationforecast. `Expires` about 3 min |
 | NWS | `https://api.weather.gov/alerts/active?point=lat,lon` | Yes, and needed: 684 of 708 active alerts had no geometry (zone-based) | `severity` Minor / Moderate / Severe / Extreme, no colours | en | Includes watches, advisories and statements, many marine (Small Craft Advisory was 248 of 708) |
+| DWD via Bright Sky (probe, 2026-11-28) | `https://api.brightsky.dev/alerts?lat&lon` | Yes: returns the municipality warn cell (`location.warn_cell_id`, name, district, state) and its alerts | `severity` minor / moderate / severe / extreme (DWD levels 1–4) | de, en (`headline_*`, `description_*`, `instruction_*`, `event_*`) | Germany only. About 1 KB. CORS `*`. Taken from DWD's CAP `COMMUNEUNION_DWD_STAT` files |
+| MeteoAlarm (probe, 2026-11-28) | `https://feeds.meteoalarm.org/api/v1/warnings/feeds-{country}` (JSON) | No: national feed. Estonia has polygons; Germany only region codes; France mostly region codes | `awareness_level` "2; yellow; Moderate", "3; orange; Severe", "4; red; Extreme"; "1; green; Minor" is an all-clear | The national service's language plus en-GB (et/en, fr/en; Germany 8 languages) | No CORS, no conditional requests. Keeps ended warnings in the feed. Estonia 235 KB, France 530 KB, Germany 8.8 MB. Terms below |
 
 **FMI's feed in detail** (saved response, 2026-11-26): 4 alerts, 705 KB. Each alert has three `<info>` blocks (fi-FI, sv-FI, en-GB) with the same times and areas. The level is a `<parameter>` with `valueName` `color`. Every `<area>` (a municipality, a region such as Ostrobothnia, or a sea area such as The Quark) has its own `areaDesc` and one or more `<polygon>`s, 49 English areas and 10,749 points in all. No `<instruction>` was present. Each `<info>` has an `<eventCode>` such as `trafficWeather` or `seaWind`. Sea-area polygons are coarse near the coast: Hanko (59.8236, 22.9681) and Kaskinen (62.3844, 21.2231) fall inside a sea area's polygon, while Helsinki, Pori, Rauma, Turku and Kotka do not. So the FMI adapter drops every alert whose event code starts with `sea` (`seaWind` and the other sea-area codes): the point-in-polygon check alone would show sea warnings to coastal places on land, which PRD §6 and spec #57 rule out.
 
@@ -244,10 +265,76 @@
 | 95, 96, 99 | Thunderstorm / with slight or heavy hail | `thundershowers` |
 
 ## DWD (Deutscher Wetterdienst)
-- **No official point-forecast JSON API.** Only raw files: MOSMIX (KMZ/XML, nearest station), ICON GRIB2, CAP zips, RADOLAN HDF5. https://opendata.dwd.de/README.txt
-- No CORS, so web clients need a backend.
-- CC BY 4.0, DWD credited as the source. **Unverified:** exact attribution wording.
-- Alternative: **Bright Sky** (https://brightsky.dev/), an unofficial third-party JSON wrapper with weather, alerts and radar. CORS `*`, free for all purposes. **Unverified:** its limits and SLA.
+- **No official point-forecast JSON API.** opendata.dwd.de has only raw files: MOSMIX (KMZ/XML per station), ICON GRIB2, CAP zips, RADOLAN HDF5. https://opendata.dwd.de/README.txt
+- No CORS on opendata.dwd.de (probe), so web clients need a backend.
+- CC BY 4.0, DWD credited as the source ("Copyright Deutscher Wetterdienst" appears in DWD's own JSON). https://www.dwd.de/DE/service/rechtliche_hinweise/rechtliche_hinweise_node.html. **Unverified:** exact attribution wording. Climate data is priced separately; forecasts and warnings are open.
+
+### MOSMIX (probe, 2026-11-28)
+- DWD's statistically post-processed forecast for about 5,650 stations worldwide (dense in Germany), 240 hours ahead in one-hour steps, about 40 parameters.
+- `MOSMIX_L`: 4 runs a day (03, 09, 15, 21 UTC, published about an hour later). Single-station file `https://opendata.dwd.de/weather/local_forecasts/mos/MOSMIX_L/single_stations/{id}/kml/MOSMIX_L_LATEST_{id}.kmz`, about 18 KB (Munich 10865: 247 time steps). `MOSMIX_S`: hourly runs, all stations only (`MOSMIX_S_LATEST_240.kmz`, 35 MB, 627 MB unzipped).
+- KML: one `Placemark` per station (`kml:name` station id, `kml:Point/coordinates` "lon,lat,elev"), each parameter a `dwd:Forecast` with space-separated values in `ForecastTimeSteps` order, `-` for missing. Units: temperatures in K, wind in m/s, precipitation in kg/m² (mm), cloud cover %, pressure Pa. `ww` is the WMO present-weather code. Element list: `https://opendata.dwd.de/weather/lib/MetElementDefinition.xml`.
+- Headers: `ETag` and `Last-Modified`, `If-None-Match` gets a 304. No `Cache-Control`.
+- Station list: `https://www.dwd.de/DE/leistungen/met_verfahren_mosmix/mosmix_stationskatalog.cfg?view=nasPublication&nn=16102`. Its coordinates can differ from the KML's (Munich: 48.10, 11.32 in the list, 48.17, 11.53 in the KML), so use the KML's. No nearest-station lookup: you compute it yourself.
+
+### Bright Sky (wrapper, probe, 2026-11-28)
+- `https://api.brightsky.dev/`, a free, open-source (MIT) JSON wrapper of DWD's open data, run by an individual, not DWD. "Free-to-use for all purposes, no API key required", and "the DWD's Terms of Use apply to all data you retrieve". Spec: `https://api.brightsky.dev/openapi.json`. CORS `*`. No cache headers. **Unverified:** rate limits and availability guarantees (none published).
+- `/weather?lat&lon&date&last_date` returns hourly records from the nearest sources: for past and current hours, station **observations** (`observation_type: "current"`), then MOSMIX forecasts. Berlin: 8 observation hours, then 243 forecast hours through 2026-12-08 (MOSMIX_L's 240 hours). Querying with the forecast source's `source_id` (from `/sources?lat&lon` or the `sources` list) returns forecast hours only (245 for Berlin-Alexanderplatz). Observation records can carry `fallback_source_ids`, values filled in from another station.
+- Covers anywhere with a MOSMIX station nearby: Paris used Le Bourget, 14 km away. Each source lists its `distance` in metres.
+- Fields: `temperature`, `dew_point`, `pressure_msl`, `relative_humidity`, `cloud_cover` and `visibility` are at `timestamp`. `precipitation`, `wind_speed`, `wind_direction`, `wind_gust_speed`, `sunshine` and `solar` cover **the preceding hour**, so a record's interval ends at `timestamp`. `precipitation_probability` (more than 0.1 mm in the preceding hour) only in forecasts. Default units are `dwd` (°C, km/h, hPa); `units=si` gives K, m/s and Pa. Precipitation is always mm.
+- `condition` (`dry`, `fog`, `rain`, `sleet`, `snow`, `hail`, `thunderstorm`) and `icon` are **calculated by Bright Sky**, not DWD symbols (`brightsky/enhancements.py`). `icon` order: `fog` and `thunderstorm` from `condition`; then the precipitation type if more than 0.5 mm fell in the hour; then `wind` if mean wind is over 10.8 m/s; then `cloudy` from 80 % cloud cover, `partly-cloudy-day/night` from 25 %, else `clear-day/night`. No intensity and no mostly-clear or mostly-cloudy. DWD's own `ww` code is not passed on.
+
+  | Bright Sky `icon` | Condition |
+  |---|---|
+  | `clear-day`, `clear-night` | `clear` |
+  | `partly-cloudy-day`, `partly-cloudy-night` | `partly-cloudy` |
+  | `cloudy` | `overcast` |
+  | `fog` | `fog` |
+  | `rain` | `rain` |
+  | `sleet` | `sleet` |
+  | `snow` | `snow` |
+  | `hail` | `hail-showers` |
+  | `thunderstorm` | `thundershowers` |
+  | `wind` | from the same record's `cloud_cover`, with Bright Sky's own thresholds: 80 % or more `overcast`, 25 % or more `partly-cloudy`, else `clear` |
+
+- `/alerts?lat&lon`: see the Warnings table. Also has `/radar` (DWD's RV composite, 1 km, 5 min, the last 6 hours plus a 2-hour nowcast, polar stereographic grid, so it needs reprojecting).
+
+### DWD app backend (unofficial, probe)
+- `https://app-prod-ws.warnwetter.de/v30/stationOverviewExtended?stationIds={id}`: the DWD app's JSON, documented by the volunteer project https://dwd.api.bund.dev (not by DWD). No key. **No CORS.** Hourly arrays from `start` (epoch ms) every `timeStep` ms: 241 steps for Munich. Values are **tenths** (`temperature` −5 = −0.5 °C, `humidity` 850 = 85 %, `surfacePressure` 10318 = 1031.8 hPa); `icon` is a DWD app code. DWD gives no terms for third-party use. Not used: Bright Sky is the documented path.
+
+### DWD warnings and radar (probe)
+- `https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json`: JSONP (`warnWetter.loadWarnings({...});`), CORS `*`, 328 KB, keyed by region, `level` 1–4. The municipality version has SVG paths in screen coordinates, not lat/lon. CAP 1.2 zips under `https://opendata.dwd.de/weather/alerts/cap/`, no CORS.
+- WMS `https://maps.dwd.de/geoserver/dwd/wms`, CORS `*`, layer `dwd:Niederschlagsradar` and others, 5-minute frames for about the last 3 days, access constraints https://www.dwd.de/copyright, no fees.
+
+## Keskkonnaagentuur (Estonian Environment Agency, probe, 2026-11-28)
+- **National text forecast only.** `https://www.ilmateenistus.ee/ilma_andmed/xml/forecast.php` (`?lang=eng`, `?lang=rus`): 4 days split into day and night, with min and max temperature, a `phenomenon` label and prose, plus 6 fixed places and some wind stations. No lat/lon query, no hours, no precipitation amount. About 8 KB, `max-age=60`, no `ETag` or 304. **No CORS.** Docs: https://www.ilmateenistus.ee/teenused/ilmainfo/eesti-prognoos-xml/
+- The website's per-place forecast uses `https://ilmmicroservice.envir.ee/api/forecasts/modelForecastByLocation?locationId={id}&lang=et` (plus `&coordinates=lat;lon`), read as plain JSON. Every scripted request got `ENHANCE_YOUR_CALM` or an empty reply (9 attempts, plain and with browser headers). **Unverified:** its format and terms. Place ids come from `https://www.ilmateenistus.ee/wp-json/emhi/locationAutocomplete?location={name}` (Estonia only).
+- Terms (Estonian, on the XML page): the published data may be reused if Keskkonnaagentuur is named as the source with a link to www.ilmateenistus.ee. Commercial use isn't mentioned.
+- Warnings: `…/xml/hoiatus.php` was empty while MeteoAlarm had 6 active Estonian warnings, so MeteoAlarm is the usable path.
+- Radar: WMS `https://ilmgs.envir.ee/geoserver/ilm/wms` (layer `cmp_cap`, EPSG:3857 available) and tiles `https://tiles.envir.ee/tm/tms/1.0.0/ilmateenistus-radar@LEST/{z}/{x}/{y}.png` (Estonian grid, JPEG), both CORS `*`.
+- FMI covers Tallinn (see FMI coverage) and MET Norway covers all of Estonia.
+
+## Météo-France (probe, 2026-11-28)
+- **No free point-forecast API, and no forecast past about 102 hours.** The API portal (`portail-api.meteofrance.fr`, 22 APIs) offers only gridded data (AROME and ARPEGE as WMS/WCS and GRIB packages), warnings, observations and radar. Every call needs a key (401 `Missing Credentials` without one); its login page says account creation has been removed. Free plans allow 50–100 requests a minute per API. A preflight request with an `apikey` or `Authorization` header gets no CORS headers. Point forecasts per commune are a paid product (PREVI, https://services.meteofrance.com/).
+- Open data on data.gouv.fr is Licence Ouverte 2.0: commercial use allowed, crediting Météo-France and the date of last update. The GRIB files are large (AROME 0.025° 0–6 h: 825 MB; ARPEGE 0.25° 0–24 h: 3.6 GB).
+- Models end early: ARPEGE after about 102 hours, AROME after about 55. Open-Meteo's Météo-France endpoint (`https://api.open-meteo.com/v1/meteofrance`, `models=meteofrance_seamless`, `arpege_world`, `arpege_europe`, `arome_france`, `arome_france_hd`) returns data for 103 hours for Paris, then `null`. Open-Meteo's default `best_match` for Paris differed from `meteofrance_seamless` by up to 3.6 °C in the first 103 hours and follows ECMWF after about 150 hours, so it isn't Météo-France data. No Météo-France ensemble on Open-Meteo.
+- Vigilance (warnings) through the portal needs a key. A no-key archive (`https://files.data.gouv.fr/meteofrance/data/vigilance/metropole/YYYY/MM/DD/HHMMSS/`, CORS `*`) updates a few times a day and isn't presented as a live feed. MeteoAlarm carries Vigilance.
+- `webservice.meteofrance.com` (used by the `meteofrance-api` Python library) is Météo-France's app backend, needs a token copied out of the app, and isn't for third parties.
+
+## MeteoAlarm (EUMETNET, probe, 2026-11-28)
+- Official warnings from 39 European national services in one CAP 1.2 format, run for EUMETNET by GeoSphere Austria. No key. Countries: andorra, austria, belgium, bosnia-herzegovina, bulgaria, croatia, cyprus, czechia, denmark, estonia, finland, france, germany, greece, hungary, iceland, ireland, israel, italy, latvia, lithuania, luxembourg, malta, moldova, montenegro, netherlands, norway, poland, portugal, republic-of-north-macedonia, romania, serbia, slovakia, slovenia, spain, sweden, switzerland, ukraine, united-kingdom. Not Russia (404).
+- JSON per country: `https://feeds.meteoalarm.org/api/v1/warnings/feeds-{country}`, `{"warnings":[{"alert":{…, "info":[…]}, "uuid"}]}`, one `info` per language with `event`, `headline`, `description`, `instruction`, `onset`, `expires`, `senderName`, `web`, `parameter` (`awareness_level`, `awareness_type`) and `area` (`polygon` or `geocode`). Linked from each warning but **not in the documentation** (**Unverified:** how stable it is). The documented Atom feed (`/feeds/meteoalarm-legacy-atom-{country}`) leaves out levels and types.
+- The feed also holds warnings that have ended (an Estonian one that expired 2026-11-22 was still listed on 2026-11-28) and `1; green` all-clear messages (70 of 98 Estonian `info` blocks). Filter on `expires` and level.
+- `awareness_type`: 1 Wind, 2 snow-ice, 3 Thunderstorm, 4 Fog, 5 high-temperature, 6 low-temperature, 7 coastalevent, 8 forest-fire, 9 avalanches, 10 Rain, 12 flooding, 13 rain-flood, 14 Marine-Hazard, 15 Drought. Estonia's sea-area warnings ("Northern Baltic Sea") are type 1 Wind, so marine warnings can't be dropped by type alone. Parse level and type by the leading number; letter case varies by country.
+- Areas: Estonia sends polygons. Germany sends only region codes (EMMA_ID such as `DE411`, plus `WARNCELLID`), and France mostly NUTS3 codes (`FR718`) with a few polygons. The shapes are in `MeteoAlarm_Geocodes_2026_11_13.json` (31 MB GeoJSON, 2,019 areas) with an alias table, in https://gitlab.com/meteoalarm-pm-group/documents. **Unverified:** that file's licence.
+- Headers: `cache-control: max-age=0, private, must-revalidate`, no `ETag` or `Last-Modified`, no 304. No CORS.
+- Newer APIs: MeteoGate `https://api.meteogate.eu/warnings/` (OGC EDR, no key, CORS `*`, needs a `datetime` window under 24 hours, pages of 100, documented 10-minute delay). MeteoAlarm's own EDR API and MQTT need a token for approved re-users.
+- **Terms** (https://meteoalarm.org/en/terms-and-conditions, last updated 2024-03-15, text from `https://cms-visualization.meteoalarm.org/api/v1/content-pages/terms-and-conditions?locale=en`): terms equivalent to CC BY 4.0, plus:
+  - Modified information must be redistributed together with the unmodified original.
+  - Information for one country must show the name of that country's national service. Information spanning several countries must show "EUMETNET – MeteoAlarm".
+  - The time of issue must be included.
+  - Internet applications must link to www.meteoalarm.org.
+  - Delivery must be real time: **on average under 5 minutes behind MeteoAlarm, never more than 10.**
+  - Redistributors must publish: "Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to www.meteoalarm.org."
 
 ## Daily condition: how others choose one
 
