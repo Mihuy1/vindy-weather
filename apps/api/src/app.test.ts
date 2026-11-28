@@ -755,13 +755,18 @@ describe("GET /api/forecast: conditional requests", () => {
       if (!answer) throw new Error("Unexpected MET Norway request");
       return answer(current);
     };
-    const client = testClient(createApp({ config, fetch, cache: createMemoryCache(() => current), now: () => current }));
+    const cache = createMemoryCache(() => current);
+    const defaultClient = testClient(createApp({ config, fetch, cache, now: () => current }));
     return {
       ifModifiedSince,
       setNow(next: Date) {
         current = next;
       },
-      async forecast() {
+      async forecast(forecastCacheVersion?: number) {
+        const client =
+          forecastCacheVersion === undefined
+            ? defaultClient
+            : testClient(createApp({ config, fetch, cache, now: () => current, forecastCacheVersion }));
         const res = await client.api.forecast.$get({ query });
         expect(res.status).toBe(200);
         return (await res.json()) as Forecast;
@@ -819,6 +824,29 @@ describe("GET /api/forecast: conditional requests", () => {
     upstream.setNow(new Date(Date.parse(first.expiresAt) + RETENTION_MS));
     await upstream.forecast();
 
+    expect(upstream.ifModifiedSince).toEqual([null, null]);
+  });
+
+  it("bypasses cached forecasts and omits If-Modified-Since when the forecast cache version changes", async () => {
+    const upstream = metnoUpstream([
+      () => osloResponse({ Expires: oslo.headers.expires, "Last-Modified": oslo.headers["last-modified"] }),
+      () =>
+        osloResponse(
+          { Expires: oslo.headers.expires, "Last-Modified": "Tue, 24 Nov 2026 07:53:00 GMT" },
+          warmerOslo(10),
+        ),
+    ]);
+
+    const first = await upstream.forecast(1);
+    upstream.setNow(new Date(Date.parse(first.fetchedAt) + 60_000));
+    expect(Date.parse(first.expiresAt)).toBeGreaterThan(Date.parse(first.fetchedAt) + 60_000);
+
+    const second = await upstream.forecast(2);
+    expect(second.current.temperature).toBeCloseTo(first.current.temperature! + 10);
+    expect(upstream.ifModifiedSince).toEqual([null, null]);
+
+    const cachedFirst = await upstream.forecast(1);
+    expect(cachedFirst.current.temperature).toBe(first.current.temperature);
     expect(upstream.ifModifiedSince).toEqual([null, null]);
   });
 });

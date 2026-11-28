@@ -1,8 +1,11 @@
+import type { PersistedClient } from "@tanstack/react-query-persist-client";
 import { act, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLOCK_TICK_MS } from "./clock.ts";
 import { PULL_THRESHOLD_PX } from "./pullToRefresh.ts";
+import { QUERY_CACHE_KEY } from "./query.ts";
 import { PLACES_KEY } from "./store/places.ts";
+import { createIdbStorage } from "./store/storage.ts";
 import { pullDown, renderApp, type AppHarness } from "./test/harness.tsx";
 
 const MINUTE_MS = 60_000;
@@ -66,6 +69,25 @@ describe("refreshing a forecast", () => {
     await app.remount();
 
     expect(await screen.findByText("Updated just now")).toBeTruthy();
+    expect(app.apiCallsTo("/api/forecast")).toHaveLength(2);
+  });
+
+  it.each([
+    ["an older version", "0"],
+    ["no version", ""],
+  ])("discards a cached forecast with %s and fetches a fresh forecast before expiry", async (_case, buster) => {
+    const app = await renderApp();
+    await addHelsinki(app);
+    await temperature();
+    expect(app.apiCallsTo("/api/forecast")).toHaveLength(1);
+
+    const persisted = (await app.stored(QUERY_CACHE_KEY)) as PersistedClient;
+    await createIdbStorage().set(QUERY_CACHE_KEY, { ...persisted, buster });
+
+    app.clock.advance(10 * MINUTE_MS);
+    await app.remount();
+
+    expect(await temperature()).toBeTruthy();
     expect(app.apiCallsTo("/api/forecast")).toHaveLength(2);
   });
 

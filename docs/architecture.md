@@ -219,7 +219,7 @@ Gives the current location its name and country. Open-Meteo's geocoding can't do
 
 - Coordinates are rounded to **4 decimal places** before fetching and before building the cache key (MET Norway rejects more precise coordinates).
 - Cache entries live until their expiry: the source's `Expires` / `Cache-Control` time, capped at **one hour**. The cap exists because FMI sends 6 hours but regenerates the start of its forecast about hourly, see [sources.md](sources.md#fmi-finnish-meteorological-institute).
-- The cache wraps `fetchForecast` in the route, keyed by source and rounded coordinates, and stores the `SourceForecast`. For adapters that need a secondary lookup (NWS's 24-hour `/points` grid cell URL), `app.ts` exposes a minimal `LookupCache` (`get`/`put` of strings with expiry) on `FetchContext` backed by the same `Cache` under a distinct key prefix (`nws:point:{lat},{lon}`), so it works identically on memory, SQLite, and Cloudflare without coupling adapters to the forecast cache wrapper. The daily calculation runs after the forecast cache.
+- The cache wraps `fetchForecast` in the route, keyed by `FORECAST_CACHE_VERSION`, source and rounded coordinates (`v{version}:{source}:{lat},{lon}`), and stores the `SourceForecast`. Bumping `FORECAST_CACHE_VERSION` when an adapter or `SourceForecast` changes bypasses older entries immediately (including `If-Modified-Since` revalidation) so updated data shows up without waiting for expiry. For adapters that need a secondary lookup (NWS's 24-hour `/points` grid cell URL), `app.ts` exposes a minimal `LookupCache` (`get`/`put` of strings with expiry) on `FetchContext` backed by the same `Cache` under a distinct key prefix (`nws:point:{lat},{lon}`), so it works identically on memory, SQLite, and Cloudflare without coupling adapters to the forecast cache wrapper. The daily calculation runs after the forecast cache.
 - An expired entry is kept for 24 hours so MET Norway and NWS can be asked "changed since?" (`If-Modified-Since`). On a 304 the stored forecast gets a new expiry. An expired entry is never served: a failing source still gets 502. Requests for an entry already being fetched wait for that fetch. See [ADR 0009](adr/0009-cache-keeps-expired-entries-but-never-serves-them.md).
 - Every outgoing request sends a User-Agent built from the **required `CONTACT` setting**, and the backend refuses to start without it. The code never contains anyone's contact details.
 
@@ -298,7 +298,10 @@ Layout and behaviour follow [mockups/app.html](mockups/app.html) (its icons are 
 
 ### Storage versions
 
-Places and settings are stored with a version number. On load, a migration function brings older versions up to date, so a later change to the place shape (warnings, for example) doesn't break saved lists.
+- **Places and settings** are stored with a version number. On load, a migration function brings older versions up to date, so a later change to the place shape (warnings, for example) doesn't break saved lists.
+- **Cached forecasts** are disposable and use manual version-based invalidation instead of migrations:
+  - In the web app, `FORECAST_CACHE_VERSION` is passed as TanStack Query's persister `buster`. Bumping it when the `Forecast` shape or `buildForecast` output changes discards the persisted `"query-cache"` on load and fetches fresh forecasts immediately instead of waiting for expiry.
+  - In the backend, `FORECAST_CACHE_VERSION` prefixes the forecast cache key (`v{version}:{source}:{lat},{lon}`). Bumping it when an adapter or `SourceForecast` shape changes bypasses older entries (including `If-Modified-Since` revalidation) across SQLite, Cloudflare Cache API and memory caches, letting older rows expire naturally.
 
 ### Accessibility and larger screens
 

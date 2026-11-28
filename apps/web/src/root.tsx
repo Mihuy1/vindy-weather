@@ -6,7 +6,13 @@ import { createCurrentLocation, deviceTimeZone } from "./currentLocation.ts";
 import { AppContext, type AppServices } from "./AppContext.tsx";
 import "./i18n/index.ts";
 import { createHistoryNavigation, type Navigation } from "./navigation.ts";
-import { createQueryClient, createQueryPersister, FORECAST_GC_TIME_MS, isPersistedQuery } from "./query.ts";
+import {
+  createQueryClient,
+  createQueryPersister,
+  FORECAST_CACHE_VERSION,
+  FORECAST_GC_TIME_MS,
+  isPersistedQuery,
+} from "./query.ts";
 import { loadPlacesStore, type PlacesStore } from "./store/places.ts";
 import { createIdbStorage, type KeyValueStorage } from "./store/storage.ts";
 
@@ -41,6 +47,7 @@ export async function startApp({
   const persistOptions = {
     persister: createQueryPersister(storage),
     maxAge: FORECAST_GC_TIME_MS,
+    buster: FORECAST_CACHE_VERSION,
     dehydrateOptions: { shouldDehydrateQuery: isPersistedQuery },
   };
   return (
