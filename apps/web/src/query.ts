@@ -6,6 +6,7 @@ import { apiError, type Api } from "./api.ts";
 import type { KeyValueStorage } from "./store/storage.ts";
 
 export const QUERY_CACHE_KEY = "query-cache";
+export const FORECAST_CACHE_VERSION = "1";
 export const FORECAST_GC_TIME_MS = 14 * 24 * 60 * 60 * 1000;
 export const MIN_SEARCH_LENGTH = 2;
 

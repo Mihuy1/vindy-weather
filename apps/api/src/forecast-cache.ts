@@ -8,9 +8,15 @@ import {
 } from "@vindy/core";
 import { retainUntilFromExpiry, type CacheEntry, type ForecastCache } from "./cache.ts";
 
-export function forecastCacheKey(source: SourceId, coordinates: Coordinates): string {
+export const FORECAST_CACHE_VERSION = 1;
+
+export function forecastCacheKey(
+  source: SourceId,
+  coordinates: Coordinates,
+  version: number = FORECAST_CACHE_VERSION,
+): string {
   const rounded = roundCoordinates(coordinates);
-  return `${source}:${rounded.lat.toFixed(4)},${rounded.lon.toFixed(4)}`;
+  return `v${version}:${source}:${rounded.lat.toFixed(4)},${rounded.lon.toFixed(4)}`;
 }
 
 function isSourceForecast(value: unknown): value is SourceForecast {
@@ -46,7 +52,7 @@ async function fetchAndStore(
   return forecast;
 }
 
-export function createForecastFetcher(cache: ForecastCache) {
+export function createForecastFetcher(cache: ForecastCache, version: number = FORECAST_CACHE_VERSION) {
   const inFlight = new Map<string, Promise<SourceForecast>>();
 
   return async function getForecast(
@@ -55,7 +61,7 @@ export function createForecastFetcher(cache: ForecastCache) {
     ctx: FetchContext,
   ): Promise<SourceForecast> {
     const rounded = roundCoordinates(coordinates);
-    const key = forecastCacheKey(adapter.id, rounded);
+    const key = forecastCacheKey(adapter.id, rounded, version);
     const pendingBeforeLookup = inFlight.get(key);
     if (pendingBeforeLookup) {
       return pendingBeforeLookup;

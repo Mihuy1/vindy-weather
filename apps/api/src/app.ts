@@ -34,7 +34,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { createLookupCache, createMemoryCache, type ForecastCache } from "./cache.ts";
 import type { Config } from "./config.ts";
-import { createForecastFetcher } from "./forecast-cache.ts";
+import { FORECAST_CACHE_VERSION, createForecastFetcher } from "./forecast-cache.ts";
 import { createReverseFetcher } from "./reverse-cache.ts";
 import { createSearchFetcher } from "./search-cache.ts";
 import { createWarningsFetcher } from "./warnings-cache.ts";
@@ -45,6 +45,7 @@ export interface AppDeps {
   cache?: ForecastCache;
   now?: () => Date;
   adapters?: Partial<Record<SourceId, SourceAdapter>>;
+  forecastCacheVersion?: number;
 }
 
 export interface ErrorBody {
@@ -132,6 +133,7 @@ export function createApp({
   now = () => new Date(),
   cache = createMemoryCache(now),
   adapters = DEFAULT_ADAPTERS,
+  forecastCacheVersion = FORECAST_CACHE_VERSION,
 }: AppDeps) {
   const ctx: FetchContext = {
     fetch,
@@ -139,7 +141,7 @@ export function createApp({
     now,
     lookupCache: createLookupCache(cache, now),
   };
-  const getForecast = createForecastFetcher(cache);
+  const getForecast = createForecastFetcher(cache, forecastCacheVersion);
   const getSearch = createSearchFetcher(cache);
   const getReverse = createReverseFetcher(cache);
   const getWarnings = createWarningsFetcher(cache);
