@@ -7,7 +7,6 @@ const LEVELS: Readonly<Record<string, WarningLevel>> = {
   extreme: "red",
 };
 
-// An all-clear says a danger has passed; it isn't a warning.
 const ALL_CLEAR = "allclear";
 
 export const DWD_WARNINGS_WEB = "https://www.dwd.de/EN/weather/warnings/warnings_node.html";

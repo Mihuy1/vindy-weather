@@ -44,7 +44,6 @@ async function get(url: string, ctx: FetchContext): Promise<{ status: number; bo
   }
 }
 
-// Bright Sky's answer when no source lies within reach: 404 {"detail":"No sources match your criteria"}.
 function isNoSourceNearby(status: number, body: string): boolean {
   if (status !== 404) return false;
   try {
