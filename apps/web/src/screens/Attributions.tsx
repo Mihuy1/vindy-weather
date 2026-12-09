@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { CREDITED, type Credited } from "../attributions.ts";
 import { useFormatter } from "../AppContext.tsx";
-import { SOURCE_COUNTRY } from "../sources.ts";
+import { SOURCE_COUNTRY, SOURCE_WRAPPER } from "../sources.ts";
 
 export interface AttributionsProps {
   onClose: () => void;
@@ -15,12 +15,14 @@ function useCreditLabels() {
       return { name: t(`attributions.names.${entry.id}`), use: t(`attributions.uses.${entry.use}`) };
     }
     const country = SOURCE_COUNTRY[entry.id];
-    return {
-      name: t(`source.names.${entry.id}`),
-      use: country
-        ? t("attributions.uses.officialForecasts", { country: format.country(country) })
-        : t("attributions.uses.aggregatorForecasts"),
-    };
+    const wrapper = SOURCE_WRAPPER[entry.id];
+    let use = t("attributions.uses.aggregatorForecasts");
+    if (country && wrapper) {
+      use = t("attributions.uses.officialForecastsVia", { country: format.country(country), wrapper: wrapper.name });
+    } else if (country) {
+      use = t("attributions.uses.officialForecasts", { country: format.country(country) });
+    }
+    return { name: t(`source.names.${entry.id}`), use };
   };
 }
 

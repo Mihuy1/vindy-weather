@@ -1,6 +1,6 @@
 # Sources: research notes
 
-> Facts checked 2026-11-23 against official docs, plus direct probes of the endpoints. "Probe" means verified by a live request that day. Items marked **Unverified** still need confirming.
+> Facts checked 2026-11-23 against official docs, plus direct probes of the endpoints. DWD checked 2026-11-28, and DWD's attribution wording and Bright Sky's limits 2026-12-09. "Probe" means verified by a live request that day. Items marked **Unverified** still need confirming.
 > These are facts, not decisions. Which sources ship is decided in the PRD. Terms follow [GLOSSARY.md](../GLOSSARY.md).
 
 ## Summary
@@ -12,7 +12,20 @@
 | SMHI (SNOW1g v1) | Irregular shape within lon -18.1…54.2, lat 49.8…75.2 | JSON | No | Yes (`*`) | CC BY 4.0 | Yes (CAP) | Yes |
 | NWS | US and territories (PR, GU confirmed) | GeoJSON | No, but User-Agent with contact details required | Yes (`*`) | Public domain / open | Yes | Separate NOAA map services |
 | Open-Meteo | Global | JSON | No | Yes (`*`) | CC BY 4.0, **free tier non-commercial** | No | No |
-| DWD | Germany-focused stations and models | Raw files (KMZ/XML, GRIB2, HDF5) | No | **No** | CC BY 4.0 | CAP files | RADOLAN files |
+| DWD via Bright Sky | Germany (MOSMIX stations worldwide, sparse outside Germany) | JSON (wrapper of DWD open data) | No | Yes (`*`) | DWD terms (CC BY 4.0) | Yes (point query, Germany) | Yes (DWD WMS, `*`) |
+| DWD direct | Germany-focused stations and models | Raw files (KMZ/XML, GRIB2, HDF5) | No | **No** (opendata.dwd.de) | CC BY 4.0 | JSON and CAP files | WMS, RADOLAN files |
+
+## Country coverage (2026-11-28)
+
+Which sources serve which countries. Facts only; the default source per country is decided in the PRD.
+
+| Country | Official forecast | Easiest usable path | Warnings |
+|---|---|---|---|
+| Finland | FMI | FMI | FMI CAP feed |
+| Sweden | SMHI | SMHI | SMHI JSON |
+| Norway | MET Norway | MET Norway | MET MetAlerts |
+| United States | NWS | NWS | NWS alerts |
+| Germany | DWD: MOSMIX files, no CORS | **Bright Sky** (wrapper of DWD) | Bright Sky `/alerts` (DWD's warnings, point query) |
 
 ## Warnings (probe, 2026-11-26)
 
@@ -244,10 +257,65 @@
 | 95, 96, 99 | Thunderstorm / with slight or heavy hail | `thundershowers` |
 
 ## DWD (Deutscher Wetterdienst)
-- **No official point-forecast JSON API.** Only raw files: MOSMIX (KMZ/XML, nearest station), ICON GRIB2, CAP zips, RADOLAN HDF5. https://opendata.dwd.de/README.txt
-- No CORS, so web clients need a backend.
-- CC BY 4.0, DWD credited as the source. **Unverified:** exact attribution wording.
-- Alternative: **Bright Sky** (https://brightsky.dev/), an unofficial third-party JSON wrapper with weather, alerts and radar. CORS `*`, free for all purposes. **Unverified:** its limits and SLA.
+- **No official point-forecast JSON API.** opendata.dwd.de has only raw files: MOSMIX (KMZ/XML per station), ICON GRIB2, CAP zips, RADOLAN HDF5. https://opendata.dwd.de/README.txt
+- No CORS on opendata.dwd.de (probe), so web clients need a backend.
+- Climate data is priced separately; forecasts and warnings are open.
+
+### Terms and attribution (checked 2026-12-09)
+- opendata.dwd.de's README points to the legal notice as its terms of use: https://www.dwd.de/EN/service/legal_notice/legal_notice.html (German: "Rechtliche Hinweise", https://www.dwd.de/DE/service/rechtliche_hinweise/rechtliche_hinweise_node.html, which https://www.dwd.de/copyright redirects to). All open spatial data, including "any location-related weather and climate information", may be re-used under **CC BY 4.0** "providing the source is acknowledged". Bright Sky's docs link https://www.dwd.de/EN/service/copyright/copyright_artikel.html, which now answers 404.
+- The rules for the source note (§ 7 DWD-Gesetz), https://www.dwd.de/EN/service/legal_notice/templates_dwd_as_source.html (German: "Vorgaben für die Gestaltung des DWD-Quellenvermerks", https://www.dwd.de/DE/service/rechtliche_hinweise/vorlagen_quellenangabe.html):
+  - Data used without alteration, also as an extract or in another format: the source note in text form is **"Source: Deutscher Wetterdienst"** ("Quelle: Deutscher Wetterdienst"), or the DWD logo (at least 127 × 34 px at 72 dpi), placed immediately next to the information.
+  - Altered or processed data: DWD expects at least a mention in a central list of sources or the imprint, with an alteration note such as **"Based on data from Deutscher Wetterdienst"** followed by what was done ("… , averaged over individual values", "… , own elements added"; German "Datenbasis: Deutscher Wetterdienst, …").
+  - A changed official DWD warning must not carry the DWD source note.
+  - The source note may link to DWD's web pages.
+- Vindy Weather converts units, takes the condition from Bright Sky's calculated `icon` and calculates the daily forecast, so its footer and attributions screen say "Based on data from Deutscher Wetterdienst", linked to the legal notice (which names CC BY 4.0), next to the forecast.
+
+### MOSMIX (probe, 2026-11-28)
+- DWD's statistically post-processed forecast for about 5,650 stations worldwide (dense in Germany), 240 hours ahead in one-hour steps, about 40 parameters.
+- `MOSMIX_L`: 4 runs a day (03, 09, 15, 21 UTC, published about an hour later). Single-station file `https://opendata.dwd.de/weather/local_forecasts/mos/MOSMIX_L/single_stations/{id}/kml/MOSMIX_L_LATEST_{id}.kmz`, about 18 KB (Munich 10865: 247 time steps). `MOSMIX_S`: hourly runs, all stations only (`MOSMIX_S_LATEST_240.kmz`, 35 MB, 627 MB unzipped).
+- KML: one `Placemark` per station (`kml:name` station id, `kml:Point/coordinates` "lon,lat,elev"), each parameter a `dwd:Forecast` with space-separated values in `ForecastTimeSteps` order, `-` for missing. Units: temperatures in K, wind in m/s, precipitation in kg/m² (mm), cloud cover %, pressure Pa. `ww` is the WMO present-weather code. Element list: `https://opendata.dwd.de/weather/lib/MetElementDefinition.xml`.
+- Headers: `ETag` and `Last-Modified`, `If-None-Match` gets a 304. No `Cache-Control`.
+- Station list: `https://www.dwd.de/DE/leistungen/met_verfahren_mosmix/mosmix_stationskatalog.cfg?view=nasPublication&nn=16102`. Its coordinates can differ from the KML's (Munich: 48.10, 11.32 in the list, 48.17, 11.53 in the KML), so use the KML's. No nearest-station lookup: you compute it yourself.
+
+### Bright Sky (wrapper, probe, 2026-11-28)
+- `https://api.brightsky.dev/`, a free, open-source (MIT) JSON wrapper of DWD's open data, run by an individual, not DWD. "Free-to-use for all purposes, no API key required", and "the DWD's Terms of Use apply to all data you retrieve". Spec: `https://api.brightsky.dev/openapi.json`. CORS `*`. No cache headers.
+- `/weather?lat&lon&date&last_date` returns hourly records from the nearest sources: for past and current hours, station **observations** (`observation_type: "current"`), then MOSMIX forecasts. Berlin: 8 observation hours, then 243 forecast hours through 2026-12-08 (MOSMIX_L's 240 hours). Querying with the forecast source's `source_id` (from `/sources?lat&lon` or the `sources` list) returns forecast hours only (245 for Berlin-Alexanderplatz). Observation records can carry `fallback_source_ids`, values filled in from another station.
+- Covers anywhere with a MOSMIX station nearby: Paris used Le Bourget, 14 km away. Each source lists its `distance` in metres.
+- Fields: `temperature`, `dew_point`, `pressure_msl`, `relative_humidity`, `cloud_cover` and `visibility` are at `timestamp`. `precipitation`, `wind_speed`, `wind_direction`, `wind_gust_speed`, `sunshine` and `solar` cover **the preceding hour**, so a record's interval ends at `timestamp`. `precipitation_probability` (more than 0.1 mm in the preceding hour) only in forecasts. Default units are `dwd` (°C, km/h, hPa); `units=si` gives K, m/s and Pa. Precipitation is always mm.
+- `condition` (`dry`, `fog`, `rain`, `sleet`, `snow`, `hail`, `thunderstorm`) and `icon` are **calculated by Bright Sky**, not DWD symbols (`brightsky/enhancements.py`). `icon` order: `fog` and `thunderstorm` from `condition`; then the precipitation type if more than 0.5 mm fell in the hour; then `wind` if mean wind is over 10.8 m/s; then `cloudy` from 80 % cloud cover, `partly-cloudy-day/night` from 25 %, else `clear-day/night`. A missing cloud cover counts as 0. No intensity and no mostly-clear or mostly-cloudy. DWD's own `ww` code is not passed on.
+
+  | Bright Sky `icon` | Condition |
+  |---|---|
+  | `clear-day`, `clear-night` | `clear` |
+  | `partly-cloudy-day`, `partly-cloudy-night` | `partly-cloudy` |
+  | `cloudy` | `overcast` |
+  | `fog` | `fog` |
+  | `rain` | `rain` |
+  | `sleet` | `sleet` |
+  | `snow` | `snow` |
+  | `hail` | `hail-showers` |
+  | `thunderstorm` | `thundershowers` |
+  | `wind` | from the same record's `cloud_cover`, with Bright Sky's own thresholds: 80 % or more `overcast`, 25 % or more `partly-cloudy`, else `clear` |
+
+- `/alerts?lat&lon`: DWD's warnings for the place's municipality. Also has `/radar` (DWD's RV composite, 1 km, 5 min, the last 6 hours plus a 2-hour nowcast, polar stereographic grid, so it needs reprojecting).
+
+### Bright Sky in practice (probe, 2026-12-09)
+- `/sources?lat&lon` lists every source within 50 km (`max_dist`), nearest first, of every `observation_type` (`historical`, `current`, `synop`, `forecast`): 67 KB for Berlin, 10 KB for Helgoland. **It keeps forecast sources that stopped long ago**: Helgoland's nearest forecast source (id 52760, 966 m) has `first_record` and `last_record` 2021-04-19, and `/weather` for it answers 404; the running one (id 2607, 1.4 km) is next. So the adapter skips forecast sources whose `last_record` has passed.
+- No source within reach (the open Atlantic at 30, −40, or 0, −140) answers 404 `{"detail":"No sources match your criteria"}`.
+- Forecast records had `relative_humidity: null` throughout (Berlin and Helgoland), so DWD via Bright Sky has no humidity. MOSMIX's first record is from the run's start (15:00 UTC for the 15 UTC run), not earlier, so today's past hours are partly missing.
+- Bright Sky's docs call source ids "a technical artifact" and suggest lat/lon or station ids instead; a lat/lon `/weather` query mixes in observations, so the adapter still uses the forecast source's id and caches it for 24 hours only.
+- **Rate limits, availability and terms** (checked 2026-12-09):
+  - Neither https://brightsky.dev/ nor the API docs (https://brightsky.dev/docs/, `openapi.json` v2.2.12) publish a rate limit, an availability target or an SLA. The terms are one paragraph on the homepage: "Bright Sky is free-to-use for all purposes. As it solely provides an additional method to access the DWD's meteorological data, the DWD's Terms of Use apply to all data you retrieve through the API." The homepage says it is built and maintained in the author's spare time, funded by sponsors, and handles "more than two million requests per day".
+  - The public instance's configuration is published: https://github.com/jdemaeyer/brightsky-infrastructure/blob/master/ratelimit.yml sets Traefik's rate limit to an average of 10 requests a second with a burst of 50 (defaults of `BRIGHTSKY_RATELIMIT_AVERAGE` and `BRIGHTSKY_RATELIMIT_BURST`, burst raised 2024-02-16). The maintainer confirmed "a rate limit of 10 requests per second (with a burst size of 50)" in https://github.com/jdemaeyer/brightsky/issues/162 (2024), then disabled it temporarily over spurious 429s; whether it is on today isn't published. No requests answered 429 during these probes, and responses carry no rate-limit headers.
+  - Outages happen and are handled by one person: https://github.com/jdemaeyer/brightsky/issues/188 (2026) records worker hang-ups leaving data stale, a restart cron job as a stopgap, a database move that took the service down, and a temporary rollback because the server was "approaching its capacity limits at the 60 reqs/sec we currently serve".
+  - One instance's DWD forecast costs one `/weather` request an hour per place (the expiry), plus one `/sources` request a day, far under 10 a second.
+
+### DWD app backend (unofficial, probe)
+- `https://app-prod-ws.warnwetter.de/v30/stationOverviewExtended?stationIds={id}`: the DWD app's JSON, documented by the volunteer project https://dwd.api.bund.dev (not by DWD). No key. **No CORS.** Hourly arrays from `start` (epoch ms) every `timeStep` ms: 241 steps for Munich. Values are **tenths** (`temperature` −5 = −0.5 °C, `humidity` 850 = 85 %, `surfacePressure` 10318 = 1031.8 hPa); `icon` is a DWD app code. DWD gives no terms for third-party use. Not used: Bright Sky is the documented path.
+
+### DWD warnings and radar (probe)
+- `https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json`: JSONP (`warnWetter.loadWarnings({...});`), CORS `*`, 328 KB, keyed by region, `level` 1–4. The municipality version has SVG paths in screen coordinates, not lat/lon. CAP 1.2 zips under `https://opendata.dwd.de/weather/alerts/cap/`, no CORS.
+- WMS `https://maps.dwd.de/geoserver/dwd/wms`, CORS `*`, layer `dwd:Niederschlagsradar` and others, 5-minute frames for about the last 3 days, access constraints https://www.dwd.de/copyright, no fees.
 
 ## Daily condition: how others choose one
 

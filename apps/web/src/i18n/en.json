@@ -137,14 +137,17 @@
   },
   "source": {
     "official": "{{name}} · Official · {{country}}",
+    "officialVia": "{{name}} · Official · {{country}} via {{wrapper}}",
     "aggregator": "{{name}} · Aggregator",
     "officialBadge": "Official · {{country}}",
+    "officialBadgeVia": "Official · {{country}} via {{wrapper}}",
     "aggregatorBadge": "Aggregator",
     "names": {
       "fmi": "FMI",
       "smhi": "SMHI",
       "metno": "MET Norway",
       "nws": "NWS",
+      "dwd": "DWD",
       "openmeteo": "Open-Meteo"
     }
   },
@@ -233,6 +236,7 @@
     },
     "uses": {
       "officialForecasts": "Official forecasts · {{country}}",
+      "officialForecastsVia": "Official forecasts · {{country}} via {{wrapper}}",
       "aggregatorForecasts": "Forecasts and place search · Aggregator",
       "placeSearch": "Place names in search",
       "currentLocation": "Names for your current location",

@@ -10,6 +10,7 @@ const NATIONAL_SOURCES: Readonly<Record<string, SourceId>> = {
   GU: "nws",
   AS: "nws",
   MP: "nws",
+  DE: "dwd",
 };
 
 export function nationalSource(country: string): SourceId | undefined {

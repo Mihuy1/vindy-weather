@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, test } from "vitest";
+import { parseBrightSkyForecast } from "./dwd/parse.ts";
 import { parseFmiForecast } from "./fmi/parse.ts";
 import { parseFmiWarnings } from "./fmi/warnings-parse.ts";
 import { parseMetnoForecast } from "./metno/parse.ts";
@@ -17,6 +18,7 @@ const smhiWarningsFeed = fixture("smhi-warnings/edited.json");
 const oslo = fixture("metno/oslo.json");
 const sanJuanHourly = fixture("nws/san-juan.hourly.json");
 const saoPaulo = fixture("openmeteo/sao-paulo.json");
+const helgoland = fixture("brightsky/helgoland.weather.json");
 
 const times = { fetchedAt: new Date(), expiresAt: new Date() };
 
@@ -48,6 +50,12 @@ describe("forecast parsers", () => {
   test("Open-Meteo", async ({ bench }) => {
     await bench("São Paulo", () => {
       parseOpenMeteoForecast(saoPaulo, { lat: -23.5505, lon: -46.6333 }, times);
+    }).run();
+  });
+
+  test("DWD via Bright Sky", async ({ bench }) => {
+    await bench("Helgoland", () => {
+      parseBrightSkyForecast(helgoland, { lat: 54.1823, lon: 7.8857 }, times);
     }).run();
   });
 });

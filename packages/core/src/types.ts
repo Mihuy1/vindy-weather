@@ -1,6 +1,6 @@
 import type { Condition } from "./conditions.ts";
 
-export type SourceId = "fmi" | "smhi" | "metno" | "nws" | "openmeteo";
+export type SourceId = "fmi" | "smhi" | "metno" | "nws" | "dwd" | "openmeteo";
 
 export type SourceKind = "official" | "aggregator";
 
@@ -56,6 +56,11 @@ export interface Attribution {
   url: string;
 }
 
+export interface Wrapper {
+  name: string;
+  url: string;
+}
+
 export type IntervalDurationHours = 1 | 3 | 6 | 12;
 
 export interface HourlyPoint {
@@ -64,6 +69,7 @@ export interface HourlyPoint {
   isDaylight?: boolean;
   temperature?: number;
   feelsLike?: number;
+  dewPoint?: number;
   windSpeed?: number;
   windGust?: number;
   windDirection?: number;
@@ -115,6 +121,7 @@ export interface SourceAdapter {
   id: SourceId;
   kind: SourceKind;
   attribution: Attribution;
+  wrapper?: Wrapper;
   covers(place: PlaceRef): boolean;
   fetchForecast(coordinates: Coordinates, ctx: FetchContext, previous?: SourceForecast): Promise<SourceForecast>;
 }

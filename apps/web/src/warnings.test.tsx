@@ -31,16 +31,16 @@ const HELSINKI: Place = {
   openMeteoId: "658225",
 };
 
-const BERLIN: Place = {
-  id: "place-berlin",
-  name: "Berlin",
-  region: "Land Berlin",
-  country: "DE",
-  countryName: "Germany",
-  coordinates: { lat: 52.5244, lon: 13.4105 },
-  timeZone: "Europe/Berlin",
+const HELSINKIBREEN: Place = {
+  id: "place-helsinkibreen",
+  name: "Helsinkibreen",
+  region: "Svalbard",
+  country: "SJ",
+  countryName: "Svalbard & Jan Mayen",
+  coordinates: { lat: 78.9558, lon: 16.8351 },
+  timeZone: "Arctic/Longyearbyen",
   source: "openmeteo",
-  openMeteoId: "2950159",
+  openMeteoId: "2730686",
 };
 
 const NEW_YORK: Place = {
@@ -238,7 +238,7 @@ describe("warning strips", () => {
   });
 
   it("shows nothing and asks for nothing for a country with no national source, even offline", async () => {
-    const app = await openPlace(BERLIN);
+    const app = await openPlace(HELSINKIBREEN);
     app.setOffline(true);
     app.clock.advance(61 * MINUTE_MS);
     await bringToForeground();
@@ -474,7 +474,7 @@ function pill(name: RegExp) {
 
 describe("places list warning pill", () => {
   it("marks a place with its highest warning level and first warning's event, plus a count of the rest", async () => {
-    const app = await openPlaces([OULU, NEW_YORK, BERLIN], { responses: withWarnings(TRAFFIC, RAIN, WIND) });
+    const app = await openPlaces([OULU, NEW_YORK, HELSINKIBREEN], { responses: withWarnings(TRAFFIC, RAIN, WIND) });
     await warningsSection();
     await vi.waitFor(() => expect(app.upstream.callsTo("nwsWarnings")).toHaveLength(1));
 
@@ -483,7 +483,7 @@ describe("places list warning pill", () => {
     expect(pill(/^Oulu/)).toEqual({ level: "red", text: "Red warning: Wind warning +2" });
     expect(screen.getByRole("button", { name: /^Oulu.*Red warning: Wind warning \+2$/ })).toBeTruthy();
     expect(pill(/^New York/)).toEqual({ level: "yellow", text: "Yellow warning: Wind Advisory +1" });
-    expect(pill(/^Berlin/)).toBeNull();
+    expect(pill(/^Helsinkibreen/)).toBeNull();
   });
 
   it("shows the event alone when there is one warning, and nothing for a place without warnings", async () => {
