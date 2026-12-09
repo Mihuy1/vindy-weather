@@ -173,6 +173,7 @@ describe("GET /api/forecast: DWD via Bright Sky errors", () => {
     ["the fetch fails", async () => Promise.reject(new TypeError("fetch failed"))],
     ["the request times out", async () => Promise.reject(new DOMException("timed out", "TimeoutError"))],
     ["/sources answers with HTTP 500", async () => new Response("Internal Server Error", { status: 500 })],
+    ["/sources answers with a 404 that isn't about the place", async () => new Response('{"detail":"Not Found"}', { status: 404 })],
     ["/sources answers with HTML", async () => new Response("<html>Bad Gateway</html>")],
     [
       "/weather answers with HTTP 503",

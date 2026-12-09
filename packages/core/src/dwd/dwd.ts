@@ -44,13 +44,24 @@ async function get(url: string, ctx: FetchContext): Promise<{ status: number; bo
   }
 }
 
+// Bright Sky's answer when no source lies within reach: 404 {"detail":"No sources match your criteria"}.
+function isNoSourceNearby(status: number, body: string): boolean {
+  if (status !== 404) return false;
+  try {
+    const detail = (JSON.parse(body) as { detail?: unknown }).detail;
+    return typeof detail === "string" && detail.includes("No sources match");
+  } catch {
+    return false;
+  }
+}
+
 async function forecastSourceId(coordinates: Coordinates, ctx: FetchContext, fetchedAt: Date): Promise<number> {
   const key = lookupCacheKey(coordinates);
   const cached = await ctx.lookupCache?.get(key);
   if (cached !== undefined && /^\d+$/.test(cached)) return Number(cached);
 
   const { status, body } = await get(brightSkySourcesUrl(coordinates), ctx);
-  if (status === 404) throw new OutOfCoverageError("dwd");
+  if (isNoSourceNearby(status, body)) throw new OutOfCoverageError("dwd");
   if (status < 200 || status >= 300) {
     throw new SourceUnavailableError("dwd", `Bright Sky answered with HTTP ${status}`);
   }
