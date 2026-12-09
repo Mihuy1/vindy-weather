@@ -123,6 +123,7 @@ function SheetContent({ warning, source, fetchedAt, timeZone, onClose }: SheetCo
           {ago ? t("warnings.issued", { time: issued, ago }) : t("warnings.issuedJustChecked", { time: issued })}
         </p>
         {source === "smhi" && <p className="warn-notice">{t("warnings.smhiNotice")}</p>}
+        {source === "dwd" && <p className="warn-notice">{t("warnings.dwdSourceNote")}</p>}
         <div className="warn-src">
           <span>
             {SOURCE_COUNTRY[source] && <SourceBadge source={source} />}{" "}

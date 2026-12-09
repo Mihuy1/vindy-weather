@@ -97,6 +97,7 @@
     "issuedJustChecked": "Issued {{time}} · checked just now",
     "sourceLink": "{{source}} warnings",
     "smhiNotice": "Times may differ from smhi.se. For real-time warnings, see smhi.se.",
+    "dwdSourceNote": "Source: Deutscher Wetterdienst",
     "pill_one": "{{event}} +{{count}}",
     "pill_other": "{{event}} +{{count}}",
     "credit": "Warnings:"

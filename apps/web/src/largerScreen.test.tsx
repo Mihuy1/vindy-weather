@@ -57,6 +57,18 @@ const OULU: Place = {
   openMeteoId: "643492",
 };
 
+const HELGOLAND: Place = {
+  id: "place-helgoland",
+  name: "Helgoland",
+  region: "Schleswig-Holstein",
+  country: "DE",
+  countryName: "Germany",
+  coordinates: { lat: 54.1823, lon: 7.8857 },
+  timeZone: "Europe/Berlin",
+  source: "dwd",
+  openMeteoId: "2906530",
+};
+
 const CURRENT_LOCATION: Place = {
   ...HELSINKI,
   id: "current",
@@ -286,6 +298,17 @@ describe("place tabs", () => {
     const helsinki = within(tabList()).getByRole("tab", { name: /^Helsinki/ });
     expect(helsinki.getAttribute("aria-label")).not.toMatch(/warning/);
     expect(helsinki.querySelector("[data-warning-level]")).toBeNull();
+  });
+
+  it("marks a German place by DWD's warning level", async () => {
+    await openPlaces([HELGOLAND, HELSINKIBREEN], {
+      language: "en-GB",
+      now: FIXTURES.brightskyWarnings.meta.recordedAt!,
+    });
+
+    const helgoland = within(tabList()).getByRole("tab", { name: /^Helgoland/ });
+    await waitFor(() => expect(helgoland.getAttribute("aria-label")).toMatch(/, Yellow warning$/));
+    expect(helgoland.querySelector("[data-warning-level]")?.getAttribute("data-warning-level")).toBe("yellow");
   });
 
   it("shows no warning dot when the warnings can't be loaded", async () => {

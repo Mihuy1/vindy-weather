@@ -1,0 +1,14 @@
+{
+  "coordinates": {
+    "lat": 54.1823,
+    "lon": 7.8857
+  },
+  "url": "https://api.brightsky.dev/alerts?lat=54.1823&lon=7.8857",
+  "status": 200,
+  "headers": {
+    "cache-control": null,
+    "expires": null,
+    "last-modified": null
+  },
+  "recordedAt": "2026-12-09T18:20:13.256Z"
+}

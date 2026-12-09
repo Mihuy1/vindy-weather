@@ -91,6 +91,24 @@ const JONKOPING: Place = {
   openMeteoId: "2702979",
 };
 
+const OBERSTAUFEN: Place = {
+  id: "place-oberstaufen",
+  name: "Oberstaufen",
+  region: "Bavaria",
+  country: "DE",
+  countryName: "Germany",
+  coordinates: { lat: 47.5557, lon: 10.0224 },
+  timeZone: "Europe/Berlin",
+  source: "dwd",
+  openMeteoId: "2858946",
+};
+
+const DWD_RECORDED_AT = FIXTURES.brightskyWarningsOberstaufen.meta.recordedAt!;
+const DWD_OBERSTAUFEN = {
+  now: DWD_RECORDED_AT,
+  responses: { brightskyWarnings: FIXTURES.brightskyWarningsOberstaufen },
+} satisfies RenderAppOptions;
+
 const WIND: FmiWarningEdit = {
   event: "Wind warning",
   level: "orange",
@@ -186,6 +204,18 @@ describe("warning strips", () => {
     const section = await warningsSection();
     expect(strips(section)).toEqual([{ level: "yellow", name: "Yellow warning: Gale", when: "Fri 2:00 – Fri 11:00" }]);
     expect(app.upstream.callsTo("metnoWarnings")).toHaveLength(2);
+  });
+
+  it("shows DWD's warnings for a German place, with DWD's severity as the level", async () => {
+    const app = await openPlace(OBERSTAUFEN, DWD_OBERSTAUFEN);
+
+    const section = await warningsSection();
+    expect(strips(section)).toEqual([
+      { level: "orange", name: "Orange warning: snowfall", when: "Now – Wed 20:00" },
+      { level: "red", name: "Red warning: heavy snowfall", when: "Now – Fri 18:00" },
+    ]);
+    expect(within(section).getByRole("button", { name: "+7 more warnings" })).toBeTruthy();
+    expect(app.upstream.callsTo("brightskyWarnings")).toEqual(["https://api.brightsky.dev/alerts?lat=47.5557&lon=10.0224"]);
   });
 
   it('reads "Now" for an active warning, in the place\'s time zone', async () => {
@@ -403,6 +433,31 @@ describe("warning sheet", () => {
     );
   });
 
+  it("shows a DWD warning in DWD's own English words, with DWD's source note and the wrapper in the badge", async () => {
+    const app = await openPlace(OBERSTAUFEN, DWD_OBERSTAUFEN);
+    const sent = (JSON.parse(FIXTURES.brightskyWarningsOberstaufen.body) as { alerts: Record<string, string>[] }).alerts.find(
+      (alert) => alert.event_en === "heavy snowfall",
+    )!;
+
+    const { dialog } = await openStrip(app, "Red warning: heavy snowfall");
+
+    expect(sheetTexts(dialog)).toEqual([
+      "heavy snowfall",
+      "Now – Fri 18:00",
+      "Gemeinde Oberstaufen",
+      "What to expect",
+      sent.description_en,
+      "What to do",
+      sent.instruction_en,
+      "Issued Wed 0:07 · checked just now",
+      "Source: Deutscher Wetterdienst",
+    ]);
+    expect(within(dialog).getByText("Official · Germany via Bright Sky")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "DWD warnings" }).getAttribute("href")).toBe(
+      "https://www.dwd.de/EN/weather/warnings/warnings_node.html",
+    );
+  });
+
   it('reads "Until further notice" for a warning the source issued without an end', async () => {
     const app = await openPlace(JONKOPING, { responses: SMHI_EDITED });
 
@@ -495,6 +550,15 @@ describe("places list warning pill", () => {
 
     expect(pill(/^Oulu/)).toEqual({ level: "orange", text: "Orange warning: Wind warning" });
     expect(pill(/^Helsinki/)).toBeNull();
+  });
+
+  it("marks a German place with DWD's highest warning level", async () => {
+    const app = await openPlaces([OBERSTAUFEN], DWD_OBERSTAUFEN);
+    await warningsSection();
+
+    await openSettings(app);
+
+    expect(pill(/^Oberstaufen/)).toEqual({ level: "red", text: "Red warning: snowfall +8" });
   });
 
   it("shows a warning the source issued without an end", async () => {

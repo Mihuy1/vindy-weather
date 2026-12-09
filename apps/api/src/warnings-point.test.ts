@@ -19,9 +19,14 @@ const NWS_RECORDED_AT = new Date(
   (JSON.parse(fixture("nws-warnings/annapolis.meta.json")) as { recordedAt: string }).recordedAt,
 );
 const MET_RECORDED_AT = new Date(MET_META.recordedAt);
+const DWD_OBERSTAUFEN = fixture("brightsky-warnings/severe.oberstaufen.json");
+const DWD_RECORDED_AT = new Date(
+  (JSON.parse(fixture("brightsky-warnings/severe.oberstaufen.meta.json")) as { recordedAt: string }).recordedAt,
+);
 
 const NORWAY_COAST = { country: "NO", lat: "60.90003", lon: "4.64998" };
 const ANNAPOLIS = { country: "US", lat: "38.97841", lon: "-76.49219" };
+const OBERSTAUFEN = { country: "DE", lat: "47.55571", lon: "10.02238" };
 
 interface Upstream {
   status?: number;
@@ -43,6 +48,7 @@ function upstream({ status = 200, expires, down = false }: Upstream = {}) {
       return new Response(MET_CAP, { status: 200 });
     }
     if (url.startsWith("https://api.weather.gov/alerts/active")) return new Response(NWS_ANNAPOLIS, { status, headers });
+    if (url.startsWith("https://api.brightsky.dev/alerts")) return new Response(DWD_OBERSTAUFEN, { status, headers });
     return new Response("Not Found", { status: 404 });
   };
   return { fetch, calls, alertCalls: () => calls.filter((call) => !call.url.includes("cap=")) };
@@ -169,5 +175,46 @@ describe("GET /api/warnings: NWS", () => {
     const res = await app.request(warningsPath(ANNAPOLIS));
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: "NWS isn't responding", source: "nws" } satisfies ErrorBody);
+  });
+});
+
+describe("GET /api/warnings: DWD via Bright Sky", () => {
+  it("returns DWD's warnings for a German place at the rounded coordinates, active ones first", async () => {
+    const { fetch, calls } = upstream();
+    const app = createApp({ config, fetch, now: () => DWD_RECORDED_AT });
+    const res = await app.request(warningsPath(OBERSTAUFEN));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as WarningsResponse & { source: string };
+    expect(body.source).toBe("dwd");
+    expect(body.warnings.map((w) => [w.event, w.level, w.area])).toEqual([
+      ["snowfall", "orange", "Gemeinde Oberstaufen"],
+      ["heavy snowfall", "red", "Gemeinde Oberstaufen"],
+      ["gale-force gusts", "orange", "Gemeinde Oberstaufen"],
+      ["wind gusts", "yellow", "Gemeinde Oberstaufen"],
+      ["icy surfaces", "yellow", "Gemeinde Oberstaufen"],
+      ["persistent rain", "orange", "Gemeinde Oberstaufen"],
+      ["gale-force gusts", "orange", "Gemeinde Oberstaufen"],
+      ["wind gusts", "yellow", "Gemeinde Oberstaufen"],
+      ["gale-force gusts", "orange", "Gemeinde Oberstaufen"],
+    ]);
+    expect(calls).toEqual([
+      { url: "https://api.brightsky.dev/alerts?lat=47.5557&lon=10.0224", userAgent: "VindyWeather/0.0 (test@example.com)" },
+    ]);
+  });
+
+  it("leaves out a warning once its end has passed", async () => {
+    const { fetch } = upstream();
+    const app = createApp({ config, fetch, now: () => new Date("2026-12-09T19:00:00Z") });
+    const res = await app.request(warningsPath(OBERSTAUFEN));
+    const body = (await res.json()) as WarningsResponse;
+    expect(body.warnings.map((w) => w.event)).not.toContain("snowfall");
+    expect(body.warnings).toHaveLength(8);
+  });
+
+  it("answers 502 with the source when Bright Sky is down", async () => {
+    const app = createApp({ config, fetch: upstream({ status: 503 }).fetch, now: () => DWD_RECORDED_AT });
+    const res = await app.request(warningsPath(OBERSTAUFEN));
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "DWD isn't responding", source: "dwd" } satisfies ErrorBody);
   });
 });

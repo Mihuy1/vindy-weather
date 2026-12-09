@@ -9,7 +9,7 @@ It's one installable web app for iOS, Android and desktop, with a backend you ca
 - How it's built: [docs/architecture.md](docs/architecture.md)
 - Running your own copy: [docs/self-hosting.md](docs/self-hosting.md)
 
-Status: all six sources give forecasts, and FMI, SMHI, MET Norway and NWS also give official warnings. The web app has a phone layout with swipeable places and a larger-screen layout with place tabs or a place sidebar, a 48-hour chart and expandable days. Push notifications for warnings and the radar map come next ([PRD §7](docs/PRD.md)).
+Status: all six sources give forecasts, and FMI, SMHI, MET Norway, NWS and DWD (via Bright Sky) also give official warnings. The web app has a phone layout with swipeable places and a larger-screen layout with place tabs or a place sidebar, a 48-hour chart and expandable days. Push notifications for warnings and the radar map come next ([PRD §7](docs/PRD.md)).
 
 ## Development
 

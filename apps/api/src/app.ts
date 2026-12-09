@@ -5,6 +5,7 @@ import {
   DEFAULT_NOMINATIM_URL,
   defaultSource,
   dwd,
+  dwdWarnings,
   fmi,
   fmiWarnings,
   metno,
@@ -75,6 +76,7 @@ const WARNINGS_ADAPTERS: Partial<Record<SourceId, WarningsAdapter>> = {
   smhi: smhiWarnings,
   metno: metnoWarnings,
   nws: nwsWarnings,
+  dwd: dwdWarnings,
 };
 
 const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, nws, dwd, openmeteo };

@@ -18,6 +18,7 @@
     "record:metno-warnings": "node scripts/record-metno-warnings.ts",
     "record:nws": "node scripts/record-nws.ts",
     "record:nws-warnings": "node scripts/record-nws-warnings.ts",
-    "record:brightsky": "node scripts/record-brightsky.ts"
+    "record:brightsky": "node scripts/record-brightsky.ts",
+    "record:brightsky-warnings": "node scripts/record-brightsky-warnings.ts"
   }
 }
