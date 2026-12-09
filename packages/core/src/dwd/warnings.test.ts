@@ -108,6 +108,15 @@ describe("DWD warnings via Bright Sky", () => {
     expect(warnings).toHaveLength(saved().alerts.length - 1);
   });
 
+  it("skips an all-clear, which isn't a warning", async () => {
+    const body = withHeavySnowfall((alert) => {
+      alert.response_type = "allclear";
+    });
+    const { warnings } = await dwdWarnings.fetchWarnings(OBERSTAUFEN_COORDINATES, answer(body).ctx);
+    expect(warnings.map((warning) => warning.id)).not.toContain(HEAVY_SNOWFALL_ID);
+    expect(warnings).toHaveLength(saved().alerts.length - 1);
+  });
+
   it("leaves out the end and the instruction when DWD sends none", async () => {
     const body = withHeavySnowfall((alert) => {
       alert.expires = null;

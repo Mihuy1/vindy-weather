@@ -7,6 +7,9 @@ const LEVELS: Readonly<Record<string, WarningLevel>> = {
   extreme: "red",
 };
 
+// An all-clear says a danger has passed; it isn't a warning.
+const ALL_CLEAR = "allclear";
+
 export const DWD_WARNINGS_WEB = "https://www.dwd.de/EN/weather/warnings/warnings_node.html";
 
 type BrightSkyAlert = Record<string, unknown>;
@@ -23,7 +26,7 @@ export function parseBrightSkyAlerts(json: string): SourceWarning[] {
   const area = location.name.trim();
   return alerts.flatMap((alert): SourceWarning[] => {
     if (typeof alert !== "object" || alert === null) throw new Error("Bright Sky alert is not an object");
-    if (alert.status !== "actual") return [];
+    if (alert.status !== "actual" || alert.response_type === ALL_CLEAR) return [];
     const severity = text(alert, "severity");
     const level = LEVELS[severity];
     if (level === undefined) throw new Error(`Bright Sky alert has an unknown severity: ${severity}`);
