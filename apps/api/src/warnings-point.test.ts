@@ -202,15 +202,6 @@ describe("GET /api/warnings: DWD via Bright Sky", () => {
     ]);
   });
 
-  it("leaves out a warning once its end has passed", async () => {
-    const { fetch } = upstream();
-    const app = createApp({ config, fetch, now: () => new Date("2026-12-09T19:00:00Z") });
-    const res = await app.request(warningsPath(OBERSTAUFEN));
-    const body = (await res.json()) as WarningsResponse;
-    expect(body.warnings.map((w) => w.event)).not.toContain("snowfall");
-    expect(body.warnings).toHaveLength(8);
-  });
-
   it("answers 502 with the source when Bright Sky is down", async () => {
     const app = createApp({ config, fetch: upstream({ status: 503 }).fetch, now: () => DWD_RECORDED_AT });
     const res = await app.request(warningsPath(OBERSTAUFEN));

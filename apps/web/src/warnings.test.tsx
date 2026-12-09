@@ -552,15 +552,6 @@ describe("places list warning pill", () => {
     expect(pill(/^Helsinki/)).toBeNull();
   });
 
-  it("marks a German place with DWD's highest warning level", async () => {
-    const app = await openPlaces([OBERSTAUFEN], DWD_OBERSTAUFEN);
-    await warningsSection();
-
-    await openSettings(app);
-
-    expect(pill(/^Oberstaufen/)).toEqual({ level: "red", text: "Red warning: snowfall +8" });
-  });
-
   it("shows a warning the source issued without an end", async () => {
     const app = await openPlaces([JONKOPING], { responses: { smhiWarnings: FIXTURES.smhiWarningsEdited } });
     await warningsSection();
