@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import type { WarningsResponse } from "@vindy/api";
 import { nationalSource, WARNINGS_MAX_AGE, type SourceId, type Warning } from "@vindy/core";
-import { useCallback } from "react";
+import { Fragment, useCallback } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
@@ -195,10 +195,13 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
   const warningsCredit = warningsCreditSource && (
     <p>
       {t("warnings.credit")}{" "}
-      {sourceCredits(warningsCreditSource).map((credit) => (
-        <a key={credit.url} href={credit.url} target="_blank" rel="noreferrer">
-          {credit.text}
-        </a>
+      {sourceCredits(warningsCreditSource).map((credit, index) => (
+        <Fragment key={credit.url}>
+          {index > 0 && " · "}
+          <a href={credit.url} target="_blank" rel="noreferrer">
+            {credit.text}
+          </a>
+        </Fragment>
       ))}
     </p>
   );

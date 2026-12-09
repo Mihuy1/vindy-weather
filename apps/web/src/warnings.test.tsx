@@ -602,6 +602,14 @@ describe("warnings attribution", () => {
     expect(footer.textContent).toContain(`Warnings: ${FMI_CREDIT}`);
   });
 
+  it("credits both DWD and Bright Sky for DWD's warnings, one after the other", async () => {
+    await openPlace({ ...OBERSTAUFEN, source: "metno" });
+
+    const footer = screen.getByRole("article", { name: "Oberstaufen" }).querySelector("footer")!;
+    expect(await within(footer).findByRole("link", { name: "Bright Sky" })).toBeTruthy();
+    expect(footer.textContent).toContain("Warnings: Based on data from Deutscher Wetterdienst · Bright Sky");
+  });
+
   it("credits the place source once when it is also the warnings source", async () => {
     await openPlace(OULU, { responses: withWarnings(WIND) });
     await warningsSection();
