@@ -14,3 +14,7 @@ Freshness uses one constant, `WARNINGS_MAX_AGE`, set to 10 minutes. It measures 
 
 - MeteoAlarm or DWD later will be feed adapters and reuse the same point-in-polygon code.
 - The FMI feed parser gets a `pnpm bench` case. Before warnings merge, the parse and the point filter are checked once on a deployed Cloudflare Worker, because local `wrangler dev` doesn't enforce CPU limits.
+
+## Update 2026-12-09: DWD is a point adapter
+
+DWD's warnings come through Bright Sky's `/alerts?lat&lon`, which answers for the municipality a point is in (see [ADR 0004](0004-source-policy.md)'s update on wrappers). So DWD is a point adapter, cached per point like MET Norway and NWS, not a feed adapter as the consequences above expected.
