@@ -138,6 +138,12 @@ _Avoid_: units setting, measurement system
 The unit wind is shown in, chosen separately from the unit system because countries that use the same unit system still show wind differently.
 _Avoid_: wind unit setting
 
+### Language
+
+**UI language**:
+The language Vindy Weather shows its own text in, and the language it asks sources for when they can give warnings or place names in it. It follows the browser unless the user picks one in settings.
+_Avoid_: locale, app language, display language
+
 ### Radar
 
 **Radar map**:

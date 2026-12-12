@@ -1,0 +1,271 @@
+{
+  "app": {
+    "name": "Vindy Weather",
+    "tagline": "Ennusteet suoraan valitsemaltasi viralliselta sääpalvelulta."
+  },
+  "search": {
+    "label": "Hae paikkaa",
+    "placeholder": "Hae paikkaa…",
+    "results": "Löydetyt paikat",
+    "noResults": "Paikkoja ei löytynyt",
+    "failed": "{{source}} ei vastaa",
+    "retry": "Yritä uudelleen",
+    "adding": "Lisätään: {{name}}…",
+    "addFailed": "Paikan lisääminen epäonnistui: {{name}}. Yritä uudelleen."
+  },
+  "place": {
+    "updatedJustNow": "Päivitetty juuri nyt",
+    "updated": "Päivitetty {{ago}}",
+    "loading": "Ladataan ennustetta…",
+    "loadFailed": "Ennusteen lataaminen epäonnistui.",
+    "retry": "Yritä uudelleen",
+    "currentTemperature": "Lämpötila nyt",
+    "sourceNotResponding": "Ennusteen lataaminen epäonnistui: {{source}} ei vastaa.",
+    "refreshFailed": "Ennusteen päivittäminen epäonnistui.",
+    "refreshSourceNotResponding": "Päivittäminen epäonnistui: {{source}} ei vastaa.",
+    "refreshNotCovered": "Päivittäminen epäonnistui: {{source}} ei tarjoa ennustetta tälle paikalle.",
+    "notCovered": "{{source}} ei tarjoa ennustetta tälle paikalle. Valitse paikalle toinen lähde.",
+    "changeSource": "Vaihda lähde"
+  },
+  "current": {
+    "title": "Sää nyt",
+    "details": "Lisätiedot",
+    "feelsLike": "Tuntuu kuin {{value}}",
+    "highShort": "Ylin {{value}}",
+    "lowShort": "Alin {{value}}",
+    "high": "Ylin {{value}}",
+    "low": "Alin {{value}}",
+    "wind": "Tuuli",
+    "gusts": "Puuskat {{value}}",
+    "precipitation": "Sade",
+    "humidity": "Ilmankosteus",
+    "pressure": "Ilmanpaine",
+    "cloudCover": "Pilvisyys"
+  },
+  "precipitation": {
+    "chance": "Sateen todennäköisyys {{chance}}",
+    "rangeSpoken": "{{low}}–{{high}}",
+    "heading": "Sademäärä",
+    "headingWithUnit": "Sademäärä · {{unit}}"
+  },
+  "hourly": {
+    "heading": "Seuraavat 48 tuntia",
+    "headingWithZone": "Seuraavat 48 tuntia · aikavyöhyke {{zone}}",
+    "now": "Nyt"
+  },
+  "chart": {
+    "label": "48 tunnin ennustekaavio. Siirry tunnista toiseen vasemmalla ja oikealla nuolinäppäimellä.",
+    "precipitationUnit": "Sademäärä {{unit}}",
+    "windUnit": "Tuuli {{unit}}",
+    "windUnitWithGusts": "Tuuli {{unit}} (puuskat)",
+    "at": "{{day}} {{time}}",
+    "feelsLike": "Tuntuu kuin",
+    "precipitation": "Sademäärä",
+    "chance": "Todennäköisyys",
+    "wind": "Tuuli",
+    "gusts": "Puuskat"
+  },
+  "daily": {
+    "heading_one": "{{count}} päivän ennuste",
+    "heading_other": "{{count}} päivän ennuste",
+    "today": "Tänään",
+    "low": "Alin {{value}}",
+    "high": "Ylin {{value}}",
+    "intervalHourly": "Tunneittain",
+    "intervalEveryHours": "{{hours}} tunnin välein",
+    "intervalsRegion": "Ennusteen aikavälit, {{day}}"
+  },
+  "warnings": {
+    "title": "Varoitukset",
+    "level": {
+      "yellow": "Keltainen varoitus",
+      "orange": "Oranssi varoitus",
+      "red": "Punainen varoitus"
+    },
+    "at": "{{day}} {{time}}",
+    "activeRange": "Nyt – {{end}}",
+    "range": "{{start}} – {{end}}",
+    "more_one": "+{{count}} muu varoitus",
+    "more_other": "+{{count}} muuta varoitusta",
+    "unavailable": "Varoitukset eivät ole saatavilla · {{source}}",
+    "untilFurtherNotice": "Toistaiseksi",
+    "fromUntilFurtherNotice": "Alkaen {{start}}, toistaiseksi",
+    "close": "Sulje",
+    "whatToExpect": "Odotettavissa",
+    "whatToDo": "Toimintaohjeet",
+    "issued": "Annettu {{time}} · tarkistettu {{ago}}",
+    "issuedJustChecked": "Annettu {{time}} · tarkistettu juuri nyt",
+    "sourceLink": "Varoitukset: {{source}}",
+    "smhiNotice": "Ajat voivat poiketa smhi.se-sivuston tiedoista. Reaaliaikaiset varoitukset löydät osoitteesta smhi.se.",
+    "dwdSourceNote": "Lähde: Deutscher Wetterdienst",
+    "meteoalarmNotice": "Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to <site>www.meteoalarm.org</site>.",
+    "pill_one": "{{event}} +{{count}}",
+    "pill_other": "{{event}} +{{count}}",
+    "credit": "Varoitukset:"
+  },
+  "conditions": {
+    "clear": "Selkeää",
+    "mostly-clear": "Enimmäkseen selkeää",
+    "partly-cloudy": "Puolipilvistä",
+    "mostly-cloudy": "Enimmäkseen pilvistä",
+    "overcast": "Pilvistä",
+    "haze": "Utua",
+    "fog": "Sumua",
+    "dust": "Pölyä",
+    "smoke": "Savua",
+    "drizzle": "Tihkusadetta",
+    "light-rain-showers": "Heikkoja sadekuuroja",
+    "light-rain": "Heikkoa vesisadetta",
+    "light-sleet-showers": "Heikkoja räntäkuuroja",
+    "light-sleet": "Heikkoa räntäsadetta",
+    "light-snow-showers": "Heikkoja lumikuuroja",
+    "light-snow": "Heikkoa lumisadetta",
+    "rain-showers": "Sadekuuroja",
+    "rain": "Vesisadetta",
+    "sleet-showers": "Räntäkuuroja",
+    "sleet": "Räntäsadetta",
+    "snow-showers": "Lumikuuroja",
+    "snow": "Lumisadetta",
+    "heavy-rain-showers": "Voimakkaita sadekuuroja",
+    "heavy-rain": "Voimakasta vesisadetta",
+    "heavy-sleet-showers": "Voimakkaita räntäkuuroja",
+    "heavy-sleet": "Voimakasta räntäsadetta",
+    "heavy-snow-showers": "Voimakkaita lumikuuroja",
+    "heavy-snow": "Runsasta lumisadetta",
+    "hail-showers": "Raekuuroja",
+    "freezing-drizzle": "Jäätävää tihkua",
+    "freezing-rain": "Jäätävää sadetta",
+    "thundershowers": "Ukkoskuuroja"
+  },
+  "source": {
+    "official": "{{name}} · Virallinen · {{country}}",
+    "officialVia": "{{name}} · Virallinen · {{country}} via {{wrapper}}",
+    "aggregator": "{{name}} · Useita malleja",
+    "officialBadge": "Virallinen · {{country}}",
+    "officialBadgeVia": "Virallinen · {{country}} via {{wrapper}}",
+    "aggregatorBadge": "Useita malleja",
+    "names": {
+      "fmi": "Ilmatieteen laitos",
+      "smhi": "SMHI",
+      "metno": "MET Norway",
+      "nws": "NWS",
+      "dwd": "DWD",
+      "openmeteo": "Open-Meteo"
+    }
+  },
+  "sourcePicker": {
+    "source": "Lähde",
+    "default": "Oletus",
+    "note": "Näytetään vain lähteet, jotka tarjoavat ennusteen tälle paikalle.",
+    "remove": "Poista paikka",
+    "loading": "Ladataan lähteitä…",
+    "loadFailed": "Lähteiden lataaminen epäonnistui.",
+    "retry": "Yritä uudelleen"
+  },
+  "pager": {
+    "places": "Paikat",
+    "currentLocation": "Nykyinen sijainti, {{name}}"
+  },
+  "settings": {
+    "open": "Asetukset",
+    "title": "Asetukset",
+    "back": "Takaisin",
+    "addPlace": "Lisää paikka",
+    "places": "Paikat",
+    "currentLocation": "Nykyinen sijainti",
+    "placeSummary": "{{detail}} · {{source}}",
+    "moveUp": "Siirrä ylöspäin: {{name}}",
+    "moveDown": "Siirrä alaspäin: {{name}}",
+    "about": "Tietoa sovelluksesta",
+    "aboutLicense": "Avoin lähdekoodi · MIT",
+    "units": "Yksiköt",
+    "sourcesAndAttributions": "Lähteet ja lähdemerkinnät",
+    "placeNavigation": "Paikkojen selaus",
+    "placeNavigationOptions": {
+      "tabs": "Paikkavälilehdet",
+      "sidebar": "Paikkojen sivupalkki"
+    }
+  },
+  "units": {
+    "hpa": "hPa",
+    "inHg": "inHg",
+    "unitSystem": "Yksikköjärjestelmä",
+    "metric": "Metrinen",
+    "imperial": "Imperiaalinen",
+    "metricSummary": "°C, mm, hPa",
+    "imperialSummary": "°F, in, inHg",
+    "windSpeed": "Tuulen nopeus",
+    "windFollows": "Noudattaa yksikköjärjestelmää",
+    "windSpeedUnits": {
+      "m/s": "m/s",
+      "km/h": "km/h",
+      "mph": "mph"
+    }
+  },
+  "wind": {
+    "from": "Tuuli {{direction}}",
+    "directions": {
+      "N": "pohjoisesta",
+      "NE": "koillisesta",
+      "E": "idästä",
+      "SE": "kaakosta",
+      "S": "etelästä",
+      "SW": "lounaasta",
+      "W": "lännestä",
+      "NW": "luoteesta"
+    },
+    "shortDirections": {
+      "N": "P",
+      "NE": "KO",
+      "E": "I",
+      "SE": "KA",
+      "S": "E",
+      "SW": "LO",
+      "W": "L",
+      "NW": "LU"
+    }
+  },
+  "errors": {
+    "unknown": "Jotain meni pieleen"
+  },
+  "attributions": {
+    "title": "Lähteet ja lähdemerkinnät",
+    "intro": "Vindy Weather näyttää tietoja näistä palveluista. Jokainen on mainittu lisenssinsä edellyttämällä tavalla.",
+    "names": {
+      "geonames": "GeoNames",
+      "openstreetmap": "OpenStreetMap",
+      "meteocons": "Meteocons"
+    },
+    "uses": {
+      "officialForecasts": "Viralliset ennusteet · {{country}}",
+      "officialForecastsVia": "Viralliset ennusteet · {{country}} via {{wrapper}}",
+      "officialWarningsVia": "Viralliset varoitukset · {{country}} via {{wrapper}}",
+      "aggregatorForecasts": "Ennusteet ja paikkahaku · Useita malleja",
+      "placeSearch": "Paikannimet haussa",
+      "currentLocation": "Nykyisen sijainnin nimet",
+      "weatherIcons": "Sääkuvakkeet"
+    }
+  },
+  "location": {
+    "use": "Käytä sijaintiani",
+    "finding": "Haetaan sijaintia…",
+    "problems": {
+      "denied": "Sijainnin käyttö on estetty, joten mitään ei lisätty. Jos haluat käyttää sijaintiasi, salli sijainnin käyttö tälle sivustolle selaimen asetuksissa ja yritä sitten uudelleen.",
+      "unavailable": "Sijaintiasi ei löytynyt. Yritä uudelleen.",
+      "noPlace": "Täältä ei löytynyt paikkaa",
+      "notAvailable": "Nykyisen sijainnin käyttö ei ole mahdollista tässä asennuksessa",
+      "nominatimUnavailable": "Nominatim ei vastaa. Yritä uudelleen.",
+      "failed": "Sijaintisi lisääminen epäonnistui. Yritä uudelleen."
+    },
+    "accessOff": "Sijainnin käyttö on pois päältä",
+    "accessOffHelp": "Salli sijainnin käyttö tälle sivustolle selaimen asetuksissa, jotta ennuste pysyy ajan tasalla, tai poista nykyinen sijainti.",
+    "retry": "Yritä uudelleen",
+    "remove": "Poista nykyinen sijainti",
+    "nameCredit": "Paikan nimi:"
+  },
+  "placeTabs": {
+    "addPlace": "Lisää paikka",
+    "scrollBack": "Vieritä paikkoja taaksepäin",
+    "scrollForward": "Vieritä paikkoja eteenpäin"
+  }
+}
