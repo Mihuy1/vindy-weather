@@ -1,0 +1,54 @@
+import { SourceUnavailableError } from "../errors.ts";
+import type { FeedWarningsAdapter, FetchContext, SourceWarning, SourceWarnings, WarningsSourceId } from "../types.ts";
+import { warningsExpiry } from "../warnings.ts";
+import { METEOALARM_COUNTRIES, meteoalarmWarningsSource, type MeteoalarmCountry } from "./countries.ts";
+import { parseMeteoalarmWarnings } from "./warnings-parse.ts";
+
+const TIMEOUT_MS = 10_000;
+
+export function meteoalarmFeedUrl(feed: string): string {
+  return `https://feeds.meteoalarm.org/api/v1/warnings/${feed}`;
+}
+
+async function fetchMeteoalarmWarnings(
+  { feed, isLand }: MeteoalarmCountry,
+  source: WarningsSourceId,
+  ctx: FetchContext,
+): Promise<SourceWarnings> {
+  const fetchedAt = ctx.now();
+  let status: number;
+  let body: string;
+  try {
+    const response = await ctx.fetch(meteoalarmFeedUrl(feed), {
+      headers: { "User-Agent": ctx.userAgent, Accept: "application/json" },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    status = response.status;
+    body = await response.text();
+  } catch (cause) {
+    throw new SourceUnavailableError(source, "MeteoAlarm isn't responding", { cause });
+  }
+  if (status < 200 || status >= 300) {
+    throw new SourceUnavailableError(source, `MeteoAlarm answered with HTTP ${status}`);
+  }
+
+  let warnings: SourceWarning[];
+  try {
+    warnings = parseMeteoalarmWarnings(body, isLand);
+  } catch (cause) {
+    throw new SourceUnavailableError(source, "MeteoAlarm's warnings couldn't be parsed", { cause });
+  }
+  return {
+    source,
+    warnings,
+    fetchedAt: fetchedAt.toISOString(),
+    expiresAt: warningsExpiry(fetchedAt).toISOString(),
+  };
+}
+
+function meteoalarmWarnings(country: MeteoalarmCountry): FeedWarningsAdapter {
+  const { id } = meteoalarmWarningsSource(country);
+  return { id, kind: "feed", fetchWarnings: (ctx) => fetchMeteoalarmWarnings(country, id, ctx) };
+}
+
+export const METEOALARM_WARNINGS: readonly FeedWarningsAdapter[] = METEOALARM_COUNTRIES.map(meteoalarmWarnings);
