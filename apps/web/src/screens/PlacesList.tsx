@@ -24,7 +24,7 @@ export function PlacesList({ onSelectPlace }: PlacesListProps) {
         {places.map((place, index) => {
           const isCurrent = Boolean(place.isCurrentLocation);
           const sourceName = t(`source.names.${place.source}`);
-          const detail = isCurrent ? place.name : (place.countryName ?? format.country(place.country));
+          const detail = isCurrent ? place.name : format.country(place.country);
           const summary = t("settings.placeSummary", { detail, source: sourceName });
 
           const labelContent = (

@@ -69,6 +69,7 @@
     "heading_one": "{{count}} day",
     "heading_other": "{{count}} days",
     "today": "Today",
+    "todayInLabel": "Today",
     "low": "Low {{value}}",
     "high": "High {{value}}",
     "intervalHourly": "Hourly",

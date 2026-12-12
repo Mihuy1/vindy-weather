@@ -69,6 +69,7 @@
     "heading_one": "{{count}} dag",
     "heading_other": "{{count}} dagar",
     "today": "Idag",
+    "todayInLabel": "idag",
     "low": "Lägst {{value}}",
     "high": "Högst {{value}}",
     "intervalHourly": "Varje timme",

@@ -104,9 +104,7 @@ export function PlaceSearch({ onPlaceOpened, autoFocus }: PlaceSearchProps) {
                   <span className="n">
                     <b>{result.name}</b>
                     <span>
-                      {[result.region, result.countryName ?? format.country(result.country)]
-                        .filter(Boolean)
-                        .join(", ")}
+                      {[result.region, format.country(result.country)].filter(Boolean).join(", ")}
                     </span>
                   </span>
                 </button>

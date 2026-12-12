@@ -69,6 +69,7 @@
     "heading_one": "{{count}} päivän ennuste",
     "heading_other": "{{count}} päivän ennuste",
     "today": "Tänään",
+    "todayInLabel": "tänään",
     "low": "Alin {{value}}",
     "high": "Ylin {{value}}",
     "intervalHourly": "Tunneittain",
