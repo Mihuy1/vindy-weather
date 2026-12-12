@@ -17,13 +17,14 @@ export function PlaceSearch({ onPlaceOpened, autoFocus }: PlaceSearchProps) {
   const { t } = useTranslation();
   const { api, places } = useServices();
   const format = useFormatter();
+  const lang = useUiLanguage();
   const queryClient = useQueryClient();
   const inputId = useId();
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState<{ name: string; failed: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const search = useQuery(searchQuery(api, q));
+  const search = useQuery(searchQuery(api, q, lang));
 
   function onChange(value: string) {
     setText(value);

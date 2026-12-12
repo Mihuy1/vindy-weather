@@ -1,11 +1,16 @@
 import { SourceUnavailableError } from "../errors.ts";
-import type { Attribution, FetchContext, PlaceSearchResult } from "../types.ts";
+import type { Attribution, FetchContext, PlaceSearchResult, UiLanguage } from "../types.ts";
 import { OPEN_METEO_GEOCODING_ATTRIBUTION } from "./attribution.ts";
 import { parseOpenMeteoGeocoding } from "./geocoding-parse.ts";
 
 const ENDPOINT = "https://geocoding-api.open-meteo.com/v1/search";
 const RESULT_COUNT = 10;
-const LANGUAGE = "en";
+const OPEN_METEO_LANGUAGE: Record<UiLanguage, string> = {
+  en: "en",
+  fi: "fi",
+  sv: "sv",
+  nb: "no",
+};
 const FORMAT = "json";
 const TIMEOUT_MS = 10_000;
 const MAX_AGE_CAP_S = 24 * 60 * 60;
@@ -16,12 +21,12 @@ export interface PlaceSearchFetchResult {
   expiresAt: string;
 }
 
-export function openMeteoGeocodingUrl(query: string): string {
+export function openMeteoGeocodingUrl(query: string, language: UiLanguage = "en"): string {
   const url = new URL(ENDPOINT);
   url.search = new URLSearchParams({
     name: query,
     count: String(RESULT_COUNT),
-    language: LANGUAGE,
+    language: OPEN_METEO_LANGUAGE[language],
     format: FORMAT,
   }).toString();
   return url.toString();
@@ -34,13 +39,17 @@ function maxAgeSeconds(cacheControl: string | null): number {
   return Number.isFinite(seconds) ? Math.min(seconds, MAX_AGE_CAP_S) : MAX_AGE_CAP_S;
 }
 
-export async function searchOpenMeteoPlaces(query: string, ctx: FetchContext): Promise<PlaceSearchFetchResult> {
+export async function searchOpenMeteoPlaces(
+  query: string,
+  ctx: FetchContext,
+  language: UiLanguage = "en",
+): Promise<PlaceSearchFetchResult> {
   const fetchedAt = ctx.now();
   let status: number;
   let body: string;
   let cacheControl: string | null;
   try {
-    const response = await ctx.fetch(openMeteoGeocodingUrl(query), {
+    const response = await ctx.fetch(openMeteoGeocodingUrl(query, language), {
       headers: { "User-Agent": ctx.userAgent },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

@@ -1,6 +1,7 @@
 import { hashKey, type QueryClient } from "@tanstack/react-query";
 import type { Coordinates } from "@vindy/core";
 import type { Api } from "./api.ts";
+import { currentUiLanguage } from "./i18n/index.ts";
 import { forecastKey, removeUnusedForecastQuery, reverseQuery, roundCoordinate, sameArea, sourcesQuery } from "./query.ts";
 import type { NewPlace, Place, PlacesStore } from "./store/places.ts";
 
@@ -71,7 +72,7 @@ export function createCurrentLocation({
   }
 
   async function name(coordinates: Coordinates) {
-    const found = await queryClient.fetchQuery(reverseQuery(api, coordinates));
+    const found = await queryClient.fetchQuery(reverseQuery(api, coordinates, currentUiLanguage()));
     return {
       name: found.name,
       ...(found.region !== undefined && { region: found.region }),

@@ -1,8 +1,8 @@
-import { searchOpenMeteoPlaces, type FetchContext, type PlaceSearchResponse } from "@vindy/core";
+import { searchOpenMeteoPlaces, type FetchContext, type PlaceSearchResponse, type UiLanguage } from "@vindy/core";
 import type { CacheEntry, ForecastCache } from "./cache.ts";
 
-export function searchCacheKey(normalizedQuery: string): string {
-  return `search:${normalizedQuery.toLowerCase()}`;
+export function searchCacheKey(normalizedQuery: string, language: UiLanguage = "en"): string {
+  return `search:${language}:${normalizedQuery.toLowerCase()}`;
 }
 
 function isPlaceSearchResponse(value: unknown): value is PlaceSearchResponse {
@@ -14,10 +14,11 @@ function isPlaceSearchResponse(value: unknown): value is PlaceSearchResponse {
 async function fetchAndStore(
   cache: ForecastCache,
   normalizedQuery: string,
+  language: UiLanguage,
   key: string,
   ctx: FetchContext,
 ): Promise<PlaceSearchResponse> {
-  const fetched = await searchOpenMeteoPlaces(normalizedQuery, ctx);
+  const fetched = await searchOpenMeteoPlaces(normalizedQuery, ctx, language);
   const response: PlaceSearchResponse = {
     results: fetched.results,
     attribution: fetched.attribution,
@@ -34,8 +35,12 @@ async function fetchAndStore(
 export function createSearchFetcher(cache: ForecastCache) {
   const inFlight = new Map<string, Promise<PlaceSearchResponse>>();
 
-  return async function getSearch(normalizedQuery: string, ctx: FetchContext): Promise<PlaceSearchResponse> {
-    const key = searchCacheKey(normalizedQuery);
+  return async function getSearch(
+    normalizedQuery: string,
+    language: UiLanguage,
+    ctx: FetchContext,
+  ): Promise<PlaceSearchResponse> {
+    const key = searchCacheKey(normalizedQuery, language);
     const pendingBeforeLookup = inFlight.get(key);
     if (pendingBeforeLookup) {
       return pendingBeforeLookup;
@@ -55,7 +60,7 @@ export function createSearchFetcher(cache: ForecastCache) {
       return pending;
     }
 
-    const request = fetchAndStore(cache, normalizedQuery, key, ctx);
+    const request = fetchAndStore(cache, normalizedQuery, language, key, ctx);
     inFlight.set(key, request);
     try {
       return await request;

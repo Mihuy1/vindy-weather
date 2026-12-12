@@ -4,6 +4,7 @@ import {
   type Coordinates,
   type FetchContext,
   type ReverseGeocodeResponse,
+  type UiLanguage,
 } from "@vindy/core";
 import type { CacheEntry, ForecastCache } from "./cache.ts";
 
@@ -11,9 +12,9 @@ export const REVERSE_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 type CachedReverse = { found: true; place: ReverseGeocodeResponse } | { found: false };
 
-export function reverseCacheKey(coordinates: Coordinates): string {
+export function reverseCacheKey(coordinates: Coordinates, language: UiLanguage = "en"): string {
   const rounded = roundCoordinates(coordinates, 2);
-  return `reverse:${rounded.lat},${rounded.lon}`;
+  return `reverse:${language}:${rounded.lat},${rounded.lon}`;
 }
 
 function isCachedReverse(value: unknown): value is CachedReverse {
@@ -27,10 +28,11 @@ async function fetchAndStore(
   cache: ForecastCache,
   baseUrl: string,
   coordinates: Coordinates,
+  language: UiLanguage,
   key: string,
   ctx: FetchContext,
 ): Promise<ReverseGeocodeResponse | null> {
-  const place = await reverseGeocodeNominatim(baseUrl, coordinates, ctx);
+  const place = await reverseGeocodeNominatim(baseUrl, coordinates, ctx, language);
   const expiresAt = new Date(ctx.now().getTime() + REVERSE_CACHE_TTL_MS).toISOString();
   const value: CachedReverse = place === null ? { found: false } : { found: true, place };
   const entry: CacheEntry<CachedReverse> = {
@@ -48,9 +50,10 @@ export function createReverseFetcher(cache: ForecastCache) {
   return async function getReverse(
     baseUrl: string,
     coordinates: Coordinates,
+    language: UiLanguage,
     ctx: FetchContext,
   ): Promise<ReverseGeocodeResponse | null> {
-    const key = reverseCacheKey(coordinates);
+    const key = reverseCacheKey(coordinates, language);
     const pendingBeforeLookup = inFlight.get(key);
     if (pendingBeforeLookup) {
       return pendingBeforeLookup;
@@ -70,7 +73,7 @@ export function createReverseFetcher(cache: ForecastCache) {
       return pending;
     }
 
-    const request = fetchAndStore(cache, baseUrl, coordinates, key, ctx);
+    const request = fetchAndStore(cache, baseUrl, coordinates, language, key, ctx);
     inFlight.set(key, request);
     try {
       return await request;

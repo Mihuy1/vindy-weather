@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Api } from "./api.ts";
 import type { CurrentLocation, CurrentLocationStatus } from "./currentLocation.ts";
 import { createFormatter, formattingLocale, resolveUnits, type Formatter } from "./format.ts";
-import { resolveUiLanguage, type UiLanguage } from "./i18n/index.ts";
+import { currentUiLanguage, type UiLanguage } from "./i18n/index.ts";
 import type { Navigation, Screen } from "./navigation.ts";
 import type { PlacesState, PlacesStore } from "./store/places.ts";
 
@@ -87,5 +87,5 @@ export function useScreen(): Screen {
 
 export function useUiLanguage(): UiLanguage {
   const { i18n } = useTranslation();
-  return resolveUiLanguage([i18n.language]);
+  return currentUiLanguage(i18n);
 }

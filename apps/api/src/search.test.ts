@@ -85,6 +85,18 @@ describe("GET /api/search: query validation and normalization", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it("rejects an unknown lang with 400 without calling upstream", async () => {
+    const { fetch, calls } = geocodingFake();
+    const app = createApp({ config, fetch, now: () => RECORDED_AT });
+
+    for (const lang of ["de", "no", "EN", ""]) {
+      const res = await app.request(searchPath({ q: "Helsinki", lang }));
+      expect(res.status, lang).toBe(400);
+      expect(await res.json()).toEqual({ error: expect.stringMatching(/^Invalid query/) });
+    }
+    expect(calls).toHaveLength(0);
+  });
+
   it("accepts a query whose normalized length is exactly 100 characters", async () => {
     const { fetch, calls } = geocodingFake();
     const app = createApp({ config, fetch, now: () => RECORDED_AT });
@@ -142,6 +154,53 @@ describe("GET /api/search: upstream request and response shape", () => {
     expect(params.get("count")).toBe("10");
     expect(params.get("language")).toBe("en");
     expect(params.get("format")).toBe("json");
+  });
+
+  it("maps each UI language to the Open-Meteo language parameter and keeps their cached answers separate", async () => {
+    const calls: URL[] = [];
+    const localizedNames: Record<string, string> = {
+      en: "Stockholm",
+      fi: "Tukholma",
+      sv: "Stockholm",
+      no: "Stockholm",
+    };
+    const fetch: typeof globalThis.fetch = async (input) => {
+      const url = new URL(String(input));
+      calls.push(url);
+      const upstreamLang = url.searchParams.get("language") ?? "";
+      const parsed = JSON.parse(fixtures.helsinki.body) as { results: { name: string }[] };
+      parsed.results[0]!.name = localizedNames[upstreamLang] ?? parsed.results[0]!.name;
+      return new Response(JSON.stringify(parsed), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=86400",
+        },
+      });
+    };
+    const app = createApp({ config, fetch, cache: createMemoryCache(() => RECORDED_AT), now: () => RECORDED_AT });
+
+    const cases: [string, string, string][] = [
+      ["en", "en", "Stockholm"],
+      ["fi", "fi", "Tukholma"],
+      ["sv", "sv", "Stockholm"],
+      ["nb", "no", "Stockholm"],
+    ];
+
+    for (const [lang, expectedUpstream, expectedName] of cases) {
+      const res = await app.request(searchPath({ q: "Stockholm", lang }));
+      expect(res.status, lang).toBe(200);
+      const body = await searchJson(res);
+      expect(body.results[0]!.name, lang).toBe(expectedName);
+      expect(calls.at(-1)!.searchParams.get("language"), lang).toBe(expectedUpstream);
+    }
+    expect(calls).toHaveLength(4);
+
+    const cachedFi = await app.request(searchPath({ q: "Stockholm", lang: "fi" }));
+    expect((await searchJson(cachedFi)).results[0]!.name).toBe("Tukholma");
+    const cachedEn = await app.request(searchPath({ q: "Stockholm", lang: "en" }));
+    expect((await searchJson(cachedEn)).results[0]!.name).toBe("Stockholm");
+    expect(calls).toHaveLength(4);
   });
 
   it("returns Helsinki results including Svalbard territory without countryName and non-populated features", async () => {

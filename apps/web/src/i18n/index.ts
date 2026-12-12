@@ -1,3 +1,4 @@
+import type { UiLanguage } from "@vindy/core";
 import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 import en from "./en.json";
@@ -5,8 +6,8 @@ import fi from "./fi.json";
 import nb from "./nb.json";
 import sv from "./sv.json";
 
-export const UI_LANGUAGES = ["en", "fi", "sv", "nb"] as const;
-export type UiLanguage = (typeof UI_LANGUAGES)[number];
+export const UI_LANGUAGES = ["en", "fi", "sv", "nb"] as const satisfies readonly UiLanguage[];
+export type { UiLanguage };
 
 type TranslationTree<T> = {
   [K in keyof T]: T[K] extends Record<string, unknown> ? TranslationTree<T[K]> : string;
@@ -65,6 +66,11 @@ i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
   returnNull: false,
 });
+
+export function currentUiLanguage(instance: Pick<typeof i18n, "language"> = i18n): UiLanguage {
+  const language = instance.language;
+  return (UI_LANGUAGES as readonly string[]).includes(language) ? (language as UiLanguage) : "en";
+}
 
 export async function applyUiLanguage(language: UiLanguage): Promise<void> {
   if (i18n.language !== language) {

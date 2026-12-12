@@ -109,7 +109,8 @@ function respond({ meta, body }: Fixture): Response {
   return new Response(body, { status: meta.status, headers });
 }
 
-export type UpstreamResponses = Partial<Record<UpstreamService, Fixture>>;
+export type UpstreamResponse = Fixture | ((url: URL) => Fixture);
+export type UpstreamResponses = Partial<Record<UpstreamService, UpstreamResponse>>;
 
 export function createFakeUpstream(responses: UpstreamResponses = {}): FakeUpstream {
   const calls: string[] = [];
@@ -123,7 +124,9 @@ export function createFakeUpstream(responses: UpstreamResponses = {}): FakeUpstr
       failures.set(service, remaining - 1);
       throw new TypeError("fetch failed");
     }
-    return respond((isFollowUp(service, url) ? undefined : responses[service]) ?? fixtureFor(service, url));
+    const override = isFollowUp(service, url) ? undefined : responses[service];
+    const selected = typeof override === "function" ? override(url) : override;
+    return respond(selected ?? fixtureFor(service, url));
   };
   return {
     fetch,
