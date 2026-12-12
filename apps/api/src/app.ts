@@ -10,7 +10,6 @@ import {
   fmiWarnings,
   metno,
   metnoWarnings,
-  nationalSource,
   NominatimUnavailableError,
   nws,
   nwsWarnings,
@@ -23,6 +22,7 @@ import {
   SourceUnavailableError,
   userAgent,
   warningsAt,
+  warningsSource,
   type Attribution,
   type FetchContext,
   type PlaceSearchResponse,
@@ -31,6 +31,7 @@ import {
   type SourceKind,
   type Warning,
   type WarningsAdapter,
+  type WarningsSourceId,
   type Wrapper,
 } from "@vindy/core";
 import { Hono } from "hono";
@@ -53,7 +54,7 @@ export interface AppDeps {
 
 export interface ErrorBody {
   error: string;
-  source?: SourceId;
+  source?: SourceId | WarningsSourceId;
 }
 
 export interface SourceSummary {
@@ -69,9 +70,11 @@ export interface SourcesResponse {
   sources: SourceSummary[];
 }
 
-export type WarningsResponse = { warnings: [] } | { source: SourceId; fetchedAt: string; warnings: Warning[] };
+export type WarningsResponse =
+  | { warnings: [] }
+  | { source: WarningsSourceId; fetchedAt: string; warnings: Warning[] };
 
-const WARNINGS_ADAPTERS: Partial<Record<SourceId, WarningsAdapter>> = {
+const WARNINGS_ADAPTERS: Partial<Record<WarningsSourceId, WarningsAdapter>> = {
   fmi: fmiWarnings,
   smhi: smhiWarnings,
   metno: metnoWarnings,
@@ -196,9 +199,9 @@ export function createApp({
       }),
       async (c) => {
         const { country, lat, lon } = c.req.valid("query");
-        const source = nationalSource(country);
-        const adapter = source === undefined ? undefined : WARNINGS_ADAPTERS[source];
-        if (!adapter) return c.json({ warnings: [] } satisfies WarningsResponse, 200);
+        const source = warningsSource(country);
+        const adapter = source === undefined ? undefined : WARNINGS_ADAPTERS[source.id];
+        if (!source || !adapter) return c.json({ warnings: [] } satisfies WarningsResponse, 200);
         try {
           const sourceWarnings = await getWarnings(adapter, { lat, lon }, ctx);
           const response: WarningsResponse = {
@@ -211,7 +214,7 @@ export function createApp({
           if (err instanceof SourceUnavailableError) {
             console.warn(err);
             return c.json(
-              { error: `${SOURCE_NAMES[err.source]} isn't responding`, source: err.source } satisfies ErrorBody,
+              { error: `${source.name} isn't responding`, source: err.source } satisfies ErrorBody,
               502,
             );
           }
@@ -242,7 +245,7 @@ export function createApp({
           if (err instanceof SourceUnavailableError) {
             console.warn(err);
             return c.json(
-              { error: `${SOURCE_NAMES[err.source]} isn't responding`, source: err.source } satisfies ErrorBody,
+              { error: `${SOURCE_NAMES.openmeteo} isn't responding`, source: err.source } satisfies ErrorBody,
               502,
             );
           }

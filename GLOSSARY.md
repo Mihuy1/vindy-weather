@@ -107,7 +107,7 @@ A reading measured at a weather station, as opposed to a forecast.
 _Avoid_: current conditions
 
 **Warning**:
-An official notice about dangerous weather from a place's national source.
+An official notice about dangerous weather from the government weather service of the place's country, even when that service isn't the country's national source.
 _Avoid_: alert, advisory, notice
 
 **Warning level**:

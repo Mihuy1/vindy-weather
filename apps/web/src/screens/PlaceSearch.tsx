@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { PlaceSearchResult } from "@vindy/core";
+import { SOURCE_NAMES, type PlaceSearchResult, type SourceId } from "@vindy/core";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
@@ -61,7 +61,10 @@ export function PlaceSearch({ onPlaceOpened, autoFocus }: PlaceSearchProps) {
 
   const showResults = q.length >= 2;
   const data = showResults ? search.data : undefined;
-  const failedSource = search.error instanceof ApiError && search.error.source ? search.error.source : "openmeteo";
+  const failedSource: SourceId =
+    search.error instanceof ApiError && search.error.source && Object.hasOwn(SOURCE_NAMES, search.error.source)
+      ? (search.error.source as SourceId)
+      : "openmeteo";
 
   return (
     <div className="place-search">

@@ -1,4 +1,4 @@
-import type { SourceId, Warning } from "@vindy/core";
+import type { Warning, WarningsSource } from "@vindy/core";
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -8,7 +8,7 @@ export const VISIBLE_WARNINGS = 2;
 
 export type WarningsState =
   | { kind: "none" }
-  | { kind: "unavailable"; source: SourceId }
+  | { kind: "unavailable"; source: WarningsSource }
   | { kind: "shown"; warnings: readonly Warning[] };
 
 export interface WarningsProps {
@@ -91,7 +91,7 @@ export function Warnings({ state, timeZone, now, onOpen }: WarningsProps) {
   if (state.kind === "unavailable") {
     return (
       <section className="warnings" aria-label={t("warnings.title")}>
-        <p className="quiet">{t("warnings.unavailable", { source: t(`source.names.${state.source}`) })}</p>
+        <p className="quiet">{t("warnings.unavailable", { source: state.source.name })}</p>
       </section>
     );
   }

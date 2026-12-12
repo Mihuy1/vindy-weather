@@ -13,3 +13,7 @@ Some government weather services have no usable API of their own, but a third-pa
 
 - **Treating wrappers as aggregators:** Germany would fall back to Open-Meteo's blend, even though DWD's own data is freely available one step away.
 - **Building on the raw official files instead** (MOSMIX): it needs file processing that Workers can't do, for the same data.
+
+## Update 2026-11-28: warnings come from the country's weather service, not only its national source
+
+A country's government weather service can publish usable warnings even when its forecasts can't be used (Estonia), or when its forecast is reached only through an aggregator (France). So warnings come from **the government weather service of the place's country**, directly or through a wrapper such as MeteoAlarm, whether or not that service is the country's national source. A country whose service publishes no usable warnings (such as Russia) gets none. Places in a country without a national source still get Open-Meteo forecasts by default; other covering official sources, such as MET Norway or FMI for Estonia, are offered in the source picker.

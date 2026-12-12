@@ -10,6 +10,7 @@ import {
   SMHI_ATTRIBUTION,
   type Attribution,
   type SourceId,
+  type WarningsSourceId,
 } from "@vindy/core";
 
 export type ServiceUse = "placeSearch" | "currentLocation" | "weatherIcons";
@@ -45,6 +46,6 @@ export const CREDITED: readonly Credited[] = [
   { kind: "service", id: "meteocons", use: "weatherIcons", credits: [METEOCONS_ATTRIBUTION] },
 ];
 
-export function sourceCredits(id: SourceId): readonly Attribution[] {
+export function sourceCredits(id: SourceId | WarningsSourceId): readonly Attribution[] {
   return CREDITED.find((entry) => entry.kind === "source" && entry.id === id)?.credits ?? [];
 }

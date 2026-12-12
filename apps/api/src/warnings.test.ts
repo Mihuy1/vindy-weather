@@ -71,15 +71,18 @@ describe("GET /api/warnings: query validation", () => {
 });
 
 describe("GET /api/warnings: countries", () => {
-  it.each(["DK", "PL"])("returns no warnings and calls no source for %s, which has no national source", async (country) => {
-    const { fetch, calls } = upstream();
-    const res = await getWarnings({ country, lat: "55.6761", lon: "12.5683" }, fetch);
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ warnings: [] });
-    expect(calls).toEqual([]);
-  });
+  it.each(["DK", "PL", "RU", "FR"])(
+    "returns no warnings and calls no source for %s, which has no warnings source",
+    async (country) => {
+      const { fetch, calls } = upstream();
+      const res = await getWarnings({ country, lat: "55.6761", lon: "12.5683" }, fetch);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ warnings: [] });
+      expect(calls).toEqual([]);
+    },
+  );
 
-  it("asks the national source of the place's country, whatever the coordinates", async () => {
+  it("asks the warnings source of the place's country, whatever the coordinates", async () => {
     const { fetch, calls } = upstream();
     const res = await getWarnings({ ...YLIVIESKA, country: "fi" }, fetch);
     expect(res.status).toBe(200);

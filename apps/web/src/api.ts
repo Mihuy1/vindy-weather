@@ -1,5 +1,5 @@
 import type { AppType, ErrorBody } from "@vindy/api";
-import type { SourceId } from "@vindy/core";
+import type { SourceId, WarningsSourceId } from "@vindy/core";
 import { hc } from "hono/client";
 
 export type Api = ReturnType<typeof createApi>;
@@ -10,7 +10,7 @@ export function createApi(fetch: typeof globalThis.fetch, baseUrl = "/") {
 
 export class ApiError extends Error {
   readonly status: number;
-  readonly source: SourceId | undefined;
+  readonly source: SourceId | WarningsSourceId | undefined;
 
   constructor(status: number, body: Partial<ErrorBody>) {
     super(body.error ?? `HTTP ${status}`);
