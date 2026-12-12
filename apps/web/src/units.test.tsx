@@ -60,7 +60,7 @@ function checked(groupName: string): string {
 
 describe("unit settings", () => {
   it("switches to imperial instantly, without fetching anything", async () => {
-    const app = await renderApp({ language: "fi-FI" });
+    const app = await renderApp({ language: "en-FI" });
     await addHelsinki(app);
     const celsius = await helsinkiCelsius(app);
     expect(await temperature()).toBe(`${whole(celsius)}°C`);
@@ -82,7 +82,7 @@ describe("unit settings", () => {
   });
 
   it("keeps a picked wind speed unit when the unit system changes", async () => {
-    const app = await renderApp({ language: "fi-FI" });
+    const app = await renderApp({ language: "en-FI" });
     await addHelsinki(app);
     await openSettings(app);
     expect(checked("Wind speed")).toBe("m/s");
@@ -97,7 +97,7 @@ describe("unit settings", () => {
   });
 
   it("lets an unpicked wind speed unit follow the unit system", async () => {
-    const app = await renderApp({ language: "fi-FI" });
+    const app = await renderApp({ language: "en-FI" });
     await addHelsinki(app);
     await openSettings(app);
     expect(checked("Wind speed")).toBe("m/s");
@@ -111,7 +111,7 @@ describe("unit settings", () => {
   });
 
   it("pins the shown wind speed unit when it is picked again", async () => {
-    const app = await renderApp({ language: "fi-FI" });
+    const app = await renderApp({ language: "en-FI" });
     await addHelsinki(app);
     await openSettings(app);
 
@@ -122,7 +122,7 @@ describe("unit settings", () => {
   });
 
   it("can be operated with the keyboard", async () => {
-    const app = await renderApp({ language: "fi-FI" });
+    const app = await renderApp({ language: "en-FI" });
     await addHelsinki(app);
     await openSettings(app);
 
@@ -134,7 +134,7 @@ describe("unit settings", () => {
   });
 
   it("keeps the settings across a restart", async () => {
-    const app = await renderApp({ language: "fi-FI" });
+    const app = await renderApp({ language: "en-FI" });
     await addHelsinki(app);
     const celsius = await helsinkiCelsius(app);
     await openSettings(app);

@@ -207,6 +207,7 @@ export function DailyForecast({ daily, intervals, timeZone, now }: DailyForecast
         {days.map((day, index) => {
           const precip = precipitations[index];
           const dayLabel = index === 0 ? t("daily.today") : format.day(day.date, timeZone);
+          const regionDayLabel = index === 0 ? t("daily.todayInLabel") : format.day(day.date, timeZone);
           const hasRange =
             day.temperatureMin !== undefined &&
             day.temperatureMax !== undefined &&
@@ -278,7 +279,7 @@ export function DailyForecast({ daily, intervals, timeZone, now }: DailyForecast
                   id={panelId}
                   className="daily-expand"
                   role="region"
-                  aria-label={t("daily.intervalsRegion", { day: dayLabel })}
+                  aria-label={t("daily.intervalsRegion", { day: regionDayLabel })}
                 >
                   <DayIntervals intervals={dayIntervals} timeZone={timeZone} />
                 </div>

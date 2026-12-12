@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SourceUnavailableError } from "../errors.ts";
 import type { FetchContext } from "../types.ts";
-import { WARNINGS_MAX_AGE } from "../warnings.ts";
+import { WARNINGS_MAX_AGE, warningInLanguage, warningsAt } from "../warnings.ts";
 import { FMI_WARNINGS_URL, fmiWarnings } from "./warnings.ts";
 
 const dir = new URL("../../fixtures/fmi-warnings/", import.meta.url);
@@ -63,7 +63,7 @@ describe("FMI warnings feed", () => {
     expect(warnings).toHaveLength(29);
     expect(new Set(warnings.map((w) => w.event))).toEqual(new Set(["Traffic weather warning"]));
     const kalajoki = warnings.find((w) => w.area === "Kalajoki");
-    expect(kalajoki).toEqual({
+    expect(warningInLanguage(kalajoki!, "en")).toEqual({
       id: TRAFFIC_ID,
       replaces: [
         "urn:oid:2.49.0.1.246.0.0.2026.28481191.47319883865070637693896504865793868268",
@@ -80,6 +80,38 @@ describe("FMI warnings feed", () => {
       web: "https://en.ilmatieteenlaitos.fi/warnings",
       polygons: [expect.any(Array)],
     });
+  });
+
+  it("gives Finnish text and area names for fi, Swedish for sv, and English for nb and en", async () => {
+    const { warnings } = await fmiWarnings.fetchWarnings(feed().ctx);
+    const kaskinen = { lat: 62.3844, lon: 21.2231 };
+
+    const [fi] = warningsAt(warnings, kaskinen, RECORDED_AT, "fi");
+    expect(fi).toMatchObject({
+      event: "Liikennesää",
+      area: "Pohjanmaa",
+      description:
+        "Liikennesää: Huonon ajokelin todennäköisyys on 20\u00a0% lauantaipäivästä lauantain ja sunnuntain väliseen yöhön jäätävän tihkusateen ja sään lauhtumisen vuoksi.",
+      web: "https://www.ilmatieteenlaitos.fi/varoitukset",
+    });
+
+    const [sv] = warningsAt(warnings, kaskinen, RECORDED_AT, "sv");
+    expect(sv).toMatchObject({
+      event: "Trafikvädret",
+      area: "Österbotten",
+      description:
+        "Trafikvädret: Från och med lördag fram till natten mellan lördag och söndag är sannolikheten 20\u00a0% för dåligt väglag p.g.a. Underkylt duggregn och stigande temperatur.",
+      web: "https://sv.ilmatieteenlaitos.fi/varningar",
+    });
+
+    const [en] = warningsAt(warnings, kaskinen, RECORDED_AT, "en");
+    const [nb] = warningsAt(warnings, kaskinen, RECORDED_AT, "nb");
+    expect(en).toMatchObject({
+      event: "Traffic weather warning",
+      area: "Ostrobothnia",
+      web: "https://en.ilmatieteenlaitos.fi/warnings",
+    });
+    expect(nb).toEqual(en);
   });
 
   it("reads each area's polygons as lat,lon pairs", async () => {

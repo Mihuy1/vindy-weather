@@ -162,3 +162,53 @@ describe("warningsAt: order", () => {
     expect(events([yellow, red, orange])).toEqual([red.id, orange.id, yellow.id]);
   });
 });
+
+describe("warningsAt: language", () => {
+  it("falls back to English when a warning has no translation for the requested language", () => {
+    const englishOnly = warning({ event: "Wind warning", area: "Uusimaa" });
+    const [result] = warningsAt([englishOnly], HELSINKI, NOW, "fi");
+    const { polygons: _polygons, ...expected } = englishOnly;
+    expect(result).toEqual(expected);
+  });
+
+  it("picks the requested language before de-duplicating by event and drops translations from the result", () => {
+    const first = warning({
+      event: "Wind warning",
+      instruction: "Stay indoors.",
+      issued: "2026-11-26T08:00:00Z",
+      translations: {
+        fi: {
+          event: "Tuulivaroitus",
+          area: "Uusimaa",
+          description: "Voimakasta tuulta.",
+          web: "https://www.ilmatieteenlaitos.fi/varoitukset",
+        },
+      },
+    });
+    const second = warning({
+      event: "Gale warning",
+      issued: "2026-11-26T09:00:00Z",
+      translations: {
+        fi: {
+          event: "Tuulivaroitus",
+          area: "Uusimaa",
+          description: "Erittäin voimakasta tuulta.",
+          web: "https://www.ilmatieteenlaitos.fi/varoitukset",
+        },
+      },
+    });
+
+    expect(warningsAt([first, second], HELSINKI, NOW, "en").map((w) => w.id)).toEqual([first.id, second.id]);
+
+    const fi = warningsAt([first, second], HELSINKI, NOW, "fi");
+    expect(fi).toHaveLength(1);
+    expect(fi[0]).toMatchObject({
+      id: second.id,
+      event: "Tuulivaroitus",
+      description: "Erittäin voimakasta tuulta.",
+      web: "https://www.ilmatieteenlaitos.fi/varoitukset",
+    });
+    expect(fi[0]).not.toHaveProperty("translations");
+    expect(fi[0]).not.toHaveProperty("instruction");
+  });
+});

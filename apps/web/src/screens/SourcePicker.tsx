@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SourceId } from "@vindy/core";
 import { useTranslation } from "react-i18next";
 import { useServices } from "../AppContext.tsx";
+import { usePlaceName } from "../placeName.ts";
 import { removeUnusedForecastQuery, sourcesQuery } from "../query.ts";
 import { SourceBadge } from "../components/SourceBadge.tsx";
 import type { Place } from "../store/places.ts";
@@ -17,6 +18,7 @@ export function SourcePicker({ place, onClose, onSourceChanged, onRemoved }: Sou
   const { t } = useTranslation();
   const { api, places } = useServices();
   const queryClient = useQueryClient();
+  const placeName = usePlaceName(place);
   const sources = useQuery(sourcesQuery(api, place.country, place.coordinates));
 
   function selectSource(source: SourceId) {
@@ -111,7 +113,7 @@ export function SourcePicker({ place, onClose, onSourceChanged, onRemoved }: Sou
             <path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" />
           </svg>
         </button>
-        <h1>{place.name}</h1>
+        <h1>{placeName}</h1>
       </div>
       <div className="scroll">{body}</div>
     </main>

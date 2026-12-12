@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLOCK_TICK_MS } from "./clock.ts";
+import { applyUiLanguage } from "./i18n/index.ts";
 import { PLACES_KEY, type Place } from "./store/places.ts";
 import { FIXTURES, withFmiWarnings, type FmiWarningEdit } from "./test/fixtures.ts";
 import { pullDown, renderApp, type RenderAppOptions } from "./test/harness.tsx";
@@ -65,6 +66,18 @@ const MALOY: Place = {
   timeZone: "Europe/Oslo",
   source: "metno",
   openMeteoId: "3146125",
+};
+
+const KRISTIANSAND: Place = {
+  id: "place-kristiansand",
+  name: "Kristiansand",
+  region: "Agder",
+  country: "NO",
+  countryName: "Norway",
+  coordinates: { lat: 58.1467, lon: 7.9956 },
+  timeZone: "Europe/Oslo",
+  source: "metno",
+  openMeteoId: "3149312",
 };
 
 const UPPSALA: Place = {
@@ -661,5 +674,109 @@ describe("warnings attribution", () => {
     const footer = screen.getByRole("article", { name: "Oulu" }).querySelector("footer")!;
     expect(within(footer).getAllByRole("link", { name: FMI_CREDIT })).toHaveLength(1);
     expect(footer.textContent).not.toContain("Warnings:");
+  });
+});
+
+describe("warnings in the UI language", () => {
+  it("shows FMI's warning strip and sheet in Finnish, and fetches again when the UI language changes", async () => {
+    const app = await renderApp({
+      language: "fi-FI",
+      stored: { [PLACES_KEY]: { version: 3, places: [OULU], lastViewedPlaceId: OULU.id } },
+    });
+    await screen.findByLabelText("Lämpötila nyt");
+
+    const fiSection = await screen.findByRole("region", { name: "Varoitukset" });
+    const fiStrip = within(fiSection).getByRole("button", { name: "Keltainen varoitus: Liikennesää" });
+    expect(app.apiCallsTo("/api/warnings").map((url) => new URL(url, "http://vindy.test").searchParams.get("lang"))).toEqual([
+      "fi",
+    ]);
+
+    await app.user.click(fiStrip);
+    const fiDialog = await screen.findByRole("dialog", { name: "Keltainen varoitus Liikennesää" });
+    expect([...fiDialog.querySelectorAll("h2, h3, p")].map((element) => element.textContent)).toEqual([
+      "Liikennesää",
+      "la 11.00 – su 0.00",
+      "Oulu",
+      "Odotettavissa",
+      "Liikennesää: Huonon ajokelin todennäköisyys on 20\u00a0% lauantaipäivästä lauantain ja sunnuntain väliseen yöhön jäätävän tihkusateen ja sään lauhtumisen vuoksi.",
+      "Annettu to 20.07 · tarkistettu juuri nyt",
+    ]);
+    expect(within(fiDialog).getByText("Ilmatieteen laitos")).toBeTruthy();
+    expect(within(fiDialog).getByRole("link", { name: "Varoitukset: Ilmatieteen laitos" }).getAttribute("href")).toBe(
+      "https://www.ilmatieteenlaitos.fi/varoitukset",
+    );
+
+    await app.user.click(within(fiDialog).getByRole("button", { name: "Sulje" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await act(async () => {
+      await applyUiLanguage("sv");
+    });
+
+    const svSection = await screen.findByRole("region", { name: "Varningar" });
+    const svStrip = await within(svSection).findByRole("button", { name: "Gul varning: Trafikvädret" });
+    expect(app.apiCallsTo("/api/warnings").map((url) => new URL(url, "http://vindy.test").searchParams.get("lang"))).toEqual([
+      "fi",
+      "sv",
+    ]);
+    expect(app.upstream.callsTo("fmiWarnings")).toHaveLength(1);
+
+    await app.user.click(svStrip);
+    const svDialog = await screen.findByRole("dialog", { name: "Gul varning Trafikvädret" });
+    expect(within(svDialog).getByText("Uleåborg")).toBeTruthy();
+    expect(within(svDialog).getByRole("link", { name: "Varningar från FMI" }).getAttribute("href")).toBe(
+      "https://sv.ilmatieteenlaitos.fi/varningar",
+    );
+  });
+
+  it("shows SMHI's warning strip and sheet in Swedish when the UI language is Swedish", async () => {
+    const app = await renderApp({
+      language: "sv-SE",
+      responses: { smhiWarnings: FIXTURES.smhiWarningsEdited },
+      stored: { [PLACES_KEY]: { version: 3, places: [UPPSALA], lastViewedPlaceId: UPPSALA.id } },
+    });
+    await screen.findByLabelText("Aktuell temperatur");
+
+    const section = await screen.findByRole("region", { name: "Varningar" });
+    const strip = within(section).getByRole("button", { name: "Orange varning: Snöfall" });
+
+    await app.user.click(strip);
+    const dialog = await screen.findByRole("dialog", { name: "Orange varning Snöfall" });
+    expect(within(dialog).getByText("Uppsala län")).toBeTruthy();
+    expect(within(dialog).getByText("20-30 cm snö.")).toBeTruthy();
+    expect(within(dialog).getByText("Undvik onödiga resor.")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Varningar från SMHI" }).getAttribute("href")).toBe(
+      "https://www.smhi.se/vader/prognoser-och-varningar/varningar-och-meddelanden",
+    );
+  });
+
+  it("shows MET Norway's warning strip and sheet in Norwegian when the UI language is Bokmål", async () => {
+    const app = await renderApp({
+      language: "nb-NO",
+      responses: {
+        metnoWarnings: (url) =>
+          url.searchParams.get("lang") === "no"
+            ? FIXTURES.metnoWarningsKristiansandNo
+            : FIXTURES.metnoWarningsKristiansandEn,
+      },
+      stored: { [PLACES_KEY]: { version: 3, places: [KRISTIANSAND], lastViewedPlaceId: KRISTIANSAND.id } },
+    });
+    await screen.findByLabelText("Temperatur nå");
+
+    const section = await screen.findByRole("region", { name: "Farevarsler" });
+    const strip = within(section).getByRole("button", { name: "Gult farevarsel: Snø" });
+    expect(app.upstream.callsTo("metnoWarnings")[0]).toBe(
+      "https://api.met.no/weatherapi/metalerts/2.0/current.json?lat=58.1467&lon=7.9956&lang=no",
+    );
+
+    await app.user.click(strip);
+    const dialog = await screen.findByRole("dialog", { name: "Gult farevarsel Snø" });
+    expect(within(dialog).getByText("Deler av Agder")).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        "Det er ventet 10-20 cm snø på 24 timer, mest i ytre strøk. På kysten kan nedbøren i perioder komme som sludd.",
+      ),
+    ).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Farevarsler fra Meteorologisk institutt" })).toBeTruthy();
   });
 });

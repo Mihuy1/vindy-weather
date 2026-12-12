@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useFormatter, usePlaces, useServices } from "../AppContext.tsx";
+import { useFormatter, usePlaces, useServices, useUiLanguage } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { ConditionIcon } from "../components/ConditionIcon.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
 import { focusOnClick, usePlaceDragReorder } from "../components/placeReorder.ts";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { currentWarnings } from "../components/WarningPill.tsx";
+import { usePlaceName } from "../placeName.ts";
 import { forecastQuery, warningsQuery } from "../query.ts";
 import type { Place } from "../store/places.ts";
 
@@ -45,7 +46,9 @@ function PlaceTab({ place, active, controlsPanel, onSelect }: PlaceTabProps) {
   const format = useFormatter();
   const clock = useMinuteClock();
   const { data: forecast } = useQuery(forecastQuery(api, now, place));
-  const { data: warningsData } = useQuery(warningsQuery(api, now, place));
+  const lang = useUiLanguage();
+  const placeName = usePlaceName(place);
+  const { data: warningsData } = useQuery(warningsQuery(api, now, place, lang));
   const warnings = currentWarnings(warningsData, clock);
   const current = forecast?.current;
 
@@ -57,7 +60,7 @@ function PlaceTab({ place, active, controlsPanel, onSelect }: PlaceTabProps) {
   );
 
   const label = [
-    place.isCurrentLocation ? t("pager.currentLocation", { name: place.name }) : place.name,
+    place.isCurrentLocation ? t("pager.currentLocation", { name: placeName }) : placeName,
     current && t(`conditions.${current.condition}`),
     current?.temperature !== undefined && format.temperature(current.temperature),
     warnings && t(`warnings.level.${warnings.level}`),
@@ -83,7 +86,7 @@ function PlaceTab({ place, active, controlsPanel, onSelect }: PlaceTabProps) {
       }}
     >
       {place.isCurrentLocation && <LocationArrow className="place-tab-loc" />}
-      <span className="place-tab-name">{place.name}</span>
+      <span className="place-tab-name">{placeName}</span>
       {current && (
         <ConditionIcon
           className="place-tab-icon"

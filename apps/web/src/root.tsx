@@ -4,7 +4,7 @@ import { createApi } from "./api.ts";
 import { App } from "./App.tsx";
 import { createCurrentLocation, deviceTimeZone } from "./currentLocation.ts";
 import { AppContext, type AppServices } from "./AppContext.tsx";
-import "./i18n/index.ts";
+import { applyUiLanguage, resolveUiLanguage } from "./i18n/index.ts";
 import { createHistoryNavigation, type Navigation } from "./navigation.ts";
 import {
   createQueryClient,
@@ -20,7 +20,7 @@ export interface AppDeps {
   fetch: typeof globalThis.fetch;
   geolocation: Geolocation;
   now: () => Date;
-  language?: () => string;
+  language?: () => readonly string[];
   timeZone?: () => string;
   apiBaseUrl?: string;
   storage?: KeyValueStorage;
@@ -28,11 +28,17 @@ export interface AppDeps {
   navigation?: Navigation;
 }
 
+function browserLanguages(): readonly string[] {
+  const nav = globalThis.navigator;
+  if (nav?.languages && nav.languages.length > 0) return nav.languages;
+  return nav?.language ? [nav.language] : [];
+}
+
 export async function startApp({
   fetch,
   geolocation,
   now,
-  language = () => globalThis.navigator?.language ?? "",
+  language = browserLanguages,
   timeZone = deviceTimeZone,
   apiBaseUrl = "/",
   storage = createIdbStorage(),
@@ -40,6 +46,8 @@ export async function startApp({
   navigation = createHistoryNavigation(),
 }: AppDeps): Promise<ReactElement> {
   const places = injectedPlaces ?? (await loadPlacesStore(storage));
+  const initialLanguage = places.getSnapshot().uiLanguage ?? resolveUiLanguage(language());
+  await applyUiLanguage(initialLanguage);
   const api = createApi(fetch, apiBaseUrl);
   const queryClient = createQueryClient();
   const currentLocation = createCurrentLocation({ api, geolocation, places, queryClient, timeZone });

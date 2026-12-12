@@ -1,10 +1,11 @@
 import type { Attribution, Coordinates, SourceId } from "@vindy/core";
 import type { UnitSystem, WindSpeedUnit } from "../format.ts";
+import { UI_LANGUAGES, type UiLanguage } from "../i18n/index.ts";
 import type { KeyValueStorage } from "./storage.ts";
 import { createId as newId } from "./createId.ts";
 
 export const PLACES_KEY = "places";
-export const CURRENT_VERSION = 3;
+export const CURRENT_VERSION = 4;
 
 export type PlaceNavigation = "tabs" | "sidebar";
 
@@ -31,6 +32,7 @@ export interface PlacesState {
   unitSystem: UnitSystem | null;
   windSpeedUnit: WindSpeedUnit | null;
   placeNavigation: PlaceNavigation | null;
+  uiLanguage: UiLanguage | null;
 }
 
 export interface StoredPlacesV1 {
@@ -39,15 +41,19 @@ export interface StoredPlacesV1 {
   lastViewedPlaceId: string | null;
 }
 
-export interface StoredPlacesV2 extends Omit<PlacesState, "placeNavigation"> {
+export interface StoredPlacesV2 extends Omit<PlacesState, "placeNavigation" | "uiLanguage"> {
   version: 2;
 }
 
-export interface StoredPlacesV3 extends PlacesState {
+export interface StoredPlacesV3 extends Omit<PlacesState, "uiLanguage"> {
   version: 3;
 }
 
-export type StoredPlaces = StoredPlacesV3;
+export interface StoredPlacesV4 extends PlacesState {
+  version: 4;
+}
+
+export type StoredPlaces = StoredPlacesV4;
 
 export const EMPTY_STATE: PlacesState = {
   places: [],
@@ -55,6 +61,7 @@ export const EMPTY_STATE: PlacesState = {
   unitSystem: null,
   windSpeedUnit: null,
   placeNavigation: null,
+  uiLanguage: null,
 };
 
 type Migration = (stored: Record<string, unknown>) => Record<string, unknown>;
@@ -70,6 +77,11 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     ...stored,
     version: 3,
     placeNavigation: null,
+  }),
+  3: (stored) => ({
+    ...stored,
+    version: 4,
+    uiLanguage: null,
   }),
 };
 
@@ -87,6 +99,10 @@ function isWindSpeedUnit(value: unknown): value is WindSpeedUnit {
 
 function isPlaceNavigation(value: unknown): value is PlaceNavigation {
   return value === "tabs" || value === "sidebar";
+}
+
+function isUiLanguage(value: unknown): value is UiLanguage {
+  return typeof value === "string" && (UI_LANGUAGES as readonly string[]).includes(value);
 }
 
 function pinCurrentLocationFirst(places: readonly Place[]): Place[] {
@@ -114,6 +130,7 @@ export function migrate(stored: unknown, migrations = MIGRATIONS): PlacesState {
     unitSystem: isUnitSystem(current.unitSystem) ? current.unitSystem : null,
     windSpeedUnit: isWindSpeedUnit(current.windSpeedUnit) ? current.windSpeedUnit : null,
     placeNavigation: isPlaceNavigation(current.placeNavigation) ? current.placeNavigation : null,
+    uiLanguage: isUiLanguage(current.uiLanguage) ? current.uiLanguage : null,
   };
 }
 
@@ -130,6 +147,7 @@ export interface PlacesStore {
   setUnitSystem(unitSystem: UnitSystem): void;
   setWindSpeedUnit(windSpeedUnit: WindSpeedUnit | null): void;
   setPlaceNavigation(placeNavigation: PlaceNavigation): void;
+  setUiLanguage(uiLanguage: UiLanguage | null): void;
   movePlace(id: string, toIndex: number): void;
   whenSaved(): Promise<void>;
 }
@@ -224,6 +242,10 @@ export async function loadPlacesStore(
     setPlaceNavigation(placeNavigation) {
       if (state.placeNavigation === placeNavigation) return;
       update({ ...state, placeNavigation });
+    },
+    setUiLanguage(uiLanguage) {
+      if (state.uiLanguage === uiLanguage) return;
+      update({ ...state, uiLanguage });
     },
     movePlace(id, toIndex) {
       const fromIndex = state.places.findIndex((place) => place.id === id);

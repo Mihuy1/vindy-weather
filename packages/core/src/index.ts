@@ -8,6 +8,7 @@ export type {
   HourlyPoint,
   IntervalDurationHours,
   LookupCache,
+  PlaceLookupResponse,
   PlaceRef,
   PlaceSearchResponse,
   PlaceSearchResult,
@@ -19,10 +20,12 @@ export type {
   SourceKind,
   SourceWarning,
   SourceWarnings,
+  UiLanguage,
   FeedWarningsAdapter,
   PointWarningsAdapter,
   Warning,
   WarningLevel,
+  WarningText,
   Wrapper,
   WarningPolygon,
   WarningsAdapter,
@@ -42,12 +45,17 @@ export { parseNominatimReverse } from "./nominatim/parse.ts";
 export { fmi } from "./fmi/fmi.ts";
 export { FMI_ATTRIBUTION } from "./fmi/attribution.ts";
 export { FMI_WARNINGS_URL, fmiWarnings } from "./fmi/warnings.ts";
-export { WARNINGS_MAX_AGE, warningsAt, warningsExpiry } from "./warnings.ts";
+export { WARNINGS_MAX_AGE, warningInLanguage, warningsAt, warningsExpiry } from "./warnings.ts";
 export { openmeteo } from "./openmeteo/openmeteo.ts";
 export { OPEN_METEO_ATTRIBUTION, OPEN_METEO_GEOCODING_ATTRIBUTION } from "./openmeteo/attribution.ts";
-export { openMeteoGeocodingUrl, searchOpenMeteoPlaces } from "./openmeteo/geocoding.ts";
-export type { PlaceSearchFetchResult } from "./openmeteo/geocoding.ts";
-export { parseOpenMeteoGeocoding } from "./openmeteo/geocoding-parse.ts";
+export {
+  fetchOpenMeteoPlace,
+  openMeteoGeocodingUrl,
+  openMeteoPlaceUrl,
+  searchOpenMeteoPlaces,
+} from "./openmeteo/geocoding.ts";
+export type { PlaceLookupFetchResult, PlaceSearchFetchResult } from "./openmeteo/geocoding.ts";
+export { parseOpenMeteoGeocoding, parseOpenMeteoPlace } from "./openmeteo/geocoding-parse.ts";
 export { smhi } from "./smhi/smhi.ts";
 export { SMHI_ATTRIBUTION } from "./smhi/attribution.ts";
 export { SMHI_WARNINGS_URL, smhiWarnings } from "./smhi/warnings.ts";

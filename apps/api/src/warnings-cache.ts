@@ -1,10 +1,23 @@
-import { roundCoordinates, type Coordinates, type FetchContext, type SourceWarnings, type WarningsAdapter } from "@vindy/core";
+import {
+  roundCoordinates,
+  type Coordinates,
+  type FetchContext,
+  type SourceWarnings,
+  type UiLanguage,
+  type WarningsAdapter,
+} from "@vindy/core";
 import type { CacheEntry, ForecastCache } from "./cache.ts";
 
-export function warningsCacheKey(adapter: WarningsAdapter, coordinates: Coordinates): string {
+export function warningsCacheKey(
+  adapter: WarningsAdapter,
+  coordinates: Coordinates,
+  language: UiLanguage = "en",
+): string {
   if (adapter.kind === "feed") return `warnings:${adapter.id}`;
   const rounded = roundCoordinates(coordinates);
-  return `warnings:${adapter.id}:${rounded.lat.toFixed(4)},${rounded.lon.toFixed(4)}`;
+  const point = `${rounded.lat.toFixed(4)},${rounded.lon.toFixed(4)}`;
+  const lang = adapter.requestLanguage?.(language);
+  return lang ? `warnings:${adapter.id}:${lang}:${point}` : `warnings:${adapter.id}:${point}`;
 }
 
 function isSourceWarnings(value: unknown): value is SourceWarnings {
@@ -16,13 +29,14 @@ async function fetchAndStore(
   cache: ForecastCache,
   adapter: WarningsAdapter,
   coordinates: Coordinates,
+  language: UiLanguage,
   key: string,
   ctx: FetchContext,
 ): Promise<SourceWarnings> {
   const warnings =
     adapter.kind === "feed"
       ? await adapter.fetchWarnings(ctx)
-      : await adapter.fetchWarnings(roundCoordinates(coordinates), ctx);
+      : await adapter.fetchWarnings(roundCoordinates(coordinates), ctx, language);
   await cache.put(key, { value: warnings, expiresAt: warnings.expiresAt, retainUntil: warnings.expiresAt });
   return warnings;
 }
@@ -34,8 +48,9 @@ export function createWarningsFetcher(cache: ForecastCache) {
     adapter: WarningsAdapter,
     coordinates: Coordinates,
     ctx: FetchContext,
+    language: UiLanguage = "en",
   ): Promise<SourceWarnings> {
-    const key = warningsCacheKey(adapter, coordinates);
+    const key = warningsCacheKey(adapter, coordinates, language);
     const pendingBeforeLookup = inFlight.get(key);
     if (pendingBeforeLookup) return pendingBeforeLookup;
 
@@ -47,7 +62,7 @@ export function createWarningsFetcher(cache: ForecastCache) {
     const pending = inFlight.get(key);
     if (pending) return pending;
 
-    const request = fetchAndStore(cache, adapter, coordinates, key, ctx);
+    const request = fetchAndStore(cache, adapter, coordinates, language, key, ctx);
     inFlight.set(key, request);
     try {
       return await request;

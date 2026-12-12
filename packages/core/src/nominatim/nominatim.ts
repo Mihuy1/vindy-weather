@@ -1,6 +1,6 @@
 import { NominatimUnavailableError } from "../errors.ts";
 import { roundCoordinates } from "../etiquette.ts";
-import type { Coordinates, FetchContext, ReverseGeocodeResponse } from "../types.ts";
+import type { Coordinates, FetchContext, ReverseGeocodeResponse, UiLanguage } from "../types.ts";
 import { NOMINATIM_ATTRIBUTION } from "./attribution.ts";
 import { parseNominatimReverse } from "./parse.ts";
 
@@ -8,10 +8,15 @@ export const DEFAULT_NOMINATIM_URL = "https://nominatim.openstreetmap.org";
 const FORMAT = "jsonv2";
 const ZOOM = "10";
 const LAYER = "address";
-const ACCEPT_LANGUAGE = "en";
+const NOMINATIM_ACCEPT_LANGUAGE: Record<UiLanguage, string> = {
+  en: "en",
+  fi: "fi,en",
+  sv: "sv,en",
+  nb: "nb,no,en",
+};
 const TIMEOUT_MS = 10_000;
 
-export function nominatimReverseUrl(baseUrl: string, coordinates: Coordinates): string {
+export function nominatimReverseUrl(baseUrl: string, coordinates: Coordinates, language: UiLanguage = "en"): string {
   const rounded = roundCoordinates(coordinates, 2);
   const normalizedBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
   const url = new URL("reverse", normalizedBase);
@@ -21,7 +26,7 @@ export function nominatimReverseUrl(baseUrl: string, coordinates: Coordinates): 
     format: FORMAT,
     zoom: ZOOM,
     layer: LAYER,
-    "accept-language": ACCEPT_LANGUAGE,
+    "accept-language": NOMINATIM_ACCEPT_LANGUAGE[language],
   }).toString();
   return url.toString();
 }
@@ -30,11 +35,12 @@ export async function reverseGeocodeNominatim(
   baseUrl: string,
   coordinates: Coordinates,
   ctx: FetchContext,
+  language: UiLanguage = "en",
 ): Promise<ReverseGeocodeResponse | null> {
   let status: number;
   let body: string;
   try {
-    const response = await ctx.fetch(nominatimReverseUrl(baseUrl, coordinates), {
+    const response = await ctx.fetch(nominatimReverseUrl(baseUrl, coordinates, language), {
       headers: { "User-Agent": ctx.userAgent },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

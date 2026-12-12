@@ -120,6 +120,9 @@ describe("GET /api/reverse: query validation", () => {
     ["empty lon", { lat: "60.17", lon: "" }],
     ["exponent notation", { lat: "6e1", lon: "24.94" }],
     ["Infinity", { lat: "60.17", lon: "Infinity" }],
+    ["unknown lang", { lat: "60.17", lon: "24.94", lang: "de" }],
+    ["upstream lang no instead of nb", { lat: "60.17", lon: "24.94", lang: "no" }],
+    ["empty lang", { lat: "60.17", lon: "24.94", lang: "" }],
   ];
 
   it.each(invalid)("rejects %s with 400 without calling upstream", async (_label, query) => {
@@ -150,6 +153,53 @@ describe("GET /api/reverse: upstream request and configuration", () => {
     expect(url.searchParams.get("zoom")).toBe("10");
     expect(url.searchParams.get("layer")).toBe("address");
     expect(url.searchParams.get("accept-language")).toBe("en");
+  });
+
+  it("maps each UI language to Nominatim accept-language and keeps their cached answers separate", async () => {
+    const calls: URL[] = [];
+    const localizedNames: Record<string, string> = {
+      en: "Helsinki",
+      "fi,en": "Helsinki",
+      "sv,en": "Helsingfors",
+      "nb,no,en": "Helsingfors",
+    };
+    const fetch: typeof globalThis.fetch = async (input) => {
+      const url = new URL(String(input));
+      calls.push(url);
+      const acceptLanguage = url.searchParams.get("accept-language") ?? "";
+      const parsed = JSON.parse(fixtures.helsinki.body) as { name: string; address: { city: string } };
+      const localized = localizedNames[acceptLanguage] ?? parsed.address.city;
+      parsed.name = localized;
+      parsed.address.city = localized;
+      return new Response(JSON.stringify(parsed), {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+      });
+    };
+    const client = testClient(
+      createApp({ config, fetch, cache: createMemoryCache(() => RECORDED_AT), now: () => RECORDED_AT }),
+    );
+
+    const cases: ["en" | "fi" | "sv" | "nb", string, string][] = [
+      ["en", "en", "Helsinki"],
+      ["fi", "fi,en", "Helsinki"],
+      ["sv", "sv,en", "Helsingfors"],
+      ["nb", "nb,no,en", "Helsingfors"],
+    ];
+
+    for (const [lang, expectedAcceptLanguage, expectedName] of cases) {
+      const res = await client.api.reverse.$get({ query: { lat: "60.17", lon: "24.94", lang } });
+      expect(res.status, lang).toBe(200);
+      expect(((await res.json()) as ReverseGeocodeResponse).name, lang).toBe(expectedName);
+      expect(calls.at(-1)!.searchParams.get("accept-language"), lang).toBe(expectedAcceptLanguage);
+    }
+    expect(calls).toHaveLength(4);
+
+    const cachedSv = await client.api.reverse.$get({ query: { lat: "60.17", lon: "24.94", lang: "sv" } });
+    expect(((await cachedSv.json()) as ReverseGeocodeResponse).name).toBe("Helsingfors");
+    const cachedEn = await client.api.reverse.$get({ query: { lat: "60.17", lon: "24.94", lang: "en" } });
+    expect(((await cachedEn.json()) as ReverseGeocodeResponse).name).toBe("Helsinki");
+    expect(calls).toHaveLength(4);
   });
 
   it("uses a custom NOMINATIM_URL as the base", async () => {

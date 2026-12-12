@@ -3,7 +3,7 @@ import { SOURCE_NAMES, type PlaceSearchResult, type SourceId } from "@vindy/core
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
-import { useFormatter, useServices } from "../AppContext.tsx";
+import { useFormatter, useServices, useUiLanguage } from "../AppContext.tsx";
 import { searchQuery, sourcesQuery } from "../query.ts";
 
 export const SEARCH_DEBOUNCE_MS = 250;
@@ -17,13 +17,14 @@ export function PlaceSearch({ onPlaceOpened, autoFocus }: PlaceSearchProps) {
   const { t } = useTranslation();
   const { api, places } = useServices();
   const format = useFormatter();
+  const lang = useUiLanguage();
   const queryClient = useQueryClient();
   const inputId = useId();
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState<{ name: string; failed: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const search = useQuery(searchQuery(api, q));
+  const search = useQuery(searchQuery(api, q, lang));
 
   function onChange(value: string) {
     setText(value);
@@ -104,9 +105,7 @@ export function PlaceSearch({ onPlaceOpened, autoFocus }: PlaceSearchProps) {
                   <span className="n">
                     <b>{result.name}</b>
                     <span>
-                      {[result.region, result.countryName ?? format.country(result.country)]
-                        .filter(Boolean)
-                        .join(", ")}
+                      {[result.region, format.country(result.country)].filter(Boolean).join(", ")}
                     </span>
                   </span>
                 </button>

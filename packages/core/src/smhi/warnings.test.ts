@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SourceUnavailableError } from "../errors.ts";
 import type { Coordinates, FetchContext } from "../types.ts";
-import { WARNINGS_MAX_AGE, warningsAt } from "../warnings.ts";
+import { WARNINGS_MAX_AGE, warningInLanguage, warningsAt } from "../warnings.ts";
 import { SMHI_WARNINGS_URL, smhiWarnings } from "./warnings.ts";
 
 const dir = new URL("../../fixtures/smhi-warnings/", import.meta.url);
@@ -79,7 +79,7 @@ describe("SMHI warnings feed", () => {
       ["Snow", "orange", "Uppsala County"],
       ["Wind", "yellow", "Södermanland County"],
     ]);
-    expect(warnings.find((w) => w.event === "Wind")).toEqual({
+    expect(warningInLanguage(warnings.find((w) => w.event === "Wind")!, "en")).toEqual({
       id: "10331",
       event: "Wind",
       level: "yellow",
@@ -91,6 +91,41 @@ describe("SMHI warnings feed", () => {
       instruction: "Secure loose objects outdoors.",
       web: "https://www.smhi.se/en/weather/warnings-and-forecasts/warnings-and-advisories",
       polygons: [expect.any(Array)],
+    });
+  });
+
+  it("gives Swedish text and the Swedish warnings page for sv, and English for fi, nb and en", async () => {
+    const { warnings } = await smhiWarnings.fetchWarnings(feed().ctx);
+
+    const [windSv] = warningsAt(warnings, NYKOPING, RECORDED_AT, "sv");
+    expect(windSv).toEqual({
+      id: "10331",
+      event: "Vind",
+      level: "yellow",
+      onset: "2026-11-27T06:00:00.000Z",
+      ends: "2026-11-27T18:00:00.000Z",
+      issued: "2026-11-26T17:45:00.000Z",
+      area: "Södermanlands län",
+      description: "Byar på 21-25 m/s.\n\nVad händer?: Träd kan falla och orsaka strömavbrott.",
+      instruction: "Säkra lösa föremål utomhus.",
+      web: "https://www.smhi.se/vader/prognoser-och-varningar/varningar-och-meddelanden",
+    });
+
+    const [waterSv] = warningsAt(warnings, JONKOPING, RECORDED_AT, "sv");
+    expect(waterSv).toMatchObject({
+      event: "Risk för vattenbrist",
+      area: "Jönköpings län",
+      description: "Låga flöden i Solgenån.",
+      web: "https://www.smhi.se/vader/prognoser-och-varningar/varningar-och-meddelanden",
+    });
+
+    const [windEn] = warningsAt(warnings, NYKOPING, RECORDED_AT, "en");
+    expect(warningsAt(warnings, NYKOPING, RECORDED_AT, "fi")).toEqual([windEn]);
+    expect(warningsAt(warnings, NYKOPING, RECORDED_AT, "nb")).toEqual([windEn]);
+    expect(windEn).toMatchObject({
+      event: "Wind",
+      area: "Södermanland County",
+      web: "https://www.smhi.se/en/weather/warnings-and-forecasts/warnings-and-advisories",
     });
   });
 

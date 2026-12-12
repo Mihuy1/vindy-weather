@@ -115,7 +115,7 @@ export function pullDown(page: HTMLElement, distance = PULL_THRESHOLD_PX + 10) {
 
 export interface RenderAppOptions {
   now?: Date | string;
-  language?: string;
+  language?: string | readonly string[];
   geolocation?: GeolocationSetting;
   offline?: boolean;
   stored?: Record<string, unknown>;
@@ -375,13 +375,17 @@ export function resetHarness() {
   while (restorers.length > 0) restorers.pop()!();
 }
 
-function stubLanguage(language: string) {
+function stubLanguage(language: string | readonly string[]) {
+  const list = typeof language === "string" ? [language] : [...language];
+  const primary = list[0] ?? "";
   const navigator = globalThis.navigator;
-  Object.defineProperty(navigator, "language", { configurable: true, get: () => language });
-  Object.defineProperty(navigator, "languages", { configurable: true, get: () => [language] });
+  const originalDocLang = document.documentElement.lang;
+  Object.defineProperty(navigator, "language", { configurable: true, get: () => primary });
+  Object.defineProperty(navigator, "languages", { configurable: true, get: () => list });
   restorers.push(() => {
     Reflect.deleteProperty(navigator, "language");
     Reflect.deleteProperty(navigator, "languages");
+    document.documentElement.lang = originalDocLang;
   });
 }
 

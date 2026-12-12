@@ -33,12 +33,23 @@ function savedBody(bodyPath: string, url: string): Fixture {
 }
 
 const METNO_CAP_ID = "2.49.0.1.578.0.20261126083856.053";
+const METNO_ICE_CAP_ID = "2.49.0.1.578.0.20261212100707.053";
+const METNO_SNOW_CAP_ID = "2.49.0.1.578.0.20261211075153.008";
+
+function metnoCap(id: string): Fixture {
+  return savedBody(`metno-warnings/cap/${id}.xml`, `https://api.met.no/weatherapi/metalerts/2.0/current?cap=${id}`);
+}
 
 export const FIXTURES = {
   search: {
     helsinki: fixture("openmeteo-geocoding/helsinki.meta.json", "openmeteo-geocoding/helsinki.json"),
     springfield: fixture("openmeteo-geocoding/springfield.meta.json", "openmeteo-geocoding/springfield.json"),
     noMatches: fixture("openmeteo-geocoding/no-matches.meta.json", "openmeteo-geocoding/no-matches.json"),
+  },
+  place: {
+    pragueFi: fixture("openmeteo-geocoding/prague.fi.meta.json", "openmeteo-geocoding/prague.fi.json"),
+    pragueSv: fixture("openmeteo-geocoding/prague.sv.meta.json", "openmeteo-geocoding/prague.sv.json"),
+    notFound: fixture("openmeteo-geocoding/not-found.meta.json", "openmeteo-geocoding/not-found.json"),
   },
   fmi: fixture("fmi/helsinki.json", "fmi/helsinki.xml"),
   fmiOutOfCoverage: fixture("fmi/new-york.json", "fmi/new-york.xml"),
@@ -50,10 +61,14 @@ export const FIXTURES = {
   metnoTromso: fixture("metno/tromso.meta.json", "metno/tromso.json"),
   metnoWarnings: fixture("metno-warnings/oslo.meta.json", "metno-warnings/oslo.json"),
   metnoWarningsLand: fixture("metno-warnings/coastal-waters.meta.json", "metno-warnings/land.json"),
-  metnoWarningsCap: savedBody(
-    `metno-warnings/cap/${METNO_CAP_ID}.xml`,
-    `https://api.met.no/weatherapi/metalerts/2.0/current?cap=${METNO_CAP_ID}`,
-  ),
+  metnoWarningsKristiansandNo: fixture("metno-warnings/kristiansand.no.meta.json", "metno-warnings/kristiansand.no.json"),
+  metnoWarningsKristiansandEn: fixture("metno-warnings/kristiansand.en.meta.json", "metno-warnings/kristiansand.en.json"),
+  metnoWarningsCap: metnoCap(METNO_CAP_ID),
+  metnoWarningsCaps: {
+    [METNO_CAP_ID]: metnoCap(METNO_CAP_ID),
+    [METNO_ICE_CAP_ID]: metnoCap(METNO_ICE_CAP_ID),
+    [METNO_SNOW_CAP_ID]: metnoCap(METNO_SNOW_CAP_ID),
+  } as Readonly<Record<string, Fixture>>,
   nwsPoints: fixture("nws/new-york.points.meta.json", "nws/new-york.points.json"),
   nwsHourly: fixture("nws/new-york.hourly.meta.json", "nws/new-york.hourly.json"),
   nwsWarnings: fixture("nws-warnings/boston.meta.json", "nws-warnings/boston.json"),

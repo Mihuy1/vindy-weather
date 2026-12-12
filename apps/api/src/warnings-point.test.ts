@@ -8,12 +8,23 @@ const fixtures = new URL("../../../packages/core/fixtures/", import.meta.url);
 const fixture = (path: string) => readFileSync(new URL(path, fixtures), "utf8");
 
 const MET_LAND = fixture("metno-warnings/land.json");
+const MET_KRISTIANSAND_NO = fixture("metno-warnings/kristiansand.no.json");
+const MET_KRISTIANSAND_EN = fixture("metno-warnings/kristiansand.en.json");
 const MET_GALE_ID = "2.49.0.1.578.0.20261126083856.053";
-const MET_CAP = fixture(`metno-warnings/cap/${MET_GALE_ID}.xml`);
+const MET_ICE_ID = "2.49.0.1.578.0.20261212100707.053";
+const MET_SNOW_ID = "2.49.0.1.578.0.20261211075153.008";
+const MET_CAPS: Readonly<Record<string, string>> = {
+  [MET_GALE_ID]: fixture(`metno-warnings/cap/${MET_GALE_ID}.xml`),
+  [MET_ICE_ID]: fixture(`metno-warnings/cap/${MET_ICE_ID}.xml`),
+  [MET_SNOW_ID]: fixture(`metno-warnings/cap/${MET_SNOW_ID}.xml`),
+};
 const MET_META = JSON.parse(fixture("metno-warnings/coastal-waters.meta.json")) as {
   recordedAt: string;
   headers: { expires: string };
 };
+const MET_KRISTIANSAND_RECORDED_AT = new Date(
+  (JSON.parse(fixture("metno-warnings/kristiansand.no.meta.json")) as { recordedAt: string }).recordedAt,
+);
 const NWS_ANNAPOLIS = fixture("nws-warnings/annapolis.json");
 const NWS_RECORDED_AT = new Date(
   (JSON.parse(fixture("nws-warnings/annapolis.meta.json")) as { recordedAt: string }).recordedAt,
@@ -25,6 +36,7 @@ const DWD_RECORDED_AT = new Date(
 );
 
 const NORWAY_COAST = { country: "NO", lat: "60.90003", lon: "4.64998" };
+const KRISTIANSAND = { country: "NO", lat: "58.1467", lon: "7.9956" };
 const ANNAPOLIS = { country: "US", lat: "38.97841", lon: "-76.49219" };
 const OBERSTAUFEN = { country: "DE", lat: "47.55571", lon: "10.02238" };
 
@@ -42,10 +54,16 @@ function upstream({ status = 200, expires, down = false }: Upstream = {}) {
     if (down) throw new TypeError("fetch failed");
     const headers: Record<string, string> = expires ? { Expires: expires } : {};
     if (url.startsWith("https://api.met.no/weatherapi/metalerts/2.0/current.json")) {
+      const parsed = new URL(url);
+      if (parsed.searchParams.get("lat") === KRISTIANSAND.lat) {
+        const body = parsed.searchParams.get("lang") === "no" ? MET_KRISTIANSAND_NO : MET_KRISTIANSAND_EN;
+        return new Response(body, { status, headers });
+      }
       return new Response(MET_LAND, { status, headers });
     }
-    if (url === `https://api.met.no/weatherapi/metalerts/2.0/current?cap=${MET_GALE_ID}`) {
-      return new Response(MET_CAP, { status: 200 });
+    if (url.startsWith("https://api.met.no/weatherapi/metalerts/2.0/current?")) {
+      const cap = MET_CAPS[new URL(url).searchParams.get("cap") ?? ""];
+      if (cap !== undefined) return new Response(cap, { status: 200 });
     }
     if (url.startsWith("https://api.weather.gov/alerts/active")) return new Response(NWS_ANNAPOLIS, { status, headers });
     if (url.startsWith("https://api.brightsky.dev/alerts")) return new Response(DWD_OBERSTAUFEN, { status, headers });
@@ -125,6 +143,34 @@ describe("GET /api/warnings: MET Norway", () => {
     advance(1);
     await app.request(warningsPath(NORWAY_COAST));
     expect(alertCalls()).toHaveLength(2);
+  });
+
+  it("sends lang=no for nb and lang=en for other UI languages, caching Norwegian and English separately", async () => {
+    const { fetch, alertCalls } = upstream();
+    const app = createApp({ config, fetch, now: () => MET_KRISTIANSAND_RECORDED_AT });
+
+    const nbRes = await app.request(warningsPath({ ...KRISTIANSAND, lang: "nb" }));
+    const enRes = await app.request(warningsPath({ ...KRISTIANSAND, lang: "en" }));
+    const fiRes = await app.request(warningsPath({ ...KRISTIANSAND, lang: "fi" }));
+    const nbAgain = await app.request(warningsPath({ ...KRISTIANSAND, lang: "nb" }));
+    expect([nbRes.status, enRes.status, fiRes.status, nbAgain.status]).toEqual([200, 200, 200, 200]);
+
+    const nb = (await nbRes.json()) as WarningsResponse;
+    const en = (await enRes.json()) as WarningsResponse;
+    const fi = (await fiRes.json()) as WarningsResponse;
+    expect(nb.warnings.map((w) => [w.event, w.area])).toEqual([
+      ["Snø", "Deler av Agder"],
+      ["Is", "Deler av Agder"],
+    ]);
+    expect(en.warnings.map((w) => [w.event, w.area])).toEqual([
+      ["Snow", "Parts of Agder"],
+      ["Ice", "Parts of Agder"],
+    ]);
+    expect(fi.warnings).toEqual(en.warnings);
+    expect(alertCalls().map((call) => call.url)).toEqual([
+      "https://api.met.no/weatherapi/metalerts/2.0/current.json?lat=58.1467&lon=7.9956&lang=no",
+      "https://api.met.no/weatherapi/metalerts/2.0/current.json?lat=58.1467&lon=7.9956&lang=en",
+    ]);
   });
 
   it("answers 502 with the source when MET Norway is down", async () => {

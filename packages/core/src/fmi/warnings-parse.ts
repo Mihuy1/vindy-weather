@@ -1,6 +1,16 @@
-import type { SourceWarning, WarningLevel, WarningPolygon } from "../types.ts";
+import type { SourceWarning, UiLanguage, WarningLevel, WarningPolygon, WarningText } from "../types.ts";
 
 const LEVELS: ReadonlySet<string> = new Set<WarningLevel>(["yellow", "orange", "red"]);
+
+type FmiLanguage = "en" | "fi" | "sv";
+
+interface TranslatedInfo {
+  event: string;
+  description: string;
+  instruction?: string;
+  web: string;
+  areas: string[];
+}
 
 export function parseFmiWarnings(xml: string): SourceWarning[] {
   if (!xml.includes("<feed")) throw new Error("FMI warnings response is not an Atom feed");
@@ -28,7 +38,8 @@ function readAlert(alert: string, warnings: SourceWarning[], cancelled: Set<stri
     return;
   }
   const issued = time(required(alert, "sent"));
-  const info = englishInfo(alert);
+  const infos = infosByLanguage(alert);
+  const info = infos.en;
   if (info === undefined || isSeaArea(info)) return;
 
   const onset = time(optional(info, "onset") ?? optional(info, "effective") ?? issued);
@@ -48,18 +59,73 @@ function readAlert(alert: string, warnings: SourceWarning[], cancelled: Set<stri
     web: required(info, "web"),
   };
 
+  const fi = infos.fi ? readTranslatedInfo(infos.fi) : undefined;
+  const sv = infos.sv ? readTranslatedInfo(infos.sv) : undefined;
+
+  let areaIndex = 0;
   for (const area of blocks(info, "area")) {
     const polygons = blocks(area, "polygon").map(polygon);
     if (polygons.length === 0) continue;
-    warnings.push({ ...shared, area: required(area, "areaDesc"), polygons });
+    const englishArea = required(area, "areaDesc");
+    const translations = buildTranslations(fi, sv, areaIndex, englishArea);
+    warnings.push({
+      ...shared,
+      area: englishArea,
+      ...(translations ? { translations } : {}),
+      polygons,
+    });
+    areaIndex += 1;
   }
 }
 
-function englishInfo(alert: string): string | undefined {
+function infosByLanguage(alert: string): Partial<Record<FmiLanguage, string>> {
+  const byLanguage: Partial<Record<FmiLanguage, string>> = {};
   for (const info of blocks(alert, "info")) {
-    if (optional(info, "language")?.startsWith("en")) return info;
+    const language = optional(info, "language");
+    if (language?.startsWith("en")) byLanguage.en ??= info;
+    else if (language?.startsWith("fi")) byLanguage.fi ??= info;
+    else if (language?.startsWith("sv")) byLanguage.sv ??= info;
   }
-  return undefined;
+  return byLanguage;
+}
+
+function readTranslatedInfo(info: string): TranslatedInfo {
+  const instruction = optional(info, "instruction");
+  const areas: string[] = [];
+  for (const area of blocks(info, "area")) {
+    if (!area.includes("<polygon>")) continue;
+    areas.push(required(area, "areaDesc"));
+  }
+  return {
+    event: required(info, "event"),
+    description: required(info, "description"),
+    ...(instruction ? { instruction } : {}),
+    web: required(info, "web"),
+    areas,
+  };
+}
+
+function buildTranslations(
+  fi: TranslatedInfo | undefined,
+  sv: TranslatedInfo | undefined,
+  areaIndex: number,
+  fallbackArea: string,
+): Partial<Record<UiLanguage, WarningText>> | undefined {
+  if (!fi && !sv) return undefined;
+  const translations: Partial<Record<UiLanguage, WarningText>> = {};
+  if (fi) translations.fi = toWarningText(fi, areaIndex, fallbackArea);
+  if (sv) translations.sv = toWarningText(sv, areaIndex, fallbackArea);
+  return translations;
+}
+
+function toWarningText(info: TranslatedInfo, areaIndex: number, fallbackArea: string): WarningText {
+  return {
+    event: info.event,
+    area: info.areas[areaIndex] ?? fallbackArea,
+    description: info.description,
+    ...(info.instruction ? { instruction: info.instruction } : {}),
+    web: info.web,
+  };
 }
 
 function isSeaArea(info: string): boolean {

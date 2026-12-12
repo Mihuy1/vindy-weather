@@ -2,6 +2,7 @@ import type { Warning } from "@vindy/core";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlaces, useServices } from "../AppContext.tsx";
+import { usePlaceName } from "../placeName.ts";
 import type { Place } from "../store/places.ts";
 import { GearIcon } from "../components/GearIcon.tsx";
 import { PlacePage } from "./PlacePage.tsx";
@@ -19,6 +20,29 @@ function isEditableTarget(target: EventTarget | null): boolean {
     target.tagName === "TEXTAREA" ||
     target.tagName === "SELECT" ||
     target.isContentEditable
+  );
+}
+
+function PlaceDot({ place, isActive, onSelect }: { place: Place; isActive: boolean; onSelect: () => void }) {
+  const { t } = useTranslation();
+  const placeName = usePlaceName(place);
+  const label = place.isCurrentLocation ? t("pager.currentLocation", { name: placeName }) : placeName;
+  return (
+    <button
+      type="button"
+      className={isActive ? "dot-btn on" : "dot-btn"}
+      aria-label={label}
+      aria-current={isActive ? "true" : undefined}
+      onClick={onSelect}
+    >
+      {place.isCurrentLocation ? (
+        <svg className="loc" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M11 1L1 5.5l4.5 1.2L6.7 11z" fill="currentColor" />
+        </svg>
+      ) : (
+        <span className="dot" aria-hidden="true" />
+      )}
+    </button>
   );
 }
 
@@ -131,30 +155,14 @@ export function PlacePager({ onOpenSettings, onChangeSource, onOpenWarning }: Pl
     <main className="screen pager-screen" ref={screenRef}>
       <div className="top">
         <nav className="dots" aria-label={t("pager.places")}>
-          {places.map((place, index) => {
-            const isActive = place.id === activePlace.id;
-            const label = place.isCurrentLocation
-              ? t("pager.currentLocation", { name: place.name })
-              : place.name;
-            return (
-              <button
-                key={place.id}
-                type="button"
-                className={isActive ? "dot-btn on" : "dot-btn"}
-                aria-label={label}
-                aria-current={isActive ? "true" : undefined}
-                onClick={() => goToIndex(index, "smooth")}
-              >
-                {place.isCurrentLocation ? (
-                  <svg className="loc" viewBox="0 0 12 12" aria-hidden="true">
-                    <path d="M11 1L1 5.5l4.5 1.2L6.7 11z" fill="currentColor" />
-                  </svg>
-                ) : (
-                  <span className="dot" aria-hidden="true" />
-                )}
-              </button>
-            );
-          })}
+          {places.map((place, index) => (
+            <PlaceDot
+              key={place.id}
+              place={place}
+              isActive={place.id === activePlace.id}
+              onSelect={() => goToIndex(index, "smooth")}
+            />
+          ))}
         </nav>
         <button type="button" className="iconbtn" onClick={onOpenSettings} aria-label={t("settings.open")}>
           <GearIcon />

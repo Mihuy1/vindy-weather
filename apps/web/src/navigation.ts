@@ -2,6 +2,7 @@ export type Screen =
   | { name: "places" }
   | { name: "settings" }
   | { name: "add-place" }
+  | { name: "language" }
   | { name: "attributions" }
   | { name: "source-picker"; placeId: string }
   | { name: "warning"; placeId: string; warningId: string };
@@ -35,6 +36,7 @@ function readScreen(state: unknown): Screen {
   if (!isRecord(candidate)) return PLACES_SCREEN;
   if (candidate.name === "settings") return { name: "settings" };
   if (candidate.name === "add-place") return { name: "add-place" };
+  if (candidate.name === "language") return { name: "language" };
   if (candidate.name === "attributions") return { name: "attributions" };
   if (candidate.name === "source-picker" && typeof candidate.placeId === "string" && candidate.placeId.length > 0) {
     return { name: "source-picker", placeId: candidate.placeId };

@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>2.49.0.1.578.0.20261212100707.053</identifier>
+  <sender>meteorologi@met.no</sender>
+  <sent>2026-12-12T10:24:50+00:00</sent>
+  <status>Actual</status>
+  <msgType>Alert</msgType>
+  <scope>Public</scope>
+  <code>profile:cap:https://git.smhi.se/metcoop/metcoop-cap-profile/blob/version-1.0/metcoop-cap-profile.md</code>
+  <incidents>0000052602</incidents>
+  <info>
+    <language>no</language>
+    <category>Met</category>
+    <category>Transport</category>
+    <category>Infra</category>
+    <event>Is</event>
+    <responseType>Monitor</responseType>
+    <urgency>Future</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+        <valueName>OET:v1.0</valueName>
+        <value>OET-108</value>
+    </eventCode>
+    <eventCode>
+        <valueName>eventType</valueName>
+        <value>ice</value>
+    </eventCode>
+    <onset>2026-12-13T23:00:00+00:00</onset>
+    <expires>2026-12-14T13:00:00+00:00</expires>
+    <senderName>Meteorologisk Institutt</senderName>
+    <headline>Is, gult nivå, Deler av Agder, 2026-12-13T23:00:00+00:00, 2026-12-14T13:00:00+00:00</headline>
+    <description>Det er fare for is på grunn av overgang til mildvær. Nedbøren starter som snø, men skal utover mandagen gå over til regn. Regn vil fryse til is på vegbanen og gjøre snødekket vei om til is/hålke. Faren øker først i ytre strøk i vest.</description>
+    <instruction>Lokalt vanskelige kjøreforhold: Beregn ekstra tid til transport og kjøring. Bruk riktige dekk og kjør etter forholdene. Våt is i veibanen: Tilpass farten og kjør etter forholdene. Vurder bruk av brodder eller piggsko: Vær oppmerksom på at isen kan være vanskelig å se. Følg utviklingen: Følg med på oppdaterte farevarsler. Sjekk veimeldinger på vegvesen.no/trafikk. </instruction>
+    <web>https://www.met.no/vaer-og-klima/ekstremvaervarsler-og-andre-farevarsler/vaerfenomener-som-kan-gi-farevarsel-fra-met/is</web>
+    <contact>https://www.met.no/kontakt-oss</contact>
+    <parameter>
+        <valueName>eventEndingTime</valueName>
+        <value>2026-12-14T13:00:00+00:00</value>
+    </parameter>
+    <parameter>
+        <valueName>consequences</valueName>
+        <value>Lokalt vanskelige kjøreforhold: Det kan være lokalt vanskelige kjøreforhold. Transporttjenester kan også bli påvirket. Våt is i veibanen: Veibanen kan lokalt bli dekket av våt is. Vurder bruk av brodder eller piggsko: Fare for hålkeføre. </value>
+    </parameter>
+    <parameter>
+        <valueName>eventAwarenessName</valueName>
+        <value>Is</value>
+    </parameter>
+    <parameter>        
+        <valueName>awareness_level</valueName>
+        <value>2; yellow; Moderate</value>
+    </parameter>
+    <parameter>
+    <valueName>riskMatrixColor</valueName>
+    <value>Yellow</value>
+    </parameter>
+    <parameter>
+        <valueName>awarenessSeriousness</valueName>
+        <value>Utfordrende situasjon</value>
+    </parameter>
+    <parameter>
+        <valueName>awareness_type</valueName>
+        <value>2; snow-ice</value>
+    </parameter>
+    <parameter>
+        <valueName>awarenessResponse</valueName>
+        <value>Følg med</value>
+    </parameter>
+    <parameter>
+        <valueName>geographicDomain</valueName>
+        <value>land</value>
+    </parameter>
+    <parameter>
+	    <valueName>administrativeId</valueName>
+	    <value>county:42</value>
+    </parameter>
+    <parameter>
+	    <valueName>administrativeId</valueName>
+	    <value>county:11</value>
+    </parameter>
+    <parameter>
+    <valueName>MunicipalityId</valueName>
+    <value>1112;4201;4202;4203;4204;4205;4206;4207;4212;4213;4214;4215;4216;4218;4219;4223;4225;4226;4227;4228</value>
+    </parameter>
+    <resource>
+        <resourceDesc>Kart over Is, gult nivå, Deler av Agder, 2026-12-13T23:00:00+00:00, 2026-12-14T13:00:00+00:00</resourceDesc>
+        <mimeType>image/png</mimeType>
+        <uri>https://slaps.met.no/cap-images/cdc1a43c-37f9-4a13-812a-be1ede0ce807.png</uri>
+    </resource>
+    <area>
+      <areaDesc>Deler av Agder</areaDesc>
+      
+          <polygon>58.8032,9.11298 58.5232,7.90272 58.494,7.41042 58.5185,7.21111 58.6774,6.59239 58.3714,6.55564 58.257,6.38806 58.0919,6.4838 57.9793,6.79254 57.9554,7.10694 57.9452,7.56154 58.0655,8.19549 58.1954,8.50864 58.6237,9.24408 58.7526,9.30191 58.8032,9.11298 58.8032,9.11298</polygon>
+    <altitude>0</altitude>
+    <ceiling>9000</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>en-GB</language>
+    <category>Met</category>
+    <category>Transport</category>
+    <category>Infra</category>
+    <event>Ice</event>
+    <responseType>Monitor</responseType>
+    <urgency>Future</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+        <valueName>OET:v1.0</valueName>
+        <value>OET-108</value>
+    </eventCode>
+    <eventCode>
+        <valueName>eventType</valueName>
+        <value>ice</value>
+    </eventCode>
+    <onset>2026-12-13T23:00:00+00:00</onset>
+    <expires>2026-12-14T13:00:00+00:00</expires>
+    <senderName>MET Norway</senderName>
+    <headline>Ice, yellow level, Parts of Agder, 2026-12-13T23:00:00+00:00, 2026-12-14T13:00:00+00:00</headline>
+    <description>There is risk of glaze ice, due to rain freezing on the ground. The rain is freezing on the ground, as well as transforming snow covered road into ice. The danger increases first in outer parts in the west.</description>
+    <instruction>Locally difficult driving conditions: Allow extra time for travel and driving. Use correct tires and drive according to the conditions. Wet ice on the road: Adjust your speed and drive according to the conditions. Consider using ice spikes or studded shoes: Be aware that the ice can be difficult to see. Follow the updates: Stay updated on weather warnings. Check road conditions at vegvesen.no/trafikk. </instruction>
+    <web>https://www.met.no/vaer-og-klima/ekstremvaervarsler-og-andre-farevarsler/vaerfenomener-som-kan-gi-farevarsel-fra-met/is</web>
+    <contact>https://www.met.no/en/contact-us</contact>
+    <parameter>
+        <valueName>eventEndingTime</valueName>
+        <value>2026-12-14T13:00:00+00:00</value>
+    </parameter>
+    <parameter>
+        <valueName>consequences</valueName>
+        <value>Locally difficult driving conditions: There may be difficult driving conditions due to ice. Transport services may also be affected. Wet ice on the road: Adjust your speed and drive according to the conditions. Consider using ice spikes or studded shoes: There is a risk of icy patches. </value>
+    </parameter>
+    <parameter>
+        <valueName>eventAwarenessName</valueName>
+        <value>Ice</value>
+    </parameter>
+    <parameter>        
+        <valueName>awareness_level</valueName>
+        <value>2; yellow; Moderate</value>
+    </parameter>
+    <parameter>
+    <valueName>riskMatrixColor</valueName>
+    <value>Yellow</value>
+    </parameter>
+    <parameter>
+        <valueName>awarenessSeriousness</valueName>
+        <value>Challenging situation</value>
+    </parameter>
+    <parameter>
+        <valueName>awareness_type</valueName>
+        <value>2; snow-ice</value>
+    </parameter>
+    <parameter>
+        <valueName>awarenessResponse</valueName>
+        <value>Be aware</value>
+    </parameter>
+    <parameter>
+        <valueName>geographicDomain</valueName>
+        <value>land</value>
+    </parameter>
+    <parameter>
+	    <valueName>administrativeId</valueName>
+	    <value>county:42</value>
+    </parameter>
+    <parameter>
+	    <valueName>administrativeId</valueName>
+	    <value>county:11</value>
+    </parameter>
+    <parameter>
+    <valueName>MunicipalityId</valueName>
+    <value>1112;4201;4202;4203;4204;4205;4206;4207;4212;4213;4214;4215;4216;4218;4219;4223;4225;4226;4227;4228</value>
+    </parameter>
+    <resource>
+        <resourceDesc>Map over Ice, yellow level, Parts of Agder, 2026-12-13T23:00:00+00:00, 2026-12-14T13:00:00+00:00</resourceDesc>
+        <mimeType>image/png</mimeType>
+        <uri>https://slaps.met.no/cap-images/cdc1a43c-37f9-4a13-812a-be1ede0ce807.png</uri>
+    </resource>
+    <area>
+      <areaDesc>Parts of Agder</areaDesc>
+      
+          <polygon>58.8032,9.11298 58.5232,7.90272 58.494,7.41042 58.5185,7.21111 58.6774,6.59239 58.3714,6.55564 58.257,6.38806 58.0919,6.4838 57.9793,6.79254 57.9554,7.10694 57.9452,7.56154 58.0655,8.19549 58.1954,8.50864 58.6237,9.24408 58.7526,9.30191 58.8032,9.11298 58.8032,9.11298</polygon>
+    <altitude>0</altitude>
+    <ceiling>9000</ceiling>
+    </area>
+  </info>
+</alert>

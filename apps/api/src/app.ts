@@ -30,6 +30,7 @@ import {
   type SourceAdapter,
   type SourceId,
   type SourceKind,
+  type UiLanguage,
   type Warning,
   type WarningsAdapter,
   type WarningsSourceId,
@@ -40,6 +41,7 @@ import { z } from "zod";
 import { createLookupCache, createMemoryCache, type ForecastCache } from "./cache.ts";
 import type { Config } from "./config.ts";
 import { FORECAST_CACHE_VERSION, createForecastFetcher } from "./forecast-cache.ts";
+import { createPlaceFetcher } from "./place-cache.ts";
 import { createReverseFetcher } from "./reverse-cache.ts";
 import { createSearchFetcher } from "./search-cache.ts";
 import { createWarningsFetcher } from "./warnings-cache.ts";
@@ -86,6 +88,8 @@ const WARNINGS_ADAPTERS: Partial<Record<WarningsSourceId, WarningsAdapter>> = {
 
 const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, nws, dwd, openmeteo };
 const SOURCE_IDS = ["fmi", "smhi", "metno", "nws", "dwd", "openmeteo"] as const satisfies readonly SourceId[];
+const UI_LANGUAGES = ["en", "fi", "sv", "nb"] as const satisfies readonly UiLanguage[];
+const uiLanguage = z.enum(UI_LANGUAGES, `must be one of: ${UI_LANGUAGES.join(", ")}`).default("en");
 
 function coordinate(min: number, max: number) {
   return z
@@ -106,16 +110,32 @@ const sourcesQuery = z.object({
   lon: coordinate(-180, 180),
 });
 
+const warningsQuery = sourcesQuery.extend({
+  lang: uiLanguage,
+});
+
 const searchQuery = z.object({
   q: z
     .string()
     .transform((value) => value.trim().replace(/\s+/g, " "))
     .pipe(z.string().min(1, "must not be empty").max(100, "must be at most 100 characters")),
+  lang: uiLanguage,
+});
+
+const MAX_INT32 = 2_147_483_647;
+
+const placeQuery = z.object({
+  id: z
+    .string()
+    .regex(/^[1-9]\d*$/, "must be a positive integer")
+    .refine((value) => Number(value) <= MAX_INT32, "must be a valid place id"),
+  lang: uiLanguage,
 });
 
 const reverseQuery = z.object({
   lat: coordinate(-90, 90),
   lon: coordinate(-180, 180),
+  lang: uiLanguage,
 });
 
 function isTimeZone(value: string): boolean {
@@ -153,6 +173,7 @@ export function createApp({
   };
   const getForecast = createForecastFetcher(cache, forecastCacheVersion);
   const getSearch = createSearchFetcher(cache);
+  const getPlace = createPlaceFetcher(cache);
   const getReverse = createReverseFetcher(cache);
   const getWarnings = createWarningsFetcher(cache);
   const nominatimUrl = config.nominatimUrl === undefined ? DEFAULT_NOMINATIM_URL : config.nominatimUrl;
@@ -193,23 +214,23 @@ export function createApp({
     )
     .get(
       "/warnings",
-      zValidator("query", sourcesQuery, (result, c) => {
+      zValidator("query", warningsQuery, (result, c) => {
         if (!result.success) {
           const problems = result.error.issues.map((issue) => `${issue.path.join(".") || "query"}: ${issue.message}`);
           return c.json({ error: `Invalid query. ${problems.join("; ")}` } satisfies ErrorBody, 400);
         }
       }),
       async (c) => {
-        const { country, lat, lon } = c.req.valid("query");
+        const { country, lat, lon, lang } = c.req.valid("query");
         const source = warningsSource(country);
         const adapter = source === undefined ? undefined : WARNINGS_ADAPTERS[source.id];
         if (!source || !adapter) return c.json({ warnings: [] } satisfies WarningsResponse, 200);
         try {
-          const sourceWarnings = await getWarnings(adapter, { lat, lon }, ctx);
+          const sourceWarnings = await getWarnings(adapter, { lat, lon }, ctx, lang);
           const response: WarningsResponse = {
             source: sourceWarnings.source,
             fetchedAt: sourceWarnings.fetchedAt,
-            warnings: warningsAt(sourceWarnings.warnings, { lat, lon }, now()),
+            warnings: warningsAt(sourceWarnings.warnings, { lat, lon }, now(), lang),
           };
           return c.json(response, 200);
         } catch (err) {
@@ -233,7 +254,7 @@ export function createApp({
         }
       }),
       async (c) => {
-        const { q } = c.req.valid("query");
+        const { q, lang } = c.req.valid("query");
         if (q.length === 1) {
           return c.json(
             { results: [], attribution: OPEN_METEO_GEOCODING_ATTRIBUTION } satisfies PlaceSearchResponse,
@@ -241,8 +262,36 @@ export function createApp({
           );
         }
         try {
-          const response = await getSearch(q, ctx);
+          const response = await getSearch(q, lang, ctx);
           return c.json(response, 200);
+        } catch (err) {
+          if (err instanceof SourceUnavailableError) {
+            console.warn(err);
+            return c.json(
+              { error: `${SOURCE_NAMES.openmeteo} isn't responding`, source: err.source } satisfies ErrorBody,
+              502,
+            );
+          }
+          throw err;
+        }
+      },
+    )
+    .get(
+      "/place",
+      zValidator("query", placeQuery, (result, c) => {
+        if (!result.success) {
+          const problems = result.error.issues.map((issue) => `${issue.path.join(".") || "query"}: ${issue.message}`);
+          return c.json({ error: `Invalid query. ${problems.join("; ")}` } satisfies ErrorBody, 400);
+        }
+      }),
+      async (c) => {
+        const { id, lang } = c.req.valid("query");
+        try {
+          const place = await getPlace(id, lang, ctx);
+          if (place === null) {
+            return c.json({ error: "Place not found" } satisfies ErrorBody, 404);
+          }
+          return c.json(place, 200);
         } catch (err) {
           if (err instanceof SourceUnavailableError) {
             console.warn(err);
@@ -273,9 +322,9 @@ export function createApp({
         if (nominatimUrl === null) {
           return c.json({ error: "Current location isn't available on this instance" } satisfies ErrorBody, 404);
         }
-        const { lat, lon } = c.req.valid("query");
+        const { lat, lon, lang } = c.req.valid("query");
         try {
-          const place = await getReverse(nominatimUrl, { lat, lon }, ctx);
+          const place = await getReverse(nominatimUrl, { lat, lon }, lang, ctx);
           if (place === null) {
             return c.json({ error: "No place found here" } satisfies ErrorBody, 422);
           }

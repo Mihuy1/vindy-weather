@@ -1,0 +1,13 @@
+{
+  "coordinates": {
+    "lat": 58.1467,
+    "lon": 7.9956
+  },
+  "url": "https://api.met.no/weatherapi/metalerts/2.0/current.json?lat=58.1467&lon=7.9956&lang=no",
+  "status": 200,
+  "headers": {
+    "expires": "Sat, 12 Dec 2026 12:17:48 GMT",
+    "last-modified": "Sat, 12 Dec 2026 12:15:04 GMT"
+  },
+  "recordedAt": "2026-12-12T12:15:39.053Z"
+}

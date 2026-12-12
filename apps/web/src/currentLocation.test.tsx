@@ -73,7 +73,7 @@ describe("current location", () => {
     await addCurrentLocation(app);
 
     expect(app.geolocation.requests).toBe(1);
-    expect(app.apiCallsTo("/api/reverse")).toEqual(["/api/reverse?lat=60.17&lon=24.94"]);
+    expect(app.apiCallsTo("/api/reverse")).toEqual(["/api/reverse?lat=60.17&lon=24.94&lang=en"]);
     expect(app.apiCallsTo("/api/sources")).toHaveLength(1);
     expect(app.apiCallsTo("/api/sources")[0]).toContain("country=FI");
     expect(screen.getByText("FMI · Official · Finland")).toBeTruthy();
@@ -250,8 +250,8 @@ describe("current location", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Utsjoki" })).toBeTruthy();
     expect(app.apiCallsTo("/api/reverse")).toEqual([
-      "/api/reverse?lat=60.17&lon=24.94",
-      "/api/reverse?lat=69.91&lon=27.03",
+      "/api/reverse?lat=60.17&lon=24.94&lang=en",
+      "/api/reverse?lat=69.91&lon=27.03&lang=en",
     ]);
     expect(app.apiCallsTo("/api/sources")).toHaveLength(1);
     expect(screen.getByText("FMI · Official · Finland")).toBeTruthy();

@@ -1,6 +1,7 @@
-import type { SourceWarning, WarningLevel, WarningPolygon } from "../types.ts";
+import type { SourceWarning, WarningLevel, WarningPolygon, WarningText } from "../types.ts";
 
 export const SMHI_WARNINGS_WEB = "https://www.smhi.se/en/weather/warnings-and-forecasts/warnings-and-advisories";
+export const SMHI_WARNINGS_WEB_SV = "https://www.smhi.se/vader/prognoser-och-varningar/varningar-och-meddelanden";
 
 const LEVELS: Readonly<Record<string, WarningLevel | null>> = {
   YELLOW: "yellow",
@@ -16,6 +17,17 @@ const UNTITLED_DESCRIPTION = "INCIDENT";
 
 type Json = Record<string, unknown>;
 
+interface Bilingual {
+  en: string;
+  sv?: string;
+}
+
+interface Section {
+  code: string;
+  title: Bilingual;
+  text: Bilingual;
+}
+
 export function parseSmhiWarnings(json: string): SourceWarning[] {
   const parsed: unknown = JSON.parse(json);
   if (!Array.isArray(parsed)) throw new Error("SMHI warnings response is not a list");
@@ -23,7 +35,7 @@ export function parseSmhiWarnings(json: string): SourceWarning[] {
   for (const warning of parsed) {
     const event = object(object(warning, "warning").event, "event");
     if (MARINE_EVENTS.has(text(event.code, "event code"))) continue;
-    const eventName = text(event.en, "English event");
+    const eventName: Bilingual = { en: text(event.en, "English event"), sv: optionalText(event.sv) };
     const shared = list(warning.descriptions, "warning descriptions");
     for (const area of list(warning.warningAreas, "warning areas")) {
       const parsedArea = readArea(object(area, "warning area"), eventName, shared);
@@ -33,7 +45,7 @@ export function parseSmhiWarnings(json: string): SourceWarning[] {
   return warnings;
 }
 
-function readArea(area: Json, event: string, shared: unknown[]): SourceWarning | undefined {
+function readArea(area: Json, event: Bilingual, shared: unknown[]): SourceWarning | undefined {
   const code = text(object(area.warningLevel, "warning level").code, "warning level code");
   if (!(code in LEVELS)) throw new Error(`SMHI warning has an unknown level: ${code}`);
   const level = LEVELS[code];
@@ -42,48 +54,82 @@ function readArea(area: Json, event: string, shared: unknown[]): SourceWarning |
   const sections = [...list(area.descriptions ?? [], "area descriptions"), ...shared].map((section) =>
     readSection(object(section, "description")),
   );
-  const instruction = sections
-    .filter((section) => section.code === INSTRUCTION_TITLE)
-    .map((section) => section.text)
-    .join("\n\n");
+  const instruction = formatInstruction(sections, "en");
   const description =
-    sections
-      .filter((section) => section.code !== INSTRUCTION_TITLE)
-      .map((section) => (section.code === UNTITLED_DESCRIPTION ? section.text : `${section.title}: ${section.text}`))
-      .join("\n\n") || text(object(area.eventDescription, "event description").en, "English event description");
+    formatDescription(sections, "en") ||
+    text(object(area.eventDescription, "event description").en, "English event description");
+  const englishArea = areaName(area, "en");
+
+  const svInstruction = formatInstruction(sections, "sv");
+  const svDescription =
+    formatDescription(sections, "sv") ||
+    optionalText(object(area.eventDescription, "event description").sv) ||
+    description;
+  const swedish: WarningText = {
+    event: event.sv ?? event.en,
+    area: areaName(area, "sv") ?? englishArea,
+    description: svDescription,
+    ...(svInstruction ? { instruction: svInstruction } : {}),
+    web: SMHI_WARNINGS_WEB_SV,
+  };
 
   return {
     id: String(area.id),
-    event,
+    event: event.en,
     level,
     onset: time(area.approximateStart, "start"),
     ...(area.approximateEnd == null ? {} : { ends: time(area.approximateEnd, "end") }),
     issued: time(area.published, "publishing time"),
-    area: areaName(area),
+    area: englishArea,
     description,
     ...(instruction ? { instruction } : {}),
     web: SMHI_WARNINGS_WEB,
+    translations: { sv: swedish },
     polygons: polygons(object(object(area.area, "area").geometry, "geometry")),
   };
 }
 
-function readSection(section: Json): { code: string; title: string; text: string } {
+function readSection(section: Json): Section {
   const title = object(section.title, "description title");
+  const body = object(section.text, "description text");
   return {
     code: text(title.code, "description title code"),
-    title: text(title.en, "English description title"),
-    text: text(object(section.text, "description text").en, "English description"),
+    title: { en: text(title.en, "English description title"), sv: optionalText(title.sv) },
+    text: { en: text(body.en, "English description"), sv: optionalText(body.sv) },
   };
 }
 
-function areaName(area: Json): string {
+function formatInstruction(sections: readonly Section[], lang: "en" | "sv"): string {
+  return sections
+    .filter((section) => section.code === INSTRUCTION_TITLE)
+    .map((section) => section.text[lang] ?? section.text.en)
+    .join("\n\n");
+}
+
+function formatDescription(sections: readonly Section[], lang: "en" | "sv"): string {
+  return sections
+    .filter((section) => section.code !== INSTRUCTION_TITLE)
+    .map((section) => {
+      const value = section.text[lang] ?? section.text.en;
+      if (section.code === UNTITLED_DESCRIPTION) return value;
+      return `${section.title[lang] ?? section.title.en}: ${value}`;
+    })
+    .join("\n\n");
+}
+
+function areaName(area: Json, lang: "en"): string;
+function areaName(area: Json, lang: "sv"): string | undefined;
+function areaName(area: Json, lang: "en" | "sv"): string | undefined {
   const name = area.areaName == null ? {} : object(area.areaName, "area name");
-  if (typeof name.en === "string" && name.en) return name.en;
-  const affected = list(area.affectedAreas ?? [], "affected areas").map(
-    (affectedArea) => object(affectedArea, "affected area").en,
+  const direct = optionalText(name[lang]);
+  if (direct) return direct;
+  const affected = list(area.affectedAreas ?? [], "affected areas").map((affectedArea) =>
+    optionalText(object(affectedArea, "affected area")[lang]),
   );
-  if (affected.length > 0 && affected.every((en) => typeof en === "string" && en)) return affected.join(", ");
-  return text(name.sv, "area name");
+  if (affected.length > 0 && affected.every((value): value is string => value !== undefined)) {
+    return affected.join(", ");
+  }
+  return lang === "en" ? text(name.sv, "area name") : undefined;
 }
 
 function polygons(geometry: Json): WarningPolygon[] {
@@ -125,6 +171,10 @@ function object(value: unknown, label: string): Json {
 function list(value: unknown, label: string): unknown[] {
   if (!Array.isArray(value)) throw new Error(`SMHI warning has no ${label}`);
   return value;
+}
+
+function optionalText(value: unknown): string | undefined {
+  return typeof value === "string" && value !== "" ? value : undefined;
 }
 
 function text(value: unknown, label: string): string {

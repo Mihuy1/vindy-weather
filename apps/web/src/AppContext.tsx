@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Api } from "./api.ts";
 import type { CurrentLocation, CurrentLocationStatus } from "./currentLocation.ts";
 import { createFormatter, formattingLocale, resolveUnits, type Formatter } from "./format.ts";
+import { currentUiLanguage, type UiLanguage } from "./i18n/index.ts";
 import type { Navigation, Screen } from "./navigation.ts";
 import type { PlacesState, PlacesStore } from "./store/places.ts";
 
@@ -11,7 +12,7 @@ export interface AppServices {
   now: () => Date;
   geolocation: Geolocation;
   places: PlacesStore;
-  language: () => string;
+  language: () => readonly string[];
   timeZone: () => string;
   navigation: Navigation;
   currentLocation: CurrentLocation;
@@ -39,9 +40,9 @@ export function useFormatter(): Formatter {
   const { t, i18n } = useTranslation();
   const { language } = useServices();
   const { unitSystem, windSpeedUnit } = usePlaces();
-  const browserLanguage = language();
+  const browserLanguage = language()[0];
   const resolved = resolveUnits({ unitSystem, windSpeedUnit }, browserLanguage);
-  const locale = formattingLocale(i18n.language, browserLanguage);
+  const locale = formattingLocale(currentUiLanguage(i18n), browserLanguage);
 
   return useMemo(
     () =>
@@ -82,4 +83,9 @@ export function useFormatter(): Formatter {
 export function useScreen(): Screen {
   const { navigation } = useServices();
   return useSyncExternalStore(navigation.subscribe, navigation.getSnapshot);
+}
+
+export function useUiLanguage(): UiLanguage {
+  const { i18n } = useTranslation();
+  return currentUiLanguage(i18n);
 }

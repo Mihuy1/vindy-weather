@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useRef, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useFormatter, usePlaces, useServices } from "../AppContext.tsx";
+import { useFormatter, usePlaces, useServices, useUiLanguage } from "../AppContext.tsx";
 import { ConditionIcon } from "../components/ConditionIcon.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
 import { focusOnClick, usePlaceDragReorder, type PlaceDragProps } from "../components/placeReorder.ts";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { WarningPill } from "../components/WarningPill.tsx";
+import { usePlaceName } from "../placeName.ts";
 import { forecastQuery, warningsQuery } from "../query.ts";
 import type { Place } from "../store/places.ts";
 import type { PlaceNavigationProps } from "./PlaceTabs.tsx";
@@ -24,7 +25,9 @@ function PlaceSidebarRow({ place, active, onSelect, dragProps, dragClassName }: 
   const { api, now } = useServices();
   const format = useFormatter();
   const { data: forecast } = useQuery(forecastQuery(api, now, place));
-  useQuery(warningsQuery(api, now, place));
+  const lang = useUiLanguage();
+  const placeName = usePlaceName(place);
+  useQuery(warningsQuery(api, now, place, lang));
   const current = forecast?.current;
 
   const scrollIntoView = useCallback(
@@ -51,7 +54,7 @@ function PlaceSidebarRow({ place, active, onSelect, dragProps, dragClassName }: 
       >
         <span className="place-sidebar-main">
           {place.isCurrentLocation && <LocationArrow className="place-sidebar-loc" />}
-          <span className="place-sidebar-name">{place.name}</span>
+          <span className="place-sidebar-name">{placeName}</span>
         </span>{" "}
         <span className="place-sidebar-sub">{subtitle}</span>
         {current && (
