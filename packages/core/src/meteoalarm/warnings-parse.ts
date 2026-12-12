@@ -11,25 +11,31 @@ export function parseMeteoalarmWarnings(json: string, isLand: (areaDesc: string)
   for (const entry of list(feed.warnings, "warnings")) {
     const alert = object(object(entry, "entry").alert, "alert");
     if (alert.status !== "Actual") continue;
-    const replaces = alert.references == null ? [] : referencedIds(text(alert.references, "references"));
+    const references = optionalText(alert.references, "references");
+    const replaces = references === "" ? [] : referencedIds(references);
+    if (alert.msgType === "Cancel") {
+      for (const id of replaces) cancelled.add(id);
+      continue;
+    }
     const info = list(alert.info, "info")
       .map((candidate) => object(candidate, "info"))
       .find((candidate) => candidate.language === "en-GB");
     if (!info) continue;
-    const warningLevel = alert.msgType === "Cancel" ? null : level(info);
+    const warningLevel = level(info);
     if (warningLevel === null) {
       for (const id of replaces) cancelled.add(id);
       continue;
     }
 
     const issued = time(alert.sent, "sent");
-    const instruction = info.instruction == null ? "" : text(info.instruction, "instruction");
+    const onset = optionalText(info.onset, "onset") || optionalText(info.effective, "effective");
+    const instruction = optionalText(info.instruction, "instruction");
     const shared: Omit<SourceWarning, "area" | "polygons"> = {
       id: text(alert.identifier, "identifier"),
       ...(replaces.length > 0 ? { replaces } : {}),
       event: text(info.event, "event"),
       level: warningLevel,
-      onset: info.onset == null ? issued : time(info.onset, "onset"),
+      onset: onset === "" ? issued : time(onset, "onset"),
       ends: time(info.expires, "expires"),
       issued,
       description: text(info.description, "description"),
@@ -38,8 +44,9 @@ export function parseMeteoalarmWarnings(json: string, isLand: (areaDesc: string)
     };
     for (const area of list(info.area, "area").map((candidate) => object(candidate, "area"))) {
       const areaDesc = text(area.areaDesc, "areaDesc");
+      if (!isLand(areaDesc)) continue;
       const polygons = list(area.polygon ?? [], "polygon").map((ring) => polygon(text(ring, "polygon")));
-      if (polygons.length === 0 || !isLand(areaDesc)) continue;
+      if (polygons.length === 0) continue;
       warnings.push({ ...shared, area: areaDesc, polygons });
     }
   }
@@ -100,5 +107,11 @@ function list(value: unknown, label: string): unknown[] {
 
 function text(value: unknown, label: string): string {
   if (typeof value !== "string" || value === "") throw new Error(`MeteoAlarm warning has no ${label}`);
+  return value;
+}
+
+function optionalText(value: unknown, label: string): string {
+  if (value == null) return "";
+  if (typeof value !== "string") throw new Error(`MeteoAlarm warning has invalid ${label}`);
   return value;
 }

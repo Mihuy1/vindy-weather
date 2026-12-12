@@ -111,4 +111,35 @@ describe("MeteoAlarm warnings for Estonia", () => {
     });
     expect((await warningsFor(body, KARDLA)).map((w) => w.event)).toEqual(["Snowstorm Level 1"]);
   });
+
+  it("drops a cancelled warning even when the Cancel alert has no info block", async () => {
+    const body = edited(HIIU_ALL_CLEAR, (alert) => {
+      alert.msgType = "Cancel";
+      alert.references = `synopt@envir.ee,${HIIU_SNOW},2026-12-12T04:16:47+00:00`;
+      delete alert.info;
+    });
+    expect((await warningsFor(body, KARDLA)).map((w) => w.event)).toEqual(["Snowstorm Level 1"]);
+  });
+
+  it("skips alerts whose status is not Actual", async () => {
+    const body = edited(HIIU_SNOW, (alert) => {
+      alert.status = "Test";
+    });
+    expect((await warningsFor(body, KARDLA)).map((w) => w.event)).toEqual(["Snowstorm Level 1"]);
+  });
+
+  it("throws SourceUnavailableError on an HTTP error or garbled response", async () => {
+    const failedCtx: FetchContext = {
+      ...feed().ctx,
+      fetch: async () => new Response("Bad gateway", { status: 502 }),
+    };
+    await expect(estonia.fetchWarnings(failedCtx)).rejects.toMatchObject({
+      name: "SourceUnavailableError",
+      source: "meteoalarm-ee",
+    });
+    await expect(estonia.fetchWarnings(feed("<html>Maintenance</html>").ctx)).rejects.toMatchObject({
+      name: "SourceUnavailableError",
+      source: "meteoalarm-ee",
+    });
+  });
 });
