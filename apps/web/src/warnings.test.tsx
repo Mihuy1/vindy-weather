@@ -495,6 +495,9 @@ describe("warning sheet", () => {
     expect(within(dialog).getByRole("link", { name: "www.meteoalarm.org" }).getAttribute("href")).toBe(
       "https://www.meteoalarm.org/",
     );
+    expect(within(dialog).getByRole("link", { name: "https://www.rescue.ee/en" }).getAttribute("href")).toBe(
+      "https://www.rescue.ee/en",
+    );
     expect(within(dialog).getByRole("link", { name: "Keskkonnaagentuur warnings" }).getAttribute("href")).toBe(
       "https://www.ilmateenistus.ee/ilm/prognoosid/hoiatused/",
     );

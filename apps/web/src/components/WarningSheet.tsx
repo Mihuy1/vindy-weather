@@ -115,7 +115,15 @@ function SheetContent({ warning, source, fetchedAt, timeZone, onClose }: SheetCo
         {warning.instruction && (
           <>
             <h3 className="warn-k">{t("warnings.whatToDo")}</h3>
-            <p className="warn-text">{warning.instruction}</p>
+            <p className="warn-text">
+              {/^https?:\/\/\S+$/.test(warning.instruction) ? (
+                <a href={warning.instruction} target="_blank" rel="noreferrer">
+                  {warning.instruction}
+                </a>
+              ) : (
+                warning.instruction
+              )}
+            </p>
           </>
         )}
         <p className="warn-issued">
