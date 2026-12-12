@@ -180,12 +180,18 @@
     "about": "Om appen",
     "aboutLicense": "Öppen källkod · MIT",
     "units": "Enheter",
+    "language": "Språk",
     "sourcesAndAttributions": "Källor och licenser",
     "placeNavigation": "Navigering mellan platser",
     "placeNavigationOptions": {
       "tabs": "Flikar",
       "sidebar": "Sidofält"
     }
+  },
+  "language": {
+    "title": "Språk",
+    "automatic": "Automatiskt",
+    "automaticSummary": "Automatiskt · {{language}}"
   },
   "units": {
     "hpa": "hPa",

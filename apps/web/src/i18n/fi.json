@@ -180,12 +180,18 @@
     "about": "Tietoa sovelluksesta",
     "aboutLicense": "Avoin lähdekoodi · MIT",
     "units": "Yksiköt",
+    "language": "Kieli",
     "sourcesAndAttributions": "Lähteet ja lähdemerkinnät",
     "placeNavigation": "Paikkojen selaus",
     "placeNavigationOptions": {
       "tabs": "Paikkavälilehdet",
       "sidebar": "Paikkojen sivupalkki"
     }
+  },
+  "language": {
+    "title": "Kieli",
+    "automatic": "Automaattinen",
+    "automaticSummary": "Automaattinen · {{language}}"
   },
   "units": {
     "hpa": "hPa",

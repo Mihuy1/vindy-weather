@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { usePlaces, useServices } from "../AppContext.tsx";
 import { Segmented } from "../components/Segmented.tsx";
 import { UseMyLocation } from "../components/UseMyLocation.tsx";
+import { resolveUiLanguage, UI_LANGUAGE_NAMES } from "../i18n/index.ts";
 import type { Place, PlaceNavigation } from "../store/places.ts";
 import { useLargerScreen } from "../viewport.ts";
 import { PlacesList } from "./PlacesList.tsx";
@@ -37,12 +38,19 @@ function PlaceNavigationSettings() {
 export interface SettingsProps {
   onClose: () => void;
   onSelectPlace?: (place: Place) => void;
+  onOpenLanguage: () => void;
   onOpenAttributions: () => void;
 }
 
-export function Settings({ onClose, onSelectPlace, onOpenAttributions }: SettingsProps) {
+export function Settings({ onClose, onSelectPlace, onOpenLanguage, onOpenAttributions }: SettingsProps) {
   const { t } = useTranslation();
+  const { language } = useServices();
+  const { uiLanguage } = usePlaces();
   const largerScreen = useLargerScreen();
+  const languageSummary =
+    uiLanguage === null
+      ? t("language.automaticSummary", { language: UI_LANGUAGE_NAMES[resolveUiLanguage(language())] })
+      : UI_LANGUAGE_NAMES[uiLanguage];
   return (
     <main className="screen settings-screen">
       <div className="top top-start">
@@ -64,6 +72,21 @@ export function Settings({ onClose, onSelectPlace, onOpenAttributions }: Setting
         </section>
         {largerScreen && <PlaceNavigationSettings />}
         <UnitsSettings />
+        <section className="language-setting" aria-label={t("settings.language")}>
+          <ul className="list">
+            <li>
+              <button type="button" className="row" onClick={onOpenLanguage}>
+                <span className="n">
+                  <b>{t("settings.language")}</b>
+                  <span>{languageSummary}</span>
+                </span>
+                <span className="chev" aria-hidden="true">
+                  ›
+                </span>
+              </button>
+            </li>
+          </ul>
+        </section>
         <section aria-labelledby="settings-about-heading">
           <h2 id="settings-about-heading" className="sect">
             {t("settings.about")}

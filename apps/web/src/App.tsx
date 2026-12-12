@@ -6,6 +6,7 @@ import type { Screen } from "./navigation.ts";
 import { AddPlace } from "./screens/AddPlace.tsx";
 import { Attributions } from "./screens/Attributions.tsx";
 import { FirstRun } from "./screens/FirstRun.tsx";
+import { LanguageSettings } from "./screens/LanguageSettings.tsx";
 import { LargerScreenShell } from "./screens/LargerScreenShell.tsx";
 import { PlacePager } from "./screens/PlacePager.tsx";
 import { Settings } from "./screens/Settings.tsx";
@@ -49,6 +50,7 @@ export function App() {
         />
       );
     }
+    if (current.name === "language") return <LanguageSettings onClose={() => navigation.back()} />;
     if (current.name === "attributions") return <Attributions onClose={() => navigation.back()} />;
     if (current.name === "add-place") return <AddPlace onClose={() => navigation.back()} />;
     if (current.name === "settings") {
@@ -56,6 +58,7 @@ export function App() {
         <Settings
           onClose={() => navigation.back()}
           onSelectPlace={openSourcePicker}
+          onOpenLanguage={() => navigation.push({ name: "language" })}
           onOpenAttributions={() => navigation.push({ name: "attributions" })}
         />
       );

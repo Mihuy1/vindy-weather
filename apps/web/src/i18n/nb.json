@@ -180,12 +180,18 @@
     "about": "Om",
     "aboutLicense": "Åpen kildekode · MIT",
     "units": "Enheter",
+    "language": "Språk",
     "sourcesAndAttributions": "Kilder og kreditering",
     "placeNavigation": "Navigasjon mellom steder",
     "placeNavigationOptions": {
       "tabs": "Stedsfaner",
       "sidebar": "Sidefelt med steder"
     }
+  },
+  "language": {
+    "title": "Språk",
+    "automatic": "Automatisk",
+    "automaticSummary": "Automatisk · {{language}}"
   },
   "units": {
     "hpa": "hPa",

@@ -72,6 +72,7 @@ describe("places store", () => {
       unitSystem: null,
       windSpeedUnit: null,
       placeNavigation: null,
+      uiLanguage: null,
     });
     const reloaded = await loadPlacesStore(createIdbStorage());
     expect(reloaded.getSnapshot().places).toEqual([{ id: "place-1", ...helsinki }]);
@@ -88,6 +89,26 @@ describe("places store", () => {
 
     const reloaded = await loadPlacesStore(storage);
     expect(reloaded.getSnapshot().placeNavigation).toBe("sidebar");
+  });
+
+  it("stores UI language and persists it", async () => {
+    const storage = createIdbStorage();
+    const store = await loadPlacesStore(storage, { createId: ids() });
+
+    expect(store.getSnapshot().uiLanguage).toBeNull();
+    store.setUiLanguage("sv");
+    expect(store.getSnapshot().uiLanguage).toBe("sv");
+    await store.whenSaved();
+
+    const reloaded = await loadPlacesStore(storage);
+    expect(reloaded.getSnapshot().uiLanguage).toBe("sv");
+
+    reloaded.setUiLanguage(null);
+    expect(reloaded.getSnapshot().uiLanguage).toBeNull();
+    await reloaded.whenSaved();
+
+    const cleared = await loadPlacesStore(storage);
+    expect(cleared.getSnapshot().uiLanguage).toBeNull();
   });
 
   it("stores unit system and wind speed unit independently", async () => {
@@ -235,7 +256,29 @@ describe("places store", () => {
 });
 
 describe("migrate", () => {
-  it("reads version 3 as is", () => {
+  it("reads version 4 as is", () => {
+    const place = { id: "a", ...helsinki };
+    expect(
+      migrate({
+        version: 4,
+        places: [place],
+        lastViewedPlaceId: "a",
+        unitSystem: "imperial",
+        windSpeedUnit: "km/h",
+        placeNavigation: "sidebar",
+        uiLanguage: "sv",
+      }),
+    ).toEqual({
+      places: [place],
+      lastViewedPlaceId: "a",
+      unitSystem: "imperial",
+      windSpeedUnit: "km/h",
+      placeNavigation: "sidebar",
+      uiLanguage: "sv",
+    });
+  });
+
+  it("migrates version 3 by defaulting UI language to unset while keeping places and settings", () => {
     const place = { id: "a", ...helsinki };
     expect(
       migrate({
@@ -252,10 +295,11 @@ describe("migrate", () => {
       unitSystem: "imperial",
       windSpeedUnit: "km/h",
       placeNavigation: "sidebar",
+      uiLanguage: null,
     });
   });
 
-  it("migrates version 2 by defaulting place navigation to unset while keeping places and settings", () => {
+  it("migrates version 2 by defaulting place navigation and UI language to unset while keeping places and settings", () => {
     const place = { id: "a", ...helsinki };
     expect(
       migrate({
@@ -271,10 +315,11 @@ describe("migrate", () => {
       unitSystem: "imperial",
       windSpeedUnit: "km/h",
       placeNavigation: null,
+      uiLanguage: null,
     });
   });
 
-  it("migrates version 1 by defaulting unit settings and place navigation to unset", () => {
+  it("migrates version 1 by defaulting unit settings, place navigation and UI language to unset", () => {
     const place = { id: "a", ...helsinki };
     expect(migrate({ version: 1, places: [place], lastViewedPlaceId: "a" })).toEqual({
       places: [place],
@@ -282,11 +327,12 @@ describe("migrate", () => {
       unitSystem: null,
       windSpeedUnit: null,
       placeNavigation: null,
+      uiLanguage: null,
     });
   });
 
   it("drops a last viewed place that no longer exists", () => {
-    expect(migrate({ version: 3, places: [], lastViewedPlaceId: "gone" }).lastViewedPlaceId).toBeNull();
+    expect(migrate({ version: 4, places: [], lastViewedPlaceId: "gone" }).lastViewedPlaceId).toBeNull();
   });
 
   it("runs the migration for each older version in order", () => {
@@ -304,6 +350,10 @@ describe("migrate", () => {
         steps.push(2);
         return { ...stored, placeNavigation: null, version: 3 };
       },
+      3: (stored: Record<string, unknown>) => {
+        steps.push(3);
+        return { ...stored, uiLanguage: null, version: 4 };
+      },
     };
     const place = { id: "a", ...helsinki };
 
@@ -313,8 +363,9 @@ describe("migrate", () => {
       unitSystem: null,
       windSpeedUnit: null,
       placeNavigation: null,
+      uiLanguage: null,
     });
-    expect(steps).toEqual([0, 1, 2]);
+    expect(steps).toEqual([0, 1, 2, 3]);
   });
 
   it("keeps only the first current location and pins it first", () => {
