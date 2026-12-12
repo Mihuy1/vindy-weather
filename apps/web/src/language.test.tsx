@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PLACES_KEY, type Place } from "./store/places.ts";
 import { renderApp, type RenderAppOptions } from "./test/harness.tsx";
@@ -241,6 +241,33 @@ describe("language setting", () => {
       placeNavigation: "sidebar",
       uiLanguage: "fi",
     });
+  });
+
+  it("fetches warnings and place search again in the new language when switched from the Language screen", async () => {
+    const app = await openHelsinki({ language: "en-GB" });
+    const langOf = (url: string) => new URL(url, "http://vindy.test").searchParams.get("lang");
+    await waitFor(() => expect(app.apiCallsTo("/api/warnings").map(langOf)).toEqual(["en"]));
+
+    await app.user.click(screen.getByRole("button", { name: "Settings" }));
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
+    await app.user.type(screen.getByRole("searchbox", { name: "Search for a place" }), "Helsinki");
+    await screen.findByRole("list", { name: "Places found" });
+    expect(app.apiCallsTo("/api/search").map(langOf)).toEqual(["en"]);
+
+    await app.user.click(screen.getByRole("button", { name: /^Language/ }));
+    await screen.findByRole("heading", { level: 1, name: "Language" });
+    await app.user.click(screen.getByRole("radio", { name: "Svenska" }));
+    await screen.findByRole("heading", { level: 1, name: "Språk" });
+
+    await app.user.click(screen.getByRole("button", { name: "Tillbaka" }));
+    await app.user.click(screen.getByRole("button", { name: "Tillbaka" }));
+    await screen.findByRole("region", { name: "Aktuellt väder" });
+    await waitFor(() => expect(app.apiCallsTo("/api/warnings").map(langOf)).toEqual(["en", "sv"]));
+
+    await app.user.click(screen.getByRole("button", { name: "Inställningar" }));
+    await screen.findByRole("heading", { level: 1, name: "Inställningar" });
+    await app.user.type(screen.getByRole("searchbox", { name: "Sök efter en plats" }), "Helsinki");
+    await waitFor(() => expect(app.apiCallsTo("/api/search").map(langOf)).toEqual(["en", "sv"]));
   });
 
   it("works on larger screens with back navigation", async () => {

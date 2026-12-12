@@ -3,7 +3,7 @@ import { SOURCE_NAMES, type PlaceSearchResult, type SourceId } from "@vindy/core
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
-import { useFormatter, useServices } from "../AppContext.tsx";
+import { useFormatter, useServices, useUiLanguage } from "../AppContext.tsx";
 import { searchQuery, sourcesQuery } from "../query.ts";
 
 export const SEARCH_DEBOUNCE_MS = 250;
