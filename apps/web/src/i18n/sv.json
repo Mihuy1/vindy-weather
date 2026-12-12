@@ -1,0 +1,271 @@
+{
+  "app": {
+    "name": "Vindy Weather",
+    "tagline": "Prognoser direkt från den officiella vädertjänst du väljer."
+  },
+  "search": {
+    "label": "Sök efter en plats",
+    "placeholder": "Sök efter en plats…",
+    "results": "Sökresultat",
+    "noResults": "Inga platser hittades",
+    "failed": "{{source}} svarar inte",
+    "retry": "Försök igen",
+    "adding": "Lägger till {{name}}…",
+    "addFailed": "Det gick inte att lägga till {{name}}. Försök igen."
+  },
+  "place": {
+    "updatedJustNow": "Uppdaterades nyss",
+    "updated": "Uppdaterades {{ago}}",
+    "loading": "Hämtar prognosen…",
+    "loadFailed": "Det gick inte att hämta prognosen.",
+    "retry": "Försök igen",
+    "currentTemperature": "Aktuell temperatur",
+    "sourceNotResponding": "Det gick inte att hämta prognosen: {{source}} svarar inte.",
+    "refreshFailed": "Det gick inte att uppdatera prognosen.",
+    "refreshSourceNotResponding": "Det gick inte att uppdatera: {{source}} svarar inte.",
+    "refreshNotCovered": "Det gick inte att uppdatera: {{source}} täcker inte den här platsen.",
+    "notCovered": "{{source}} täcker inte den här platsen. Välj en annan källa för den.",
+    "changeSource": "Byt källa"
+  },
+  "current": {
+    "title": "Aktuellt väder",
+    "details": "Detaljer",
+    "feelsLike": "Känns som {{value}}",
+    "highShort": "Max {{value}}",
+    "lowShort": "Min {{value}}",
+    "high": "Högst {{value}}",
+    "low": "Lägst {{value}}",
+    "wind": "Vind",
+    "gusts": "Byvind {{value}}",
+    "precipitation": "Nederbörd",
+    "humidity": "Luftfuktighet",
+    "pressure": "Lufttryck",
+    "cloudCover": "Molnighet"
+  },
+  "precipitation": {
+    "chance": "Sannolikhet {{chance}}",
+    "rangeSpoken": "{{low}} till {{high}}",
+    "heading": "Nederbörd",
+    "headingWithUnit": "Nederbörd · {{unit}}"
+  },
+  "hourly": {
+    "heading": "Kommande 48 timmar",
+    "headingWithZone": "Kommande 48 timmar · tid i {{zone}}",
+    "now": "Nu"
+  },
+  "chart": {
+    "label": "Diagram över prognosen för de kommande 48 timmarna. Använd vänster- och högerpilarna för att läsa av varje timme.",
+    "precipitationUnit": "Nederbörd {{unit}}",
+    "windUnit": "Vind {{unit}}",
+    "windUnitWithGusts": "Vind {{unit}} (byvind)",
+    "at": "{{day}} {{time}}",
+    "feelsLike": "Känns som",
+    "precipitation": "Nederbörd",
+    "chance": "Sannolikhet",
+    "wind": "Vind",
+    "gusts": "Byvind"
+  },
+  "daily": {
+    "heading_one": "{{count}} dag",
+    "heading_other": "{{count}} dagar",
+    "today": "Idag",
+    "low": "Lägst {{value}}",
+    "high": "Högst {{value}}",
+    "intervalHourly": "Varje timme",
+    "intervalEveryHours": "Var {{hours}}:e timme",
+    "intervalsRegion": "Prognosintervall för {{day}}"
+  },
+  "warnings": {
+    "title": "Varningar",
+    "level": {
+      "yellow": "Gul varning",
+      "orange": "Orange varning",
+      "red": "Röd varning"
+    },
+    "at": "{{day}} {{time}}",
+    "activeRange": "Nu – {{end}}",
+    "range": "{{start}} – {{end}}",
+    "more_one": "+{{count}} varning till",
+    "more_other": "+{{count}} varningar till",
+    "unavailable": "Varningar är inte tillgängliga · {{source}}",
+    "untilFurtherNotice": "Tills vidare",
+    "fromUntilFurtherNotice": "Från {{start}} tills vidare",
+    "close": "Stäng",
+    "whatToExpect": "Vad händer?",
+    "whatToDo": "Vad ska jag tänka på?",
+    "issued": "Utfärdad {{time}} · kontrollerad {{ago}}",
+    "issuedJustChecked": "Utfärdad {{time}} · kontrollerad nyss",
+    "sourceLink": "Varningar från {{source}}",
+    "smhiNotice": "Tidskillnad mellan denna websida/tjänst och SMHI.se kan förekomma. För varningar i realtid som publiceras av deltagande nationella vädertjänsterna hänvisas vänligen till www.smhi.se.",
+    "dwdSourceNote": "Källa: Deutscher Wetterdienst",
+    "meteoalarmNotice": "Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to <site>www.meteoalarm.org</site>.",
+    "pill_one": "{{event}} +{{count}}",
+    "pill_other": "{{event}} +{{count}}",
+    "credit": "Varningar:"
+  },
+  "conditions": {
+    "clear": "Klart",
+    "mostly-clear": "Mest klart",
+    "partly-cloudy": "Halvklart",
+    "mostly-cloudy": "Mycket moln",
+    "overcast": "Mulet",
+    "haze": "Dis",
+    "fog": "Dimma",
+    "dust": "Damm",
+    "smoke": "Rök",
+    "drizzle": "Duggregn",
+    "light-rain-showers": "Lätta regnskurar",
+    "light-rain": "Lätt regn",
+    "light-sleet-showers": "Lätta byar av regn och snö",
+    "light-sleet": "Lätt snöblandat regn",
+    "light-snow-showers": "Lätta snöbyar",
+    "light-snow": "Lätt snöfall",
+    "rain-showers": "Regnskurar",
+    "rain": "Regn",
+    "sleet-showers": "Byar av regn och snö",
+    "sleet": "Snöblandat regn",
+    "snow-showers": "Snöbyar",
+    "snow": "Snöfall",
+    "heavy-rain-showers": "Kraftiga regnskurar",
+    "heavy-rain": "Kraftigt regn",
+    "heavy-sleet-showers": "Kraftiga byar av regn och snö",
+    "heavy-sleet": "Kraftigt snöblandat regn",
+    "heavy-snow-showers": "Kraftiga snöbyar",
+    "heavy-snow": "Ymnigt snöfall",
+    "hail-showers": "Hagelskurar",
+    "freezing-drizzle": "Underkylt duggregn",
+    "freezing-rain": "Underkylt regn",
+    "thundershowers": "Åskskurar"
+  },
+  "source": {
+    "official": "{{name}} · Officiell · {{country}}",
+    "officialVia": "{{name}} · Officiell · {{country}} via {{wrapper}}",
+    "aggregator": "{{name}} · Flera modeller",
+    "officialBadge": "Officiell · {{country}}",
+    "officialBadgeVia": "Officiell · {{country}} via {{wrapper}}",
+    "aggregatorBadge": "Flera modeller",
+    "names": {
+      "fmi": "FMI",
+      "smhi": "SMHI",
+      "metno": "MET Norway",
+      "nws": "NWS",
+      "dwd": "DWD",
+      "openmeteo": "Open-Meteo"
+    }
+  },
+  "sourcePicker": {
+    "source": "Källa",
+    "default": "Standard",
+    "note": "Bara källor som täcker den här platsen visas.",
+    "remove": "Ta bort plats",
+    "loading": "Hämtar källor…",
+    "loadFailed": "Det gick inte att hämta källorna.",
+    "retry": "Försök igen"
+  },
+  "pager": {
+    "places": "Platser",
+    "currentLocation": "Min position, {{name}}"
+  },
+  "settings": {
+    "open": "Inställningar",
+    "title": "Inställningar",
+    "back": "Tillbaka",
+    "addPlace": "Lägg till en plats",
+    "places": "Platser",
+    "currentLocation": "Min position",
+    "placeSummary": "{{detail}} · {{source}}",
+    "moveUp": "Flytta {{name}} uppåt",
+    "moveDown": "Flytta {{name}} nedåt",
+    "about": "Om appen",
+    "aboutLicense": "Öppen källkod · MIT",
+    "units": "Enheter",
+    "sourcesAndAttributions": "Källor och licenser",
+    "placeNavigation": "Navigering mellan platser",
+    "placeNavigationOptions": {
+      "tabs": "Flikar",
+      "sidebar": "Sidofält"
+    }
+  },
+  "units": {
+    "hpa": "hPa",
+    "inHg": "inHg",
+    "unitSystem": "Enhetssystem",
+    "metric": "Metriska enheter",
+    "imperial": "Imperiella enheter",
+    "metricSummary": "°C, mm, hPa",
+    "imperialSummary": "°F, tum, inHg",
+    "windSpeed": "Vindhastighet",
+    "windFollows": "Följer enhetssystemet",
+    "windSpeedUnits": {
+      "m/s": "m/s",
+      "km/h": "km/h",
+      "mph": "mph"
+    }
+  },
+  "wind": {
+    "from": "från {{direction}}",
+    "directions": {
+      "N": "norr",
+      "NE": "nordost",
+      "E": "öster",
+      "SE": "sydost",
+      "S": "söder",
+      "SW": "sydväst",
+      "W": "väster",
+      "NW": "nordväst"
+    },
+    "shortDirections": {
+      "N": "N",
+      "NE": "NO",
+      "E": "O",
+      "SE": "SO",
+      "S": "S",
+      "SW": "SV",
+      "W": "V",
+      "NW": "NV"
+    }
+  },
+  "errors": {
+    "unknown": "Något gick fel"
+  },
+  "attributions": {
+    "title": "Källor och licenser",
+    "intro": "Vindy Weather visar data från de här tjänsterna. Var och en anges på det sätt som dess licens kräver.",
+    "names": {
+      "geonames": "GeoNames",
+      "openstreetmap": "OpenStreetMap",
+      "meteocons": "Meteocons"
+    },
+    "uses": {
+      "officialForecasts": "Officiella prognoser · {{country}}",
+      "officialForecastsVia": "Officiella prognoser · {{country}} via {{wrapper}}",
+      "officialWarningsVia": "Officiella varningar · {{country}} via {{wrapper}}",
+      "aggregatorForecasts": "Prognoser och platssökning · Flera modeller",
+      "placeSearch": "Platsnamn i sökningen",
+      "currentLocation": "Namn på din position",
+      "weatherIcons": "Vädersymboler"
+    }
+  },
+  "location": {
+    "use": "Använd min position",
+    "finding": "Söker efter din position…",
+    "problems": {
+      "denied": "Åtkomst till din position är blockerad, så ingen plats lades till. Om du vill använda din position tillåter du platsåtkomst för den här webbplatsen i webbläsarens inställningar och försöker igen.",
+      "unavailable": "Det gick inte att hitta din position. Försök igen.",
+      "noPlace": "Ingen plats hittades här",
+      "notAvailable": "Min position är inte tillgänglig på den här instansen",
+      "nominatimUnavailable": "Nominatim svarar inte. Försök igen.",
+      "failed": "Det gick inte att lägga till din position. Försök igen."
+    },
+    "accessOff": "Platsåtkomst är avstängd",
+    "accessOffHelp": "Tillåt platsåtkomst för den här webbplatsen i webbläsarens inställningar för att hålla prognosen uppdaterad, eller ta bort din position.",
+    "retry": "Försök igen",
+    "remove": "Ta bort min position",
+    "nameCredit": "Platsnamn:"
+  },
+  "placeTabs": {
+    "addPlace": "Lägg till plats",
+    "scrollBack": "Bläddra bakåt bland platserna",
+    "scrollForward": "Bläddra framåt bland platserna"
+  }
+}

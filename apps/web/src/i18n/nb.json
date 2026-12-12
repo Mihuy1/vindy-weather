@@ -1,0 +1,271 @@
+{
+  "app": {
+    "name": "Vindy Weather",
+    "tagline": "Værvarsel rett fra den offisielle værtjenesten du velger."
+  },
+  "search": {
+    "label": "Søk etter sted",
+    "placeholder": "Søk etter sted…",
+    "results": "Søkeresultater",
+    "noResults": "Fant ingen steder",
+    "failed": "{{source}} svarer ikke",
+    "retry": "Prøv igjen",
+    "adding": "Legger til {{name}}…",
+    "addFailed": "Kunne ikke legge til {{name}}. Prøv igjen."
+  },
+  "place": {
+    "updatedJustNow": "Oppdatert nettopp",
+    "updated": "Oppdatert {{ago}}",
+    "loading": "Laster værvarsel…",
+    "loadFailed": "Kunne ikke laste værvarselet.",
+    "retry": "Prøv igjen",
+    "currentTemperature": "Temperatur nå",
+    "sourceNotResponding": "Kunne ikke laste værvarselet: {{source}} svarer ikke.",
+    "refreshFailed": "Kunne ikke oppdatere værvarselet.",
+    "refreshSourceNotResponding": "Kunne ikke oppdatere: {{source}} svarer ikke.",
+    "refreshNotCovered": "Kunne ikke oppdatere: {{source}} dekker ikke dette stedet.",
+    "notCovered": "{{source}} dekker ikke dette stedet. Velg en annen kilde for det.",
+    "changeSource": "Bytt kilde"
+  },
+  "current": {
+    "title": "Været nå",
+    "details": "Detaljer",
+    "feelsLike": "Føles som {{value}}",
+    "highShort": "Maks {{value}}",
+    "lowShort": "Min {{value}}",
+    "high": "Høyest {{value}}",
+    "low": "Lavest {{value}}",
+    "wind": "Vind",
+    "gusts": "Vindkast {{value}}",
+    "precipitation": "Nedbør",
+    "humidity": "Luftfuktighet",
+    "pressure": "Lufttrykk",
+    "cloudCover": "Skydekke"
+  },
+  "precipitation": {
+    "chance": "{{chance}} sjanse",
+    "rangeSpoken": "{{low}} til {{high}}",
+    "heading": "Nedbør",
+    "headingWithUnit": "Nedbør · {{unit}}"
+  },
+  "hourly": {
+    "heading": "Neste 48 timer",
+    "headingWithZone": "Neste 48 timer · {{zone}}-tid",
+    "now": "Nå"
+  },
+  "chart": {
+    "label": "Graf over de neste 48 timene. Bruk piltastene venstre og høyre for å gå gjennom hver time.",
+    "precipitationUnit": "Nedbør {{unit}}",
+    "windUnit": "Vind {{unit}}",
+    "windUnitWithGusts": "Vind {{unit}} (vindkast)",
+    "at": "{{day}} kl. {{time}}",
+    "feelsLike": "Føles som",
+    "precipitation": "Nedbør",
+    "chance": "Nedbørsjanse",
+    "wind": "Vind",
+    "gusts": "Vindkast"
+  },
+  "daily": {
+    "heading_one": "{{count}} dag",
+    "heading_other": "{{count}} dager",
+    "today": "I dag",
+    "low": "Lavest {{value}}",
+    "high": "Høyest {{value}}",
+    "intervalHourly": "Hver time",
+    "intervalEveryHours": "Hver {{hours}}. time",
+    "intervalsRegion": "Varselintervaller for {{day}}"
+  },
+  "warnings": {
+    "title": "Farevarsler",
+    "level": {
+      "yellow": "Gult farevarsel",
+      "orange": "Oransje farevarsel",
+      "red": "Rødt farevarsel"
+    },
+    "at": "{{day}} kl. {{time}}",
+    "activeRange": "Nå – {{end}}",
+    "range": "{{start}} – {{end}}",
+    "more_one": "+{{count}} farevarsel til",
+    "more_other": "+{{count}} farevarsler til",
+    "unavailable": "Farevarsler utilgjengelige · {{source}}",
+    "untilFurtherNotice": "Inntil videre",
+    "fromUntilFurtherNotice": "Fra {{start}} inntil videre",
+    "close": "Lukk",
+    "whatToExpect": "Hva du kan vente",
+    "whatToDo": "Hva du bør gjøre",
+    "issued": "Sendt ut {{time}} · sjekket {{ago}}",
+    "issuedJustChecked": "Sendt ut {{time}} · sjekket nettopp",
+    "sourceLink": "Farevarsler fra {{source}}",
+    "smhiNotice": "Tidspunktene kan avvike fra smhi.se. Se smhi.se for farevarsler i sanntid.",
+    "dwdSourceNote": "Kilde: Deutscher Wetterdienst",
+    "meteoalarmNotice": "Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to <site>www.meteoalarm.org</site>.",
+    "pill_one": "{{event}} +{{count}}",
+    "pill_other": "{{event}} +{{count}}",
+    "credit": "Farevarsler:"
+  },
+  "conditions": {
+    "clear": "Klarvær",
+    "mostly-clear": "Lettskyet",
+    "partly-cloudy": "Delvis skyet",
+    "mostly-cloudy": "Skyet",
+    "overcast": "Overskyet",
+    "haze": "Dis",
+    "fog": "Tåke",
+    "dust": "Støv",
+    "smoke": "Røyk",
+    "drizzle": "Duskregn",
+    "light-rain-showers": "Lette regnbyger",
+    "light-rain": "Lett regn",
+    "light-sleet-showers": "Lette sluddbyger",
+    "light-sleet": "Lett sludd",
+    "light-snow-showers": "Lette snøbyger",
+    "light-snow": "Lett snø",
+    "rain-showers": "Regnbyger",
+    "rain": "Regn",
+    "sleet-showers": "Sluddbyger",
+    "sleet": "Sludd",
+    "snow-showers": "Snøbyger",
+    "snow": "Snø",
+    "heavy-rain-showers": "Kraftige regnbyger",
+    "heavy-rain": "Kraftig regn",
+    "heavy-sleet-showers": "Kraftige sluddbyger",
+    "heavy-sleet": "Kraftig sludd",
+    "heavy-snow-showers": "Kraftige snøbyger",
+    "heavy-snow": "Kraftig snø",
+    "hail-showers": "Haglbyger",
+    "freezing-drizzle": "Underkjølt duskregn",
+    "freezing-rain": "Underkjølt regn",
+    "thundershowers": "Regnbyger og torden"
+  },
+  "source": {
+    "official": "{{name}} · Offisiell · {{country}}",
+    "officialVia": "{{name}} · Offisiell · {{country}} via {{wrapper}}",
+    "aggregator": "{{name}} · Flere modeller",
+    "officialBadge": "Offisiell · {{country}}",
+    "officialBadgeVia": "Offisiell · {{country}} via {{wrapper}}",
+    "aggregatorBadge": "Flere modeller",
+    "names": {
+      "fmi": "FMI",
+      "smhi": "SMHI",
+      "metno": "Meteorologisk institutt",
+      "nws": "NWS",
+      "dwd": "DWD",
+      "openmeteo": "Open-Meteo"
+    }
+  },
+  "sourcePicker": {
+    "source": "Kilde",
+    "default": "Standard",
+    "note": "Bare kilder som dekker dette stedet vises.",
+    "remove": "Fjern sted",
+    "loading": "Laster kilder…",
+    "loadFailed": "Kunne ikke laste kilder.",
+    "retry": "Prøv igjen"
+  },
+  "pager": {
+    "places": "Steder",
+    "currentLocation": "Min posisjon, {{name}}"
+  },
+  "settings": {
+    "open": "Innstillinger",
+    "title": "Innstillinger",
+    "back": "Tilbake",
+    "addPlace": "Legg til sted",
+    "places": "Steder",
+    "currentLocation": "Min posisjon",
+    "placeSummary": "{{detail}} · {{source}}",
+    "moveUp": "Flytt {{name}} opp",
+    "moveDown": "Flytt {{name}} ned",
+    "about": "Om",
+    "aboutLicense": "Åpen kildekode · MIT",
+    "units": "Enheter",
+    "sourcesAndAttributions": "Kilder og kreditering",
+    "placeNavigation": "Navigasjon mellom steder",
+    "placeNavigationOptions": {
+      "tabs": "Stedsfaner",
+      "sidebar": "Sidefelt med steder"
+    }
+  },
+  "units": {
+    "hpa": "hPa",
+    "inHg": "inHg",
+    "unitSystem": "Enhetssystem",
+    "metric": "Metrisk",
+    "imperial": "Imperial",
+    "metricSummary": "°C, mm, hPa",
+    "imperialSummary": "°F, in, inHg",
+    "windSpeed": "Vindhastighet",
+    "windFollows": "Følger enhetssystemet",
+    "windSpeedUnits": {
+      "m/s": "m/s",
+      "km/h": "km/t",
+      "mph": "mph"
+    }
+  },
+  "wind": {
+    "from": "fra {{direction}}",
+    "directions": {
+      "N": "nord",
+      "NE": "nordøst",
+      "E": "øst",
+      "SE": "sørøst",
+      "S": "sør",
+      "SW": "sørvest",
+      "W": "vest",
+      "NW": "nordvest"
+    },
+    "shortDirections": {
+      "N": "N",
+      "NE": "NØ",
+      "E": "Ø",
+      "SE": "SØ",
+      "S": "S",
+      "SW": "SV",
+      "W": "V",
+      "NW": "NV"
+    }
+  },
+  "errors": {
+    "unknown": "Noe gikk galt"
+  },
+  "attributions": {
+    "title": "Kilder og kreditering",
+    "intro": "Vindy Weather viser data fra disse tjenestene. Hver av dem krediteres slik lisensen krever.",
+    "names": {
+      "geonames": "GeoNames",
+      "openstreetmap": "OpenStreetMap",
+      "meteocons": "Meteocons"
+    },
+    "uses": {
+      "officialForecasts": "Offisielle værvarsler · {{country}}",
+      "officialForecastsVia": "Offisielle værvarsler · {{country}} via {{wrapper}}",
+      "officialWarningsVia": "Offisielle farevarsler · {{country}} via {{wrapper}}",
+      "aggregatorForecasts": "Værvarsler og stedssøk · Flere modeller",
+      "placeSearch": "Stedsnavn i søk",
+      "currentLocation": "Navn for posisjonen din",
+      "weatherIcons": "Værikoner"
+    }
+  },
+  "location": {
+    "use": "Bruk min posisjon",
+    "finding": "Finner posisjonen din…",
+    "problems": {
+      "denied": "Posisjonstilgang er blokkert, så ingenting ble lagt til. For å bruke posisjonen din må du tillate posisjonstilgang for dette nettstedet i nettleserinnstillingene og prøve igjen.",
+      "unavailable": "Kunne ikke finne posisjonen din. Prøv igjen.",
+      "noPlace": "Fant ikke noe sted her",
+      "notAvailable": "Min posisjon er ikke tilgjengelig på denne instansen",
+      "nominatimUnavailable": "Nominatim svarer ikke. Prøv igjen.",
+      "failed": "Kunne ikke legge til posisjonen din. Prøv igjen."
+    },
+    "accessOff": "Posisjonstilgang er av",
+    "accessOffHelp": "Tillat posisjonstilgang for dette nettstedet i nettleserinnstillingene for å holde dette værvarselet oppdatert, eller fjern posisjonen din.",
+    "retry": "Prøv igjen",
+    "remove": "Fjern min posisjon",
+    "nameCredit": "Stedsnavn:"
+  },
+  "placeTabs": {
+    "addPlace": "Legg til sted",
+    "scrollBack": "Rull til venstre",
+    "scrollForward": "Rull til høyre"
+  }
+}

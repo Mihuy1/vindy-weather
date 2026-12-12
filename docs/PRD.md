@@ -76,7 +76,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 - Light or dark follows the system setting
 - Offline, the app shows the cached forecast, labelled "updated X ago"
 - A forecast refreshes when the app or the place is opened, but only after the cached forecast's expiry. Pull-to-refresh is also available. Nothing refreshes in the background.
-- English UI, with translation set up from day one
+- The UI comes in English, Finnish, Swedish and Norwegian Bokmål. The UI language follows the browser's preferred languages, with a Language setting to choose one. Warnings and the names of places found in search or for the current location come in the UI language when their source has it, otherwise in English. Places keep the name they were added with. Wording follows each country's own weather service ([translations.md](translations.md))
 
 **Platforms and deployments**
 - An installable web app (PWA): iOS Safari 16.4 or later, plus current Chrome, Edge and Firefox
@@ -98,7 +98,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 
 - Comparing sources side by side (the data model allows it, but v1 has no UI for it)
 - Home-screen widgets
-- More languages: Finnish, Swedish, Norwegian first
+- More languages, Norwegian Nynorsk first
 - Observations from the nearest weather station
 - "Rain starting soon" notifications
 - Radar for SMHI and MET Norway (needs an image-processing job)
