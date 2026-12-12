@@ -45,8 +45,9 @@ export async function startApp({
   places: injectedPlaces,
   navigation = createHistoryNavigation(),
 }: AppDeps): Promise<ReactElement> {
-  await applyUiLanguage(resolveUiLanguage(language()));
   const places = injectedPlaces ?? (await loadPlacesStore(storage));
+  const initialLanguage = places.getSnapshot().uiLanguage ?? resolveUiLanguage(language());
+  await applyUiLanguage(initialLanguage);
   const api = createApi(fetch, apiBaseUrl);
   const queryClient = createQueryClient();
   const currentLocation = createCurrentLocation({ api, geolocation, places, queryClient, timeZone });

@@ -180,12 +180,18 @@
     "about": "About",
     "aboutLicense": "Open source · MIT",
     "units": "Units",
+    "language": "Language",
     "sourcesAndAttributions": "Sources and attributions",
     "placeNavigation": "Place navigation",
     "placeNavigationOptions": {
       "tabs": "Place tabs",
       "sidebar": "Place sidebar"
     }
+  },
+  "language": {
+    "title": "Language",
+    "automatic": "Automatic",
+    "automaticSummary": "Automatic · {{language}}"
   },
   "units": {
     "hpa": "hPa",

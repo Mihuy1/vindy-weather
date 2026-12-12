@@ -8,6 +8,13 @@ import sv from "./sv.json";
 export const UI_LANGUAGES = ["en", "fi", "sv", "nb"] as const;
 export type UiLanguage = (typeof UI_LANGUAGES)[number];
 
+export const UI_LANGUAGE_NAMES: Readonly<Record<UiLanguage, string>> = {
+  en: "English",
+  fi: "Suomi",
+  sv: "Svenska",
+  nb: "Norsk bokmål",
+};
+
 type TranslationTree<T> = {
   [K in keyof T]: T[K] extends Record<string, unknown> ? TranslationTree<T[K]> : string;
 };
@@ -67,10 +74,10 @@ i18n.use(initReactI18next).init({
 });
 
 export async function applyUiLanguage(language: UiLanguage): Promise<void> {
-  if (i18n.language !== language) {
-    await i18n.changeLanguage(language);
-  }
   if (typeof document !== "undefined") {
     document.documentElement.lang = language;
+  }
+  if (i18n.language !== language) {
+    await i18n.changeLanguage(language);
   }
 }

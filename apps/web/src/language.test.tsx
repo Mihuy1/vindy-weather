@@ -125,3 +125,141 @@ describe("automatic UI language", () => {
     expect(within(daily).getByRole("region", { name: "Ennusteen aikavälit, tänään" })).toBeTruthy();
   });
 });
+
+describe("language setting", () => {
+  it("switches to Svenska at once, updates html lang and the Settings row, and returns to Automatic", async () => {
+    const app = await openHelsinki({ language: "fi-FI" });
+    expect(document.documentElement.lang).toBe("fi");
+
+    await app.user.click(screen.getByRole("button", { name: "Asetukset" }));
+    await screen.findByRole("heading", { level: 1, name: "Asetukset" });
+
+    const languageRow = screen.getByRole("button", { name: /^Kieli/ });
+    expect(languageRow.textContent).toContain("Automaattinen · Suomi");
+
+    await app.user.click(languageRow);
+    await screen.findByRole("heading", { level: 1, name: "Kieli" });
+
+    const radios = screen.getAllByRole("radio");
+    expect(radios).toHaveLength(5);
+    expect((screen.getByRole("radio", { name: "Automaattinen" }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("radio", { name: "English" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Suomi" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Svenska" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Norsk bokmål" })).toBeTruthy();
+
+    await app.user.click(screen.getByRole("radio", { name: "Svenska" }));
+
+    expect(document.documentElement.lang).toBe("sv");
+    expect(await screen.findByRole("heading", { level: 1, name: "Språk" })).toBeTruthy();
+    expect((screen.getByRole("radio", { name: "Svenska" }) as HTMLInputElement).checked).toBe(true);
+
+    await app.user.click(screen.getByRole("button", { name: "Tillbaka" }));
+    await screen.findByRole("heading", { level: 1, name: "Inställningar" });
+    const swedishRow = screen.getByRole("button", { name: /^Språk/ });
+    expect(swedishRow.textContent).toContain("Svenska");
+    expect(swedishRow.textContent).not.toContain("Automatiskt");
+
+    await app.user.click(screen.getByRole("button", { name: "Tillbaka" }));
+    expect(await screen.findByRole("region", { name: "Aktuellt väder" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Kommande 48 timmar" })).toBeTruthy();
+
+    await app.user.click(screen.getByRole("button", { name: "Inställningar" }));
+    await screen.findByRole("heading", { level: 1, name: "Inställningar" });
+    await app.user.click(screen.getByRole("button", { name: /^Språk/ }));
+    await screen.findByRole("heading", { level: 1, name: "Språk" });
+
+    await app.user.click(screen.getByRole("radio", { name: "Automatiskt" }));
+
+    expect(document.documentElement.lang).toBe("fi");
+    expect(await screen.findByRole("heading", { level: 1, name: "Kieli" })).toBeTruthy();
+    expect((screen.getByRole("radio", { name: "Automaattinen" }) as HTMLInputElement).checked).toBe(true);
+
+    await app.user.click(screen.getByRole("button", { name: "Takaisin" }));
+    await screen.findByRole("heading", { level: 1, name: "Asetukset" });
+    expect(screen.getByRole("button", { name: /^Kieli/ }).textContent).toContain("Automaattinen · Suomi");
+  });
+
+  it("keeps the chosen UI language across a reload", async () => {
+    const app = await openHelsinki({ language: "en-FI" });
+
+    await app.user.click(screen.getByRole("button", { name: "Settings" }));
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
+    await app.user.click(screen.getByRole("button", { name: /^Language/ }));
+    await screen.findByRole("heading", { level: 1, name: "Language" });
+
+    await app.user.click(screen.getByRole("radio", { name: "Norsk bokmål" }));
+    expect(document.documentElement.lang).toBe("nb");
+    expect(await app.storedPlaces()).toMatchObject({ version: 4, uiLanguage: "nb" });
+
+    await app.remount();
+
+    expect(document.documentElement.lang).toBe("nb");
+    expect(await screen.findByRole("region", { name: "Været nå" })).toBeTruthy();
+    await app.user.click(screen.getByRole("button", { name: "Innstillinger" }));
+    await screen.findByRole("heading", { level: 1, name: "Innstillinger" });
+    expect(screen.getByRole("button", { name: /^Språk/ }).textContent).toContain("Norsk bokmål");
+  });
+
+  it("migrates a stored v3 state to v4 with places and settings kept and Automatic", async () => {
+    const app = await renderApp({
+      language: "en-US",
+      viewportWidth: 1024,
+      stored: {
+        [PLACES_KEY]: {
+          version: 3,
+          places: [HELSINKI],
+          lastViewedPlaceId: HELSINKI.id,
+          unitSystem: "imperial",
+          windSpeedUnit: "km/h",
+          placeNavigation: "sidebar",
+        },
+      },
+    });
+    await screen.findByRole("heading", { level: 1, name: "Helsinki" });
+    expect(document.documentElement.lang).toBe("en");
+
+    await app.user.click(screen.getByRole("button", { name: "Settings" }));
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
+
+    const unitGroup = screen.getByRole("group", { name: /^Unit system/ });
+    expect((within(unitGroup).getByRole("radio", { name: "Imperial" }) as HTMLInputElement).checked).toBe(true);
+    const windGroup = screen.getByRole("group", { name: /^Wind speed/ });
+    expect((within(windGroup).getByRole("radio", { name: "km/h" }) as HTMLInputElement).checked).toBe(true);
+    const navGroup = screen.getByRole("group", { name: /^Place navigation/ });
+    expect((within(navGroup).getByRole("radio", { name: "Place sidebar" }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("button", { name: /^Language/ }).textContent).toContain("Automatic · English");
+
+    await app.user.click(screen.getByRole("button", { name: /^Language/ }));
+    await app.user.click(screen.getByRole("radio", { name: "Suomi" }));
+    expect(await app.storedPlaces()).toEqual({
+      version: 4,
+      places: [HELSINKI],
+      lastViewedPlaceId: HELSINKI.id,
+      unitSystem: "imperial",
+      windSpeedUnit: "km/h",
+      placeNavigation: "sidebar",
+      uiLanguage: "fi",
+    });
+  });
+
+  it("works on larger screens with back navigation", async () => {
+    const app = await openHelsinki({ language: "en-GB", viewportWidth: 1024 });
+
+    await app.user.click(screen.getByRole("button", { name: "Settings" }));
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
+
+    await app.user.click(screen.getByRole("button", { name: /^Language/ }));
+    await screen.findByRole("heading", { level: 1, name: "Language" });
+
+    await app.user.click(screen.getByRole("radio", { name: "Svenska" }));
+    expect(document.documentElement.lang).toBe("sv");
+    expect(await screen.findByRole("heading", { level: 1, name: "Språk" })).toBeTruthy();
+
+    await app.user.click(screen.getByRole("button", { name: "Tillbaka" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Inställningar" })).toBeTruthy();
+
+    await app.user.click(screen.getByRole("button", { name: "Tillbaka" }));
+    expect(await screen.findByRole("region", { name: "Aktuellt väder" })).toBeTruthy();
+  });
+});
