@@ -1,6 +1,6 @@
 # Sources: research notes
 
-> Facts checked 2026-11-23 against official docs, plus direct probes of the endpoints. DWD checked 2026-11-28, and DWD's attribution wording and Bright Sky's limits 2026-12-09. "Probe" means verified by a live request that day. Items marked **Unverified** still need confirming.
+> Facts checked 2026-11-23 against official docs, plus direct probes of the endpoints. DWD, Keskkonnaagentuur and MeteoAlarm checked 2026-11-28, DWD's attribution wording and Bright Sky's limits 2026-12-09, and MeteoAlarm's endpoints 2026-12-12. "Probe" means verified by a live request that day. Items marked **Unverified** still need confirming.
 > These are facts, not decisions. Which sources ship is decided in the PRD. Terms follow [GLOSSARY.md](../GLOSSARY.md).
 
 ## Summary
@@ -14,6 +14,8 @@
 | Open-Meteo | Global | JSON | No | Yes (`*`) | CC BY 4.0, **free tier non-commercial** | No | No |
 | DWD via Bright Sky | Germany (MOSMIX stations worldwide, sparse outside Germany) | JSON (wrapper of DWD open data) | No | Yes (`*`) | DWD terms (CC BY 4.0) | Yes (point query, Germany) | Yes (DWD WMS, `*`) |
 | DWD direct | Germany-focused stations and models | Raw files (KMZ/XML, GRIB2, HDF5) | No | **No** (opendata.dwd.de) | CC BY 4.0 | JSON and CAP files | WMS, RADOLAN files |
+| Keskkonnaagentuur | Estonia | XML, national text forecast only | No | **No** | Attribution and link required, commercial use not stated | Via MeteoAlarm | Yes (WMS and tiles, `*`) |
+| MeteoAlarm | 39 European countries, not Russia | JSON / Atom (CAP 1.2) | No (feeds) | **No** (feeds) | CC BY 4.0 plus redistribution rules | Yes (warnings only) | No |
 
 ## Country coverage (2026-11-28)
 
@@ -25,7 +27,9 @@ Which sources serve which countries. Facts only; the default source per country 
 | Sweden | SMHI | SMHI | SMHI JSON |
 | Norway | MET Norway | MET Norway | MET MetAlerts |
 | United States | NWS | NWS | NWS alerts |
+| Estonia | Keskkonnaagentuur: national text only; per-place service blocked to scripted clients | FMI (Tallinn covered) or MET Norway, both official but foreign; Open-Meteo | MeteoAlarm (Keskkonnaagentuur's own warnings, polygons) |
 | Germany | DWD: MOSMIX files, no CORS | **Bright Sky** (wrapper of DWD) | Bright Sky `/alerts` (DWD's warnings, point query) |
+| Russia | No usable official API | Open-Meteo or MET Norway (both global) | None (not in MeteoAlarm) |
 
 ## Warnings (probe, 2026-11-26)
 
@@ -36,6 +40,7 @@ Which sources serve which countries. Facts only; the default source per country 
 | MET Norway | `https://api.met.no/weatherapi/metalerts/2.0/current.json?lat&lon&lang=en` | Yes | `awareness_level` "2; yellow; Moderate", `riskMatrixColor` | no, en | `geographicDomain` land or marine. Same User-Agent rules as Locationforecast. `Expires` about 3 min |
 | NWS | `https://api.weather.gov/alerts/active?point=lat,lon` | Yes, and needed: 684 of 708 active alerts had no geometry (zone-based) | `severity` Minor / Moderate / Severe / Extreme, no colours | en | Includes watches, advisories and statements, many marine (Small Craft Advisory was 248 of 708) |
 | DWD via Bright Sky (probe, 2026-11-28) | `https://api.brightsky.dev/alerts?lat&lon` | Yes: returns the municipality warn cell (`location.warn_cell_id`, name, district, state) and its alerts | `severity` minor / moderate / severe / extreme (DWD levels 1–4) | de, en (`headline_*`, `description_*`, `instruction_*`, `event_*`) | Germany only. About 1 KB per alert. CORS `*`. Taken from DWD's CAP `COMMUNEUNION_DWD_STAT` files |
+| MeteoAlarm (probe, 2026-11-28) | `https://feeds.meteoalarm.org/api/v1/warnings/feeds-{country}` (JSON) | No: national feed. Estonia has polygons; Germany only region codes; France mostly region codes | `awareness_level` "2; yellow; Moderate", "3; orange; Severe", "4; red; Extreme"; "1; green; Minor" is an all-clear | The national service's language plus en-GB (et/en, fr/en; Germany 8 languages) | No CORS, no conditional requests. Keeps ended warnings in the feed. Estonia 235 KB, France 530 KB, Germany 8.8 MB. Terms below |
 
 **FMI's feed in detail** (saved response, 2026-11-26): 4 alerts, 705 KB. Each alert has three `<info>` blocks (fi-FI, sv-FI, en-GB) with the same times and areas. The level is a `<parameter>` with `valueName` `color`. Every `<area>` (a municipality, a region such as Ostrobothnia, or a sea area such as The Quark) has its own `areaDesc` and one or more `<polygon>`s, 49 English areas and 10,749 points in all. No `<instruction>` was present. Each `<info>` has an `<eventCode>` such as `trafficWeather` or `seaWind`. Sea-area polygons are coarse near the coast: Hanko (59.8236, 22.9681) and Kaskinen (62.3844, 21.2231) fall inside a sea area's polygon, while Helsinki, Pori, Rauma, Turku and Kotka do not. So the FMI adapter drops every alert whose event code starts with `sea` (`seaWind` and the other sea-area codes): the point-in-polygon check alone would show sea warnings to coastal places on land, which PRD §6 and spec #57 rule out.
 
@@ -324,6 +329,42 @@ Which sources serve which countries. Facts only; the default source per country 
 ### DWD warnings and radar (probe)
 - `https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json`: JSONP (`warnWetter.loadWarnings({...});`), CORS `*`, 328 KB, keyed by region, `level` 1–4. The municipality version has SVG paths in screen coordinates, not lat/lon. CAP 1.2 zips under `https://opendata.dwd.de/weather/alerts/cap/`, no CORS.
 - WMS `https://maps.dwd.de/geoserver/dwd/wms`, CORS `*`, layer `dwd:Niederschlagsradar` and others, 5-minute frames for about the last 3 days, access constraints https://www.dwd.de/copyright, no fees.
+
+## Keskkonnaagentuur (Estonian Environment Agency, probe, 2026-11-28)
+- **National text forecast only.** `https://www.ilmateenistus.ee/ilma_andmed/xml/forecast.php` (`?lang=eng`, `?lang=rus`): 4 days split into day and night, with min and max temperature, a `phenomenon` label and prose, plus 6 fixed places and some wind stations. No lat/lon query, no hours, no precipitation amount. About 8 KB, `max-age=60`, no `ETag` or 304. **No CORS.** Docs: https://www.ilmateenistus.ee/teenused/ilmainfo/eesti-prognoos-xml/
+- The website's per-place forecast uses `https://ilmmicroservice.envir.ee/api/forecasts/modelForecastByLocation?locationId={id}&lang=et` (plus `&coordinates=lat;lon`), read as plain JSON. Every scripted request got `ENHANCE_YOUR_CALM` or an empty reply (9 attempts, plain and with browser headers). **Unverified:** its format and terms. Place ids come from `https://www.ilmateenistus.ee/wp-json/emhi/locationAutocomplete?location={name}` (Estonia only).
+- Terms (Estonian, on the XML page): the published data may be reused if Keskkonnaagentuur is named as the source with a link to www.ilmateenistus.ee. Commercial use isn't mentioned.
+- Warnings: `…/xml/hoiatus.php` was empty while MeteoAlarm had 6 active Estonian warnings, so MeteoAlarm is the usable path.
+- Radar: WMS `https://ilmgs.envir.ee/geoserver/ilm/wms` (layer `cmp_cap`, EPSG:3857 available) and tiles `https://tiles.envir.ee/tm/tms/1.0.0/ilmateenistus-radar@LEST/{z}/{x}/{y}.png` (Estonian grid, JPEG), both CORS `*`.
+- FMI covers Tallinn (see FMI coverage) and MET Norway covers all of Estonia.
+
+## MeteoAlarm (EUMETNET, probe, 2026-11-28)
+- Official warnings from 39 European national services in one CAP 1.2 format, run for EUMETNET by GeoSphere Austria. No key. Countries: andorra, austria, belgium, bosnia-herzegovina, bulgaria, croatia, cyprus, czechia, denmark, estonia, finland, france, germany, greece, hungary, iceland, ireland, israel, italy, latvia, lithuania, luxembourg, malta, moldova, montenegro, netherlands, norway, poland, portugal, republic-of-north-macedonia, romania, serbia, slovakia, slovenia, spain, sweden, switzerland, ukraine, united-kingdom. Not Russia (404).
+- JSON per country: `https://feeds.meteoalarm.org/api/v1/warnings/feeds-{country}`, `{"warnings":[{"alert":{…, "info":[…]}, "uuid"}]}`, one `info` per language with `event`, `headline`, `description`, `instruction`, `onset`, `expires`, `senderName`, `web`, `parameter` (`awareness_level`, `awareness_type`) and `area` (`polygon` or `geocode`). Not in MeteoAlarm's documentation, see [MeteoAlarm's endpoints](#meteoalarms-endpoints-probe-2026-12-12). The documented Atom feed (`/feeds/meteoalarm-legacy-atom-{country}`) leaves out levels and types.
+- The feed also holds warnings that have ended (an Estonian one that expired 2026-11-22 was still listed on 2026-11-28) and `1; green` all-clear messages (70 of 98 Estonian `info` blocks). Filter on `expires` and level.
+- `awareness_type`: 1 Wind, 2 snow-ice, 3 Thunderstorm, 4 Fog, 5 high-temperature, 6 low-temperature, 7 coastalevent, 8 forest-fire, 9 avalanches, 10 Rain, 12 flooding, 13 rain-flood, 14 Marine-Hazard, 15 Drought. Estonia's sea-area warnings ("Northern Baltic Sea") are type 1 Wind, so marine warnings can't be dropped by type alone. Parse level and type by the leading number; letter case varies by country.
+- Areas: Estonia sends polygons. Germany sends only region codes (EMMA_ID such as `DE411`, plus `WARNCELLID`), and France mostly NUTS3 codes (`FR718`) with a few polygons. The shapes are in `MeteoAlarm_Geocodes_2026_11_13.json` (31 MB GeoJSON, 2,019 areas) with an alias table, in https://gitlab.com/meteoalarm-pm-group/documents. **Unverified:** that file's licence.
+- Headers: `cache-control: max-age=0, private, must-revalidate`, no `ETag` or `Last-Modified`, no 304. No CORS.
+- Newer APIs: MeteoGate `https://api.meteogate.eu/warnings/` (OGC EDR, no key, CORS `*`, needs a `datetime` window under 24 hours, pages of 100, documented 10-minute delay). MeteoAlarm's own EDR API and MQTT need a token for approved re-users.
+- **Terms** (https://meteoalarm.org/en/terms-and-conditions, last updated 2024-03-15, text from `https://cms-visualization.meteoalarm.org/api/v1/content-pages/terms-and-conditions?locale=en`): terms equivalent to CC BY 4.0, plus:
+  - Modified information must be redistributed together with the unmodified original.
+  - Information for one country must show the name of that country's national service. Information spanning several countries must show "EUMETNET – MeteoAlarm".
+  - The time of issue must be included.
+  - Internet applications must link to www.meteoalarm.org.
+  - Delivery must be real time: **on average under 5 minutes behind MeteoAlarm, never more than 10.**
+  - Redistributors must publish: "Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to www.meteoalarm.org."
+
+### Estonia's feed in practice (saved response, 2026-12-12)
+- 89 alerts, 392 KB, each with an `et-EE` and an `en-GB` `info`. 77 were `Update`s carrying `references`; none of the alerts they referenced was still in the feed. Every alert had `status` `Actual`; there was no `Cancel`.
+- English county areas are "Hiiu county", "Harju county" and so on, with one to five polygons each (islands and coast). The sea, lake and port areas are "Western Gulf of Finland", "Eastern Gulf of Finland", "Northern Baltic Sea", "Northern Gulf of Riga", "Moonsund", "Lake Peipus" and "Port of Tallinn". Haapsalu (58.9431, 23.5414) lies inside Moonsund's polygon.
+- `event` is Keskkonnaagentuur's own name with its own level, such as "Snow Level 1" on a yellow (`2; yellow`) warning. `instruction` was always the link `https://www.rescue.ee/en`, and `web` Keskkonnaagentuur's warnings page `https://www.ilmateenistus.ee/ilm/prognoosid/hoiatused/`, not meteoalarm.org.
+- Only yellow and green levels were present; orange and red are covered by editing `awareness_level` in the tests.
+
+### MeteoAlarm's endpoints (probe, 2026-12-12)
+- **The per-country JSON is not a documented API.** `https://feeds.meteoalarm.org/` lists only the per-country Atom feeds (`/feeds/meteoalarm-legacy-atom-{country}`, with WebSub) and links to the API portal `https://api.meteoalarm.org/`. The portal lists MeteoGate's public OGC EDR and MQTT (WIS2) access, MeteoAlarm's direct EDR and MQTT APIs (token, "for re-users with high customer reach"), a Metadata API v0.1, the Hub API for member services, and the Atom feeds. `/api/v1/warnings/feeds-{country}` appears nowhere; `/api/v1` and `/api/v1/warnings` answer 404. The data's licence (CC BY 4.0 plus the terms above) is the same whichever way it is fetched.
+- Each Atom entry links its warning's CAP XML at `https://feeds.meteoalarm.org/api/v1/warnings/feeds-{country}/{uuid}` (`type="application/cap+xml"`), so the per-country JSON is the collection behind links MeteoAlarm publishes, but nothing promises it stays.
+- The Atom feed has one entry per polygon and only current, non-green warnings (12 entries for Estonia against 89 alerts in the JSON). The level is only in the entry title ("Yellow Snow-ice Warning issued for Estonia - Hiiu county"). It answered 406 to `Accept: application/atom+xml` and once 500, and 200 to `Accept: */*`.
+- MeteoGate is documented and free, but 10 minutes behind, which breaks MeteoAlarm's 5-minute average. The token APIs need an application. So Vindy uses the per-country JSON and relies on saved-response tests to notice a change.
 
 ## Daily condition: how others choose one
 

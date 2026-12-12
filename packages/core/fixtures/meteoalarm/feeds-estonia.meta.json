@@ -1,0 +1,10 @@
+{
+  "url": "https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia",
+  "status": 200,
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "last-modified": null,
+    "etag": null
+  },
+  "recordedAt": "2026-12-12T07:49:26.981Z"
+}

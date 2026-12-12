@@ -60,5 +60,8 @@ export { nwsWarnings } from "./nws/warnings.ts";
 export { dwd } from "./dwd/dwd.ts";
 export { dwdWarnings } from "./dwd/warnings.ts";
 export { BRIGHT_SKY_WRAPPER, DWD_ATTRIBUTION } from "./dwd/attribution.ts";
+export { METEOALARM_COUNTRIES, METEOALARM_WRAPPER, meteoalarmWarningsSource } from "./meteoalarm/countries.ts";
+export type { MeteoalarmCountry } from "./meteoalarm/countries.ts";
+export { METEOALARM_WARNINGS, meteoalarmFeedUrl } from "./meteoalarm/warnings.ts";
 export { ALL_SOURCES, SOURCE_NAMES, coveringSources, defaultSource, hasNationalSource } from "./sources.ts";
 export { nationalSource, warningsSource } from "./policy.ts";

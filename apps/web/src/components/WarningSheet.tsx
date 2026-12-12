@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { warningsSource, type Warning, type WarningsSource } from "@vindy/core";
+import { METEOALARM_WRAPPER, warningsSource, type Warning, type WarningsSource } from "@vindy/core";
 import { useCallback, useId, useRef, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { useFormatter, useServices } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { warningsQuery } from "../query.ts";
@@ -115,7 +115,15 @@ function SheetContent({ warning, source, fetchedAt, timeZone, onClose }: SheetCo
         {warning.instruction && (
           <>
             <h3 className="warn-k">{t("warnings.whatToDo")}</h3>
-            <p className="warn-text">{warning.instruction}</p>
+            <p className="warn-text">
+              {/^https?:\/\/\S+$/.test(warning.instruction) ? (
+                <a href={warning.instruction} target="_blank" rel="noreferrer">
+                  {warning.instruction}
+                </a>
+              ) : (
+                warning.instruction
+              )}
+            </p>
           </>
         )}
         <p className="warn-issued">
@@ -123,6 +131,14 @@ function SheetContent({ warning, source, fetchedAt, timeZone, onClose }: SheetCo
         </p>
         {source.id === "smhi" && <p className="warn-notice">{t("warnings.smhiNotice")}</p>}
         {source.id === "dwd" && <p className="warn-notice">{t("warnings.dwdSourceNote")}</p>}
+        {source.wrapper === METEOALARM_WRAPPER && (
+          <p className="warn-notice">
+            <Trans
+              i18nKey="warnings.meteoalarmNotice"
+              components={{ site: <a href={METEOALARM_WRAPPER.url} target="_blank" rel="noreferrer" /> }}
+            />
+          </p>
+        )}
         <div className="warn-src">
           <span>
             <OfficialBadge country={source.country} wrapper={source.wrapper} /> {source.name}

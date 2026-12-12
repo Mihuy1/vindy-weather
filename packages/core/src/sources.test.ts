@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BRIGHT_SKY_WRAPPER } from "./dwd/attribution.ts";
+import { METEOALARM_WRAPPER } from "./meteoalarm/countries.ts";
 import { metno } from "./metno/metno.ts";
 import { openmeteo } from "./openmeteo/openmeteo.ts";
 import { warningsSource } from "./policy.ts";
@@ -91,7 +92,8 @@ describe("warningsSource", () => {
     ["RU", undefined],
     ["FR", undefined],
     ["DK", undefined],
-    ["EE", undefined],
+    ["EE", { id: "meteoalarm-ee", name: "Keskkonnaagentuur", country: "EE", wrapper: METEOALARM_WRAPPER }],
+    ["ee", { id: "meteoalarm-ee", name: "Keskkonnaagentuur", country: "EE", wrapper: METEOALARM_WRAPPER }],
     ["JP", undefined],
     ["SJ", undefined],
   ])("returns %s -> %j", (country, expected) => {

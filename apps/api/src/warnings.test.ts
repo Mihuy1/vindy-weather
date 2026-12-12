@@ -13,6 +13,12 @@ const RECORDED_AT = new Date(
 const smhiDir = new URL("../../../packages/core/fixtures/smhi-warnings/", import.meta.url);
 const SMHI_FEED = readFileSync(new URL("edited.json", smhiDir), "utf8");
 
+const meteoalarmDir = new URL("../../../packages/core/fixtures/meteoalarm/", import.meta.url);
+const ESTONIA_FEED = readFileSync(new URL("feeds-estonia.json", meteoalarmDir), "utf8");
+const ESTONIA_RECORDED_AT = new Date(
+  (JSON.parse(readFileSync(new URL("feeds-estonia.meta.json", meteoalarmDir), "utf8")) as { recordedAt: string }).recordedAt,
+);
+
 const YLIVIESKA = { country: "FI", lat: "64.0722", lon: "24.5336" };
 const PORI = { country: "FI", lat: "61.4851", lon: "21.7974" };
 const HELSINKI = { country: "FI", lat: "60.1699", lon: "24.9384" };
@@ -196,6 +202,29 @@ describe("GET /api/warnings: SMHI", () => {
     const res = await getWarnings(UPPSALA, upstream(() => new Response("<html>Maintenance</html>", { status: 200 })).fetch);
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: "SMHI isn't responding", source: "smhi" } satisfies ErrorBody);
+  });
+});
+
+describe("GET /api/warnings: MeteoAlarm", () => {
+  const KARDLA = { country: "EE", lat: "58.9978", lon: "22.7492" };
+  const TALLINN = { country: "EE", lat: "59.437", lon: "24.7536" };
+
+  it("returns Keskkonnaagentuur's county warnings for an Estonian place, with one feed fetch for every Estonian place", async () => {
+    const { fetch, calls } = upstream(() => new Response(ESTONIA_FEED, { status: 200 }));
+    const { now, advance } = clock(ESTONIA_RECORDED_AT);
+    const app = createApp({ config, fetch, now });
+
+    const kardla = (await (await app.request(warningsPath(KARDLA))).json()) as WarningsResponse;
+    advance(WARNINGS_MAX_AGE - 1);
+    const tallinn = (await (await app.request(warningsPath(TALLINN))).json()) as WarningsResponse;
+
+    expect(kardla).toMatchObject({ source: "meteoalarm-ee", fetchedAt: ESTONIA_RECORDED_AT.toISOString() });
+    expect(kardla.warnings.map((w) => [w.event, w.level, w.area, w.issued])).toEqual([
+      ["Snow Level 1", "yellow", "Hiiu county", "2026-12-12T04:16:47.000Z"],
+      ["Snowstorm Level 1", "yellow", "Hiiu county", "2026-12-12T04:16:47.000Z"],
+    ]);
+    expect(tallinn.warnings).toEqual([]);
+    expect(calls).toEqual(["https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia"]);
   });
 });
 

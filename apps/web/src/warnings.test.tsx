@@ -103,6 +103,23 @@ const OBERSTAUFEN: Place = {
   openMeteoId: "2858946",
 };
 
+const KARDLA: Place = {
+  id: "place-kardla",
+  name: "Kärdla",
+  region: "Hiiumaa",
+  country: "EE",
+  countryName: "Estonia",
+  coordinates: { lat: 58.9978, lon: 22.7492 },
+  timeZone: "Europe/Tallinn",
+  source: "openmeteo",
+  openMeteoId: "591260",
+};
+
+const METEOALARM_KARDLA = {
+  now: FIXTURES.meteoalarm.meta.recordedAt!,
+  responses: { openmeteo: FIXTURES.openmeteoKardla },
+} satisfies RenderAppOptions;
+
 const DWD_RECORDED_AT = FIXTURES.brightskyWarningsOberstaufen.meta.recordedAt!;
 const DWD_OBERSTAUFEN = {
   now: DWD_RECORDED_AT,
@@ -458,6 +475,34 @@ describe("warning sheet", () => {
     );
   });
 
+  it("names Keskkonnaagentuur on an Estonian warning, with the time of issue, MeteoAlarm's notice and a link to meteoalarm.org", async () => {
+    const app = await openPlace(KARDLA, METEOALARM_KARDLA);
+
+    const { dialog } = await openStrip(app, "Yellow warning: Snow Level 1");
+
+    expect(sheetTexts(dialog)).toEqual([
+      "Snow Level 1",
+      "Now – Sun 7:00",
+      "Hiiu county",
+      "What to expect",
+      "Heavy snowfall!",
+      "What to do",
+      "https://www.rescue.ee/en",
+      "Issued Sat 6:16 · checked just now",
+      "Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to www.meteoalarm.org.",
+    ]);
+    expect(within(dialog).getByText("Official · Estonia via MeteoAlarm")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "www.meteoalarm.org" }).getAttribute("href")).toBe(
+      "https://www.meteoalarm.org/",
+    );
+    expect(within(dialog).getByRole("link", { name: "https://www.rescue.ee/en" }).getAttribute("href")).toBe(
+      "https://www.rescue.ee/en",
+    );
+    expect(within(dialog).getByRole("link", { name: "Keskkonnaagentuur warnings" }).getAttribute("href")).toBe(
+      "https://www.ilmateenistus.ee/ilm/prognoosid/hoiatused/",
+    );
+  });
+
   it('reads "Until further notice" for a warning the source issued without an end', async () => {
     const app = await openPlace(JONKOPING, { responses: SMHI_EDITED });
 
@@ -599,6 +644,14 @@ describe("warnings attribution", () => {
     const footer = screen.getByRole("article", { name: "Oberstaufen" }).querySelector("footer")!;
     expect(await within(footer).findByRole("link", { name: "Bright Sky" })).toBeTruthy();
     expect(footer.textContent).toContain("Warnings: Based on data from Deutscher Wetterdienst · Bright Sky");
+  });
+
+  it("credits Keskkonnaagentuur and MeteoAlarm for an Estonian place's warnings", async () => {
+    await openPlace(KARDLA, METEOALARM_KARDLA);
+
+    const footer = screen.getByRole("article", { name: "Kärdla" }).querySelector("footer")!;
+    expect(await within(footer).findByRole("link", { name: "MeteoAlarm" })).toBeTruthy();
+    expect(footer.textContent).toContain("Warnings: Keskkonnaagentuur · MeteoAlarm");
   });
 
   it("credits the place source once when it is also the warnings source", async () => {

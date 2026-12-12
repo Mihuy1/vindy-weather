@@ -3,6 +3,8 @@ import { describe, test } from "vitest";
 import { parseBrightSkyForecast } from "./dwd/parse.ts";
 import { parseFmiForecast } from "./fmi/parse.ts";
 import { parseFmiWarnings } from "./fmi/warnings-parse.ts";
+import { METEOALARM_COUNTRIES } from "./meteoalarm/countries.ts";
+import { parseMeteoalarmWarnings } from "./meteoalarm/warnings-parse.ts";
 import { parseMetnoForecast } from "./metno/parse.ts";
 import { parseNwsForecast } from "./nws/parse.ts";
 import { parseOpenMeteoForecast } from "./openmeteo/parse.ts";
@@ -13,6 +15,8 @@ const fixture = (path: string) => readFileSync(new URL(`../fixtures/${path}`, im
 
 const helsinki = fixture("fmi/helsinki.xml");
 const fmiWarningsFeed = fixture("fmi-warnings/feed.xml");
+const estonia = METEOALARM_COUNTRIES.find((entry) => entry.country === "EE")!;
+const meteoalarmEstoniaFeed = fixture(`meteoalarm/${estonia.feed}.json`);
 const kiruna = fixture("smhi/kiruna.body.txt");
 const smhiWarningsFeed = fixture("smhi-warnings/edited.json");
 const oslo = fixture("metno/oslo.json");
@@ -64,6 +68,12 @@ describe("warnings parsers", () => {
   test("FMI", async ({ bench }) => {
     await bench("national feed", () => {
       parseFmiWarnings(fmiWarningsFeed);
+    }).run();
+  });
+
+  test("MeteoAlarm", async ({ bench }) => {
+    await bench("Estonia feed", () => {
+      parseMeteoalarmWarnings(meteoalarmEstoniaFeed, estonia.isLand);
     }).run();
   });
 

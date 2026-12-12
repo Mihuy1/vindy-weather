@@ -14,6 +14,10 @@ function useCreditLabels() {
     if (entry.kind === "service") {
       return { name: t(`attributions.names.${entry.id}`), use: t(`attributions.uses.${entry.use}`) };
     }
+    if (entry.kind === "warnings") {
+      const country = format.country(entry.country);
+      return { name: entry.name, use: t("attributions.uses.officialWarningsVia", { country, wrapper: entry.wrapper.name }) };
+    }
     const country = SOURCE_COUNTRY[entry.id];
     const wrapper = SOURCE_WRAPPER[entry.id];
     let use = t("attributions.uses.aggregatorForecasts");

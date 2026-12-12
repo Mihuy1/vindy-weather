@@ -98,6 +98,7 @@
     "sourceLink": "{{source}} warnings",
     "smhiNotice": "Times may differ from smhi.se. For real-time warnings, see smhi.se.",
     "dwdSourceNote": "Source: Deutscher Wetterdienst",
+    "meteoalarmNotice": "Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to <site>www.meteoalarm.org</site>.",
     "pill_one": "{{event}} +{{count}}",
     "pill_other": "{{event}} +{{count}}",
     "credit": "Warnings:"
@@ -238,6 +239,7 @@
     "uses": {
       "officialForecasts": "Official forecasts · {{country}}",
       "officialForecastsVia": "Official forecasts · {{country}} via {{wrapper}}",
+      "officialWarningsVia": "Official warnings · {{country}} via {{wrapper}}",
       "aggregatorForecasts": "Forecasts and place search · Aggregator",
       "placeSearch": "Place names in search",
       "currentLocation": "Names for your current location",

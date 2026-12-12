@@ -8,6 +8,7 @@ import {
   dwdWarnings,
   fmi,
   fmiWarnings,
+  METEOALARM_WARNINGS,
   metno,
   metnoWarnings,
   NominatimUnavailableError,
@@ -80,6 +81,7 @@ const WARNINGS_ADAPTERS: Partial<Record<WarningsSourceId, WarningsAdapter>> = {
   metno: metnoWarnings,
   nws: nwsWarnings,
   dwd: dwdWarnings,
+  ...Object.fromEntries(METEOALARM_WARNINGS.map((adapter) => [adapter.id, adapter])),
 };
 
 const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, nws, dwd, openmeteo };

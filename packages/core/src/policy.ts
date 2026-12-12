@@ -1,4 +1,5 @@
 import { BRIGHT_SKY_WRAPPER } from "./dwd/attribution.ts";
+import { METEOALARM_COUNTRIES, meteoalarmWarningsSource } from "./meteoalarm/countries.ts";
 import type { SourceId, WarningsSource } from "./types.ts";
 
 type NationalSourceId = Exclude<SourceId, "openmeteo">;
@@ -24,7 +25,9 @@ const NATIONAL_WARNINGS_SOURCES: Readonly<Record<NationalSourceId, WarningsSourc
   dwd: { id: "dwd", name: "DWD", country: "DE", wrapper: BRIGHT_SKY_WRAPPER },
 };
 
-const COUNTRY_WARNINGS_SOURCES: Readonly<Record<string, WarningsSource>> = {};
+const COUNTRY_WARNINGS_SOURCES: Readonly<Record<string, WarningsSource>> = Object.fromEntries(
+  METEOALARM_COUNTRIES.map((entry) => [entry.country, meteoalarmWarningsSource(entry)]),
+);
 
 export function nationalSource(country: string): SourceId | undefined {
   const upper = country.toUpperCase();
