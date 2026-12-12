@@ -30,7 +30,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 ## 4. Audience and goal for v1
 
 - **v1 is built for the author's own daily use**, but kept ready to go public: every source's terms respected, attribution shown, nothing personal hard-coded.
-- **v1 countries with a national source:** Finland, Sweden, Norway, the US and Germany. Places anywhere else work through Open-Meteo.
+- **v1 countries with a national source:** Finland, Sweden, Norway, the US and Germany. Places anywhere else work through Open-Meteo. Estonia also gets its own official warnings, through MeteoAlarm.
 - Name: **Vindy Weather**. The code lives in a private GitHub repo until the app goes public.
 
 ## 5. Source policy
@@ -60,7 +60,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 - Current conditions, meaning the place source's forecast for the current hour (not observations)
 - Hourly forecast for about 48 hours
 - Daily forecast for up to 10 days, or fewer if the source provides less
-- Warnings, always from **the national source of the place's country**, whatever the place source is: FMI, SMHI, MET Norway, NWS or DWD via Bright Sky. Hidden where the country has no national source. Only warnings whose area contains the place and that haven't ended are shown, each coloured by its warning level (yellow, orange or red), with at most two on the place page and the rest behind "+N more". Tapping one shows it in full, in the source's own words. Warnings are never more than 10 minutes behind the source, and offline they are hidden rather than shown out of date. Screen layout: [mockups/warnings.html](mockups/warnings.html).
+- Warnings, always from **the government weather service of the place's country**, whatever the place source is, even where that service isn't the national source: FMI, SMHI, MET Norway, NWS, DWD via Bright Sky, and Keskkonnaagentuur (Estonia) via MeteoAlarm. Hidden where the country's service has no warnings Vindy can use. Only warnings whose area contains the place and that haven't ended are shown, each coloured by its warning level (yellow, orange or red), with at most two on the place page and the rest behind "+N more". Tapping one shows it in full, in the source's own words. Warnings are never more than 10 minutes behind the source, and offline they are hidden rather than shown out of date. Screen layout: [mockups/warnings.html](mockups/warnings.html).
 - Source symbols converted into one shared set of conditions, drawn with one icon set (Meteocons, MIT)
 - Times shown in the **place's** time zone, with the zone labelled when it differs from the device's
 
@@ -103,7 +103,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 - "Rain starting soon" notifications
 - Radar for SMHI and MET Norway (needs an image-processing job)
 - RainViewer as a radar source
-- Europe-wide warnings (MeteoAlarm)
+- MeteoAlarm warnings for countries other than Estonia (France first, once the licence of MeteoAlarm's area-shape file is confirmed)
 - More sources
 - App Store / Play Store releases (the source logic is designed to be reused)
 - Optional donation link
