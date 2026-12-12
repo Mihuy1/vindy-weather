@@ -23,6 +23,7 @@ export type {
   PointWarningsAdapter,
   Warning,
   WarningLevel,
+  Wrapper,
   WarningPolygon,
   WarningsAdapter,
 } from "./types.ts";
@@ -54,5 +55,8 @@ export { metnoWarnings } from "./metno/warnings.ts";
 export { nws } from "./nws/nws.ts";
 export { NWS_ATTRIBUTION } from "./nws/attribution.ts";
 export { nwsWarnings } from "./nws/warnings.ts";
+export { dwd } from "./dwd/dwd.ts";
+export { dwdWarnings } from "./dwd/warnings.ts";
+export { BRIGHT_SKY_WRAPPER, DWD_ATTRIBUTION } from "./dwd/attribution.ts";
 export { ALL_SOURCES, SOURCE_NAMES, coveringSources, defaultSource, hasNationalSource } from "./sources.ts";
 export { nationalSource } from "./policy.ts";

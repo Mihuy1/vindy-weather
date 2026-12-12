@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SourceId } from "@vindy/core";
 import { useTranslation } from "react-i18next";
-import { useFormatter, useServices } from "../AppContext.tsx";
+import { useServices } from "../AppContext.tsx";
 import { removeUnusedForecastQuery, sourcesQuery } from "../query.ts";
-import { SOURCE_COUNTRY } from "../sources.ts";
+import { SourceBadge } from "../components/SourceBadge.tsx";
 import type { Place } from "../store/places.ts";
 
 export interface SourcePickerProps {
@@ -16,7 +16,6 @@ export interface SourcePickerProps {
 export function SourcePicker({ place, onClose, onSourceChanged, onRemoved }: SourcePickerProps) {
   const { t } = useTranslation();
   const { api, places } = useServices();
-  const format = useFormatter();
   const queryClient = useQueryClient();
   const sources = useQuery(sourcesQuery(api, place.country, place.coordinates));
 
@@ -59,7 +58,6 @@ export function SourcePicker({ place, onClose, onSourceChanged, onRemoved }: Sou
               {sources.data.sources.map((source) => {
                 const isSelected = source.id === place.source;
                 const isDefault = source.id === sources.data.defaultSource;
-                const country = SOURCE_COUNTRY[source.id];
                 return (
                   <li key={source.id}>
                     <button
@@ -71,13 +69,7 @@ export function SourcePicker({ place, onClose, onSourceChanged, onRemoved }: Sou
                       <span className="n">
                         <b>{t(`source.names.${source.id}`)}</b>
                         <span className="source-meta">
-                          {country ? (
-                            <span className="badge">
-                              {t("source.officialBadge", { country: format.country(country) })}
-                            </span>
-                          ) : (
-                            <span className="badge agg">{t("source.aggregatorBadge")}</span>
-                          )}
+                          <SourceBadge source={source.id} />
                           {isDefault && <span className="source-default">{t("sourcePicker.default")}</span>}
                         </span>
                       </span>

@@ -4,6 +4,8 @@ import {
   coveringSources,
   DEFAULT_NOMINATIM_URL,
   defaultSource,
+  dwd,
+  dwdWarnings,
   fmi,
   fmiWarnings,
   metno,
@@ -29,6 +31,7 @@ import {
   type SourceKind,
   type Warning,
   type WarningsAdapter,
+  type Wrapper,
 } from "@vindy/core";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -58,6 +61,7 @@ export interface SourceSummary {
   name: string;
   kind: SourceKind;
   attribution: Attribution;
+  wrapper?: Wrapper;
 }
 
 export interface SourcesResponse {
@@ -72,10 +76,11 @@ const WARNINGS_ADAPTERS: Partial<Record<SourceId, WarningsAdapter>> = {
   smhi: smhiWarnings,
   metno: metnoWarnings,
   nws: nwsWarnings,
+  dwd: dwdWarnings,
 };
 
-const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, nws, openmeteo };
-const SOURCE_IDS = ["fmi", "smhi", "metno", "nws", "openmeteo"] as const satisfies readonly SourceId[];
+const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, nws, dwd, openmeteo };
+const SOURCE_IDS = ["fmi", "smhi", "metno", "nws", "dwd", "openmeteo"] as const satisfies readonly SourceId[];
 
 function coordinate(min: number, max: number) {
   return z
@@ -176,6 +181,7 @@ export function createApp({
           name: SOURCE_NAMES[adapter.id],
           kind: adapter.kind,
           attribution: adapter.attribution,
+          ...(adapter.wrapper && { wrapper: adapter.wrapper }),
         }));
         return c.json({ defaultSource: defaultSource(country), sources } satisfies SourcesResponse, 200);
       },

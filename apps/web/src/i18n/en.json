@@ -97,6 +97,7 @@
     "issuedJustChecked": "Issued {{time}} · checked just now",
     "sourceLink": "{{source}} warnings",
     "smhiNotice": "Times may differ from smhi.se. For real-time warnings, see smhi.se.",
+    "dwdSourceNote": "Source: Deutscher Wetterdienst",
     "pill_one": "{{event}} +{{count}}",
     "pill_other": "{{event}} +{{count}}",
     "credit": "Warnings:"
@@ -137,14 +138,17 @@
   },
   "source": {
     "official": "{{name}} · Official · {{country}}",
+    "officialVia": "{{name}} · Official · {{country}} via {{wrapper}}",
     "aggregator": "{{name}} · Aggregator",
     "officialBadge": "Official · {{country}}",
+    "officialBadgeVia": "Official · {{country}} via {{wrapper}}",
     "aggregatorBadge": "Aggregator",
     "names": {
       "fmi": "FMI",
       "smhi": "SMHI",
       "metno": "MET Norway",
       "nws": "NWS",
+      "dwd": "DWD",
       "openmeteo": "Open-Meteo"
     }
   },
@@ -233,6 +237,7 @@
     },
     "uses": {
       "officialForecasts": "Official forecasts · {{country}}",
+      "officialForecastsVia": "Official forecasts · {{country}} via {{wrapper}}",
       "aggregatorForecasts": "Forecasts and place search · Aggregator",
       "placeSearch": "Place names in search",
       "currentLocation": "Names for your current location",

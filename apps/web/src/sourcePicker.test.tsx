@@ -50,6 +50,18 @@ const HELSINKIBREEN: Place = {
   openMeteoId: "2730686",
 };
 
+const HELGOLAND: Place = {
+  id: "place-helgoland",
+  name: "Helgoland",
+  region: "Schleswig-Holstein",
+  country: "DE",
+  countryName: "Germany",
+  coordinates: { lat: 54.1823, lon: 7.8857 },
+  timeZone: "Europe/Berlin",
+  source: "dwd",
+  openMeteoId: "2906530",
+};
+
 function storedPlacesState(places: Place[], lastViewedPlaceId: string | null = places[0]?.id ?? null) {
   return {
     [PLACES_KEY]: {
@@ -136,6 +148,30 @@ describe("source picker", () => {
     expect(openMeteoBtn.textContent).toContain("Aggregator");
     expect(openMeteoBtn.textContent).toContain("Default");
     expect(openMeteoBtn.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("labels DWD via Bright Sky with its wrapper in the place header and the source picker, crediting both", async () => {
+    const app = await renderApp({
+      stored: storedPlacesState([HELGOLAND], HELGOLAND.id),
+      now: "2026-12-09T18:10:00Z",
+    });
+
+    expect(await screen.findByText("DWD · Official · Germany via Bright Sky")).toBeTruthy();
+    expect(await screen.findByLabelText("Current temperature")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Based on data from Deutscher Wetterdienst" }).getAttribute("href")).toBe(
+      "https://www.dwd.de/EN/service/legal_notice/legal_notice.html",
+    );
+    expect(screen.getByRole("link", { name: "Bright Sky" }).getAttribute("href")).toBe("https://brightsky.dev/");
+
+    await openSettings(app);
+    await openPlaceInSettings(app, /^Helgoland/);
+    const sources = await screen.findByRole("list", { name: "Source" });
+    const buttons = within(sources).getAllByRole("button");
+    expect(buttons.map((button) => button.querySelector("b")?.textContent)).toEqual(["MET Norway", "DWD"]);
+    expect(within(buttons[0]!).getByText("Official · Norway")).toBeTruthy();
+    expect(within(buttons[1]!).getByText("Official · Germany via Bright Sky")).toBeTruthy();
+    expect(buttons[1]!.textContent).toContain("Default");
+    expect(buttons[1]!.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("switches the place source and fetches and shows the new source's forecast right away", async () => {

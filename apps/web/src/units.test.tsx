@@ -157,6 +157,8 @@ describe("sources and attributions", () => {
     ["SMHI", "SMHI, CC BY 4.0", "https://opendata.smhi.se/metfcst/snow1gv1/"],
     ["MET Norway", "Data from MET Norway", "https://api.met.no/doc/License"],
     ["NWS", "National Weather Service", "https://www.weather.gov/"],
+    ["DWD", "Based on data from Deutscher Wetterdienst", "https://www.dwd.de/EN/service/legal_notice/legal_notice.html"],
+    ["DWD", "Bright Sky", "https://brightsky.dev/"],
     ["Open-Meteo", "Weather data by Open-Meteo.com", "https://open-meteo.com/"],
     ["Open-Meteo", "Place search by Open-Meteo.com (GeoNames)", "https://open-meteo.com/en/docs/geocoding-api"],
     ["GeoNames", "GeoNames, CC BY 4.0", "https://www.geonames.org/"],
@@ -180,6 +182,7 @@ describe("sources and attributions", () => {
       "SMHI",
       "MET Norway",
       "NWS",
+      "DWD",
       "Open-Meteo",
       "GeoNames",
       "OpenStreetMap",
@@ -190,7 +193,8 @@ describe("sources and attributions", () => {
       expect(within(item).getByRole("link", { name: text }).getAttribute("href")).toBe(url);
     }
     expect(within(items[0]!).getByText("Official forecasts · Finland")).toBeTruthy();
-    expect(within(items[4]!).getByText("Forecasts and place search · Aggregator")).toBeTruthy();
+    expect(within(items[4]!).getByText("Official forecasts · Germany via Bright Sky")).toBeTruthy();
+    expect(within(items[5]!).getByText("Forecasts and place search · Aggregator")).toBeTruthy();
     expect(app.apiCalls).toHaveLength(callsBefore);
 
     await app.user.click(screen.getByRole("button", { name: "Back" }));

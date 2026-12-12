@@ -71,7 +71,7 @@ describe("GET /api/warnings: query validation", () => {
 });
 
 describe("GET /api/warnings: countries", () => {
-  it.each(["DE", "DK"])("returns no warnings and calls no source for %s, which has no national source", async (country) => {
+  it.each(["DK", "PL"])("returns no warnings and calls no source for %s, which has no national source", async (country) => {
     const { fetch, calls } = upstream();
     const res = await getWarnings({ country, lat: "55.6761", lon: "12.5683" }, fetch);
     expect(res.status).toBe(200);

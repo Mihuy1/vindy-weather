@@ -57,6 +57,13 @@ export const FIXTURES = {
   nwsPoints: fixture("nws/new-york.points.meta.json", "nws/new-york.points.json"),
   nwsHourly: fixture("nws/new-york.hourly.meta.json", "nws/new-york.hourly.json"),
   nwsWarnings: fixture("nws-warnings/boston.meta.json", "nws-warnings/boston.json"),
+  brightskySources: fixture("brightsky/helgoland.sources.meta.json", "brightsky/helgoland.sources.json"),
+  brightskyWeather: fixture("brightsky/helgoland.weather.meta.json", "brightsky/helgoland.weather.json"),
+  brightskyWarnings: fixture("brightsky-warnings/helgoland.meta.json", "brightsky-warnings/helgoland.json"),
+  brightskyWarningsOberstaufen: fixture(
+    "brightsky-warnings/severe.oberstaufen.meta.json",
+    "brightsky-warnings/severe.oberstaufen.json",
+  ),
   openmeteo: fixture("openmeteo/berlin.meta.json", "openmeteo/berlin.json"),
   nominatim: {
     helsinki: fixture("nominatim/helsinki.meta.json", "nominatim/helsinki.json"),

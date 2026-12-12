@@ -10,6 +10,8 @@ export type UpstreamService =
   | "metnoWarnings"
   | "nws"
   | "nwsWarnings"
+  | "brightsky"
+  | "brightskyWarnings"
   | "openmeteo"
   | "nominatim";
 
@@ -36,6 +38,8 @@ function serviceOf(url: URL): UpstreamService {
       return url.pathname.startsWith("/weatherapi/metalerts/") ? "metnoWarnings" : "metno";
     case "api.weather.gov":
       return url.pathname.startsWith("/alerts/") ? "nwsWarnings" : "nws";
+    case "api.brightsky.dev":
+      return url.pathname === "/alerts" ? "brightskyWarnings" : "brightsky";
     case "api.open-meteo.com":
       return "openmeteo";
     case "nominatim.openstreetmap.org":
@@ -70,6 +74,7 @@ function nominatimFixture(url: URL): Fixture {
 
 function isFollowUp(service: UpstreamService, url: URL): boolean {
   if (service === "nws") return url.pathname.startsWith("/points/");
+  if (service === "brightsky") return url.pathname === "/sources";
   if (service === "metnoWarnings") return url.searchParams.has("cap");
   return false;
 }
@@ -82,6 +87,8 @@ function fixtureFor(service: UpstreamService, url: URL): Fixture {
       return fmiFixture(url);
     case "nws":
       return url.pathname.startsWith("/points/") ? FIXTURES.nwsPoints : FIXTURES.nwsHourly;
+    case "brightsky":
+      return url.pathname === "/sources" ? FIXTURES.brightskySources : FIXTURES.brightskyWeather;
     case "metnoWarnings":
       return url.searchParams.has("cap") ? FIXTURES.metnoWarningsCap : FIXTURES.metnoWarnings;
     case "nominatim":

@@ -1,0 +1,14 @@
+{
+  "coordinates": {
+    "lat": 54.1823,
+    "lon": 7.8857
+  },
+  "url": "https://api.brightsky.dev/weather?source_id=2607&date=2026-12-09T18:00:00Z&last_date=2026-12-20T18:00:00Z&units=si",
+  "status": 200,
+  "headers": {
+    "cache-control": null,
+    "expires": null,
+    "last-modified": null
+  },
+  "recordedAt": "2026-12-09T18:10:07.711Z"
+}

@@ -6,6 +6,7 @@ import { useFormatter, useServices } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { warningsQuery } from "../query.ts";
 import { SOURCE_COUNTRY } from "../sources.ts";
+import { SourceBadge } from "./SourceBadge.tsx";
 import type { Place } from "../store/places.ts";
 import { useWarningTime, WarningTriangle } from "./Warnings.tsx";
 
@@ -84,7 +85,6 @@ function SheetContent({ warning, source, fetchedAt, timeZone, onClose }: SheetCo
   }
 
   const sourceName = t(`source.names.${source}`);
-  const country = SOURCE_COUNTRY[source];
   const issued = t("warnings.at", { day: format.weekday(warning.issued, timeZone), time: format.time(warning.issued, timeZone) });
   const ago = format.ago(fetchedAt, clock);
 
@@ -123,9 +123,10 @@ function SheetContent({ warning, source, fetchedAt, timeZone, onClose }: SheetCo
           {ago ? t("warnings.issued", { time: issued, ago }) : t("warnings.issuedJustChecked", { time: issued })}
         </p>
         {source === "smhi" && <p className="warn-notice">{t("warnings.smhiNotice")}</p>}
+        {source === "dwd" && <p className="warn-notice">{t("warnings.dwdSourceNote")}</p>}
         <div className="warn-src">
           <span>
-            {country && <span className="badge">{t("source.officialBadge", { country: format.country(country) })}</span>}{" "}
+            {SOURCE_COUNTRY[source] && <SourceBadge source={source} />}{" "}
             {sourceName}
           </span>
           <a href={warning.web} target="_blank" rel="noreferrer">

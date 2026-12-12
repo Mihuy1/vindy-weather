@@ -11,11 +11,15 @@ A weather service that Vindy Weather can get forecasts from, such as FMI or Open
 _Avoid_: provider, API, service, data provider
 
 **Official source**:
-A source run by a government weather service, such as FMI, SMHI, MET Norway or NWS. The app labels it "Official · _Country_".
+A source whose forecasts come from a government weather service, such as FMI, SMHI, MET Norway or NWS, whether Vindy Weather gets them from the service itself or through a wrapper. The app labels it "Official · _Country_", or "Official · _Country_ via _Wrapper_" when it comes through a wrapper.
 _Avoid_: government service, national institute, met office
 
+**Wrapper**:
+A third-party service that passes on one government weather service's own data without blending it with others, such as Bright Sky for DWD. A source reached through a wrapper is still an official source.
+_Avoid_: proxy, mirror, unofficial API
+
 **Aggregator**:
-A source that repackages official weather models, allowed only for places in a country with no national source. The app labels it "Aggregator".
+A source that blends weather models from several services, allowed only for places in a country with no national source. The app labels it "Aggregator".
 _Avoid_: fallback, third-party source
 
 **National source**:

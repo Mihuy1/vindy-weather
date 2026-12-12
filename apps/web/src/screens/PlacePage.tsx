@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import type { WarningsResponse } from "@vindy/api";
 import { nationalSource, WARNINGS_MAX_AGE, type SourceId, type Warning } from "@vindy/core";
-import { useCallback } from "react";
+import { Fragment, useCallback } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
@@ -11,13 +11,14 @@ import { DailyForecast } from "../components/DailyForecast.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
 import { HourlyChart } from "../components/HourlyChart.tsx";
 import { HourlyStrip } from "../components/HourlyStrip.tsx";
+import { SourceBadge } from "../components/SourceBadge.tsx";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { Warnings, type WarningsState } from "../components/Warnings.tsx";
 import { useCurrentLocationStatus, useServices, useFormatter } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { usePullToRefresh } from "../pullToRefresh.ts";
 import { forecastQuery, removeUnusedForecastQuery, warningsQuery } from "../query.ts";
-import { SOURCE_COUNTRY } from "../sources.ts";
+import { SOURCE_WRAPPER } from "../sources.ts";
 import { useLargerScreen } from "../viewport.ts";
 import type { Place } from "../store/places.ts";
 
@@ -26,18 +27,6 @@ export interface PlacePageProps {
   onOpenSettings?: () => void;
   onChangeSource: () => void;
   onOpenWarning?: ((warning: Warning) => void) | undefined;
-}
-
-function SourceBadge({ source }: { source: SourceId }) {
-  const { t } = useTranslation();
-  const format = useFormatter();
-  const name = t(`source.names.${source}`);
-  const country = SOURCE_COUNTRY[source];
-  return country ? (
-    <span className="badge">{t("source.official", { name, country: format.country(country) })}</span>
-  ) : (
-    <span className="badge agg">{t("source.aggregator", { name })}</span>
-  );
 }
 
 function isNotCovered(error: unknown): error is ApiError {
@@ -135,7 +124,7 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
   const forecastHeader = (
     <>
       <div className="meta">
-        <SourceBadge source={place.source} />
+        <SourceBadge source={place.source} withName />
         {data && <time dateTime={data.current.time}>{format.time(data.current.time, data.timeZone)}</time>}
         {data && <span>{ago ? t("place.updated", { ago }) : t("place.updatedJustNow")}</span>}
       </div>
@@ -198,6 +187,7 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
     </p>
   );
 
+  const wrapper = data ? SOURCE_WRAPPER[data.source] : null;
   const warningsCreditSource =
     !locationOff && warnings.data && "source" in warnings.data && warnings.data.source !== place.source
       ? warnings.data.source
@@ -205,10 +195,13 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
   const warningsCredit = warningsCreditSource && (
     <p>
       {t("warnings.credit")}{" "}
-      {sourceCredits(warningsCreditSource).map((credit) => (
-        <a key={credit.url} href={credit.url} target="_blank" rel="noreferrer">
-          {credit.text}
-        </a>
+      {sourceCredits(warningsCreditSource).map((credit, index) => (
+        <Fragment key={credit.url}>
+          {index > 0 && " · "}
+          <a href={credit.url} target="_blank" rel="noreferrer">
+            {credit.text}
+          </a>
+        </Fragment>
       ))}
     </p>
   );
@@ -233,6 +226,14 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
               <a href={data.attribution.url} target="_blank" rel="noreferrer">
                 {data.attribution.text}
               </a>
+            )}
+            {data && !locationOff && wrapper && (
+              <>
+                {" · "}
+                <a href={wrapper.url} target="_blank" rel="noreferrer">
+                  {wrapper.name}
+                </a>
+              </>
             )}
             {warningsCredit}
             {nameCredit}

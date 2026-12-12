@@ -20,14 +20,15 @@ describe("defaultSource", () => {
     ["AS", "nws"],
     ["MP", "nws"],
     ["pr", "nws"],
-    ["DE", "openmeteo"],
+    ["DE", "dwd"],
+    ["de", "dwd"],
     ["JP", "openmeteo"],
     ["DK", "openmeteo"],
     ["EE", "openmeteo"],
     ["LV", "openmeteo"],
     ["LT", "openmeteo"],
     ["SJ", "openmeteo"],
-    ["de", "openmeteo"],
+    ["jp", "openmeteo"],
   ] as const)("returns %s -> %s", (country, expected) => {
     expect(defaultSource(country)).toBe(expected);
   });
@@ -50,7 +51,7 @@ describe("coveringSources", () => {
     ["Guam", { country: "GU", coordinates: { lat: 13.4443, lon: 144.7937 } }, ["metno", "nws"]],
     ["American Samoa", { country: "AS", coordinates: { lat: -14.271, lon: -170.1322 } }, ["metno", "nws"]],
     ["Northern Mariana Islands", { country: "MP", coordinates: { lat: 15.185, lon: 145.7467 } }, ["metno", "nws"]],
-    ["Germany", { country: "DE", coordinates: { lat: 52.52, lon: 13.405 } }, ["metno", "openmeteo"]],
+    ["Germany", { country: "DE", coordinates: { lat: 52.52, lon: 13.405 } }, ["metno", "dwd"]],
     ["Japan", { country: "JP", coordinates: { lat: 35.6762, lon: 139.6503 } }, ["metno", "openmeteo"]],
   ];
 
