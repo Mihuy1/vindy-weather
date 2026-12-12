@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { METEOALARM_WRAPPER, warningsSource, type Warning, type WarningsSource } from "@vindy/core";
 import { useCallback, useId, useRef, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { useFormatter, useServices } from "../AppContext.tsx";
+import { useFormatter, useServices, useUiLanguage } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { warningsQuery } from "../query.ts";
 import { OfficialBadge } from "./SourceBadge.tsx";
@@ -28,7 +28,8 @@ function openModal(dialog: HTMLDialogElement | null) {
 
 export function WarningSheet({ place, warningId, onClose }: WarningSheetProps) {
   const { api, now } = useServices();
-  const warnings = useQuery(warningsQuery(api, now, place));
+  const lang = useUiLanguage();
+  const warnings = useQuery(warningsQuery(api, now, place, lang));
   const data = warnings.data;
   const source = warningsSource(place.country);
   if (!data || !("fetchedAt" in data) || !source) return null;

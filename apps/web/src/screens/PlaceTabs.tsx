@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useFormatter, usePlaces, useServices } from "../AppContext.tsx";
+import { useFormatter, usePlaces, useServices, useUiLanguage } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { ConditionIcon } from "../components/ConditionIcon.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
@@ -45,7 +45,8 @@ function PlaceTab({ place, active, controlsPanel, onSelect }: PlaceTabProps) {
   const format = useFormatter();
   const clock = useMinuteClock();
   const { data: forecast } = useQuery(forecastQuery(api, now, place));
-  const { data: warningsData } = useQuery(warningsQuery(api, now, place));
+  const lang = useUiLanguage();
+  const { data: warningsData } = useQuery(warningsQuery(api, now, place, lang));
   const warnings = currentWarnings(warningsData, clock);
   const current = forecast?.current;
 

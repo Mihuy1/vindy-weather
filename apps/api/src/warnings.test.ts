@@ -67,6 +67,7 @@ describe("GET /api/warnings: query validation", () => {
     ["a three-letter country", { ...YLIVIESKA, country: "FIN" }],
     ["lat above 90", { ...YLIVIESKA, lat: "90.1" }],
     ["a lon in exponent notation", { ...YLIVIESKA, lon: "2e1" }],
+    ["an unknown lang", { ...YLIVIESKA, lang: "de" }],
   ])("rejects %s with 400 without calling the source", async (_case, query) => {
     const { fetch, calls } = upstream();
     const res = await getWarnings(query, fetch);
@@ -138,6 +139,26 @@ describe("GET /api/warnings: FMI", () => {
     const res = await getWarnings({ country: "FI", lat: "62.3844", lon: "21.2231" });
     const { warnings } = (await res.json()) as WarningsResponse;
     expect(warnings.map((w) => [w.event, w.area])).toEqual([["Traffic weather warning", "Ostrobothnia"]]);
+  });
+
+  it("answers in Finnish and English for the same place from one upstream FMI fetch", async () => {
+    const { fetch, calls } = upstream();
+    const app = createApp({ config, fetch, now: () => RECORDED_AT });
+    const kaskinen = { country: "FI", lat: "62.3844", lon: "21.2231" };
+
+    const fiRes = await app.request(warningsPath({ ...kaskinen, lang: "fi" }));
+    const enRes = await app.request(warningsPath({ ...kaskinen, lang: "en" }));
+    expect([fiRes.status, enRes.status]).toEqual([200, 200]);
+
+    const fi = (await fiRes.json()) as WarningsResponse;
+    const en = (await enRes.json()) as WarningsResponse;
+    expect(fi.warnings.map((w) => [w.event, w.area, w.web])).toEqual([
+      ["Liikennesää", "Pohjanmaa", "https://www.ilmatieteenlaitos.fi/varoitukset"],
+    ]);
+    expect(en.warnings.map((w) => [w.event, w.area, w.web])).toEqual([
+      ["Traffic weather warning", "Ostrobothnia", "https://en.ilmatieteenlaitos.fi/warnings"],
+    ]);
+    expect(calls).toHaveLength(1);
   });
 
   it("drops warnings that have ended by the time of the request", async () => {

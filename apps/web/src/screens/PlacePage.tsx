@@ -14,7 +14,7 @@ import { HourlyStrip } from "../components/HourlyStrip.tsx";
 import { SourceBadge } from "../components/SourceBadge.tsx";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { Warnings, type WarningsState } from "../components/Warnings.tsx";
-import { useCurrentLocationStatus, useServices, useFormatter } from "../AppContext.tsx";
+import { useCurrentLocationStatus, useServices, useFormatter, useUiLanguage } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { usePullToRefresh } from "../pullToRefresh.ts";
 import { forecastQuery, removeUnusedForecastQuery, warningsQuery } from "../query.ts";
@@ -75,7 +75,8 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
   const largerScreen = useLargerScreen();
   const forecast = useQuery(forecastQuery(api, now, place));
   const placeWarningsSource = warningsSource(place.country);
-  const warnings = useQuery(warningsQuery(api, now, place));
+  const lang = useUiLanguage();
+  const warnings = useQuery(warningsQuery(api, now, place, lang));
   const refresh = () => void forecast.refetch();
   const refetchForecast = forecast.refetch;
   const refetchWarnings = warnings.refetch;

@@ -30,6 +30,7 @@ import {
   type SourceAdapter,
   type SourceId,
   type SourceKind,
+  type UiLanguage,
   type Warning,
   type WarningsAdapter,
   type WarningsSourceId,
@@ -86,6 +87,8 @@ const WARNINGS_ADAPTERS: Partial<Record<WarningsSourceId, WarningsAdapter>> = {
 
 const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, nws, dwd, openmeteo };
 const SOURCE_IDS = ["fmi", "smhi", "metno", "nws", "dwd", "openmeteo"] as const satisfies readonly SourceId[];
+const UI_LANGUAGES = ["en", "fi", "sv", "nb"] as const satisfies readonly UiLanguage[];
+const optionalLang = z.enum(UI_LANGUAGES, `must be one of: ${UI_LANGUAGES.join(", ")}`).optional();
 
 function coordinate(min: number, max: number) {
   return z
@@ -104,6 +107,10 @@ const sourcesQuery = z.object({
   country: countryCode,
   lat: coordinate(-90, 90),
   lon: coordinate(-180, 180),
+});
+
+const warningsQuery = sourcesQuery.extend({
+  lang: optionalLang,
 });
 
 const searchQuery = z.object({
@@ -193,14 +200,14 @@ export function createApp({
     )
     .get(
       "/warnings",
-      zValidator("query", sourcesQuery, (result, c) => {
+      zValidator("query", warningsQuery, (result, c) => {
         if (!result.success) {
           const problems = result.error.issues.map((issue) => `${issue.path.join(".") || "query"}: ${issue.message}`);
           return c.json({ error: `Invalid query. ${problems.join("; ")}` } satisfies ErrorBody, 400);
         }
       }),
       async (c) => {
-        const { country, lat, lon } = c.req.valid("query");
+        const { country, lat, lon, lang = "en" } = c.req.valid("query");
         const source = warningsSource(country);
         const adapter = source === undefined ? undefined : WARNINGS_ADAPTERS[source.id];
         if (!source || !adapter) return c.json({ warnings: [] } satisfies WarningsResponse, 200);
@@ -209,7 +216,7 @@ export function createApp({
           const response: WarningsResponse = {
             source: sourceWarnings.source,
             fetchedAt: sourceWarnings.fetchedAt,
-            warnings: warningsAt(sourceWarnings.warnings, { lat, lon }, now()),
+            warnings: warningsAt(sourceWarnings.warnings, { lat, lon }, now(), lang),
           };
           return c.json(response, 200);
         } catch (err) {

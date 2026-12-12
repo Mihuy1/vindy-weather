@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { WarningsResponse } from "@vindy/api";
 import { WARNINGS_MAX_AGE, type Warning, type WarningLevel } from "@vindy/core";
 import { useTranslation } from "react-i18next";
-import { useServices } from "../AppContext.tsx";
+import { useServices, useUiLanguage } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { warningsQuery, type WarningsTarget } from "../query.ts";
 import { hasEnded, WarningTriangle } from "./Warnings.tsx";
@@ -30,7 +30,8 @@ export function WarningPill({ place }: { place: WarningsTarget }) {
   const { t } = useTranslation();
   const { api, now } = useServices();
   const clock = useMinuteClock();
-  const { data } = useQuery({ ...warningsQuery(api, now, place), enabled: false });
+  const lang = useUiLanguage();
+  const { data } = useQuery({ ...warningsQuery(api, now, place, lang), enabled: false });
   const current = currentWarnings(data, clock);
   if (!current) return null;
 

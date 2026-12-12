@@ -2,6 +2,8 @@ import type { Condition } from "./conditions.ts";
 
 export type SourceId = "fmi" | "smhi" | "metno" | "nws" | "dwd" | "openmeteo";
 
+export type UiLanguage = "en" | "fi" | "sv" | "nb";
+
 export type WarningsSourceId = "fmi" | "smhi" | "metno" | "nws" | "dwd" | `meteoalarm-${string}`;
 
 export interface WarningsSource {
@@ -139,22 +141,26 @@ export type WarningLevel = "yellow" | "orange" | "red";
 
 export type WarningPolygon = [lat: number, lon: number][];
 
-export interface Warning {
-  id: string;
-  replaces?: string[];
+export interface WarningText {
   event: string;
-  level: WarningLevel;
-  onset: string;
-  ends?: string;
-  issued: string;
   area: string;
   description: string;
   instruction?: string;
   web: string;
 }
 
+export interface Warning extends WarningText {
+  id: string;
+  replaces?: string[];
+  level: WarningLevel;
+  onset: string;
+  ends?: string;
+  issued: string;
+}
+
 export interface SourceWarning extends Warning {
   polygons?: WarningPolygon[];
+  translations?: Partial<Record<UiLanguage, WarningText>>;
 }
 
 export interface SourceWarnings {

@@ -1,7 +1,7 @@
 import { QueryClient, queryOptions, type Query, keepPreviousData } from "@tanstack/react-query";
 import type { PersistedClient, Persister } from "@tanstack/react-query-persist-client";
 import type { WarningsResponse } from "@vindy/api";
-import { warningsSource, WARNINGS_MAX_AGE, type Coordinates, type Forecast, type SourceId } from "@vindy/core";
+import { warningsSource, WARNINGS_MAX_AGE, type Coordinates, type Forecast, type SourceId, type UiLanguage } from "@vindy/core";
 import { apiError, type Api } from "./api.ts";
 import type { KeyValueStorage } from "./store/storage.ts";
 
@@ -91,8 +91,8 @@ export interface WarningsTarget {
   coordinates: Coordinates;
 }
 
-export function warningsKey(country: string, coordinates: Coordinates) {
-  return ["warnings", country.toUpperCase(), roundCoordinate(coordinates.lat), roundCoordinate(coordinates.lon)] as const;
+export function warningsKey(country: string, coordinates: Coordinates, lang: UiLanguage) {
+  return ["warnings", country.toUpperCase(), roundCoordinate(coordinates.lat), roundCoordinate(coordinates.lon), lang] as const;
 }
 
 export function warningsStaleTime(data: WarningsResponse | undefined, now: Date): number {
@@ -100,13 +100,18 @@ export function warningsStaleTime(data: WarningsResponse | undefined, now: Date)
   return now.getTime() >= Date.parse(data.fetchedAt) + WARNINGS_MAX_AGE ? 0 : Infinity;
 }
 
-export function warningsQuery(api: Api, now: () => Date, { country, coordinates }: WarningsTarget) {
-  const key = warningsKey(country, coordinates);
+export function warningsQuery(
+  api: Api,
+  now: () => Date,
+  { country, coordinates }: WarningsTarget,
+  lang: UiLanguage,
+) {
+  const key = warningsKey(country, coordinates, lang);
   const [, code, lat, lon] = key;
   return queryOptions({
     queryKey: key,
     queryFn: async (): Promise<WarningsResponse> => {
-      const res = await api.api.warnings.$get({ query: { country: code, lat: String(lat), lon: String(lon) } });
+      const res = await api.api.warnings.$get({ query: { country: code, lat: String(lat), lon: String(lon), lang } });
       if (!res.ok) throw await apiError(res);
       return (await res.json()) as WarningsResponse;
     },
