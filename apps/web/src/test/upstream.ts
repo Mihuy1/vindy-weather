@@ -12,6 +12,7 @@ export type UpstreamService =
   | "nwsWarnings"
   | "brightsky"
   | "brightskyWarnings"
+  | "meteoalarm"
   | "openmeteo"
   | "nominatim";
 
@@ -40,6 +41,8 @@ function serviceOf(url: URL): UpstreamService {
       return url.pathname.startsWith("/alerts/") ? "nwsWarnings" : "nws";
     case "api.brightsky.dev":
       return url.pathname === "/alerts" ? "brightskyWarnings" : "brightsky";
+    case "feeds.meteoalarm.org":
+      return "meteoalarm";
     case "api.open-meteo.com":
       return "openmeteo";
     case "nominatim.openstreetmap.org":

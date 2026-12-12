@@ -1,0 +1,16 @@
+{
+  "coordinates": {
+    "lat": 58.9978,
+    "lon": 22.7492
+  },
+  "url": "https://api.open-meteo.com/v1/forecast?latitude=58.9978&longitude=22.7492&hourly=weather_code%2Ctemperature_2m%2Capparent_temperature%2Cwind_speed_10m%2Cwind_gusts_10m%2Cwind_direction_10m%2Cprecipitation%2Cprecipitation_probability%2Crelative_humidity_2m%2Cpressure_msl%2Ccloud_cover%2Cis_day&wind_speed_unit=ms&timeformat=unixtime&past_hours=25&forecast_hours=264",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": null,
+    "expires": null,
+    "last-modified": null,
+    "etag": null
+  },
+  "recordedAt": "2026-12-12T07:52:06.393Z"
+}

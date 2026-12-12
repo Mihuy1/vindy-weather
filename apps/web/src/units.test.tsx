@@ -161,6 +161,8 @@ describe("sources and attributions", () => {
     ["DWD", "Bright Sky", "https://brightsky.dev/"],
     ["Open-Meteo", "Weather data by Open-Meteo.com", "https://open-meteo.com/"],
     ["Open-Meteo", "Place search by Open-Meteo.com (GeoNames)", "https://open-meteo.com/en/docs/geocoding-api"],
+    ["Keskkonnaagentuur", "Keskkonnaagentuur", "https://www.ilmateenistus.ee/"],
+    ["Keskkonnaagentuur", "MeteoAlarm", "https://www.meteoalarm.org/"],
     ["GeoNames", "GeoNames, CC BY 4.0", "https://www.geonames.org/"],
     ["OpenStreetMap", "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
     ["Meteocons", "MIT License", "https://github.com/basmilius/weather-icons"],
@@ -184,6 +186,7 @@ describe("sources and attributions", () => {
       "NWS",
       "DWD",
       "Open-Meteo",
+      "Keskkonnaagentuur",
       "GeoNames",
       "OpenStreetMap",
       "Meteocons",
@@ -195,6 +198,7 @@ describe("sources and attributions", () => {
     expect(within(items[0]!).getByText("Official forecasts · Finland")).toBeTruthy();
     expect(within(items[4]!).getByText("Official forecasts · Germany via Bright Sky")).toBeTruthy();
     expect(within(items[5]!).getByText("Forecasts and place search · Aggregator")).toBeTruthy();
+    expect(within(items[6]!).getByText("Official warnings · Estonia via MeteoAlarm")).toBeTruthy();
     expect(app.apiCalls).toHaveLength(callsBefore);
 
     await app.user.click(screen.getByRole("button", { name: "Back" }));

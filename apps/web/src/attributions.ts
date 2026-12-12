@@ -2,6 +2,9 @@ import {
   BRIGHT_SKY_WRAPPER,
   DWD_ATTRIBUTION,
   FMI_ATTRIBUTION,
+  METEOALARM_COUNTRIES,
+  METEOALARM_WRAPPER,
+  meteoalarmWarningsSource,
   METNO_ATTRIBUTION,
   NOMINATIM_ATTRIBUTION,
   NWS_ATTRIBUTION,
@@ -10,13 +13,16 @@ import {
   SMHI_ATTRIBUTION,
   type Attribution,
   type SourceId,
+  type WarningsSource,
   type WarningsSourceId,
+  type Wrapper,
 } from "@vindy/core";
 
 export type ServiceUse = "placeSearch" | "currentLocation" | "weatherIcons";
 
 export type Credited =
   | { kind: "source"; id: SourceId; credits: readonly Attribution[] }
+  | ({ kind: "warnings"; credits: readonly Attribution[] } & WarningsSource & { wrapper: Wrapper })
   | { kind: "service"; id: "geonames" | "openstreetmap" | "meteocons"; use: ServiceUse; credits: readonly Attribution[] };
 
 export const GEONAMES_ATTRIBUTION: Attribution = {
@@ -41,11 +47,21 @@ export const CREDITED: readonly Credited[] = [
   { kind: "source", id: "nws", credits: [NWS_ATTRIBUTION] },
   { kind: "source", id: "dwd", credits: [DWD_ATTRIBUTION, BRIGHT_SKY_ATTRIBUTION] },
   { kind: "source", id: "openmeteo", credits: [OPEN_METEO_ATTRIBUTION, OPEN_METEO_GEOCODING_ATTRIBUTION] },
+  ...METEOALARM_COUNTRIES.map(
+    (entry): Credited => ({
+      kind: "warnings",
+      ...meteoalarmWarningsSource(entry),
+      credits: [
+        { text: entry.issuer.name, url: entry.issuer.url },
+        { text: METEOALARM_WRAPPER.name, url: METEOALARM_WRAPPER.url },
+      ],
+    }),
+  ),
   { kind: "service", id: "geonames", use: "placeSearch", credits: [GEONAMES_ATTRIBUTION] },
   { kind: "service", id: "openstreetmap", use: "currentLocation", credits: [NOMINATIM_ATTRIBUTION] },
   { kind: "service", id: "meteocons", use: "weatherIcons", credits: [METEOCONS_ATTRIBUTION] },
 ];
 
 export function sourceCredits(id: SourceId | WarningsSourceId): readonly Attribution[] {
-  return CREDITED.find((entry) => entry.kind === "source" && entry.id === id)?.credits ?? [];
+  return CREDITED.find((entry) => entry.kind !== "service" && entry.id === id)?.credits ?? [];
 }

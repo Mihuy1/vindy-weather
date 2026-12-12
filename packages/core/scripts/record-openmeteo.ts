@@ -9,6 +9,7 @@ const PLACES: Record<string, Coordinates> = {
   tokyo: { lat: 35.6762, lon: 139.6503 },
   "sao-paulo": { lat: -23.5505, lon: -46.6333 },
   sydney: { lat: -33.8688, lon: 151.2093 },
+  kardla: { lat: 58.9978, lon: 22.7492 },
 };
 
 const contact = process.env.CONTACT?.trim();

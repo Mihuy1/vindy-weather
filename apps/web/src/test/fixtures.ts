@@ -64,7 +64,9 @@ export const FIXTURES = {
     "brightsky-warnings/severe.oberstaufen.meta.json",
     "brightsky-warnings/severe.oberstaufen.json",
   ),
+  meteoalarm: fixture("meteoalarm/feeds-estonia.meta.json", "meteoalarm/feeds-estonia.json"),
   openmeteo: fixture("openmeteo/berlin.meta.json", "openmeteo/berlin.json"),
+  openmeteoKardla: fixture("openmeteo/kardla.meta.json", "openmeteo/kardla.json"),
   nominatim: {
     helsinki: fixture("nominatim/helsinki.meta.json", "nominatim/helsinki.json"),
     utsjoki: fixture("nominatim/utsjoki.meta.json", "nominatim/utsjoki.json"),
