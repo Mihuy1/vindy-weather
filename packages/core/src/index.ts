@@ -26,6 +26,8 @@ export type {
   Wrapper,
   WarningPolygon,
   WarningsAdapter,
+  WarningsSource,
+  WarningsSourceId,
 } from "./types.ts";
 export { CONDITIONS, isCondition, severity } from "./conditions.ts";
 export type { Condition } from "./conditions.ts";
@@ -59,4 +61,4 @@ export { dwd } from "./dwd/dwd.ts";
 export { dwdWarnings } from "./dwd/warnings.ts";
 export { BRIGHT_SKY_WRAPPER, DWD_ATTRIBUTION } from "./dwd/attribution.ts";
 export { ALL_SOURCES, SOURCE_NAMES, coveringSources, defaultSource, hasNationalSource } from "./sources.ts";
-export { nationalSource } from "./policy.ts";
+export { nationalSource, warningsSource } from "./policy.ts";

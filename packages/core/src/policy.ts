@@ -1,6 +1,9 @@
-import type { SourceId } from "./types.ts";
+import { BRIGHT_SKY_WRAPPER } from "./dwd/attribution.ts";
+import type { SourceId, WarningsSource } from "./types.ts";
 
-const NATIONAL_SOURCES: Readonly<Record<string, SourceId>> = {
+type NationalSourceId = Exclude<SourceId, "openmeteo">;
+
+const NATIONAL_SOURCES: Readonly<Record<string, NationalSourceId>> = {
   FI: "fmi",
   SE: "smhi",
   NO: "metno",
@@ -13,6 +16,16 @@ const NATIONAL_SOURCES: Readonly<Record<string, SourceId>> = {
   DE: "dwd",
 };
 
+const NATIONAL_WARNINGS_SOURCES: Readonly<Record<NationalSourceId, WarningsSource>> = {
+  fmi: { id: "fmi", name: "FMI", country: "FI" },
+  smhi: { id: "smhi", name: "SMHI", country: "SE" },
+  metno: { id: "metno", name: "MET Norway", country: "NO" },
+  nws: { id: "nws", name: "NWS", country: "US" },
+  dwd: { id: "dwd", name: "DWD", country: "DE", wrapper: BRIGHT_SKY_WRAPPER },
+};
+
+const COUNTRY_WARNINGS_SOURCES: Readonly<Record<string, WarningsSource>> = {};
+
 export function nationalSource(country: string): SourceId | undefined {
   const upper = country.toUpperCase();
   return Object.hasOwn(NATIONAL_SOURCES, upper) ? NATIONAL_SOURCES[upper] : undefined;
@@ -24,4 +37,11 @@ export function hasNationalSource(country: string): boolean {
 
 export function defaultSource(country: string): SourceId {
   return nationalSource(country) ?? "openmeteo";
+}
+
+export function warningsSource(country: string): WarningsSource | undefined {
+  const upper = country.toUpperCase();
+  if (Object.hasOwn(COUNTRY_WARNINGS_SOURCES, upper)) return COUNTRY_WARNINGS_SOURCES[upper];
+  if (Object.hasOwn(NATIONAL_SOURCES, upper)) return NATIONAL_WARNINGS_SOURCES[NATIONAL_SOURCES[upper]!];
+  return undefined;
 }

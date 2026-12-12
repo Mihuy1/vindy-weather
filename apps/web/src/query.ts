@@ -1,7 +1,7 @@
 import { QueryClient, queryOptions, type Query, keepPreviousData } from "@tanstack/react-query";
 import type { PersistedClient, Persister } from "@tanstack/react-query-persist-client";
 import type { WarningsResponse } from "@vindy/api";
-import { nationalSource, WARNINGS_MAX_AGE, type Coordinates, type Forecast, type SourceId } from "@vindy/core";
+import { warningsSource, WARNINGS_MAX_AGE, type Coordinates, type Forecast, type SourceId } from "@vindy/core";
 import { apiError, type Api } from "./api.ts";
 import type { KeyValueStorage } from "./store/storage.ts";
 
@@ -110,7 +110,7 @@ export function warningsQuery(api: Api, now: () => Date, { country, coordinates 
       if (!res.ok) throw await apiError(res);
       return (await res.json()) as WarningsResponse;
     },
-    enabled: nationalSource(country) !== undefined,
+    enabled: warningsSource(country) !== undefined,
     staleTime: (query) => warningsStaleTime(query.state.data, now()),
     refetchOnMount: true,
     refetchOnWindowFocus: true,

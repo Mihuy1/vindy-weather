@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { BRIGHT_SKY_WRAPPER } from "./dwd/attribution.ts";
 import { metno } from "./metno/metno.ts";
 import { openmeteo } from "./openmeteo/openmeteo.ts";
+import { warningsSource } from "./policy.ts";
 import { coveringSources, defaultSource } from "./sources.ts";
-import type { PlaceRef } from "./types.ts";
+import type { PlaceRef, WarningsSource } from "./types.ts";
 
 describe("defaultSource", () => {
   it.each([
@@ -69,5 +71,30 @@ describe("coveringSources", () => {
   it("filters only the provided adapters when given a custom list", () => {
     const place: PlaceRef = { country: "FI", coordinates: { lat: 60.1699, lon: 24.9384 } };
     expect(coveringSources(place, [metno, openmeteo]).map((s) => s.id)).toEqual(["metno"]);
+  });
+});
+
+describe("warningsSource", () => {
+  it.each<[string, WarningsSource | undefined]>([
+    ["FI", { id: "fmi", name: "FMI", country: "FI" }],
+    ["fi", { id: "fmi", name: "FMI", country: "FI" }],
+    ["SE", { id: "smhi", name: "SMHI", country: "SE" }],
+    ["NO", { id: "metno", name: "MET Norway", country: "NO" }],
+    ["US", { id: "nws", name: "NWS", country: "US" }],
+    ["PR", { id: "nws", name: "NWS", country: "US" }],
+    ["VI", { id: "nws", name: "NWS", country: "US" }],
+    ["GU", { id: "nws", name: "NWS", country: "US" }],
+    ["AS", { id: "nws", name: "NWS", country: "US" }],
+    ["MP", { id: "nws", name: "NWS", country: "US" }],
+    ["DE", { id: "dwd", name: "DWD", country: "DE", wrapper: BRIGHT_SKY_WRAPPER }],
+    ["de", { id: "dwd", name: "DWD", country: "DE", wrapper: BRIGHT_SKY_WRAPPER }],
+    ["RU", undefined],
+    ["FR", undefined],
+    ["DK", undefined],
+    ["EE", undefined],
+    ["JP", undefined],
+    ["SJ", undefined],
+  ])("returns %s -> %j", (country, expected) => {
+    expect(warningsSource(country)).toEqual(expected);
   });
 });

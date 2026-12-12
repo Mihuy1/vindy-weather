@@ -2,6 +2,15 @@ import type { Condition } from "./conditions.ts";
 
 export type SourceId = "fmi" | "smhi" | "metno" | "nws" | "dwd" | "openmeteo";
 
+export type WarningsSourceId = "fmi" | "smhi" | "metno" | "nws" | "dwd";
+
+export interface WarningsSource {
+  id: WarningsSourceId;
+  name: string;
+  country: string;
+  wrapper?: Wrapper;
+}
+
 export type SourceKind = "official" | "aggregator";
 
 export interface Coordinates {
@@ -149,20 +158,20 @@ export interface SourceWarning extends Warning {
 }
 
 export interface SourceWarnings {
-  source: SourceId;
+  source: WarningsSourceId;
   warnings: SourceWarning[];
   fetchedAt: string;
   expiresAt: string;
 }
 
 export interface FeedWarningsAdapter {
-  id: SourceId;
+  id: WarningsSourceId;
   kind: "feed";
   fetchWarnings(ctx: FetchContext): Promise<SourceWarnings>;
 }
 
 export interface PointWarningsAdapter {
-  id: SourceId;
+  id: WarningsSourceId;
   kind: "point";
   fetchWarnings(coordinates: Coordinates, ctx: FetchContext): Promise<SourceWarnings>;
 }

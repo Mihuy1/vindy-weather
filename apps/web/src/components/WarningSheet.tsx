@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import type { SourceId, Warning } from "@vindy/core";
+import { warningsSource, type Warning, type WarningsSource } from "@vindy/core";
 import { useCallback, useId, useRef, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useFormatter, useServices } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { warningsQuery } from "../query.ts";
-import { SOURCE_COUNTRY } from "../sources.ts";
-import { SourceBadge } from "./SourceBadge.tsx";
+import { OfficialBadge } from "./SourceBadge.tsx";
 import type { Place } from "../store/places.ts";
 import { useWarningTime, WarningTriangle } from "./Warnings.tsx";
 
@@ -31,13 +30,14 @@ export function WarningSheet({ place, warningId, onClose }: WarningSheetProps) {
   const { api, now } = useServices();
   const warnings = useQuery(warningsQuery(api, now, place));
   const data = warnings.data;
-  if (!data || !("fetchedAt" in data)) return null;
+  const source = warningsSource(place.country);
+  if (!data || !("fetchedAt" in data) || !source) return null;
   const warning = data.warnings.find((candidate) => candidate.id === warningId);
   if (!warning) return null;
   return (
     <SheetContent
       warning={warning}
-      source={data.source}
+      source={source}
       fetchedAt={data.fetchedAt}
       timeZone={place.timeZone}
       onClose={onClose}
@@ -47,7 +47,7 @@ export function WarningSheet({ place, warningId, onClose }: WarningSheetProps) {
 
 interface SheetContentProps {
   warning: Warning;
-  source: SourceId;
+  source: WarningsSource;
   fetchedAt: string;
   timeZone: string;
   onClose: () => void;
@@ -84,7 +84,6 @@ function SheetContent({ warning, source, fetchedAt, timeZone, onClose }: SheetCo
     if (event.target === event.currentTarget) close();
   }
 
-  const sourceName = t(`source.names.${source}`);
   const issued = t("warnings.at", { day: format.weekday(warning.issued, timeZone), time: format.time(warning.issued, timeZone) });
   const ago = format.ago(fetchedAt, clock);
 
@@ -122,15 +121,14 @@ function SheetContent({ warning, source, fetchedAt, timeZone, onClose }: SheetCo
         <p className="warn-issued">
           {ago ? t("warnings.issued", { time: issued, ago }) : t("warnings.issuedJustChecked", { time: issued })}
         </p>
-        {source === "smhi" && <p className="warn-notice">{t("warnings.smhiNotice")}</p>}
-        {source === "dwd" && <p className="warn-notice">{t("warnings.dwdSourceNote")}</p>}
+        {source.id === "smhi" && <p className="warn-notice">{t("warnings.smhiNotice")}</p>}
+        {source.id === "dwd" && <p className="warn-notice">{t("warnings.dwdSourceNote")}</p>}
         <div className="warn-src">
           <span>
-            {SOURCE_COUNTRY[source] && <SourceBadge source={source} />}{" "}
-            {sourceName}
+            <OfficialBadge country={source.country} wrapper={source.wrapper} /> {source.name}
           </span>
           <a href={warning.web} target="_blank" rel="noreferrer">
-            {t("warnings.sourceLink", { source: sourceName })}
+            {t("warnings.sourceLink", { source: source.name })}
             <span aria-hidden="true"> ↗</span>
           </a>
         </div>

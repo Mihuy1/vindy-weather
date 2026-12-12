@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import type { WarningsResponse } from "@vindy/api";
-import { nationalSource, WARNINGS_MAX_AGE, type SourceId, type Warning } from "@vindy/core";
+import { SOURCE_NAMES, warningsSource, WARNINGS_MAX_AGE, type SourceId, type Warning, type WarningsSource } from "@vindy/core";
 import { Fragment, useCallback } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -34,7 +34,8 @@ function isNotCovered(error: unknown): error is ApiError {
 }
 
 function errorSource(error: unknown, t: TFunction): string | undefined {
-  return error instanceof ApiError && error.source ? t(`source.names.${error.source}`) : undefined;
+  if (!(error instanceof ApiError) || !error.source) return undefined;
+  return Object.hasOwn(SOURCE_NAMES, error.source) ? t(`source.names.${error.source as SourceId}`) : undefined;
 }
 
 function refreshErrorText(error: unknown, t: TFunction): string {
@@ -52,7 +53,7 @@ function loadErrorText(error: unknown, t: TFunction): string {
 }
 
 function warningsState(
-  source: SourceId | undefined,
+  source: WarningsSource | undefined,
   query: UseQueryResult<WarningsResponse>,
   now: Date,
 ): WarningsState {
@@ -73,14 +74,14 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
   const clock = useMinuteClock();
   const largerScreen = useLargerScreen();
   const forecast = useQuery(forecastQuery(api, now, place));
-  const warningsSource = nationalSource(place.country);
+  const placeWarningsSource = warningsSource(place.country);
   const warnings = useQuery(warningsQuery(api, now, place));
   const refresh = () => void forecast.refetch();
   const refetchForecast = forecast.refetch;
   const refetchWarnings = warnings.refetch;
   const refreshAll = useCallback(
-    () => Promise.all([refetchForecast(), warningsSource && refetchWarnings()]),
-    [refetchForecast, refetchWarnings, warningsSource],
+    () => Promise.all([refetchForecast(), placeWarningsSource && refetchWarnings()]),
+    [refetchForecast, refetchWarnings, placeWarningsSource],
   );
   const pullRef = usePullToRefresh(refreshAll);
   const data = forecast.data;
@@ -155,7 +156,7 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
       {data && <CurrentConditions current={data.current} today={data.daily[0]} />}
       <Warnings
         key={`${place.country}:${place.coordinates.lat},${place.coordinates.lon}`}
-        state={warningsState(warningsSource, warnings, clock)}
+        state={warningsState(placeWarningsSource, warnings, clock)}
         timeZone={place.timeZone}
         now={clock}
         onOpen={onOpenWarning}
