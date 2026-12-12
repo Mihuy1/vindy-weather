@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLOCK_TICK_MS } from "./clock.ts";
+import { applyUiLanguage } from "./i18n/index.ts";
 import { PLACES_KEY, type Place } from "./store/places.ts";
 import { FIXTURES, withFmiWarnings, type FmiWarningEdit } from "./test/fixtures.ts";
 import { pullDown, renderApp, type RenderAppOptions } from "./test/harness.tsx";
@@ -661,5 +662,57 @@ describe("warnings attribution", () => {
     const footer = screen.getByRole("article", { name: "Oulu" }).querySelector("footer")!;
     expect(within(footer).getAllByRole("link", { name: FMI_CREDIT })).toHaveLength(1);
     expect(footer.textContent).not.toContain("Warnings:");
+  });
+});
+
+describe("warnings in the UI language", () => {
+  it("shows FMI's warning strip and sheet in Finnish, and fetches again when the UI language changes", async () => {
+    const app = await renderApp({
+      language: "fi-FI",
+      stored: { [PLACES_KEY]: { version: 3, places: [OULU], lastViewedPlaceId: OULU.id } },
+    });
+    await screen.findByLabelText("Lämpötila nyt");
+
+    const fiSection = await screen.findByRole("region", { name: "Varoitukset" });
+    const fiStrip = within(fiSection).getByRole("button", { name: "Keltainen varoitus: Liikennesää" });
+    expect(app.apiCallsTo("/api/warnings").map((url) => new URL(url, "http://vindy.test").searchParams.get("lang"))).toEqual([
+      "fi",
+    ]);
+
+    await app.user.click(fiStrip);
+    const fiDialog = await screen.findByRole("dialog", { name: "Keltainen varoitus Liikennesää" });
+    expect([...fiDialog.querySelectorAll("h2, h3, p")].map((element) => element.textContent)).toEqual([
+      "Liikennesää",
+      "la 11.00 – su 0.00",
+      "Oulu",
+      "Odotettavissa",
+      "Liikennesää: Huonon ajokelin todennäköisyys on 20\u00a0% lauantaipäivästä lauantain ja sunnuntain väliseen yöhön jäätävän tihkusateen ja sään lauhtumisen vuoksi.",
+      "Annettu to 20.07 · tarkistettu juuri nyt",
+    ]);
+    expect(within(fiDialog).getByRole("link", { name: "Varoitukset: FMI" }).getAttribute("href")).toBe(
+      "https://www.ilmatieteenlaitos.fi/varoitukset",
+    );
+
+    await app.user.click(within(fiDialog).getByRole("button", { name: "Sulje" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await act(async () => {
+      await applyUiLanguage("sv");
+    });
+
+    const svSection = await screen.findByRole("region", { name: "Varningar" });
+    const svStrip = await within(svSection).findByRole("button", { name: "Gul varning: Trafikvädret" });
+    expect(app.apiCallsTo("/api/warnings").map((url) => new URL(url, "http://vindy.test").searchParams.get("lang"))).toEqual([
+      "fi",
+      "sv",
+    ]);
+    expect(app.upstream.callsTo("fmiWarnings")).toHaveLength(1);
+
+    await app.user.click(svStrip);
+    const svDialog = await screen.findByRole("dialog", { name: "Gul varning Trafikvädret" });
+    expect(within(svDialog).getByText("Uleåborg")).toBeTruthy();
+    expect(within(svDialog).getByRole("link", { name: "Varningar från FMI" }).getAttribute("href")).toBe(
+      "https://sv.ilmatieteenlaitos.fi/varningar",
+    );
   });
 });

@@ -1,4 +1,4 @@
-import type { Coordinates, SourceWarning, Warning, WarningLevel, WarningPolygon } from "./types.ts";
+import type { Coordinates, SourceWarning, UiLanguage, Warning, WarningLevel, WarningPolygon } from "./types.ts";
 
 export const WARNINGS_MAX_AGE = 10 * 60 * 1000;
 
@@ -10,7 +10,30 @@ export function warningsExpiry(fetchedAt: Date, upstreamExpiresAt?: Date): Date 
   return new Date(upstream !== undefined && Number.isFinite(upstream) ? Math.min(latest, upstream) : latest);
 }
 
-export function warningsAt(warnings: readonly SourceWarning[], coordinates: Coordinates, now: Date): Warning[] {
+export function warningInLanguage(warning: SourceWarning, language: UiLanguage = "en"): SourceWarning {
+  const translated = warning.translations?.[language];
+  if (!translated) {
+    if (warning.translations === undefined) return warning;
+    const { translations: _translations, ...rest } = warning;
+    return rest;
+  }
+  const { translations: _translations, instruction: _instruction, ...rest } = warning;
+  return {
+    ...rest,
+    event: translated.event,
+    area: translated.area,
+    description: translated.description,
+    ...(translated.instruction ? { instruction: translated.instruction } : {}),
+    web: translated.web,
+  };
+}
+
+export function warningsAt(
+  warnings: readonly SourceWarning[],
+  coordinates: Coordinates,
+  now: Date,
+  language: UiLanguage = "en",
+): Warning[] {
   const nowMs = now.getTime();
   const replaced = new Set<string>();
   for (const warning of warnings) {
@@ -22,10 +45,11 @@ export function warningsAt(warnings: readonly SourceWarning[], coordinates: Coor
     if (warning.ends !== undefined && Date.parse(warning.ends) <= nowMs) continue;
     if (replaced.has(warning.id)) continue;
     if (warning.polygons && !warning.polygons.some((polygon) => contains(polygon, coordinates))) continue;
-    const key = `${warning.event}\u0000${warning.level}\u0000${Date.parse(warning.onset)}\u0000${warning.ends === undefined ? "" : Date.parse(warning.ends)}`;
+    const localized = withoutPolygons(warningInLanguage(warning, language));
+    const key = `${localized.event}\u0000${localized.level}\u0000${Date.parse(localized.onset)}\u0000${localized.ends === undefined ? "" : Date.parse(localized.ends)}`;
     const kept = byKey.get(key);
-    if (kept && Date.parse(kept.issued) >= Date.parse(warning.issued)) continue;
-    byKey.set(key, withoutPolygons(warning));
+    if (kept && Date.parse(kept.issued) >= Date.parse(localized.issued)) continue;
+    byKey.set(key, localized);
   }
 
   return [...byKey.values()].sort((a, b) => {
@@ -39,7 +63,7 @@ export function warningsAt(warnings: readonly SourceWarning[], coordinates: Coor
 }
 
 function withoutPolygons(warning: SourceWarning): Warning {
-  const { polygons: _polygons, ...rest } = warning;
+  const { polygons: _polygons, translations: _translations, ...rest } = warning;
   return rest;
 }
 

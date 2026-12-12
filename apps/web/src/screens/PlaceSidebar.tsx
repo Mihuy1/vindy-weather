@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useRef, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useFormatter, usePlaces, useServices } from "../AppContext.tsx";
+import { useFormatter, usePlaces, useServices, useUiLanguage } from "../AppContext.tsx";
 import { ConditionIcon } from "../components/ConditionIcon.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
 import { focusOnClick, usePlaceDragReorder, type PlaceDragProps } from "../components/placeReorder.ts";
@@ -24,7 +24,8 @@ function PlaceSidebarRow({ place, active, onSelect, dragProps, dragClassName }: 
   const { api, now } = useServices();
   const format = useFormatter();
   const { data: forecast } = useQuery(forecastQuery(api, now, place));
-  useQuery(warningsQuery(api, now, place));
+  const lang = useUiLanguage();
+  useQuery(warningsQuery(api, now, place, lang));
   const current = forecast?.current;
 
   const scrollIntoView = useCallback(
