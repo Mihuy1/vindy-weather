@@ -219,6 +219,25 @@ describe("GET /api/warnings: SMHI", () => {
     ]);
   });
 
+  it("answers in Swedish and English for the same Swedish place from one upstream SMHI fetch", async () => {
+    const { fetch, calls } = byUrl();
+    const app = createApp({ config, fetch, now: () => RECORDED_AT });
+
+    const svRes = await app.request(warningsPath({ ...UPPSALA, lang: "sv" }));
+    const enRes = await app.request(warningsPath({ ...UPPSALA, lang: "en" }));
+    expect([svRes.status, enRes.status]).toEqual([200, 200]);
+
+    const sv = (await svRes.json()) as WarningsResponse;
+    const en = (await enRes.json()) as WarningsResponse;
+    expect(sv.warnings.map((w) => [w.event, w.area, w.web])).toEqual([
+      ["Snöfall", "Uppsala län", "https://www.smhi.se/vader/prognoser-och-varningar/varningar-och-meddelanden"],
+    ]);
+    expect(en.warnings.map((w) => [w.event, w.area, w.web])).toEqual([
+      ["Snow", "Uppsala County", "https://www.smhi.se/en/weather/warnings-and-forecasts/warnings-and-advisories"],
+    ]);
+    expect(calls).toHaveLength(1);
+  });
+
   it("answers 502 with the source when SMHI sends something unparseable", async () => {
     const res = await getWarnings(UPPSALA, upstream(() => new Response("<html>Maintenance</html>", { status: 200 })).fetch);
     expect(res.status).toBe(502);

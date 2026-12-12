@@ -68,6 +68,18 @@ const MALOY: Place = {
   openMeteoId: "3146125",
 };
 
+const KRISTIANSAND: Place = {
+  id: "place-kristiansand",
+  name: "Kristiansand",
+  region: "Agder",
+  country: "NO",
+  countryName: "Norway",
+  coordinates: { lat: 58.1467, lon: 7.9956 },
+  timeZone: "Europe/Oslo",
+  source: "metno",
+  openMeteoId: "3149312",
+};
+
 const UPPSALA: Place = {
   id: "place-uppsala",
   name: "Uppsala",
@@ -714,5 +726,55 @@ describe("warnings in the UI language", () => {
     expect(within(svDialog).getByRole("link", { name: "Varningar från FMI" }).getAttribute("href")).toBe(
       "https://sv.ilmatieteenlaitos.fi/varningar",
     );
+  });
+
+  it("shows SMHI's warning strip and sheet in Swedish when the UI language is Swedish", async () => {
+    const app = await renderApp({
+      language: "sv-SE",
+      responses: { smhiWarnings: FIXTURES.smhiWarningsEdited },
+      stored: { [PLACES_KEY]: { version: 3, places: [UPPSALA], lastViewedPlaceId: UPPSALA.id } },
+    });
+    await screen.findByLabelText("Aktuell temperatur");
+
+    const section = await screen.findByRole("region", { name: "Varningar" });
+    const strip = within(section).getByRole("button", { name: "Orange varning: Snöfall" });
+
+    await app.user.click(strip);
+    const dialog = await screen.findByRole("dialog", { name: "Orange varning Snöfall" });
+    expect(within(dialog).getByText("Uppsala län")).toBeTruthy();
+    expect(within(dialog).getByText("20-30 cm snö.")).toBeTruthy();
+    expect(within(dialog).getByText("Undvik onödiga resor.")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Varningar från SMHI" }).getAttribute("href")).toBe(
+      "https://www.smhi.se/vader/prognoser-och-varningar/varningar-och-meddelanden",
+    );
+  });
+
+  it("shows MET Norway's warning strip and sheet in Norwegian when the UI language is Bokmål", async () => {
+    const app = await renderApp({
+      language: "nb-NO",
+      responses: {
+        metnoWarnings: (url) =>
+          url.searchParams.get("lang") === "no"
+            ? FIXTURES.metnoWarningsKristiansandNo
+            : FIXTURES.metnoWarningsKristiansandEn,
+      },
+      stored: { [PLACES_KEY]: { version: 3, places: [KRISTIANSAND], lastViewedPlaceId: KRISTIANSAND.id } },
+    });
+    await screen.findByLabelText("Temperatur nå");
+
+    const section = await screen.findByRole("region", { name: "Farevarsler" });
+    const strip = within(section).getByRole("button", { name: "Gult farevarsel: Snø" });
+    expect(app.upstream.callsTo("metnoWarnings")[0]).toBe(
+      "https://api.met.no/weatherapi/metalerts/2.0/current.json?lat=58.1467&lon=7.9956&lang=no",
+    );
+
+    await app.user.click(strip);
+    const dialog = await screen.findByRole("dialog", { name: "Gult farevarsel Snø" });
+    expect(within(dialog).getByText("Deler av Agder")).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        "Det er ventet 10-20 cm snø på 24 timer, mest i ytre strøk. På kysten kan nedbøren i perioder komme som sludd.",
+      ),
+    ).toBeTruthy();
   });
 });

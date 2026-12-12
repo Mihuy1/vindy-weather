@@ -214,7 +214,7 @@ export function createApp({
         const adapter = source === undefined ? undefined : WARNINGS_ADAPTERS[source.id];
         if (!source || !adapter) return c.json({ warnings: [] } satisfies WarningsResponse, 200);
         try {
-          const sourceWarnings = await getWarnings(adapter, { lat, lon }, ctx);
+          const sourceWarnings = await getWarnings(adapter, { lat, lon }, ctx, lang);
           const response: WarningsResponse = {
             source: sourceWarnings.source,
             fetchedAt: sourceWarnings.fetchedAt,

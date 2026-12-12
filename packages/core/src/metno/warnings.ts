@@ -1,6 +1,6 @@
 import { SourceUnavailableError } from "../errors.ts";
 import { roundCoordinates } from "../etiquette.ts";
-import type { Coordinates, FetchContext, PointWarningsAdapter, SourceWarnings } from "../types.ts";
+import type { Coordinates, FetchContext, PointWarningsAdapter, SourceWarnings, UiLanguage } from "../types.ts";
 import { warningsExpiry } from "../warnings.ts";
 import { parseMetnoAlertCap, parseMetnoWarnings, type MetnoAlertCap } from "./warnings-parse.ts";
 
@@ -8,10 +8,20 @@ const ENDPOINT = "https://api.met.no/weatherapi/metalerts/2.0/current.json";
 const CAP_ENDPOINT = "https://api.met.no/weatherapi/metalerts/2.0/current";
 const TIMEOUT_MS = 10_000;
 
-export function metnoWarningsUrl(coordinates: Coordinates): string {
+export type MetnoWarningsLanguage = "en" | "no";
+
+export function metnoWarningsLanguage(language: UiLanguage = "en"): MetnoWarningsLanguage {
+  return language === "nb" ? "no" : "en";
+}
+
+export function metnoWarningsUrl(coordinates: Coordinates, language: UiLanguage = "en"): string {
   const { lat, lon } = roundCoordinates(coordinates);
   const url = new URL(ENDPOINT);
-  url.search = new URLSearchParams({ lat: String(lat), lon: String(lon), lang: "en" }).toString();
+  url.search = new URLSearchParams({
+    lat: String(lat),
+    lon: String(lon),
+    lang: metnoWarningsLanguage(language),
+  }).toString();
   return url.toString();
 }
 
@@ -42,9 +52,13 @@ async function get(url: string, ctx: FetchContext): Promise<{ body: string; expi
   return { body, expires };
 }
 
-async function fetchMetnoWarnings(coordinates: Coordinates, ctx: FetchContext): Promise<SourceWarnings> {
+async function fetchMetnoWarnings(
+  coordinates: Coordinates,
+  ctx: FetchContext,
+  language: UiLanguage = "en",
+): Promise<SourceWarnings> {
   const fetchedAt = ctx.now();
-  const { body, expires } = await get(metnoWarningsUrl(coordinates), ctx);
+  const { body, expires } = await get(metnoWarningsUrl(coordinates, language), ctx);
 
   let alerts;
   try {
@@ -90,5 +104,6 @@ async function fetchMetnoWarnings(coordinates: Coordinates, ctx: FetchContext): 
 export const metnoWarnings: PointWarningsAdapter = {
   id: "metno",
   kind: "point",
+  requestLanguage: metnoWarningsLanguage,
   fetchWarnings: fetchMetnoWarnings,
 };

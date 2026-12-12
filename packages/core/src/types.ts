@@ -179,7 +179,8 @@ export interface FeedWarningsAdapter {
 export interface PointWarningsAdapter {
   id: WarningsSourceId;
   kind: "point";
-  fetchWarnings(coordinates: Coordinates, ctx: FetchContext): Promise<SourceWarnings>;
+  requestLanguage?(language: UiLanguage): string;
+  fetchWarnings(coordinates: Coordinates, ctx: FetchContext, language?: UiLanguage): Promise<SourceWarnings>;
 }
 
 export type WarningsAdapter = FeedWarningsAdapter | PointWarningsAdapter;

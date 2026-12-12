@@ -51,7 +51,7 @@ Which sources serve which countries. Facts only; the default source per country 
 **Warning languages** (probe, 2026-12-12):
 - **FMI:** the `en-GB` feed already holds every alert's `fi-FI`, `sv-FI` and `en-GB` `<info>`, so one fetch gives all three. `event`, `headline`, `description`, `instruction`, `web` and `areaDesc` differ by language; polygons, colour, event code and times don't. The English `areaDesc` often keeps the Finnish name (20 of 35 sampled areas, such as "Varsinais-Suomi", which Swedish gives as "Egentliga Finland").
 - **SMHI:** `event`, `warningLevel`, `eventDescription`, `descriptions[].title`, `descriptions[].text` and `affectedAreas[]` are `{sv, en}` pairs. County `areaName`s are Swedish only. The Swedish warnings page is https://www.smhi.se/vader/prognoser-och-varningar/varningar-och-meddelanden.
-- **MET Norway:** `lang` is `no` or `en` only. `title`, `area`, `description`, `instruction`, `consequences`, `eventAwarenessName` and the awareness texts change with it; `web` is the same Norwegian link either way.
+- **MET Norway:** `lang` is `no` or `en` only. `title`, `area`, `description`, `instruction`, `consequences`, `eventAwarenessName` and the awareness texts change with it; `riskMatrixColor` and `awareness_level` stay English, and `web` is the same Norwegian link either way (confirmed in the saved Kristiansand `lang=no` / `lang=en` land warnings).
 - **MeteoAlarm (Estonia):** `en-GB` and `et-EE` only. **DWD via Bright Sky:** `_de` and `_en` fields, with the area always the German `location.name`. **NWS:** English only.
 
 ## FMI (Finnish Meteorological Institute)

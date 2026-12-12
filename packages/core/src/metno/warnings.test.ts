@@ -11,24 +11,36 @@ const fixture = (name: string) => readFileSync(new URL(name, dir), "utf8");
 const OSLO = fixture("oslo.json");
 const COASTAL_WATERS = fixture("coastal-waters.json");
 const LAND = fixture("land.json");
+const KRISTIANSAND_NO = fixture("kristiansand.no.json");
 const OSLO_META = JSON.parse(fixture("oslo.meta.json")) as { recordedAt: string; headers: { expires: string } };
+const KRISTIANSAND_META = JSON.parse(fixture("kristiansand.no.meta.json")) as { recordedAt: string };
 const RECORDED_AT = new Date(OSLO_META.recordedAt);
 
 const GALE_ID = "2.49.0.1.578.0.20261126083856.053";
 const GALE_CAP = fixture(`cap/${GALE_ID}.xml`);
 const CAP_URL = `https://api.met.no/weatherapi/metalerts/2.0/current?cap=${GALE_ID}`;
 
+const ICE_ID = "2.49.0.1.578.0.20261212100707.053";
+const SNOW_ID = "2.49.0.1.578.0.20261211075153.008";
+const CAPS: Readonly<Record<string, string>> = {
+  [GALE_ID]: GALE_CAP,
+  [ICE_ID]: fixture(`cap/${ICE_ID}.xml`),
+  [SNOW_ID]: fixture(`cap/${SNOW_ID}.xml`),
+};
+
 const OSLO_COORDINATES = { lat: 59.9139, lon: 10.7522 };
 const COAST = { lat: 60.9, lon: 4.65 };
+const KRISTIANSAND = { lat: 58.1467, lon: 7.9956 };
 
 interface Upstream {
   body?: string;
   status?: number;
   expires?: string;
+  now?: Date;
   cap?: string | (() => Promise<Response>);
 }
 
-function context({ body = LAND, status = 200, expires, cap = GALE_CAP }: Upstream = {}) {
+function context({ body = LAND, status = 200, expires, now = RECORDED_AT, cap }: Upstream = {}) {
   const calls: { url: string; headers: Headers }[] = [];
   const ctx: FetchContext = {
     fetch: async (input, init) => {
@@ -37,11 +49,16 @@ function context({ body = LAND, status = 200, expires, cap = GALE_CAP }: Upstrea
       if (url.includes("current.json")) {
         return new Response(body, { status, headers: expires ? { Expires: expires } : {} });
       }
-      if (url === CAP_URL) return typeof cap === "string" ? new Response(cap, { status: 200 }) : cap();
+      const capId = new URL(url).searchParams.get("cap");
+      if (capId !== null) {
+        if (cap !== undefined) return typeof cap === "string" ? new Response(cap, { status: 200 }) : cap();
+        const saved = CAPS[capId];
+        if (saved !== undefined) return new Response(saved, { status: 200 });
+      }
       return new Response("Not Found", { status: 404 });
     },
     userAgent: "VindyWeather/0.0 (test@example.com)",
-    now: () => RECORDED_AT,
+    now: () => now,
   };
   return { ctx, calls };
 }
@@ -96,6 +113,52 @@ describe("MET Norway warnings", () => {
         web: "https://www.met.no/vaer-og-klima/ekstremvaervarsler-og-andre-farevarsler/vaerfenomener-som-kan-gi-farevarsel-fra-met/kuling-stormvarsel-for-kyst-og-naere-fiskebanker",
       },
     ]);
+  });
+
+  it("asks for lang=no for nb and returns Norwegian text, and asks for lang=en for fi, sv and en", async () => {
+    const { ctx, calls } = context({ body: KRISTIANSAND_NO, now: new Date(KRISTIANSAND_META.recordedAt) });
+    const { warnings } = await metnoWarnings.fetchWarnings(KRISTIANSAND, ctx, "nb");
+    expect(calls[0]!.url).toBe(
+      "https://api.met.no/weatherapi/metalerts/2.0/current.json?lat=58.1467&lon=7.9956&lang=no",
+    );
+    expect(warnings).toEqual([
+      {
+        id: ICE_ID,
+        event: "Is",
+        level: "yellow",
+        onset: "2026-12-13T23:00:00.000Z",
+        ends: "2026-12-14T13:00:00.000Z",
+        issued: "2026-12-12T10:24:50.000Z",
+        area: "Deler av Agder",
+        description:
+          "Det er fare for is på grunn av overgang til mildvær. Nedbøren starter som snø, men skal utover mandagen gå over til regn. Regn vil fryse til is på vegbanen og gjøre snødekket vei om til is/hålke. Faren øker først i ytre strøk i vest.",
+        instruction:
+          "Lokalt vanskelige kjøreforhold: Beregn ekstra tid til transport og kjøring. Bruk riktige dekk og kjør etter forholdene. Våt is i veibanen: Tilpass farten og kjør etter forholdene. Vurder bruk av brodder eller piggsko: Vær oppmerksom på at isen kan være vanskelig å se. Følg utviklingen: Følg med på oppdaterte farevarsler. Sjekk veimeldinger på vegvesen.no/trafikk.",
+        web: "https://www.met.no/vaer-og-klima/ekstremvaervarsler-og-andre-farevarsler/vaerfenomener-som-kan-gi-farevarsel-fra-met/is",
+      },
+      {
+        id: SNOW_ID,
+        event: "Snø",
+        level: "yellow",
+        onset: "2026-12-12T23:00:00.000Z",
+        ends: "2026-12-13T23:00:00.000Z",
+        issued: "2026-12-11T10:52:29.000Z",
+        area: "Deler av Agder",
+        description:
+          "Det er ventet 10-20 cm snø på 24 timer, mest i ytre strøk. På kysten kan nedbøren i perioder komme som sludd.",
+        instruction:
+          "Lokalt vanskelige kjøreforhold: Beregn ekstra tid til transport og kjøring. Bruk riktige dekk og kjør etter forholdene. Sjekk veimeldinger på vegvesen.no/trafikk. Forsinkelser ved reise: Følg råd og sjekk status fra transportaktører.",
+        web: "https://www.met.no/vaer-og-klima/ekstremvaervarsler-og-andre-farevarsler/vaerfenomener-som-kan-gi-farevarsel-fra-met/sno",
+      },
+    ]);
+
+    for (const language of ["en", "fi", "sv"] as const) {
+      const fallback = context({ body: OSLO });
+      await metnoWarnings.fetchWarnings(OSLO_COORDINATES, fallback.ctx, language);
+      expect(fallback.calls[0]!.url).toBe(
+        "https://api.met.no/weatherapi/metalerts/2.0/current.json?lat=59.9139&lon=10.7522&lang=en",
+      );
+    }
   });
 
   it("leaves out marine warnings, without asking for their CAP alerts", async () => {

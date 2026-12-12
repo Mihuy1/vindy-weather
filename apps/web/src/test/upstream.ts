@@ -92,8 +92,11 @@ function fixtureFor(service: UpstreamService, url: URL): Fixture {
       return url.pathname.startsWith("/points/") ? FIXTURES.nwsPoints : FIXTURES.nwsHourly;
     case "brightsky":
       return url.pathname === "/sources" ? FIXTURES.brightskySources : FIXTURES.brightskyWeather;
-    case "metnoWarnings":
-      return url.searchParams.has("cap") ? FIXTURES.metnoWarningsCap : FIXTURES.metnoWarnings;
+    case "metnoWarnings": {
+      const cap = url.searchParams.get("cap");
+      if (cap !== null) return FIXTURES.metnoWarningsCaps[cap] ?? FIXTURES.metnoWarningsCap;
+      return FIXTURES.metnoWarnings;
+    }
     case "nominatim":
       return nominatimFixture(url);
     default:
