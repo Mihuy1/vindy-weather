@@ -209,7 +209,7 @@ export function createApp({
         }
       }),
       async (c) => {
-        const { country, lat, lon, lang = "en" } = c.req.valid("query");
+        const { country, lat, lon, lang } = c.req.valid("query");
         const source = warningsSource(country);
         const adapter = source === undefined ? undefined : WARNINGS_ADAPTERS[source.id];
         if (!source || !adapter) return c.json({ warnings: [] } satisfies WarningsResponse, 200);

@@ -701,7 +701,8 @@ describe("warnings in the UI language", () => {
       "Liikennesää: Huonon ajokelin todennäköisyys on 20\u00a0% lauantaipäivästä lauantain ja sunnuntain väliseen yöhön jäätävän tihkusateen ja sään lauhtumisen vuoksi.",
       "Annettu to 20.07 · tarkistettu juuri nyt",
     ]);
-    expect(within(fiDialog).getByRole("link", { name: "Varoitukset: FMI" }).getAttribute("href")).toBe(
+    expect(within(fiDialog).getByText("Ilmatieteen laitos")).toBeTruthy();
+    expect(within(fiDialog).getByRole("link", { name: "Varoitukset: Ilmatieteen laitos" }).getAttribute("href")).toBe(
       "https://www.ilmatieteenlaitos.fi/varoitukset",
     );
 
@@ -776,5 +777,6 @@ describe("warnings in the UI language", () => {
         "Det er ventet 10-20 cm snø på 24 timer, mest i ytre strøk. På kysten kan nedbøren i perioder komme som sludd.",
       ),
     ).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Farevarsler fra Meteorologisk institutt" })).toBeTruthy();
   });
 });

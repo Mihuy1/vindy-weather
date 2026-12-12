@@ -3,6 +3,7 @@ import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useFormatter } from "../AppContext.tsx";
+import { warningsSourceName } from "../sources.ts";
 
 export const VISIBLE_WARNINGS = 2;
 
@@ -91,7 +92,7 @@ export function Warnings({ state, timeZone, now, onOpen }: WarningsProps) {
   if (state.kind === "unavailable") {
     return (
       <section className="warnings" aria-label={t("warnings.title")}>
-        <p className="quiet">{t("warnings.unavailable", { source: state.source.name })}</p>
+        <p className="quiet">{t("warnings.unavailable", { source: warningsSourceName(state.source, t) })}</p>
       </section>
     );
   }

@@ -42,7 +42,7 @@ export function useFormatter(): Formatter {
   const { unitSystem, windSpeedUnit } = usePlaces();
   const browserLanguage = language()[0];
   const resolved = resolveUnits({ unitSystem, windSpeedUnit }, browserLanguage);
-  const locale = formattingLocale(i18n.language, browserLanguage);
+  const locale = formattingLocale(currentUiLanguage(i18n), browserLanguage);
 
   return useMemo(
     () =>
