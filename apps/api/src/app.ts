@@ -30,6 +30,7 @@ import {
   type SourceAdapter,
   type SourceId,
   type SourceKind,
+  type UiLanguage,
   type Warning,
   type WarningsAdapter,
   type WarningsSourceId,
@@ -86,6 +87,7 @@ const WARNINGS_ADAPTERS: Partial<Record<WarningsSourceId, WarningsAdapter>> = {
 
 const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, nws, dwd, openmeteo };
 const SOURCE_IDS = ["fmi", "smhi", "metno", "nws", "dwd", "openmeteo"] as const satisfies readonly SourceId[];
+const UI_LANGUAGES = ["en", "fi", "sv", "nb"] as const satisfies readonly UiLanguage[];
 
 function coordinate(min: number, max: number) {
   return z
@@ -106,16 +108,20 @@ const sourcesQuery = z.object({
   lon: coordinate(-180, 180),
 });
 
+const uiLanguage = z.enum(UI_LANGUAGES).default("en");
+
 const searchQuery = z.object({
   q: z
     .string()
     .transform((value) => value.trim().replace(/\s+/g, " "))
     .pipe(z.string().min(1, "must not be empty").max(100, "must be at most 100 characters")),
+  lang: uiLanguage,
 });
 
 const reverseQuery = z.object({
   lat: coordinate(-90, 90),
   lon: coordinate(-180, 180),
+  lang: uiLanguage,
 });
 
 function isTimeZone(value: string): boolean {
@@ -233,7 +239,7 @@ export function createApp({
         }
       }),
       async (c) => {
-        const { q } = c.req.valid("query");
+        const { q, lang } = c.req.valid("query");
         if (q.length === 1) {
           return c.json(
             { results: [], attribution: OPEN_METEO_GEOCODING_ATTRIBUTION } satisfies PlaceSearchResponse,
@@ -241,7 +247,7 @@ export function createApp({
           );
         }
         try {
-          const response = await getSearch(q, ctx);
+          const response = await getSearch(q, lang, ctx);
           return c.json(response, 200);
         } catch (err) {
           if (err instanceof SourceUnavailableError) {
@@ -273,9 +279,9 @@ export function createApp({
         if (nominatimUrl === null) {
           return c.json({ error: "Current location isn't available on this instance" } satisfies ErrorBody, 404);
         }
-        const { lat, lon } = c.req.valid("query");
+        const { lat, lon, lang } = c.req.valid("query");
         try {
-          const place = await getReverse(nominatimUrl, { lat, lon }, ctx);
+          const place = await getReverse(nominatimUrl, { lat, lon }, lang, ctx);
           if (place === null) {
             return c.json({ error: "No place found here" } satisfies ErrorBody, 422);
           }

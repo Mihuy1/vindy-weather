@@ -1,7 +1,14 @@
 import { QueryClient, queryOptions, type Query, keepPreviousData } from "@tanstack/react-query";
 import type { PersistedClient, Persister } from "@tanstack/react-query-persist-client";
 import type { WarningsResponse } from "@vindy/api";
-import { warningsSource, WARNINGS_MAX_AGE, type Coordinates, type Forecast, type SourceId } from "@vindy/core";
+import {
+  warningsSource,
+  WARNINGS_MAX_AGE,
+  type Coordinates,
+  type Forecast,
+  type SourceId,
+  type UiLanguage,
+} from "@vindy/core";
 import { apiError, type Api } from "./api.ts";
 import type { KeyValueStorage } from "./store/storage.ts";
 
@@ -118,11 +125,11 @@ export function warningsQuery(api: Api, now: () => Date, { country, coordinates 
   });
 }
 
-export function searchQuery(api: Api, q: string) {
+export function searchQuery(api: Api, q: string, lang: UiLanguage = "en") {
   return queryOptions({
-    queryKey: ["search", q] as const,
+    queryKey: ["search", lang, q] as const,
     queryFn: async () => {
-      const res = await api.api.search.$get({ query: { q } });
+      const res = await api.api.search.$get({ query: { q, lang } });
       if (!res.ok) throw await apiError(res);
       return res.json();
     },
@@ -154,13 +161,13 @@ export function sameArea(a: Coordinates, b: Coordinates): boolean {
   return roundToArea(a.lat) === roundToArea(b.lat) && roundToArea(a.lon) === roundToArea(b.lon);
 }
 
-export function reverseQuery(api: Api, coordinates: Coordinates) {
+export function reverseQuery(api: Api, coordinates: Coordinates, lang: UiLanguage = "en") {
   const lat = roundToArea(coordinates.lat);
   const lon = roundToArea(coordinates.lon);
   return queryOptions({
-    queryKey: ["reverse", lat, lon] as const,
+    queryKey: ["reverse", lang, lat, lon] as const,
     queryFn: async () => {
-      const res = await api.api.reverse.$get({ query: { lat: String(lat), lon: String(lon) } });
+      const res = await api.api.reverse.$get({ query: { lat: String(lat), lon: String(lon), lang } });
       if (!res.ok) throw await apiError(res);
       return res.json();
     },

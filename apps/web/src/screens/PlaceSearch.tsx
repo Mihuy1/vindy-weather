@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
 import { useFormatter, useServices } from "../AppContext.tsx";
+import { currentUiLanguage } from "../i18n/index.ts";
 import { searchQuery, sourcesQuery } from "../query.ts";
 
 export const SEARCH_DEBOUNCE_MS = 250;
@@ -14,7 +15,7 @@ export interface PlaceSearchProps {
 }
 
 export function PlaceSearch({ onPlaceOpened, autoFocus }: PlaceSearchProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { api, places } = useServices();
   const format = useFormatter();
   const queryClient = useQueryClient();
@@ -23,7 +24,7 @@ export function PlaceSearch({ onPlaceOpened, autoFocus }: PlaceSearchProps) {
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState<{ name: string; failed: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const search = useQuery(searchQuery(api, q));
+  const search = useQuery(searchQuery(api, q, currentUiLanguage(i18n)));
 
   function onChange(value: string) {
     setText(value);

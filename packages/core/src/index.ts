@@ -19,6 +19,7 @@ export type {
   SourceKind,
   SourceWarning,
   SourceWarnings,
+  UiLanguage,
   FeedWarningsAdapter,
   PointWarningsAdapter,
   Warning,

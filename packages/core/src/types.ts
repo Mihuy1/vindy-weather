@@ -2,6 +2,8 @@ import type { Condition } from "./conditions.ts";
 
 export type SourceId = "fmi" | "smhi" | "metno" | "nws" | "dwd" | "openmeteo";
 
+export type UiLanguage = "en" | "fi" | "sv" | "nb";
+
 export type WarningsSourceId = "fmi" | "smhi" | "metno" | "nws" | "dwd" | `meteoalarm-${string}`;
 
 export interface WarningsSource {
