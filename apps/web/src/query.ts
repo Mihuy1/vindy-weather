@@ -179,3 +179,17 @@ export function reverseQuery(api: Api, coordinates: Coordinates, lang: UiLanguag
     staleTime: Infinity,
   });
 }
+
+export function placeQuery(api: Api, id: string, lang: UiLanguage = "en") {
+  return queryOptions({
+    queryKey: ["place", lang, id] as const,
+    queryFn: async () => {
+      const res = await api.api.place.$get({ query: { id, lang } });
+      if (res.status === 404) return null;
+      if (!res.ok) throw await apiError(res);
+      return res.json();
+    },
+    enabled: /^[1-9]\d*$/.test(id),
+    staleTime: Infinity,
+  });
+}

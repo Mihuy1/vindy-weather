@@ -46,6 +46,11 @@ export const FIXTURES = {
     springfield: fixture("openmeteo-geocoding/springfield.meta.json", "openmeteo-geocoding/springfield.json"),
     noMatches: fixture("openmeteo-geocoding/no-matches.meta.json", "openmeteo-geocoding/no-matches.json"),
   },
+  place: {
+    pragueFi: fixture("openmeteo-geocoding/prague.fi.meta.json", "openmeteo-geocoding/prague.fi.json"),
+    pragueSv: fixture("openmeteo-geocoding/prague.sv.meta.json", "openmeteo-geocoding/prague.sv.json"),
+    notFound: fixture("openmeteo-geocoding/not-found.meta.json", "openmeteo-geocoding/not-found.json"),
+  },
   fmi: fixture("fmi/helsinki.json", "fmi/helsinki.xml"),
   fmiOutOfCoverage: fixture("fmi/new-york.json", "fmi/new-york.xml"),
   fmiWarnings: fixture("fmi-warnings/feed.json", "fmi-warnings/feed.xml"),

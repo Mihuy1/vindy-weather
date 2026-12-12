@@ -1,0 +1,14 @@
+{
+  "id": "999999999",
+  "language": "en",
+  "url": "https://geocoding-api.open-meteo.com/v1/get?id=999999999&language=en",
+  "status": 400,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": null,
+    "expires": null,
+    "last-modified": null,
+    "etag": null
+  },
+  "recordedAt": "2026-12-12T13:05:30.839Z"
+}

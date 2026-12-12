@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseOpenMeteoGeocoding } from "./geocoding-parse.ts";
+import { parseOpenMeteoGeocoding, parseOpenMeteoPlace } from "./geocoding-parse.ts";
 
 const helsinki = readFileSync(new URL("../../fixtures/openmeteo-geocoding/helsinki.json", import.meta.url), "utf8");
 const springfield = readFileSync(
@@ -11,6 +11,8 @@ const noMatches = readFileSync(
   new URL("../../fixtures/openmeteo-geocoding/no-matches.json", import.meta.url),
   "utf8",
 );
+const pragueFi = readFileSync(new URL("../../fixtures/openmeteo-geocoding/prague.fi.json", import.meta.url), "utf8");
+const pragueSv = readFileSync(new URL("../../fixtures/openmeteo-geocoding/prague.sv.json", import.meta.url), "utf8");
 
 describe("parseOpenMeteoGeocoding", () => {
   it("parses the saved Helsinki fixture, keeping non-populated features and omitting absent countryName", () => {
@@ -171,5 +173,35 @@ describe("parseOpenMeteoGeocoding", () => {
     expect(() => parseOpenMeteoGeocoding("[]")).toThrow();
     expect(() => parseOpenMeteoGeocoding('"hello"')).toThrow();
     expect(() => parseOpenMeteoGeocoding(JSON.stringify({ results: "invalid" }))).toThrow();
+  });
+});
+
+describe("parseOpenMeteoPlace", () => {
+  it("parses the saved Prague get-by-id fixtures in Finnish and Swedish", () => {
+    expect(parseOpenMeteoPlace(pragueFi)).toEqual({
+      id: "3067696",
+      name: "Praha",
+      region: "Hlavní město Praha",
+      country: "CZ",
+      countryName: "Tšekki",
+      coordinates: { lat: 50.088, lon: 14.4208 },
+      timeZone: "Europe/Prague",
+    });
+    expect(parseOpenMeteoPlace(pragueSv)).toEqual({
+      id: "3067696",
+      name: "Prag",
+      region: "Hlavní město Praha",
+      country: "CZ",
+      countryName: "Tjeckien",
+      coordinates: { lat: 50.088, lon: 14.4208 },
+      timeZone: "Europe/Prague",
+    });
+  });
+
+  it("throws on invalid JSON, non-object root, or missing required fields", () => {
+    expect(() => parseOpenMeteoPlace("{bad json")).toThrow();
+    expect(() => parseOpenMeteoPlace("null")).toThrow();
+    expect(() => parseOpenMeteoPlace("[]")).toThrow();
+    expect(() => parseOpenMeteoPlace(JSON.stringify({ id: 3067696 }))).toThrow();
   });
 });

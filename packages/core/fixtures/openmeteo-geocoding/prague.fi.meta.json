@@ -1,0 +1,14 @@
+{
+  "id": "3067696",
+  "language": "fi",
+  "url": "https://geocoding-api.open-meteo.com/v1/get?id=3067696&language=fi",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "public, max-age=86400",
+    "expires": null,
+    "last-modified": null,
+    "etag": null
+  },
+  "recordedAt": "2026-12-12T13:05:30.729Z"
+}

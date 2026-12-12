@@ -2,6 +2,7 @@ import { FIXTURES, type Fixture } from "./fixtures.ts";
 
 export type UpstreamService =
   | "search"
+  | "place"
   | "fmi"
   | "fmiWarnings"
   | "smhi"
@@ -26,7 +27,7 @@ export interface FakeUpstream {
 function serviceOf(url: URL): UpstreamService {
   switch (url.hostname) {
     case "geocoding-api.open-meteo.com":
-      return "search";
+      return url.pathname === "/v1/get" ? "place" : "search";
     case "opendata.fmi.fi":
       return "fmi";
     case "alerts.fmi.fi":
@@ -59,6 +60,15 @@ function searchFixture(url: URL): Fixture {
   return FIXTURES.search.noMatches;
 }
 
+function placeFixture(url: URL): Fixture {
+  const id = url.searchParams.get("id");
+  const language = url.searchParams.get("language");
+  if (id === "3067696") {
+    return language === "sv" ? FIXTURES.place.pragueSv : FIXTURES.place.pragueFi;
+  }
+  return FIXTURES.place.notFound;
+}
+
 function fmiFixture(url: URL): Fixture {
   const lat = Number(url.searchParams.get("latlon")?.split(",")[0]);
   return lat < 50 ? FIXTURES.fmiOutOfCoverage : FIXTURES.fmi;
@@ -86,6 +96,8 @@ function fixtureFor(service: UpstreamService, url: URL): Fixture {
   switch (service) {
     case "search":
       return searchFixture(url);
+    case "place":
+      return placeFixture(url);
     case "fmi":
       return fmiFixture(url);
     case "nws":
@@ -112,7 +124,7 @@ function respond({ meta, body }: Fixture): Response {
   return new Response(body, { status: meta.status, headers });
 }
 
-export type UpstreamResponse = Fixture | ((url: URL) => Fixture);
+export type UpstreamResponse = Fixture | ((url: URL) => Fixture | Promise<Fixture>);
 export type UpstreamResponses = Partial<Record<UpstreamService, UpstreamResponse>>;
 
 export function createFakeUpstream(responses: UpstreamResponses = {}): FakeUpstream {
@@ -128,7 +140,7 @@ export function createFakeUpstream(responses: UpstreamResponses = {}): FakeUpstr
       throw new TypeError("fetch failed");
     }
     const override = isFollowUp(service, url) ? undefined : responses[service];
-    const selected = typeof override === "function" ? override(url) : override;
+    const selected = typeof override === "function" ? await override(url) : override;
     return respond(selected ?? fixtureFor(service, url));
   };
   return {

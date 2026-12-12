@@ -74,3 +74,15 @@ export function parseOpenMeteoGeocoding(json: string): PlaceSearchResult[] {
   }
   return results;
 }
+
+export function parseOpenMeteoPlace(json: string): PlaceSearchResult {
+  const parsed: unknown = JSON.parse(json);
+  if (!isRecord(parsed)) {
+    throw new Error("Open-Meteo geocoding response is not an object");
+  }
+  const place = parseEntry(parsed);
+  if (place === undefined) {
+    throw new Error("Open-Meteo geocoding response is missing required place fields");
+  }
+  return place;
+}

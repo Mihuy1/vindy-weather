@@ -1,12 +1,19 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { userAgent } from "../src/etiquette.ts";
-import { openMeteoGeocodingUrl } from "../src/openmeteo/geocoding.ts";
+import { openMeteoGeocodingUrl, openMeteoPlaceUrl } from "../src/openmeteo/geocoding.ts";
+import type { UiLanguage } from "../src/types.ts";
 
 const QUERIES: Record<string, string> = {
   helsinki: "Helsinki",
   springfield: "Springfield",
   "no-matches": "zzznotaplacezzz",
+};
+
+const PLACES: Record<string, { id: string; language: UiLanguage }> = {
+  "prague.fi": { id: "3067696", language: "fi" },
+  "prague.sv": { id: "3067696", language: "sv" },
+  "not-found": { id: "999999999", language: "en" },
 };
 
 const contact = process.env.CONTACT?.trim();
@@ -18,12 +25,11 @@ if (!contact) {
 const dir = fileURLToPath(new URL("../fixtures/openmeteo-geocoding/", import.meta.url));
 await mkdir(dir, { recursive: true });
 
-for (const [name, query] of Object.entries(QUERIES)) {
-  const url = openMeteoGeocodingUrl(query);
-  const response = await fetch(url, { headers: { "User-Agent": userAgent(contact) } });
+async function record(name: string, url: string, extra: Record<string, string>) {
+  const response = await fetch(url, { headers: { "User-Agent": userAgent(contact!) } });
   const body = await response.text();
   const meta = {
-    query,
+    ...extra,
     url,
     status: response.status,
     headers: {
@@ -38,4 +44,12 @@ for (const [name, query] of Object.entries(QUERIES)) {
   await writeFile(`${dir}${name}.json`, body);
   await writeFile(`${dir}${name}.meta.json`, `${JSON.stringify(meta, null, 2)}\n`);
   console.log(`${name}: HTTP ${response.status}, ${body.length} bytes`);
+}
+
+for (const [name, query] of Object.entries(QUERIES)) {
+  await record(name, openMeteoGeocodingUrl(query), { query });
+}
+
+for (const [name, { id, language }] of Object.entries(PLACES)) {
+  await record(name, openMeteoPlaceUrl(id, language), { id, language });
 }

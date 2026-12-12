@@ -16,6 +16,7 @@ import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { Warnings, type WarningsState } from "../components/Warnings.tsx";
 import { useCurrentLocationStatus, useServices, useFormatter, useUiLanguage } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
+import { usePlaceName } from "../placeName.ts";
 import { usePullToRefresh } from "../pullToRefresh.ts";
 import { forecastQuery, removeUnusedForecastQuery, warningsQuery } from "../query.ts";
 import { SOURCE_WRAPPER } from "../sources.ts";
@@ -76,6 +77,7 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
   const forecast = useQuery(forecastQuery(api, now, place));
   const placeWarningsSource = warningsSource(place.country);
   const lang = useUiLanguage();
+  const placeName = usePlaceName(place);
   const warnings = useQuery(warningsQuery(api, now, place, lang));
   const refresh = () => void forecast.refetch();
   const refetchForecast = forecast.refetch;
@@ -217,7 +219,7 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
         <header>
           <h1 id={`place-${place.id}`}>
             {place.isCurrentLocation && <LocationArrow className="place-name-loc" />}
-            {place.name}
+            {placeName}
           </h1>
           {locationOff ? locationOffNotice : forecastHeader}
         </header>

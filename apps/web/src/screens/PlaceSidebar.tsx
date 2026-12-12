@@ -7,6 +7,7 @@ import { GearIcon } from "../components/GearIcon.tsx";
 import { focusOnClick, usePlaceDragReorder, type PlaceDragProps } from "../components/placeReorder.ts";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { WarningPill } from "../components/WarningPill.tsx";
+import { usePlaceName } from "../placeName.ts";
 import { forecastQuery, warningsQuery } from "../query.ts";
 import type { Place } from "../store/places.ts";
 import type { PlaceNavigationProps } from "./PlaceTabs.tsx";
@@ -25,6 +26,7 @@ function PlaceSidebarRow({ place, active, onSelect, dragProps, dragClassName }: 
   const format = useFormatter();
   const { data: forecast } = useQuery(forecastQuery(api, now, place));
   const lang = useUiLanguage();
+  const placeName = usePlaceName(place);
   useQuery(warningsQuery(api, now, place, lang));
   const current = forecast?.current;
 
@@ -52,7 +54,7 @@ function PlaceSidebarRow({ place, active, onSelect, dragProps, dragClassName }: 
       >
         <span className="place-sidebar-main">
           {place.isCurrentLocation && <LocationArrow className="place-sidebar-loc" />}
-          <span className="place-sidebar-name">{place.name}</span>
+          <span className="place-sidebar-name">{placeName}</span>
         </span>{" "}
         <span className="place-sidebar-sub">{subtitle}</span>
         {current && (

@@ -40,6 +40,10 @@ export interface PlaceSearchResponse {
   attribution: Attribution;
 }
 
+export interface PlaceLookupResponse extends PlaceSearchResult {
+  attribution: Attribution;
+}
+
 export interface ReverseGeocodeResult {
   name: string;
   region?: string;

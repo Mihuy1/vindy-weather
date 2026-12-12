@@ -41,6 +41,7 @@ import { z } from "zod";
 import { createLookupCache, createMemoryCache, type ForecastCache } from "./cache.ts";
 import type { Config } from "./config.ts";
 import { FORECAST_CACHE_VERSION, createForecastFetcher } from "./forecast-cache.ts";
+import { createPlaceFetcher } from "./place-cache.ts";
 import { createReverseFetcher } from "./reverse-cache.ts";
 import { createSearchFetcher } from "./search-cache.ts";
 import { createWarningsFetcher } from "./warnings-cache.ts";
@@ -121,6 +122,16 @@ const searchQuery = z.object({
   lang: uiLanguage,
 });
 
+const MAX_INT32 = 2_147_483_647;
+
+const placeQuery = z.object({
+  id: z
+    .string()
+    .regex(/^[1-9]\d*$/, "must be a positive integer")
+    .refine((value) => Number(value) <= MAX_INT32, "must be a valid place id"),
+  lang: uiLanguage,
+});
+
 const reverseQuery = z.object({
   lat: coordinate(-90, 90),
   lon: coordinate(-180, 180),
@@ -162,6 +173,7 @@ export function createApp({
   };
   const getForecast = createForecastFetcher(cache, forecastCacheVersion);
   const getSearch = createSearchFetcher(cache);
+  const getPlace = createPlaceFetcher(cache);
   const getReverse = createReverseFetcher(cache);
   const getWarnings = createWarningsFetcher(cache);
   const nominatimUrl = config.nominatimUrl === undefined ? DEFAULT_NOMINATIM_URL : config.nominatimUrl;
@@ -252,6 +264,34 @@ export function createApp({
         try {
           const response = await getSearch(q, lang, ctx);
           return c.json(response, 200);
+        } catch (err) {
+          if (err instanceof SourceUnavailableError) {
+            console.warn(err);
+            return c.json(
+              { error: `${SOURCE_NAMES.openmeteo} isn't responding`, source: err.source } satisfies ErrorBody,
+              502,
+            );
+          }
+          throw err;
+        }
+      },
+    )
+    .get(
+      "/place",
+      zValidator("query", placeQuery, (result, c) => {
+        if (!result.success) {
+          const problems = result.error.issues.map((issue) => `${issue.path.join(".") || "query"}: ${issue.message}`);
+          return c.json({ error: `Invalid query. ${problems.join("; ")}` } satisfies ErrorBody, 400);
+        }
+      }),
+      async (c) => {
+        const { id, lang } = c.req.valid("query");
+        try {
+          const place = await getPlace(id, lang, ctx);
+          if (place === null) {
+            return c.json({ error: "Place not found" } satisfies ErrorBody, 404);
+          }
+          return c.json(place, 200);
         } catch (err) {
           if (err instanceof SourceUnavailableError) {
             console.warn(err);
