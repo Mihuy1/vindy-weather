@@ -22,7 +22,6 @@ import {
   type SourceId,
   type WarningsSource,
   type WarningsSourceId,
-  type Wrapper,
 } from "@vindy/core";
 
 export type ServiceUse = "placeSearch" | "currentLocation" | "weatherIcons" | "irishCountyBoundaries";

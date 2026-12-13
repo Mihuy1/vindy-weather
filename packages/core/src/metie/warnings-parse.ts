@@ -116,7 +116,7 @@ function plainText(html: string): string {
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<li(?:\s[^>]*)?>/gi, "\n• ")
     .replace(/<\/?(?:p|div|ul|ol)(?:\s[^>]*)?>/gi, "\n\n")
-    .replace(/<[^>]*>/g, "")
+    .replace(/<\/?[a-z][^>]*>/gi, "")
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, decodeEntity);
   const lines: string[] = [];
   for (const raw of marked.split("\n")) {

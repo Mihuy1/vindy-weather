@@ -186,7 +186,7 @@ describe("Met Éireann warnings", () => {
   it("turns HTML in the description into plain text with paragraph breaks and bullets, keeping every word", async () => {
     const body = edited(CORK_KERRY, ([warning]) => {
       warning!.description =
-        "<p>Rainfall accumulations from heavy showers or longer spells of rain.</p><p>Possible impacts:</p><ul><li>Localised flooding</li><li>Poor visibility &amp; spray</li><li>Difficult travelling conditions</li></ul><p>Valid 6&nbsp;am&ndash;9 am<br/>Updated &#8220;hourly&#8221;</p>";
+        "<p>Rainfall accumulations from heavy showers or longer spells of rain.</p><p>Possible impacts:</p><ul><li>Localised flooding</li><li>Poor visibility &amp; spray</li><li>Difficult travelling conditions</li></ul><p>Valid 6&nbsp;am&ndash;9 am<br/>Updated &#8220;hourly&#8221; (visibility < 200 m and gusts > 90 km/h)</p>";
     });
     const [warning] = await parsed(body, CORK_KERRY_AT);
     expect(warning!.description).toBe(
@@ -200,7 +200,7 @@ describe("Met Éireann warnings", () => {
         "• Difficult travelling conditions",
         "",
         "Valid 6 am–9 am",
-        "Updated “hourly”",
+        "Updated “hourly” (visibility < 200 m and gusts > 90 km/h)",
       ].join("\n"),
     );
   });

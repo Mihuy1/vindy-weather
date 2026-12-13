@@ -141,7 +141,7 @@ const CORK: Place = {
   countryName: "Ireland",
   coordinates: { lat: 51.8979, lon: -8.4706 },
   timeZone: "Europe/Dublin",
-  source: "openmeteo",
+  source: "metno",
   openMeteoId: "2965140",
 };
 
@@ -149,7 +149,7 @@ const METIE_HTML_DESCRIPTION =
   "<p>Rainfall accumulations from heavy showers or longer spells of rain</p><p>Possible impacts:</p><ul><li>Localised flooding</li><li>Poor visibility</li><li>Difficult travelling conditions</li></ul>";
 
 const METIE_CORK = {
-  now: FIXTURES.openmeteo.meta.recordedAt!,
+  now: FIXTURES.metno.meta.recordedAt!,
   responses: {
     metieWarnings: withMetieWarning(FIXTURES.metieWarningsCorkKerry, {
       issued: "2026-11-24T07:40:00Z",
