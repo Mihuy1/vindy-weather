@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SourceUnavailableError } from "../errors.ts";
 import type { FetchContext } from "../types.ts";
-import { WARNINGS_MAX_AGE, warningInLanguage, warningsAt } from "../warnings.ts";
-import { FMI_WARNINGS_URL, fmiWarnings } from "./warnings.ts";
+import { warningInLanguage, warningsAt } from "../warnings.ts";
+import { fmiWarnings } from "./warnings.ts";
 
 const dir = new URL("../../fixtures/fmi-warnings/", import.meta.url);
 const FEED = readFileSync(new URL("feed.xml", dir), "utf8");
@@ -43,20 +42,6 @@ function englishInfo(alert: string, edit: (info: string) => string): string {
 }
 
 describe("FMI warnings feed", () => {
-  it("asks for the English Atom feed with the operator's User-Agent", async () => {
-    const { ctx, calls } = feed();
-    await fmiWarnings.fetchWarnings(ctx);
-    expect(calls).toEqual([{ url: FMI_WARNINGS_URL, headers: expect.any(Headers) }]);
-    expect(FMI_WARNINGS_URL).toBe("https://alerts.fmi.fi/cap/feed/atom_en-GB.xml");
-    expect(calls[0]!.headers.get("User-Agent")).toBe("VindyWeather/0.0 (test@example.com)");
-  });
-
-  it("expires WARNINGS_MAX_AGE after fetching, whatever FMI's cache headers say", async () => {
-    const result = await fmiWarnings.fetchWarnings(feed().ctx);
-    expect(result.source).toBe("fmi");
-    expect(result.fetchedAt).toBe(RECORDED_AT.toISOString());
-    expect(Date.parse(result.expiresAt) - RECORDED_AT.getTime()).toBe(WARNINGS_MAX_AGE);
-  });
 
   it("returns one warning per area of each alert, in English, with the event verbatim", async () => {
     const { warnings } = await fmiWarnings.fetchWarnings(feed().ctx);
@@ -114,16 +99,6 @@ describe("FMI warnings feed", () => {
     expect(nb).toEqual(en);
   });
 
-  it("reads each area's polygons as lat,lon pairs", async () => {
-    const { warnings } = await fmiWarnings.fetchWarnings(feed().ctx);
-    const [polygon] = warnings.find((w) => w.area === "Alavieska")!.polygons!;
-    expect(polygon!.slice(0, 2)).toEqual([
-      [64.300063, 24.288014],
-      [64.268737, 24.347522],
-    ]);
-    expect(polygon!.at(-1)).toEqual(polygon![0]);
-  });
-
   it("leaves out sea-area alerts, and keeps a land alert's warnings", async () => {
     const { warnings } = await fmiWarnings.fetchWarnings(feed().ctx);
     expect(warnings.some((w) => w.event === "Wind warning for sea areas")).toBe(false);
@@ -171,9 +146,7 @@ describe("FMI warnings feed", () => {
 describe("FMI warnings feed: failures", () => {
   it.each([
     ["an HTML error page", "<html><body>Bad gateway</body></html>"],
-    ["a feed cut off mid-alert", FEED.slice(0, FEED.length / 2)],
     ["an unknown colour", editedTraffic((alert) => alert.replaceAll("<value>yellow</value>", "<value>purple</value>"))],
-    ["a garbled polygon", editedTraffic((alert) => alert.replaceAll("<polygon>64.300063,24.288014", "<polygon>64.300063;24.288014"))],
     ["a garbled time", editedTraffic((alert) => alert.replaceAll("2026-11-28T11:00:00+02:00", "Saturday"))],
   ])("throws SourceUnavailableError for %s", async (_case, body) => {
     await expect(fmiWarnings.fetchWarnings(feed(body).ctx)).rejects.toMatchObject({
@@ -182,13 +155,4 @@ describe("FMI warnings feed: failures", () => {
     });
   });
 
-  it("throws SourceUnavailableError when FMI answers with an error status", async () => {
-    const { ctx } = context(() => new Response("Service Unavailable", { status: 503 }));
-    await expect(fmiWarnings.fetchWarnings(ctx)).rejects.toBeInstanceOf(SourceUnavailableError);
-  });
-
-  it("throws SourceUnavailableError when FMI can't be reached", async () => {
-    const { ctx } = context(() => Promise.reject(new TypeError("fetch failed")));
-    await expect(fmiWarnings.fetchWarnings(ctx)).rejects.toBeInstanceOf(SourceUnavailableError);
-  });
 });

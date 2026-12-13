@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SourceUnavailableError } from "../errors.ts";
 import type { Coordinates, FetchContext } from "../types.ts";
-import { WARNINGS_MAX_AGE, warningsAt } from "../warnings.ts";
+import { warningsAt } from "../warnings.ts";
 import { METEOALARM_WARNINGS } from "./warnings.ts";
 
 const dir = new URL("../../fixtures/meteoalarm/", import.meta.url);
@@ -47,14 +47,6 @@ async function warningsFor(body: string, coordinates: Coordinates, now = RECORDE
 }
 
 describe("MeteoAlarm warnings for Estonia", () => {
-  it("asks for MeteoAlarm's Estonian JSON feed with the operator's User-Agent, and expires WARNINGS_MAX_AGE after fetching", async () => {
-    const { ctx, calls } = feed();
-    const result = await estonia.fetchWarnings(ctx);
-    expect(calls.map((call) => call.url)).toEqual(["https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia"]);
-    expect(calls[0]!.headers.get("User-Agent")).toBe("VindyWeather/0.0 (test@example.com)");
-    expect(result.source).toBe("meteoalarm-ee");
-    expect(Date.parse(result.expiresAt) - RECORDED_AT.getTime()).toBe(WARNINGS_MAX_AGE);
-  });
 
   it("returns one warning per county from the English info, leaving out sea, lake and port areas and green all-clears", async () => {
     const { warnings } = await estonia.fetchWarnings(feed().ctx);

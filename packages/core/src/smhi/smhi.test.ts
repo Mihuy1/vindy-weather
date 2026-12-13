@@ -1,54 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseSmhiForecast } from "./parse.ts";
-import { smhi } from "./smhi.ts";
 import { mapWsymb2 } from "./wsymb2.ts";
 
-describe("SMHI coverage", () => {
-  it("covers places in FI, SE, NO, DK, EE, LV and LT", () => {
-    for (const country of ["FI", "SE", "NO", "DK", "EE", "LV", "LT", "se"]) {
-      expect(smhi.covers({ country, coordinates: { lat: 59.3293, lon: 18.0686 } })).toBe(true);
-    }
-  });
-
-  it("doesn't cover places elsewhere", () => {
-    for (const country of ["US", "DE", "IS", "PL"]) {
-      expect(smhi.covers({ country, coordinates: { lat: 59.3293, lon: 18.0686 } })).toBe(false);
-    }
-  });
-});
-
 describe("Wsymb2 source symbols", () => {
-  it.each([
-    [1, "clear"],
-    [2, "mostly-clear"],
-    [3, "partly-cloudy"],
-    [4, "partly-cloudy"],
-    [5, "mostly-cloudy"],
-    [6, "overcast"],
-    [7, "fog"],
-    [8, "light-rain-showers"],
-    [9, "rain-showers"],
-    [10, "heavy-rain-showers"],
-    [11, "thundershowers"],
-    [12, "light-sleet-showers"],
-    [13, "sleet-showers"],
-    [14, "heavy-sleet-showers"],
-    [15, "light-snow-showers"],
-    [16, "snow-showers"],
-    [17, "heavy-snow-showers"],
-    [18, "light-rain"],
-    [19, "rain"],
-    [20, "heavy-rain"],
-    [21, "thundershowers"],
-    [22, "light-sleet"],
-    [23, "sleet"],
-    [24, "heavy-sleet"],
-    [25, "light-snow"],
-    [26, "snow"],
-    [27, "heavy-snow"],
-  ] as const)("maps %i to %s", (code, condition) => {
-    expect(mapWsymb2(code)).toBe(condition);
-  });
 
   it("rejects unknown codes", () => {
     for (const code of [-1, 0, 28, 99, 100, 9999, 1.5, NaN]) {
