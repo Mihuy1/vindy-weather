@@ -346,10 +346,12 @@ Layout and behaviour follow [mockups/app.html](mockups/app.html) (its icons are 
 
 For anyone adding or changing tests, people and agents alike. `pnpm lint` enforces the ones marked *(lint)* in test files.
 
+- **A test must earn its place:** keep it only if it would catch a realistic bug in behaviour a user or the API contract depends on, such as a parser reading a saved response, the source and warnings policy for a country, an expiry being honoured, a warning matched to the right place, an error turning into the right status, or a required credit being shown. Fewer, sharper tests beat many thin ones.
+- **One or two examples per code path:** don't test every row of a symbol or code table, every language, every failure flavour that takes the same branch, or every source when they share the code. One non-English UI test is enough.
+- **Don't test wiring or the tools:** no tests of getters, passthrough, the typed client, constants, URLs or config values, what the typechecker, the framework or the language already guarantee, or that removed UI is still gone.
 - **Test through public seams:** core functions, API routes, and the web app through `apps/web/src/test/harness.tsx`. Don't assert cache keys, internal call counts or private helpers. Assert what the caller sees: responses, the screen, and the requests sent upstream.
 - **Fake only the outside world:** upstream `fetch` with saved real responses, the clock, geolocation, storage and the window size (the harness's `viewportWidth` option and `resizeTo`, which set happy-dom's window so `matchMedia` answers like a browser; phone width is the default), and scrolling an element into view (`lastScrolledIntoView`). No `vi.mock` *(lint)*. No hand-written fake that re-implements real logic, such as a fake adapter.
 - **Cover each behaviour in one place.** Search before adding a test. A route test doesn't repeat a core table: it gets one example case, plus what only the route does (validation, errors, caching).
-- **No tests that only restate a constant,** repeat a table that's already tested, or check that removed UI is still gone.
 - **Deterministic:** use the injected clock, fake timers for debounce and intervals, and wait for a visible result (`findBy*`, `vi.waitFor`). No real-time sleeps *(lint)*. Speed goes in a `*.bench.ts` file, never in a test *(lint)*.
 - **A "must not happen" check needs proof it can fail:** break the code once and watch it go red.
 - **Test names describe current behaviour** in [glossary](../GLOSSARY.md) terms, never history ("replaces the old rule").
