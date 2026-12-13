@@ -30,12 +30,12 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 ## 4. Audience and goal for v1
 
 - **v1 is built for the author's own daily use**, but kept ready to go public: every source's terms respected, attribution shown, nothing personal hard-coded.
-- **v1 countries with a national source:** Finland, Sweden, Norway, the US and Germany. Places anywhere else work through Open-Meteo. Estonia also gets its own official warnings, through MeteoAlarm, and Ireland gets Met Éireann's official warnings directly from Met Éireann.
+- **v1 countries with a national source:** Finland, Sweden, Norway, the US, Germany and Ireland. Places anywhere else work through Open-Meteo. Estonia also gets its own official warnings, through MeteoAlarm.
 - Name: **Vindy Weather**. The code lives in a private GitHub repo until the app goes public.
 
 ## 5. Source policy
 
-- **Official sources are the core of the app.** v1: **FMI** (Finland), **SMHI** (Sweden), **MET Norway**, **NWS** (US) and **DWD via Bright Sky** (Germany). Each is the national source for its country. A source reached through a wrapper (Bright Sky passes on DWD's open data) is still official, see ADR 0004.
+- **Official sources are the core of the app.** v1: **FMI** (Finland), **SMHI** (Sweden), **MET Norway**, **NWS** (US), **DWD via Bright Sky** (Germany) and **Met Éireann** (Ireland). Each is the national source for its country. A source reached through a wrapper (Bright Sky passes on DWD's open data) is still official, see ADR 0004.
 - **Aggregators are allowed only for places in a country with no national source.** v1: **Open-Meteo**.
 - **The app labels every source's kind** with a badge, "Official · *Country*" (or "Official · *Country* via *Wrapper*" when the data comes through a wrapper, see ADR 0004) or "Aggregator", wherever a forecast is shown (the place page header) or a source is chosen (the source picker).
 - **Each place has its own place source.** It starts as the default source, which the app picks automatically:
@@ -47,6 +47,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
   | Norway | MET Norway |
   | United States and its territories (PR, VI, GU, AS, MP) | NWS |
   | Germany | DWD via Bright Sky |
+  | Ireland | Met Éireann |
   | Everywhere else | Open-Meteo |
 
 - The user can switch a place source to any source that covers the place. Sources that don't cover it are never shown. The default source itself can't be changed.

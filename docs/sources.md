@@ -15,7 +15,7 @@
 | DWD via Bright Sky | Germany (MOSMIX stations worldwide, sparse outside Germany) | JSON (wrapper of DWD open data) | No | Yes (`*`) | DWD terms (CC BY 4.0) | Yes (point query, Germany) | Yes (DWD WMS, `*`) |
 | DWD direct | Germany-focused stations and models | Raw files (KMZ/XML, GRIB2, HDF5) | No | **No** (opendata.dwd.de) | CC BY 4.0 | JSON and CAP files | WMS, RADOLAN files |
 | Keskkonnaagentuur | Estonia | XML, national text forecast only | No | **No** | Attribution and link required, commercial use not stated | Via MeteoAlarm | Yes (WMS and tiles, `*`) |
-| Met Éireann (warnings) | Ireland (Republic, 26 counties) | JSON (county FIPS codes only) | No | Yes (`*`) | Met Éireann Custom Open Data Licence (CC BY 4.0 + show warnings unchanged) | Yes (national feed) | No (HDF5) |
+| Met Éireann | Ireland (Republic, 26 counties) | XML (`locationforecast`), JSON (`warning_IRELAND.json`, county FIPS codes only) | No | **No** (forecasts), Yes (`*`, warnings) | Met Éireann Custom Open Data Licence (CC BY 4.0 + show warnings unchanged) | Yes (national feed) | No (HDF5) |
 | MeteoAlarm | 39 European countries, not Russia | JSON / Atom (CAP 1.2) | No (feeds) | **No** (feeds) | CC BY 4.0 plus redistribution rules | Yes (warnings only) | No |
 
 ## Country coverage (2026-11-28)
@@ -354,6 +354,62 @@ Which sources serve which countries. Facts only; the default source per country 
 ### DWD warnings and radar (probe)
 - `https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json`: JSONP (`warnWetter.loadWarnings({...});`), CORS `*`, 328 KB, keyed by region, `level` 1–4. The municipality version has SVG paths in screen coordinates, not lat/lon. CAP 1.2 zips under `https://opendata.dwd.de/weather/alerts/cap/`, no CORS.
 - WMS `https://maps.dwd.de/geoserver/dwd/wms`, CORS `*`, layer `dwd:Niederschlagsradar` and others, 5-minute frames for about the last 3 days, access constraints https://www.dwd.de/copyright, no fees.
+
+## Met Éireann (probe, 2026-12-13)
+
+- **Endpoint:** `https://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast?lat={lat}&long={lon}` (note `long`, not `lon`). Keyless XML in MET Norway's legacy `weatherapi-0.4.xsd` format. No CORS headers.
+- **Horizon and intervals:** about 9.6 days (~105 KB for Dublin): 1-hour intervals for the first ~79 hours (HARMONIE + early ECMWF), then 3-hour intervals, then 6-hour intervals out to ~10 days.
+- **Structure:** `<product class="pointData">` holds alternating `<time datatype="forecast" from="..." to="...">` elements: an instant (`from == to`) with `<temperature>`, `<dewpointTemperature>`, `<windSpeed mps>`, `<windDirection deg>`, `<windGust mps>`, `<humidity value>`, `<pressure value>` and `<cloudiness percent>`, followed by the preceding interval (`from < to`, where `interval.to === instant.from`) with `<precipitation value minvalue maxvalue probability>` and `<symbol id="..." number="..."/>`.
+- **Out of coverage:** an out-of-coverage point (such as New York) returns HTTP 200 with a 227-byte `<weatherdata ...><meta/><product class="pointData"/></weatherdata>` (self-closing empty `<product>`).
+- **Caching:** sends no `Cache-Control`, `Expires` or `Last-Modified` headers. `<meta><model nextrun="..."/>` can be in the past and is ignored; Vindy uses the standard 1-hour expiry.
+- **Daylight quirk (probe, 2026-12-13):** live `locationforecast` responses emit base codes `1`–`50` even at night (e.g. `PartlyCloud` at 23:00Z and `LightRainSun` at 00:00Z–06:00Z in December), with zero `100+` / `Dark_` symbols across 9.6 days. The adapter therefore sets `isDaylight: false` for explicit `100+` / `Dark_` night variants and falls back to `isDaylight(coordinates, time)` for base codes `1`–`50`.
+- **Source symbols (`metno/weather_symbol` codes):** 41 base codes (`1`–`15`, `20`–`34`, `40`–`50`) plus 21 `100+` / `Dark_` night variants (`101`–`103`, `105`–`108`, `120`–`121`, `124`–`129`, `140`–`145`). Code `0` (`Error`) and any other number fail parsing.
+
+  | Code | `id` | `100+` / `Dark_` | Vindy `Condition` |
+  |---|---|---|---|
+  | 1 | `Sun` | 101 `Dark_Sun` | `clear` |
+  | 2 | `LightCloud` | 102 `Dark_LightCloud` | `mostly-clear` |
+  | 3 | `PartlyCloud` | 103 `Dark_PartlyCloud` | `partly-cloudy` |
+  | 4 | `Cloud` | — | `overcast` |
+  | 5 | `LightRainSun` | 105 `Dark_LightRainSun` | `rain-showers` |
+  | 6 | `LightRainThunderSun` | 106 `Dark_LightRainThunderSun` | `thundershowers` |
+  | 7 | `SleetSun` | 107 `Dark_SleetSun` | `sleet-showers` |
+  | 8 | `SnowSun` | 108 `Dark_SnowSun` | `snow-showers` |
+  | 9 | `LightRain` | — | `rain` |
+  | 10 | `Rain` | — | `heavy-rain` |
+  | 11 | `RainThunder` | — | `thundershowers` |
+  | 12 | `Sleet` | — | `sleet` |
+  | 13 | `Snow` | — | `snow` |
+  | 14 | `SnowThunder` | — | `thundershowers` |
+  | 15 | `Fog` | — | `fog` |
+  | 20 | `SleetSunThunder` | 120 `Dark_SleetSunThunder` | `thundershowers` |
+  | 21 | `SnowSunThunder` | 121 `Dark_SnowSunThunder` | `thundershowers` |
+  | 22 | `LightRainThunder` | — | `thundershowers` |
+  | 23 | `SleetThunder` | — | `thundershowers` |
+  | 24 | `DrizzleThunderSun` | 124 `Dark_DrizzleThunderSun` | `thundershowers` |
+  | 25 | `RainThunderSun` | 125 `Dark_RainThunderSun` | `thundershowers` |
+  | 26 | `LightSleetThunderSun` | 126 `Dark_LightSleetThunderSun` | `thundershowers` |
+  | 27 | `HeavySleetThunderSun` | 127 `Dark_HeavySleetThunderSun` | `thundershowers` |
+  | 28 | `LightSnowThunderSun` | 128 `Dark_LightSnowThunderSun` | `thundershowers` |
+  | 29 | `HeavySnowThunderSun` | 129 `Dark_HeavySnowThunderSun` | `thundershowers` |
+  | 30 | `DrizzleThunder` | — | `thundershowers` |
+  | 31 | `LightSleetThunder` | — | `thundershowers` |
+  | 32 | `HeavySleetThunder` | — | `thundershowers` |
+  | 33 | `LightSnowThunder` | — | `thundershowers` |
+  | 34 | `HeavySnowThunder` | — | `thundershowers` |
+  | 40 | `DrizzleSun` | 140 `Dark_DrizzleSun` | `light-rain-showers` |
+  | 41 | `RainSun` | 141 `Dark_RainSun` | `heavy-rain-showers` |
+  | 42 | `LightSleetSun` | 142 `Dark_LightSleetSun` | `light-sleet-showers` |
+  | 43 | `HeavySleetSun` | 143 `Dark_HeavySleetSun` | `heavy-sleet-showers` |
+  | 44 | `LightSnowSun` | 144 `Dark_LightSnowSun` | `light-snow-showers` |
+  | 45 | `HeavySnowSun` | 145 `Dark_HeavySnowSun` | `heavy-snow-showers` |
+  | 46 | `Drizzle` | — | `light-rain` |
+  | 47 | `LightSleet` | — | `light-sleet` |
+  | 48 | `HeavySleet` | — | `heavy-sleet` |
+  | 49 | `LightSnow` | — | `light-snow` |
+  | 50 | `HeavySnow` | — | `heavy-snow` |
+
+- **Licence and attribution:** Met Éireann Custom Open Data Licence (CC BY 4.0 + concurrent display of unaltered weather warnings; full five statements in the Warnings section above). Forecasts show the compact footer `"Copyright Met Éireann · Source met.ie · Modified from the original"` linked to `https://www.met.ie/about-us/specialised-services/open-data`; warnings carry `"Copyright Met Éireann · Source met.ie"` without a modification note; the Attributions screen carries the copyright/source link, CC BY 4.0 link, Custom Open Data Licence link, modification note and no-liability disclaimer.
 
 ## Keskkonnaagentuur (Estonian Environment Agency, probe, 2026-11-28)
 - **National text forecast only.** `https://www.ilmateenistus.ee/ilma_andmed/xml/forecast.php` (`?lang=eng`, `?lang=rus`): 4 days split into day and night, with min and max temperature, a `phenomenon` label and prose, plus 6 fixed places and some wind stations. No lat/lon query, no hours, no precipitation amount. About 8 KB, `max-age=60`, no `ETag` or 304. **No CORS.** Docs: https://www.ilmateenistus.ee/teenused/ilmainfo/eesti-prognoos-xml/
