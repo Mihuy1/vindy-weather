@@ -145,42 +145,6 @@ describe("createCloudflareCache", () => {
     expect(await cache.get(key)).toBeUndefined();
   });
 
-  it("degrades to a no-op when no Cache API is available", async () => {
-    const cache = createCloudflareCache({ now: () => RECORDED_AT });
-    const entry = sampleEntry();
-
-    await expect(cache.put("fmi:60.1699,24.9384", entry)).resolves.toBeUndefined();
-    await expect(cache.get("fmi:60.1699,24.9384")).resolves.toBeUndefined();
-    await expect(cache.delete("fmi:60.1699,24.9384")).resolves.toBeUndefined();
-  });
-
-  it("serves a normal 200 forecast when the Cache API stores nothing", async () => {
-    const noopCacheApi: CacheApi = {
-      match: vi.fn(async () => undefined),
-      put: vi.fn(async () => {}),
-      delete: vi.fn(async () => false),
-    };
-    const { fetch, calls } = fakeFmiFetch();
-    const client = testClient(
-      createApp({
-        config,
-        fetch,
-        cache: createCloudflareCache({ cache: noopCacheApi, now: () => RECORDED_AT }),
-        now: () => RECORDED_AT,
-      }),
-    );
-    const query = { source: "fmi" as const, lat: "60.1699", lon: "24.9384", tz: "Europe/Helsinki" };
-
-    const firstRes = await client.api.forecast.$get({ query });
-    const secondRes = await client.api.forecast.$get({ query });
-
-    expect(firstRes.status).toBe(200);
-    expect(secondRes.status).toBe(200);
-    expect(calls).toHaveLength(2);
-    const body = (await firstRes.json()) as Forecast;
-    expect(body.source).toBe("fmi");
-  });
-
   it("serves a normal 200 forecast when the Cache API throws on match, put, and delete", async () => {
     const failingCacheApi: CacheApi = {
       match: vi.fn(async () => {

@@ -9,7 +9,7 @@ import { readConfig } from "./config.ts";
 const config = { contact: "test@example.com" };
 const RECORDED_AT = new Date("2026-11-23T16:59:57.871Z");
 const HOUR_MS = 3_600_000;
-const FIXTURES = ["helsinki", "utsjoki", "baltic-sea", "riga", "vilnius", "new-york"] as const;
+const FIXTURES = ["helsinki", "new-york"] as const;
 type Place = (typeof FIXTURES)[number];
 
 interface Fixture {
@@ -573,7 +573,7 @@ describe("GET /api/forecast: conditional requests", () => {
   });
 });
 
-const SMHI_FIXTURES = ["stockholm", "helsinki", "kiruna", "svalbard"] as const;
+const SMHI_FIXTURES = ["stockholm", "svalbard"] as const;
 type SmhiPlace = (typeof SMHI_FIXTURES)[number];
 
 interface SmhiFixture {

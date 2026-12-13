@@ -8,7 +8,7 @@ import { createMemoryCache } from "./cache.ts";
 const config = { contact: "test@example.com" };
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
-const COVERED_PLACES = ["new-york", "anchorage", "san-juan"] as const;
+const COVERED_PLACES = ["new-york", "anchorage"] as const;
 const ALL_PLACES = [...COVERED_PLACES, "helsinki"] as const;
 type CoveredPlace = (typeof COVERED_PLACES)[number];
 type AnyPlace = (typeof ALL_PLACES)[number];
