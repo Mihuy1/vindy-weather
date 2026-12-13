@@ -19,6 +19,10 @@ const ESTONIA_RECORDED_AT = new Date(
   (JSON.parse(readFileSync(new URL("feeds-estonia.meta.json", meteoalarmDir), "utf8")) as { recordedAt: string }).recordedAt,
 );
 
+const metieDir = new URL("../../../packages/core/fixtures/metie-warnings/", import.meta.url);
+const CORK_KERRY_FEED = readFileSync(new URL("cork-kerry.json", metieDir), "utf8");
+const CORK_KERRY_AT = new Date("2025-12-06T05:55:11Z");
+
 const YLIVIESKA = { country: "FI", lat: "64.0722", lon: "24.5336" };
 const PORI = { country: "FI", lat: "61.4851", lon: "21.7974" };
 const HELSINKI = { country: "FI", lat: "60.1699", lon: "24.9384" };
@@ -265,6 +269,48 @@ describe("GET /api/warnings: MeteoAlarm", () => {
     ]);
     expect(tallinn.warnings).toEqual([]);
     expect(calls).toEqual(["https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia"]);
+  });
+});
+
+describe("GET /api/warnings: Met Éireann", () => {
+  const CORK = { country: "IE", lat: "51.8985", lon: "-8.4756" };
+  const DUBLIN = { country: "IE", lat: "53.3498", lon: "-6.2603" };
+
+  it("returns Met Éireann's English county warnings for an Irish place in any UI language, with one feed fetch for every Irish place", async () => {
+    const { fetch, calls } = upstream(() => new Response(CORK_KERRY_FEED, { status: 200 }));
+    const { now, advance } = clock(CORK_KERRY_AT);
+    const app = createApp({ config, fetch, now });
+
+    const cork = (await (await app.request(warningsPath({ ...CORK, lang: "fi" }))).json()) as WarningsResponse;
+    advance(WARNINGS_MAX_AGE - 1);
+    const dublin = (await (await app.request(warningsPath({ ...DUBLIN, lang: "nb" }))).json()) as WarningsResponse;
+
+    expect(cork).toEqual({
+      source: "metie",
+      fetchedAt: CORK_KERRY_AT.toISOString(),
+      warnings: [
+        {
+          id: "2.49.0.1.372.0.251206054959.N_Norm000_Weather",
+          event: "Rain warning for Cork, Kerry",
+          level: "yellow",
+          onset: "2025-12-06T05:49:49.000Z",
+          ends: "2025-12-06T09:00:00.000Z",
+          issued: "2025-12-06T05:49:59.000Z",
+          area: "Cork, Kerry",
+          description:
+            "Rainfall accumulations from heavy showers or longer spells of rain Possible impacts: Localised flooding Poor visibility Difficult travelling conditions",
+          web: "https://www.met.ie/warnings",
+        },
+      ],
+    } satisfies WarningsResponse);
+    expect(dublin.warnings).toEqual([]);
+    expect(calls).toEqual(["https://www.met.ie/Open_Data/json/warning_IRELAND.json"]);
+  });
+
+  it("answers 502 with the source when Met Éireann is down", async () => {
+    const res = await getWarnings(CORK, upstream(() => new Response("", { status: 503 })).fetch);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "Met Éireann isn't responding", source: "metie" } satisfies ErrorBody);
   });
 });
 

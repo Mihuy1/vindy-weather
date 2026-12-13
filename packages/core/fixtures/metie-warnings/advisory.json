@@ -1,0 +1,16 @@
+[{
+"id": 7,
+"capId": "2.49.0.1.372.0.241117002410.N_Norm006_Advisory",
+"type": "Advisory",
+"severity": "Moderate",
+"certainty": "Possible",
+"level": "Yellow",
+"issued": "2024-11-17T00:24:10-00:00",
+"updated": "2024-11-17T00:24:10-00:00",
+"onset": "2024-11-17T00:24:02-00:00",
+"expiry": "2024-11-23T00:00:00-00:00",
+"headline": "Weather Advisory for Ireland",
+"description": "A transition to significantly colder conditions will take place from Monday 18th November lasting through much of the week.    Wintry hazards including frost and ice are likely with potential for sleet, snow and hail for some.    https://www.met.ie/meteorologists-commentary/first-cold-snap-of-the-season-week-commencing-the-18th-of-november/     ",
+"regions": ["EI30","EI19","EI07","EI18","EI01","EI29","EI13","EI12","EI31","EI23","EI15","EI21","EI06","EI22","EI02","EI04","EI03","EI26","EI27","EI11","EI16","EI25","EI24","EI10","EI20","EI14"],
+"status": "Advisory"
+}]

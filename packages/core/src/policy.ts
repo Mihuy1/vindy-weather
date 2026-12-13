@@ -15,6 +15,7 @@ const NATIONAL_SOURCES: Readonly<Record<string, NationalSourceId>> = {
   AS: "nws",
   MP: "nws",
   DE: "dwd",
+  IE: "metie",
 };
 
 const NATIONAL_WARNINGS_SOURCES: Readonly<Record<NationalSourceId, WarningsSource>> = {
@@ -23,11 +24,12 @@ const NATIONAL_WARNINGS_SOURCES: Readonly<Record<NationalSourceId, WarningsSourc
   metno: { id: "metno", name: "MET Norway", country: "NO" },
   nws: { id: "nws", name: "NWS", country: "US" },
   dwd: { id: "dwd", name: "DWD", country: "DE", wrapper: BRIGHT_SKY_WRAPPER },
+  metie: { id: "metie", name: "Met Éireann", country: "IE" },
 };
 
-const COUNTRY_WARNINGS_SOURCES: Readonly<Record<string, WarningsSource>> = Object.fromEntries(
-  METEOALARM_COUNTRIES.map((entry) => [entry.country, meteoalarmWarningsSource(entry)]),
-);
+const COUNTRY_WARNINGS_SOURCES: Readonly<Record<string, WarningsSource>> = {
+  ...Object.fromEntries(METEOALARM_COUNTRIES.map((entry) => [entry.country, meteoalarmWarningsSource(entry)])),
+};
 
 export function nationalSource(country: string): SourceId | undefined {
   const upper = country.toUpperCase();

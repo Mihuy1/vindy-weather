@@ -30,12 +30,12 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 ## 4. Audience and goal for v1
 
 - **v1 is built for the author's own daily use**, but kept ready to go public: every source's terms respected, attribution shown, nothing personal hard-coded.
-- **v1 countries with a national source:** Finland, Sweden, Norway, the US and Germany. Places anywhere else work through Open-Meteo. Estonia also gets its own official warnings, through MeteoAlarm.
+- **v1 countries with a national source:** Finland, Sweden, Norway, the US, Germany and Ireland. Places anywhere else work through Open-Meteo. Estonia also gets its own official warnings, through MeteoAlarm.
 - Name: **Vindy Weather**. The code lives in a private GitHub repo until the app goes public.
 
 ## 5. Source policy
 
-- **Official sources are the core of the app.** v1: **FMI** (Finland), **SMHI** (Sweden), **MET Norway**, **NWS** (US) and **DWD via Bright Sky** (Germany). Each is the national source for its country. A source reached through a wrapper (Bright Sky passes on DWD's open data) is still official, see ADR 0004.
+- **Official sources are the core of the app.** v1: **FMI** (Finland), **SMHI** (Sweden), **MET Norway**, **NWS** (US), **DWD via Bright Sky** (Germany) and **Met Éireann** (Ireland). Each is the national source for its country. A source reached through a wrapper (Bright Sky passes on DWD's open data) is still official, see ADR 0004.
 - **Aggregators are allowed only for places in a country with no national source.** v1: **Open-Meteo**.
 - **The app labels every source's kind** with a badge, "Official · *Country*" (or "Official · *Country* via *Wrapper*" when the data comes through a wrapper, see ADR 0004) or "Aggregator", wherever a forecast is shown (the place page header) or a source is chosen (the source picker).
 - **Each place has its own place source.** It starts as the default source, which the app picks automatically:
@@ -47,10 +47,11 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
   | Norway | MET Norway |
   | United States and its territories (PR, VI, GU, AS, MP) | NWS |
   | Germany | DWD via Bright Sky |
+  | Ireland | Met Éireann |
   | Everywhere else | Open-Meteo |
 
 - The user can switch a place source to any source that covers the place. Sources that don't cover it are never shown. The default source itself can't be changed.
-- Attribution required by each license is always visible wherever that source's data appears.
+- Attribution required by each license is always visible wherever that source's data appears. Data bundled with the app, such as Tailte Éireann's county boundaries, is credited on the Attributions screen with any disclaimer its licence asks for.
 - The app must not look like Yr (MET Norway's terms).
 - Facts about each source: [sources.md](sources.md).
 
@@ -60,7 +61,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 - Current conditions, meaning the place source's forecast for the current hour (not observations)
 - Hourly forecast for about 48 hours
 - Daily forecast for up to 10 days, or fewer if the source provides less
-- Warnings, always from **the government weather service of the place's country**, whatever the place source is, even where that service isn't the national source: FMI, SMHI, MET Norway, NWS, DWD via Bright Sky, and Keskkonnaagentuur (Estonia) via MeteoAlarm. Hidden where the country's service has no warnings Vindy can use. Only warnings whose area contains the place and that haven't ended are shown, each coloured by its warning level (yellow, orange or red), with at most two on the place page and the rest behind "+N more". Tapping one shows it in full, in the source's own words. Warnings are never more than 10 minutes behind the source, and offline they are hidden rather than shown out of date. Screen layout: [mockups/warnings.html](mockups/warnings.html).
+- Warnings, always from **the government weather service of the place's country**, whatever the place source is, even where that service isn't the national source: FMI, SMHI, MET Norway, NWS, DWD via Bright Sky, Met Éireann (Ireland), and Keskkonnaagentuur (Estonia) via MeteoAlarm. Hidden where the country's service has no warnings Vindy can use. Only warnings whose area contains the place and that haven't ended are shown, each coloured by its warning level (yellow, orange or red), with at most two on the place page and the rest behind "+N more". Tapping one shows it in full, in the source's own words (markup such as HTML is turned into plain text, without changing a word). Met Éireann names counties only, so its warnings are matched to the place with Tailte Éireann's official county boundaries, simplified and bundled with the app ([ADR 0015](adr/0015-bundled-official-boundary-polygons-for-geocode-warnings.md)). Warnings are never more than 10 minutes behind the source, and offline they are hidden rather than shown out of date. Screen layout: [mockups/warnings.html](mockups/warnings.html).
 - Source symbols converted into one shared set of conditions, drawn with one icon set (Meteocons, MIT)
 - Times shown in the **place's** time zone, with the zone labelled when it differs from the device's
 

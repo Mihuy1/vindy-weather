@@ -1,0 +1,16 @@
+[{
+"id": 1,
+"capId": "2.49.0.1.372.0.251206054959.N_Norm000_Weather",
+"type": "yellow; Moderate",
+"severity": "Moderate",
+"certainty": "Likely",
+"level": "Yellow",
+"issued": "2025-12-06T05:49:59-00:00",
+"updated": "2025-12-06T05:49:59-00:00",
+"onset": "2025-12-06T05:49:49-00:00",
+"expiry": "2025-12-06T09:00:00-00:00",
+"headline": "Rain warning for Cork, Kerry",
+"description": "Rainfall accumulations from heavy showers or longer spells of rain  Possible impacts: Localised flooding Poor visibility Difficult travelling conditions",
+"regions": ["EI04","EI11"],
+"status": "Warning"
+}]

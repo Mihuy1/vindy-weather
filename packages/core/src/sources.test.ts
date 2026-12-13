@@ -25,6 +25,9 @@ describe("defaultSource", () => {
     ["pr", "nws"],
     ["DE", "dwd"],
     ["de", "dwd"],
+    ["IE", "metie"],
+    ["ie", "metie"],
+    ["GB", "openmeteo"],
     ["JP", "openmeteo"],
     ["DK", "openmeteo"],
     ["EE", "openmeteo"],
@@ -55,6 +58,8 @@ describe("coveringSources", () => {
     ["American Samoa", { country: "AS", coordinates: { lat: -14.271, lon: -170.1322 } }, ["metno", "nws"]],
     ["Northern Mariana Islands", { country: "MP", coordinates: { lat: 15.185, lon: 145.7467 } }, ["metno", "nws"]],
     ["Germany", { country: "DE", coordinates: { lat: 52.52, lon: 13.405 } }, ["metno", "dwd"]],
+    ["Ireland", { country: "IE", coordinates: { lat: 53.3498, lon: -6.2603 } }, ["metno", "metie"]],
+    ["United Kingdom", { country: "GB", coordinates: { lat: 54.5973, lon: -5.9301 } }, ["metno", "openmeteo"]],
     ["Japan", { country: "JP", coordinates: { lat: 35.6762, lon: 139.6503 } }, ["metno", "openmeteo"]],
   ];
 
@@ -94,6 +99,9 @@ describe("warningsSource", () => {
     ["DK", undefined],
     ["EE", { id: "meteoalarm-ee", name: "Keskkonnaagentuur", country: "EE", wrapper: METEOALARM_WRAPPER }],
     ["ee", { id: "meteoalarm-ee", name: "Keskkonnaagentuur", country: "EE", wrapper: METEOALARM_WRAPPER }],
+    ["IE", { id: "metie", name: "Met Éireann", country: "IE" }],
+    ["ie", { id: "metie", name: "Met Éireann", country: "IE" }],
+    ["GB", undefined],
     ["JP", undefined],
     ["SJ", undefined],
   ])("returns %s -> %j", (country, expected) => {

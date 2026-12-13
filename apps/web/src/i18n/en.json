@@ -151,6 +151,7 @@
       "metno": "MET Norway",
       "nws": "NWS",
       "dwd": "DWD",
+      "metie": "Met Éireann",
       "openmeteo": "Open-Meteo"
     }
   },
@@ -241,16 +242,19 @@
     "names": {
       "geonames": "GeoNames",
       "openstreetmap": "OpenStreetMap",
-      "meteocons": "Meteocons"
+      "meteocons": "Meteocons",
+      "tailte": "Tailte Éireann"
     },
     "uses": {
       "officialForecasts": "Official forecasts · {{country}}",
       "officialForecastsVia": "Official forecasts · {{country}} via {{wrapper}}",
+      "officialWarnings": "Official warnings · {{country}}",
       "officialWarningsVia": "Official warnings · {{country}} via {{wrapper}}",
       "aggregatorForecasts": "Forecasts and place search · Aggregator",
       "placeSearch": "Place names in search",
       "currentLocation": "Names for your current location",
-      "weatherIcons": "Weather icons"
+      "weatherIcons": "Weather icons",
+      "irishCountyBoundaries": "County boundaries for warnings in Ireland, simplified from the original"
     }
   },
   "location": {

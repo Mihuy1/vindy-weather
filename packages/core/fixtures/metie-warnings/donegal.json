@@ -1,0 +1,32 @@
+[{
+"id": 1,
+"capId": "2.49.0.1.372.0.250124141847.N_Norm000_Weather",
+"type": "yellow; Moderate",
+"severity": "Moderate",
+"certainty": "Likely",
+"level": "Yellow",
+"issued": "2025-01-24T14:18:47-00:00",
+"updated": "2025-01-24T14:18:47-00:00",
+"onset": "2025-01-24T16:00:00-00:00",
+"expiry": "2025-01-24T23:00:00-00:00",
+"headline": "Wind warning for Donegal",
+"description": "Storm Éowyn: Strong to near gale force westerly winds with further damaging gusts.  Impacts:  • Hazardous travelling conditions • Damage to already weakened structures • Fallen trees",
+"regions": ["EI06"],
+"status": "Warning"
+},
+{
+"id": 4,
+"capId": "2.49.0.1.372.0.250124141847.N_Norm003_Weather",
+"type": "yellow; Moderate",
+"severity": "Moderate",
+"certainty": "Likely",
+"level": "Yellow",
+"issued": "2025-01-24T14:18:47-00:00",
+"updated": "2025-01-24T14:18:47-00:00",
+"onset": "2025-01-24T21:00:00-00:00",
+"expiry": "2025-01-25T09:00:00-00:00",
+"headline": "Snow-Ice warning for Donegal",
+"description": "Icy stretches and snow showers will lead to hazardous travelling conditions.  ",
+"regions": ["EI06"],
+"status": "Warning"
+}]

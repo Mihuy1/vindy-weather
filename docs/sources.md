@@ -1,6 +1,6 @@
 # Sources: research notes
 
-> Facts checked 2026-11-23 against official docs, plus direct probes of the endpoints. DWD, Keskkonnaagentuur and MeteoAlarm checked 2026-11-28, DWD's attribution wording and Bright Sky's limits 2026-12-09, and MeteoAlarm's endpoints, the 38-country Europe audit and boundary licences 2026-12-12. "Probe" means verified by a live request that day. Items marked **Unverified** still need confirming.
+> Facts checked 2026-11-23 against official docs, plus direct probes of the endpoints. DWD, Keskkonnaagentuur and MeteoAlarm checked 2026-11-28, DWD's attribution wording and Bright Sky's limits 2026-12-09, and MeteoAlarm's endpoints, the 38-country Europe audit and boundary licences 2026-12-12, and Met Éireann's warnings feed, licence wording and Tailte Éireann's county boundaries 2026-12-13. "Probe" means verified by a live request that day. Items marked **Unverified** still need confirming.
 > These are facts, not decisions. Which sources ship is decided in the PRD. Terms follow [GLOSSARY.md](../GLOSSARY.md).
 
 ## Summary
@@ -15,6 +15,7 @@
 | DWD via Bright Sky | Germany (MOSMIX stations worldwide, sparse outside Germany) | JSON (wrapper of DWD open data) | No | Yes (`*`) | DWD terms (CC BY 4.0) | Yes (point query, Germany) | Yes (DWD WMS, `*`) |
 | DWD direct | Germany-focused stations and models | Raw files (KMZ/XML, GRIB2, HDF5) | No | **No** (opendata.dwd.de) | CC BY 4.0 | JSON and CAP files | WMS, RADOLAN files |
 | Keskkonnaagentuur | Estonia | XML, national text forecast only | No | **No** | Attribution and link required, commercial use not stated | Via MeteoAlarm | Yes (WMS and tiles, `*`) |
+| Met Éireann | Ireland (Republic, 26 counties) | XML (`locationforecast`), JSON (`warning_IRELAND.json`, county FIPS codes only) | No | **No** (forecasts), Yes (`*`, warnings) | Met Éireann Custom Open Data Licence (CC BY 4.0 + show warnings unchanged) | Yes (national feed) | No (HDF5) |
 | MeteoAlarm | 39 European countries, not Russia | JSON / Atom (CAP 1.2) | No (feeds) | **No** (feeds) | CC BY 4.0 plus redistribution rules | Yes (warnings only) | No |
 
 ## Country coverage (2026-11-28)
@@ -29,6 +30,7 @@ Which sources serve which countries. Facts only; the default source per country 
 | United States | NWS | NWS | NWS alerts |
 | Estonia | Keskkonnaagentuur: national text only; per-place service blocked to scripted clients | FMI (Tallinn covered) or MET Norway, both official but foreign; Open-Meteo | MeteoAlarm (Keskkonnaagentuur's own warnings, polygons) |
 | Germany | DWD: MOSMIX files, no CORS | **Bright Sky** (wrapper of DWD) | Bright Sky `/alerts` (DWD's warnings, point query) |
+| Ireland | Met Éireann `locationforecast` XML | Met Éireann | Met Éireann `warning_IRELAND.json` (counties by FIPS code, matched with Tailte Éireann's county boundaries) |
 | Russia | No usable official API | Open-Meteo or MET Norway (both global) | None (not in MeteoAlarm) |
 
 ## Warnings (probe, 2026-11-26)
@@ -40,6 +42,7 @@ Which sources serve which countries. Facts only; the default source per country 
 | MET Norway | `https://api.met.no/weatherapi/metalerts/2.0/current.json?lat&lon&lang=en` (or `lang=no`; `nb` and `nn` are HTTP 400) | Yes | `awareness_level` "2; yellow; Moderate", `riskMatrixColor` | no, en | `geographicDomain` land or marine. Same User-Agent rules as Locationforecast. `Expires` about 3 min |
 | NWS | `https://api.weather.gov/alerts/active?point=lat,lon` | Yes, and needed: 684 of 708 active alerts had no geometry (zone-based) | `severity` Minor / Moderate / Severe / Extreme, no colours | en | Includes watches, advisories and statements, many marine (Small Craft Advisory was 248 of 708) |
 | DWD via Bright Sky (probe, 2026-11-28) | `https://api.brightsky.dev/alerts?lat&lon` | Yes: returns the municipality warn cell (`location.warn_cell_id`, name, district, state) and its alerts | `severity` minor / moderate / severe / extreme (DWD levels 1–4) | de, en (`headline_*`, `description_*`, `instruction_*`, `event_*`) | Germany only. About 1 KB per alert. CORS `*`. Taken from DWD's CAP `COMMUNEUNION_DWD_STAT` files |
+| Met Éireann (probe, 2026-12-13) | `https://www.met.ie/Open_Data/json/warning_IRELAND.json` | No: national JSON list, `[]` when nothing is in force; counties only, as FIPS codes, no polygons | `level` Yellow / Orange / Red (either case) | en | Land warnings only. `Cache-Control: public, max-age=60`, `ETag`, `Last-Modified`. Details below |
 | MeteoAlarm (probe, 2026-11-28) | `https://feeds.meteoalarm.org/api/v1/warnings/feeds-{country}` (JSON) | No: national feed. Estonia has polygons; Germany only region codes; France mostly region codes | `awareness_level` "2; yellow; Moderate", "3; orange; Severe", "4; red; Extreme"; "1; green; Minor" is an all-clear | The national service's language plus en-GB (et/en, fr/en; Germany 8 languages) | No CORS, no conditional requests. Keeps ended warnings in the feed. Estonia 235 KB, France 530 KB, Germany 8.8 MB. Terms below |
 
 **FMI's feed in detail** (saved response, 2026-11-26): 4 alerts, 705 KB. Each alert has three `<info>` blocks (fi-FI, sv-FI, en-GB) with the same times and areas. The level is a `<parameter>` with `valueName` `color`. Every `<area>` (a municipality, a region such as Ostrobothnia, or a sea area such as The Quark) has its own `areaDesc` and one or more `<polygon>`s, 49 English areas and 10,749 points in all. No `<instruction>` was present. Each `<info>` has an `<eventCode>` such as `trafficWeather` or `seaWind`. Sea-area polygons are coarse near the coast: Hanko (59.8236, 22.9681) and Kaskinen (62.3844, 21.2231) fall inside a sea area's polygon, while Helsinki, Pori, Rauma, Turku and Kotka do not. So the FMI adapter drops every alert whose event code starts with `sea` (`seaWind` and the other sea-area codes): the point-in-polygon check alone would show sea warnings to coastal places on land, which PRD §6 and spec #57 rule out.
@@ -48,11 +51,27 @@ Which sources serve which countries. Facts only; the default source per country 
 
 **SMHI's terms for warnings and messages** (PDF "Villkor för konsekvensbaserade vädervarningar och meddelanden", in force October 2021, linked from https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning): free use, commercial included, no registration. The information **must not be changed**, and the source must always be named. **The time of delivery must always be shown.** Delivery must be real time: **at most 5 minutes behind SMHI, never more than 10.** Re-users are asked to show the original timestamp and the notice "Tidskillnad mellan denna websida/tjänst och SMHI.se kan förekomma. För varningar i realtid som publiceras av deltagande nationella vädertjänsterna hänvisas vänligen till www.smhi.se." Own warning symbols must use yellow, orange and red for those levels.
 
+**Met Éireann's warnings feed in detail** (probe and saved responses, 2026-12-13; feed documentation *Met Éireann Warning description*, revised 11 June 2020, https://www.met.ie/Open_Data/Warnings/Met_Eireann_Warning_description_June2020.pdf):
+- `warning_IRELAND.json` "contains all valid warnings" and is "updated every 60 seconds when any updates are applied or expired warnings removed". Per-county files `warning_EI16.json` etc. also exist. Met Éireann's note says Gale and Small Craft (sea-area) warnings "are not available in the RSS/CAP/JSON feeds at present". The same warnings come as CAP XML through `https://www.met.ie/warningsxml/rss.xml`.
+- Each entry: `id` (a small number), `capId` (CAP identifier, ending in a kind such as `_Weather` or `_Blight`), `type` (documented as Rain, Wind, snow-ice, low-temperature, high-temperature, fog, Thunderstorm, Advisory; seen as `"yellow; Moderate"` in 2024–2025), `severity`, `certainty`, `level` (documented Yellow/Orange/Red; the documented example uses `"yellow"`, live captures `"Yellow"`), `issued`, `updated`, `onset`, `expiry` (ISO with an offset, `+01:00` or `-00:00`), `headline` ("Rain warning for Cork, Kerry", "Rain warning for Ireland"), `description`, `regions` (FIPS codes, or `EMMA_ID` for sea areas `EI805`–`EI825`) and `status` (`Warning` or `Advisory`).
+- Seen in the Internet Archive's captures: a nationwide potato blight notice with `"type": "Blight"` and `"status": "Warning"` (2021-09-27), a "Blight Advisory" with a `_Blight` `capId` and `"status": "Warning"` (2024-05-03), and a weather advisory with `"status": "Advisory"` (2024-11-17). None of these is a weather warning. No capture had HTML in `description`; the Storm Éowyn capture (2025-01-24) has "•" bullets written as text and runs of two spaces where line breaks were.
+- FIPS codes for the 26 counties (from the documentation): Carlow `EI01`, Cavan `EI02`, Clare `EI03`, Cork `EI04`, Donegal `EI06`, Dublin `EI07`, Galway `EI10`, Kerry `EI11`, Kildare `EI12`, Kilkenny `EI13`, Leitrim `EI14`, Laois `EI15`, Limerick `EI16`, Longford `EI18`, Louth `EI19`, Mayo `EI20`, Meath `EI21`, Monaghan `EI22`, Offaly `EI23`, Roscommon `EI24`, Sligo `EI25`, Tipperary `EI26`, Waterford `EI27`, Westmeath `EI29`, Wexford `EI30`, Wicklow `EI31`.
+- data.gov.ie lists the warnings feed under the **Met Éireann Custom Open Data Licence**.
+
+**Met Éireann's licence and attribution** (https://www.met.ie/about-us/specialised-services/open-data and the *Met Éireann Custom Open Data Licence Notice* of 22 May 2018, checked 2026-12-13): the custom licence "is the same as the Creative Commons Attribution 4.0 International (CC BY 4.0), but with an additional requirement to concurrently display our Weather Warnings with web content you generate based on this data". Anyone who publishes the data "must also publish or broadcast Met Éireann's latest valid Weather Warnings without any material change or modification. Weather Warnings must be kept up to date and expired warnings must be removed. Material change may not be made to the following warnings characteristics: Time of issue, onset, and expiration; Geographical area; Description; Severity; Certainty; Event; Headline". The feed documentation adds: "The headline and description must not be altered." Data and derivatives must carry five statements:
+- Copyright statement: "Copyright Met Éireann"
+- Source: "www.met.ie"
+- Licence statement: "This data is published under a Creative Commons Attribution 4.0 International (CC BY 4.0)." with https://creativecommons.org/licenses/by/4.0/
+- Disclaimer: "Met Éireann does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use."
+- "Where applicable, an indication if the material has been modified" (the example reads "This material has been modified from the original"). Warnings are shown unchanged, so they carry no modification note.
+
+**Tailte Éireann's county boundaries** (checked 2026-12-13): *Counties – National Statutory Boundaries – 2019 – Generalised 20m*, https://data-osi.opendata.arcgis.com/datasets/7ef9c5102d61424295e98505a00251ea_0, 26 features (one per traditional county, `ENGLISH` names such as `DONEGAL`), matching Met Éireann's 26 FIPS codes one to one. Keyless GeoJSON through the ArcGIS FeatureServer `https://services-eu1.arcgis.com/FH5XCsx8rYXqnjF5/arcgis/rest/services/Counties___OSi_National_Statutory_Boundaries___Generalised_20m/FeatureServer/0/query?where=1%3D1&outFields=ENGLISH&outSR=4326&f=geojson` (about 4.9 MB, about 150,000 points, no holes; Donegal, Cork, Kerry, Galway and Mayo have over a thousand island parts each). Licence: "Tailte Éireann content published as open data is licenced under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence", credited "© Tailte Éireann", with this disclaimer: "All boundary and topographical data made available as open data by Tailte Éireann that is generalised resulting in reduction and simplification of features which may affect accuracies and should be used for reference purposes only. The result of this process is that boundaries shown may not be in accordance with the Boundary Survey (Ireland) Act(s). All data is used at your own risk and Tailte Éireann is in no way liable for any errors or inaccuracies in the data made available or for the consequences of any actions taken on the basis of the information provided."
+
 **Warning languages** (probe, 2026-12-12):
 - **FMI:** the `en-GB` feed already holds every alert's `fi-FI`, `sv-FI` and `en-GB` `<info>`, so one fetch gives all three. `event`, `headline`, `description`, `instruction`, `web` and `areaDesc` differ by language; polygons, colour, event code and times don't. The English `areaDesc` often keeps the Finnish name (20 of 35 sampled areas, such as "Varsinais-Suomi", which Swedish gives as "Egentliga Finland").
 - **SMHI:** `event`, `warningLevel`, `eventDescription`, `descriptions[].title`, `descriptions[].text` and `affectedAreas[]` are `{sv, en}` pairs. County `areaName`s are Swedish only. The Swedish warnings page is https://www.smhi.se/vader/prognoser-och-varningar/varningar-och-meddelanden.
 - **MET Norway:** `lang` is `no` or `en` only. `title`, `area`, `description`, `instruction`, `consequences`, `eventAwarenessName` and the awareness texts change with it; `riskMatrixColor` and `awareness_level` stay English, and `web` is the same Norwegian link either way (confirmed in the saved Kristiansand `lang=no` / `lang=en` land warnings).
-- **MeteoAlarm (Estonia):** `en-GB` and `et-EE` only. **DWD via Bright Sky:** `_de` and `_en` fields, with the area always the German `location.name`. **NWS:** English only.
+- **Met Éireann:** English only, and its licence forbids changing the text. **MeteoAlarm (Estonia):** `en-GB` and `et-EE` only. **DWD via Bright Sky:** `_de` and `_en` fields, with the area always the German `location.name`. **NWS:** English only.
 
 ## FMI (Finnish Meteorological Institute)
 - Edited point forecast: `fmi::forecast::edited::weather::scandinavia::point::*`, edited by meteorologists. HARMONIE, MEPS and ECMWF point queries also exist.
@@ -335,6 +354,62 @@ Which sources serve which countries. Facts only; the default source per country 
 ### DWD warnings and radar (probe)
 - `https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json`: JSONP (`warnWetter.loadWarnings({...});`), CORS `*`, 328 KB, keyed by region, `level` 1–4. The municipality version has SVG paths in screen coordinates, not lat/lon. CAP 1.2 zips under `https://opendata.dwd.de/weather/alerts/cap/`, no CORS.
 - WMS `https://maps.dwd.de/geoserver/dwd/wms`, CORS `*`, layer `dwd:Niederschlagsradar` and others, 5-minute frames for about the last 3 days, access constraints https://www.dwd.de/copyright, no fees.
+
+## Met Éireann (probe, 2026-12-13)
+
+- **Endpoint:** `https://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast?lat={lat}&long={lon}` (note `long`, not `lon`). Keyless XML in MET Norway's legacy `weatherapi-0.4.xsd` format. No CORS headers.
+- **Horizon and intervals:** about 9.6 days (~105 KB for Dublin): 1-hour intervals for the first ~79 hours (HARMONIE + early ECMWF), then 3-hour intervals, then 6-hour intervals out to ~10 days.
+- **Structure:** `<product class="pointData">` holds alternating `<time datatype="forecast" from="..." to="...">` elements: an instant (`from == to`) with `<temperature>`, `<dewpointTemperature>`, `<windSpeed mps>`, `<windDirection deg>`, `<windGust mps>`, `<humidity value>`, `<pressure value>` and `<cloudiness percent>`, followed by the preceding interval (`from < to`, where `interval.to === instant.from`) with `<precipitation value minvalue maxvalue probability>` and `<symbol id="..." number="..."/>`.
+- **Out of coverage:** an out-of-coverage point (such as New York) returns HTTP 200 with a 227-byte `<weatherdata ...><meta/><product class="pointData"/></weatherdata>` (self-closing empty `<product>`).
+- **Caching:** sends no `Cache-Control`, `Expires` or `Last-Modified` headers. `<meta><model nextrun="..."/>` can be in the past and is ignored; Vindy uses the standard 1-hour expiry.
+- **Daylight quirk (probe, 2026-12-13):** live `locationforecast` responses emit base codes `1`–`50` even at night (e.g. `PartlyCloud` at 23:00Z and `LightRainSun` at 00:00Z–06:00Z in December), with zero `100+` / `Dark_` symbols across 9.6 days. The adapter therefore sets `isDaylight: false` for explicit `100+` / `Dark_` night variants and falls back to `isDaylight(coordinates, time)` for base codes `1`–`50`.
+- **Source symbols (`metno/weather_symbol` codes):** 41 base codes (`1`–`15`, `20`–`34`, `40`–`50`) plus 21 `100+` / `Dark_` night variants (`101`–`103`, `105`–`108`, `120`–`121`, `124`–`129`, `140`–`145`). Code `0` (`Error`) and any other number fail parsing.
+
+  | Code | `id` | `100+` / `Dark_` | Vindy `Condition` |
+  |---|---|---|---|
+  | 1 | `Sun` | 101 `Dark_Sun` | `clear` |
+  | 2 | `LightCloud` | 102 `Dark_LightCloud` | `mostly-clear` |
+  | 3 | `PartlyCloud` | 103 `Dark_PartlyCloud` | `partly-cloudy` |
+  | 4 | `Cloud` | — | `overcast` |
+  | 5 | `LightRainSun` | 105 `Dark_LightRainSun` | `rain-showers` |
+  | 6 | `LightRainThunderSun` | 106 `Dark_LightRainThunderSun` | `thundershowers` |
+  | 7 | `SleetSun` | 107 `Dark_SleetSun` | `sleet-showers` |
+  | 8 | `SnowSun` | 108 `Dark_SnowSun` | `snow-showers` |
+  | 9 | `LightRain` | — | `rain` |
+  | 10 | `Rain` | — | `heavy-rain` |
+  | 11 | `RainThunder` | — | `thundershowers` |
+  | 12 | `Sleet` | — | `sleet` |
+  | 13 | `Snow` | — | `snow` |
+  | 14 | `SnowThunder` | — | `thundershowers` |
+  | 15 | `Fog` | — | `fog` |
+  | 20 | `SleetSunThunder` | 120 `Dark_SleetSunThunder` | `thundershowers` |
+  | 21 | `SnowSunThunder` | 121 `Dark_SnowSunThunder` | `thundershowers` |
+  | 22 | `LightRainThunder` | — | `thundershowers` |
+  | 23 | `SleetThunder` | — | `thundershowers` |
+  | 24 | `DrizzleThunderSun` | 124 `Dark_DrizzleThunderSun` | `thundershowers` |
+  | 25 | `RainThunderSun` | 125 `Dark_RainThunderSun` | `thundershowers` |
+  | 26 | `LightSleetThunderSun` | 126 `Dark_LightSleetThunderSun` | `thundershowers` |
+  | 27 | `HeavySleetThunderSun` | 127 `Dark_HeavySleetThunderSun` | `thundershowers` |
+  | 28 | `LightSnowThunderSun` | 128 `Dark_LightSnowThunderSun` | `thundershowers` |
+  | 29 | `HeavySnowThunderSun` | 129 `Dark_HeavySnowThunderSun` | `thundershowers` |
+  | 30 | `DrizzleThunder` | — | `thundershowers` |
+  | 31 | `LightSleetThunder` | — | `thundershowers` |
+  | 32 | `HeavySleetThunder` | — | `thundershowers` |
+  | 33 | `LightSnowThunder` | — | `thundershowers` |
+  | 34 | `HeavySnowThunder` | — | `thundershowers` |
+  | 40 | `DrizzleSun` | 140 `Dark_DrizzleSun` | `light-rain-showers` |
+  | 41 | `RainSun` | 141 `Dark_RainSun` | `heavy-rain-showers` |
+  | 42 | `LightSleetSun` | 142 `Dark_LightSleetSun` | `light-sleet-showers` |
+  | 43 | `HeavySleetSun` | 143 `Dark_HeavySleetSun` | `heavy-sleet-showers` |
+  | 44 | `LightSnowSun` | 144 `Dark_LightSnowSun` | `light-snow-showers` |
+  | 45 | `HeavySnowSun` | 145 `Dark_HeavySnowSun` | `heavy-snow-showers` |
+  | 46 | `Drizzle` | — | `light-rain` |
+  | 47 | `LightSleet` | — | `light-sleet` |
+  | 48 | `HeavySleet` | — | `heavy-sleet` |
+  | 49 | `LightSnow` | — | `light-snow` |
+  | 50 | `HeavySnow` | — | `heavy-snow` |
+
+- **Licence and attribution:** Met Éireann Custom Open Data Licence (CC BY 4.0 + concurrent display of unaltered weather warnings; full five statements in the Warnings section above). Forecasts show the compact footer `"Copyright Met Éireann · Source met.ie · Modified from the original"` linked to `https://www.met.ie/about-us/specialised-services/open-data`; warnings carry `"Copyright Met Éireann · Source met.ie"` without a modification note; the Attributions screen carries the copyright/source link, CC BY 4.0 link, Custom Open Data Licence link, modification note and no-liability disclaimer.
 
 ## Keskkonnaagentuur (Estonian Environment Agency, probe, 2026-11-28)
 - **National text forecast only.** `https://www.ilmateenistus.ee/ilma_andmed/xml/forecast.php` (`?lang=eng`, `?lang=rus`): 4 days split into day and night, with min and max temperature, a `phenomenon` label and prose, plus 6 fixed places and some wind stations. No lat/lon query, no hours, no precipitation amount. About 8 KB, `max-age=60`, no `ETag` or 304. **No CORS.** Docs: https://www.ilmateenistus.ee/teenused/ilmainfo/eesti-prognoos-xml/
