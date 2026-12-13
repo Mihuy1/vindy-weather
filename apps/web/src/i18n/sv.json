@@ -241,16 +241,19 @@
     "names": {
       "geonames": "GeoNames",
       "openstreetmap": "OpenStreetMap",
-      "meteocons": "Meteocons"
+      "meteocons": "Meteocons",
+      "tailte": "Tailte Éireann"
     },
     "uses": {
       "officialForecasts": "Officiella prognoser · {{country}}",
       "officialForecastsVia": "Officiella prognoser · {{country}} via {{wrapper}}",
+      "officialWarnings": "Officiella varningar · {{country}}",
       "officialWarningsVia": "Officiella varningar · {{country}} via {{wrapper}}",
       "aggregatorForecasts": "Prognoser och platssökning · Flera modeller",
       "placeSearch": "Platsnamn i sökningen",
       "currentLocation": "Namn på din position",
-      "weatherIcons": "Vädersymboler"
+      "weatherIcons": "Vädersymboler",
+      "irishCountyBoundaries": "Grevskapsgränser för varningar i Irland, förenklade från originalet"
     }
   },
   "location": {

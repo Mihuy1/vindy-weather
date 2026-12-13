@@ -68,6 +68,14 @@ export { nwsWarnings } from "./nws/warnings.ts";
 export { dwd } from "./dwd/dwd.ts";
 export { dwdWarnings } from "./dwd/warnings.ts";
 export { BRIGHT_SKY_WRAPPER, DWD_ATTRIBUTION } from "./dwd/attribution.ts";
+export {
+  METIE_DISCLAIMER,
+  METIE_LICENCE,
+  METIE_WARNINGS_ATTRIBUTION,
+  TAILTE_EIREANN_ATTRIBUTION,
+  TAILTE_EIREANN_DISCLAIMER,
+} from "./metie/attribution.ts";
+export { METIE_WARNINGS_URL, metieWarnings } from "./metie/warnings.ts";
 export { METEOALARM_COUNTRIES, METEOALARM_WRAPPER, meteoalarmWarningsSource } from "./meteoalarm/countries.ts";
 export type { MeteoalarmCountry } from "./meteoalarm/countries.ts";
 export { METEOALARM_WARNINGS, meteoalarmFeedUrl } from "./meteoalarm/warnings.ts";

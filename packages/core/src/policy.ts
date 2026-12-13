@@ -25,9 +25,10 @@ const NATIONAL_WARNINGS_SOURCES: Readonly<Record<NationalSourceId, WarningsSourc
   dwd: { id: "dwd", name: "DWD", country: "DE", wrapper: BRIGHT_SKY_WRAPPER },
 };
 
-const COUNTRY_WARNINGS_SOURCES: Readonly<Record<string, WarningsSource>> = Object.fromEntries(
-  METEOALARM_COUNTRIES.map((entry) => [entry.country, meteoalarmWarningsSource(entry)]),
-);
+const COUNTRY_WARNINGS_SOURCES: Readonly<Record<string, WarningsSource>> = {
+  IE: { id: "metie", name: "Met Éireann", country: "IE" },
+  ...Object.fromEntries(METEOALARM_COUNTRIES.map((entry) => [entry.country, meteoalarmWarningsSource(entry)])),
+};
 
 export function nationalSource(country: string): SourceId | undefined {
   const upper = country.toUpperCase();

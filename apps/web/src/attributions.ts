@@ -5,12 +5,18 @@ import {
   METEOALARM_COUNTRIES,
   METEOALARM_WRAPPER,
   meteoalarmWarningsSource,
+  METIE_DISCLAIMER,
+  METIE_LICENCE,
+  METIE_WARNINGS_ATTRIBUTION,
   METNO_ATTRIBUTION,
   NOMINATIM_ATTRIBUTION,
   NWS_ATTRIBUTION,
   OPEN_METEO_ATTRIBUTION,
   OPEN_METEO_GEOCODING_ATTRIBUTION,
   SMHI_ATTRIBUTION,
+  TAILTE_EIREANN_ATTRIBUTION,
+  TAILTE_EIREANN_DISCLAIMER,
+  warningsSource,
   type Attribution,
   type SourceId,
   type WarningsSource,
@@ -18,12 +24,17 @@ import {
   type Wrapper,
 } from "@vindy/core";
 
-export type ServiceUse = "placeSearch" | "currentLocation" | "weatherIcons";
+export type ServiceUse = "placeSearch" | "currentLocation" | "weatherIcons" | "irishCountyBoundaries";
+
+interface Credits {
+  credits: readonly Attribution[];
+  notes?: readonly string[];
+}
 
 export type Credited =
-  | { kind: "source"; id: SourceId; credits: readonly Attribution[] }
-  | ({ kind: "warnings"; credits: readonly Attribution[] } & WarningsSource & { wrapper: Wrapper })
-  | { kind: "service"; id: "geonames" | "openstreetmap" | "meteocons"; use: ServiceUse; credits: readonly Attribution[] };
+  | ({ kind: "source"; id: SourceId } & Credits)
+  | ({ kind: "warnings" } & WarningsSource & Credits)
+  | ({ kind: "service"; id: "geonames" | "openstreetmap" | "meteocons" | "tailte"; use: ServiceUse } & Credits);
 
 export const GEONAMES_ATTRIBUTION: Attribution = {
   text: "GeoNames, CC BY 4.0",
@@ -57,6 +68,19 @@ export const CREDITED: readonly Credited[] = [
       ],
     }),
   ),
+  {
+    kind: "warnings",
+    ...warningsSource("IE")!,
+    credits: [METIE_WARNINGS_ATTRIBUTION, METIE_LICENCE],
+    notes: [METIE_DISCLAIMER],
+  },
+  {
+    kind: "service",
+    id: "tailte",
+    use: "irishCountyBoundaries",
+    credits: [TAILTE_EIREANN_ATTRIBUTION],
+    notes: [TAILTE_EIREANN_DISCLAIMER],
+  },
   { kind: "service", id: "geonames", use: "placeSearch", credits: [GEONAMES_ATTRIBUTION] },
   { kind: "service", id: "openstreetmap", use: "currentLocation", credits: [NOMINATIM_ATTRIBUTION] },
   { kind: "service", id: "meteocons", use: "weatherIcons", credits: [METEOCONS_ATTRIBUTION] },

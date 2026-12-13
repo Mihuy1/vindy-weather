@@ -1,0 +1,10 @@
+{
+  "url": "https://www.met.ie/Open_Data/json/warning_IRELAND.json",
+  "status": 200,
+  "headers": {
+    "cache-control": "public, max-age=60",
+    "last-modified": "Sun, 13 Dec 2026 08:00:23 GMT",
+    "etag": "\"6b1e5097-2\""
+  },
+  "recordedAt": "2026-12-13T11:18:14.181Z"
+}

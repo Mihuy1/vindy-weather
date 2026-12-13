@@ -28,6 +28,7 @@ describe("defaultSource", () => {
     ["JP", "openmeteo"],
     ["DK", "openmeteo"],
     ["EE", "openmeteo"],
+    ["IE", "openmeteo"],
     ["LV", "openmeteo"],
     ["LT", "openmeteo"],
     ["SJ", "openmeteo"],
@@ -94,6 +95,9 @@ describe("warningsSource", () => {
     ["DK", undefined],
     ["EE", { id: "meteoalarm-ee", name: "Keskkonnaagentuur", country: "EE", wrapper: METEOALARM_WRAPPER }],
     ["ee", { id: "meteoalarm-ee", name: "Keskkonnaagentuur", country: "EE", wrapper: METEOALARM_WRAPPER }],
+    ["IE", { id: "metie", name: "Met Éireann", country: "IE" }],
+    ["ie", { id: "metie", name: "Met Éireann", country: "IE" }],
+    ["GB", undefined],
     ["JP", undefined],
     ["SJ", undefined],
   ])("returns %s -> %j", (country, expected) => {
