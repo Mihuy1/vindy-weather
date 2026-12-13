@@ -1,6 +1,6 @@
 # Sources: research notes
 
-> Facts checked 2026-11-23 against official docs, plus direct probes of the endpoints. DWD, Keskkonnaagentuur and MeteoAlarm checked 2026-11-28, DWD's attribution wording and Bright Sky's limits 2026-12-09, and MeteoAlarm's endpoints 2026-12-12. "Probe" means verified by a live request that day. Items marked **Unverified** still need confirming.
+> Facts checked 2026-11-23 against official docs, plus direct probes of the endpoints. DWD, Keskkonnaagentuur and MeteoAlarm checked 2026-11-28, DWD's attribution wording and Bright Sky's limits 2026-12-09, and MeteoAlarm's endpoints, the 38-country Europe audit and boundary licences 2026-12-12. "Probe" means verified by a live request that day. Items marked **Unverified** still need confirming.
 > These are facts, not decisions. Which sources ship is decided in the PRD. Terms follow [GLOSSARY.md](../GLOSSARY.md).
 
 ## Summary
@@ -349,7 +349,8 @@ Which sources serve which countries. Facts only; the default source per country 
 - JSON per country: `https://feeds.meteoalarm.org/api/v1/warnings/feeds-{country}`, `{"warnings":[{"alert":{…, "info":[…]}, "uuid"}]}`, one `info` per language with `event`, `headline`, `description`, `instruction`, `onset`, `expires`, `senderName`, `web`, `parameter` (`awareness_level`, `awareness_type`) and `area` (`polygon` or `geocode`). Not in MeteoAlarm's documentation, see [MeteoAlarm's endpoints](#meteoalarms-endpoints-probe-2026-12-12). The documented Atom feed (`/feeds/meteoalarm-legacy-atom-{country}`) leaves out levels and types.
 - The feed also holds warnings that have ended (an Estonian one that expired 2026-11-22 was still listed on 2026-11-28) and `1; green` all-clear messages (70 of 98 Estonian `info` blocks). Filter on `expires` and level.
 - `awareness_type`: 1 Wind, 2 snow-ice, 3 Thunderstorm, 4 Fog, 5 high-temperature, 6 low-temperature, 7 coastalevent, 8 forest-fire, 9 avalanches, 10 Rain, 12 flooding, 13 rain-flood, 14 Marine-Hazard, 15 Drought. Estonia's sea-area warnings ("Northern Baltic Sea") are type 1 Wind, so marine warnings can't be dropped by type alone. Parse level and type by the leading number; letter case varies by country.
-- Areas: Estonia sends polygons. Germany sends only region codes (EMMA_ID such as `DE411`, plus `WARNCELLID`), and France mostly NUTS3 codes (`FR718`) with a few polygons. The shapes are in `MeteoAlarm_Geocodes_2026_11_13.json` (31 MB GeoJSON, 2,019 areas) with an alias table, in https://gitlab.com/meteoalarm-pm-group/documents. **Unverified:** that file's licence.
+- Areas: eight countries are verified to send inline polygons: Estonia, United Kingdom, Luxembourg, Switzerland (which also covers Liechtenstein), Slovenia, Latvia, Ukraine and Andorra. Three feeds had 0 active warnings during the 2026-12-12 probe (Iceland, Malta, Cyprus — geometry **Unverified**). The remaining countries send only region codes (`EMMA_ID`, `NUTS2`, `NUTS3`, `FIPS` for Ireland, `CISORP` for Czechia), with Germany sending `EMMA_ID` + `WARNCELLID` and France mostly `NUTS3`. Language is `en-GB` in most feeds, except Switzerland and Bosnia and Herzegovina which use `en`. Rapid back-to-back requests to `feeds.meteoalarm.org` intermittently returned HTTP 500.
+- Region shapes: `MeteoAlarm_Geocodes_2026_11_13.json` (31.5 MB GeoJSON, 2,019 `EMMA_ID` polygons across 30 countries) and `MeteoAlarm_Geocodes-Aliases_2026_11_13.csv` (1,811 rows mapping `NUTS2`, `NUTS3`, `FIPS`, `CISORP` and `WARNCELL` to `EMMA_ID`) live in https://gitlab.com/meteoalarm-pm-group/documents. **Unverified:** that repo has no `LICENSE` file or licence text in its README and the GeoJSON has no licence metadata; `https://api.meteoalarm.org/metadata/v1` (which describes region geometries for re-users, though `/metadata/v1/regions` answers 401 without a token) links CC BY 4.0 in its footer, so written confirmation from `meteoalarm@geosphere.at` is still needed before bundling. Eurostat GISCO NUTS (`ref-nuts-2024`, checked 2026-12-12) is not usable: its `metadata.xml` restricts public downloads to non-commercial use under EuroGeographics IP, and NUTS does not cover `EMMA_ID`, `FIPS` or `CISORP`.
 - Headers: `cache-control: max-age=0, private, must-revalidate`, no `ETag` or `Last-Modified`, no 304. No CORS.
 - Newer APIs: MeteoGate `https://api.meteogate.eu/warnings/` (OGC EDR, no key, CORS `*`, needs a `datetime` window under 24 hours, pages of 100, documented 10-minute delay). MeteoAlarm's own EDR API and MQTT need a token for approved re-users.
 - **Terms** (https://meteoalarm.org/en/terms-and-conditions, last updated 2024-03-15, text from `https://cms-visualization.meteoalarm.org/api/v1/content-pages/terms-and-conditions?locale=en`): terms equivalent to CC BY 4.0, plus:
@@ -371,6 +372,81 @@ Which sources serve which countries. Facts only; the default source per country 
 - Each Atom entry links its warning's CAP XML at `https://feeds.meteoalarm.org/api/v1/warnings/feeds-{country}/{uuid}` (`type="application/cap+xml"`), so the per-country JSON is the collection behind links MeteoAlarm publishes, but nothing promises it stays.
 - The Atom feed has one entry per polygon and only current, non-green warnings (12 entries for Estonia against 89 alerts in the JSON). The level is only in the entry title ("Yellow Snow-ice Warning issued for Estonia - Hiiu county"). It answered 406 to `Accept: application/atom+xml` and once 500, and 200 to `Accept: */*`.
 - MeteoGate is documented and free, but 10 minutes behind, which breaks MeteoAlarm's 5-minute average. The token APIs need an application. So Vindy uses the per-country JSON and relies on saved-response tests to notice a change.
+
+## Europe audit (probe, 2026-12-12)
+
+Live-probed survey of the 38 European countries not already covered above (Finland, Sweden, Norway, Germany, Estonia, France and Russia are in the sections above).
+
+### Official forecast candidates
+
+Very few remaining European countries have a free, keyless, open-licensed point forecast with hourly and daily data and source symbols.
+
+**Strongest keyless candidates:**
+- **Ireland — Met Éireann:** `https://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast?lat={lat}&long={lon}` (keyless XML in MET Norway's legacy `weatherapi-0.4.xsd` format, no CORS). About 9.6 days (1 h → 3 h → 6 h forecast intervals) with MET.no-style `<symbol>` source symbols, temperature, precipitation, wind/gusts, humidity and pressure. CC BY 4.0 + custom live-forecast terms that require displaying Met Éireann warnings alongside forecasts.
+- **Lithuania — LHMT:** `https://api.meteo.lt/v1/places/{place-code}/forecasts/long-term` (keyless JSON, no CORS, 180 req/min). About 6.9 days (1 h → 3 h → 6 h forecast intervals) with 19 documented `conditionCode` source symbols. Queries by place code rather than coordinates (`/places` lists 2,444 places with coordinates). **CC BY-SA 4.0** (ShareAlike caveat).
+- **Spain — AEMET:** keyless municipality XML at `https://www.aemet.es/xml/municipios_h/localidad_h_{ine}.xml` (48 h hourly) and `https://www.aemet.es/xml/municipios/localidad_{ine}.xml` (7 d daily), ISO-8859-15, no CORS, with `<estado_cielo>` source symbols, keyed by 5-digit INE municipality code. OpenData JSON (`/opendata/api/prediccion/especifica/municipio/{horaria|diaria}/{ine}`) also exists behind a free JWT key. Commercial reuse and redistribution are explicitly permitted under Spanish Law 18/2015 with AEMET attribution.
+
+**Keyless with notable limits:**
+- **Austria — GeoSphere Austria:** `https://dataset.api.hub.geosphere.at/v1/timeseries/forecast/nwp-v2-1h-1km?lat_lon={lat},{lon}&parameters=2t,2r,tp,sy,tcc,10fg&format=json` (keyless JSON, CORS `*`, CC BY 4.0, 5 req/s & 240 req/h) with `sy` source symbols (1–30), but **only 61 hours (~2.5 days)**.
+- **Denmark — DMI:** OGC EDR `https://opendataapi.dmi.dk/v1/forecastedr/collections/harmonie_dini_sf/position` (keyless CoverageJSON/GeoJSON, CC BY 4.0), but **only ~60 hours**, **no source symbols** (raw physical fields only), and aggressive HTTP 429 rate limits.
+- **Luxembourg — MeteoLux (ANA):** `https://metapi.ana.lu/api/v1/metapp/weather?lat={lat}&long={lon}&langcode=en` (keyless JSON, CC0 1.0 Public Domain) with `icon.id`, but **6-hourly forecast intervals** (~5.5 d) returning temperature and wind ranges rather than hourly values.
+- **Iceland — Veðurstofa Íslands (IMO):** legacy `https://xmlweather.vedur.is/?op_w=xml&type=forec&lang=en&view=xml&ids={station_id}` (keyless XML, ~9.7 d, 1 h → 3 h → 6 h, English `<W>` text, CC BY 4.0 / IMO terms), but **station-ID only** (no coordinate query).
+- **Croatia — DHMZ:** `https://meteo.hr/7d_graf_i_simboli.xml` (keyless XML, Open Licence – Republic of Croatia, 7 d in 1 h / 3 h / 6 h intervals with `simbol` codes), but a **single 6.65 MB national file** for 323 named places with no coordinates inside.
+
+**Undocumented portal JSONs (terms unverified or restricted):**
+- **Portugal — IPMA:** documented `/open-data/forecast/meteorology/cities/daily/{id}.json` is 5-day daily only and `api.ipma.pt` `#legal` restricts use to non-profit; undocumented `/public-data/forecast/aggregate/{id}.json` (CORS `*`) gives 71×1 h + 24×3 h + 10×24 h.
+- **Slovenia — ARSO:** undocumented SPA JSON (`vreme.arso.gov.si/api/1.0/locations/?lat&lon` → `location/?location=`), 33 h hourly + 6 d 3-hourly + 11 d daily; commercial terms **Unverified**.
+- **Latvia — LVĢMC:** official `data.gov.lv` is 71 MB bulk CSVs (CC0); undocumented `videscentrs.lvgmc.lv/data/weather_forecast_for_location_hourly?punkts={id}` returns 10 d JSON (terms **Unverified**).
+- **Greece — HNMS / EMY:** undocumented `api.emy.gr/api/microstep/cities/{id}/forecasts` (CORS `*`), 3-hourly over 4 days with SVG symbol names; commercial/redistribution terms **Unverified**.
+
+### Direct keyless warnings (no MeteoAlarm needed)
+- **Austria — GeoSphere:** `https://warnungen.zamg.at/wsapp/api/getWarningsForCoords?lat={lat}&lon={lon}&lang=en` (keyless GeoJSON point query, CORS `*`, CC BY 4.0, English).
+- **Iceland — IMO:** `https://api.vedur.is/cap/` (keyless CAP JSON/XML/RSS with polygons, CC BY 4.0; `en-GB` **Unverified** while 0 warnings active).
+- **Slovakia — SHMÚ:** `https://opendata.shmu.sk/meteorology/weather/alerts/cap/{YYYYMMDD}/{HHMM}/` (keyless CAP 1.2 XML, `sk` + `en-GB`, inline polygons — whereas MeteoAlarm strips them to `EMMA_ID`).
+- **Romania — ANM:** `https://opendata.geo.meteoromania.ro/data/warnings/current.geojson` and CAP Atom feed (keyless, CORS `*`, CC BY 4.0, inline polygons, Romanian only).
+
+### 38-country summary
+
+| Country | Official forecast | Direct warnings | MeteoAlarm (`feeds-{slug}`) | Keyless map-ready radar |
+|---|---|---|---|---|
+| **Denmark (DK)** | DMI EDR (~60 h, no source symbols, CC BY 4.0) | None | `denmark` (`EMMA_ID` only, `en-GB`) | No (HDF5) |
+| **Iceland (IS)** | IMO legacy XML (~9.7 d, station-ID only, CC BY 4.0) | Keyless CAP (`api.vedur.is/cap/`, polygons) | `iceland` (0 active, **Unverified**) | No |
+| **Ireland (IE)** | **Met Éireann XML** (~9.6 d, keyless, symbols, CC BY 4.0 + must show warnings) | Keyless RSS/CAP/JSON (geocodes only) | `ireland` (`FIPS` only, `en-GB`) | No (HDF5) |
+| **United Kingdom (GB)** | Met Office DataHub (key required, 360 req/d cap, no shared keys) | NSWWS (key, polygons) / RSS (text) | `united-kingdom` (**inline polygons**, `en-GB`) | No (S3 HDF5) |
+| **Netherlands (NL)** | KNMI (key required, raw GRIB2/NetCDF, CC BY 4.0) | File API (key required) | `netherlands` (mostly `EMMA_ID`, `en-GB`) | No (WMS 403) |
+| **Belgium (BE)** | KMI/IRM (raw GRIB only, CC BY 4.0) | CAP XML dir (`NUTS2` only) | `belgium` (`EMMA_ID`/`NUTS2` only, `en-GB`) | No (WMS 403) |
+| **Luxembourg (LU)** | MeteoLux JSON (~5.5 d **6-hourly** ranges, keyless, CC0) | Keyless JSON (region enum) | `luxembourg` (**inline polygons**, `en-GB`) | No (static JPG) |
+| **Switzerland (CH)** | MeteoSwiss STAC (bulk 30 MB CSV/param, keyless, CC BY 4.0) | None | `switzerland` (**inline polygons**, ~12 MB, `en`) | No (HDF5) |
+| **Austria (AT)** | GeoSphere JSON (**61 h**, keyless, symbols, CC BY 4.0) | **Keyless point query** (`warnungen.zamg.at`, EN, CC BY 4.0) | `austria` (`EMMA_ID` only, `en-GB`) | No (NC/GeoJSON) |
+| **Spain (ES)** | **AEMET XML** (keyless, 48 h + 7 d, INE code, commercial OK) / JSON (free key) | OpenData CAP (free key) | `spain` (`EMMA_ID` only, `en-GB`) | No (static PNG) |
+| **Portugal (PT)** | IPMA JSON (daily doc / hourly undoc; `#legal` says non-profit) | Keyless JSON (PT only, area codes) | `portugal` (`EMMA_ID` only, `en-GB`) | No (static PNG) |
+| **Italy (IT)** | ItaliaMeteo MeteoHub (GRIB2, CC BY 4.0) / MeteoAM (paid) | DPC GitHub JSON (IT only, CC BY 4.0) | `italy` (`EMMA_ID` only, `en-GB`) | **Yes** (DPC WMTS, CC BY-SA, no CORS) |
+| **Malta (MT)** | None (`maltametoffice.com` & `data.gov.mt` 403) | None (403) | `malta` (0 active, **Unverified**) | No (**Unverified**) |
+| **Cyprus (CY)** | None (raw WRF 3 h `.txt` without symbols, CC BY 4.0) | None | `cyprus` (0 active, **Unverified**) | No (PNG/HDF5) |
+| **Latvia (LV)** | LVĢMC (71 MB CSVs CC0; undoc portal JSON 10 d) | CSV/JSON (empty on probe) | `latvia` (**inline polygons**, `en-GB`) | No (paid) |
+| **Lithuania (LT)** | **LHMT JSON** (~6.9 d, keyless, place-code, **CC BY-SA 4.0**) | None (404) | `lithuania` (`EMMA_ID` only, `en-GB`) | No |
+| **Poland (PL)** | IMGW-PIB (raw COSMO GRIB only) | Keyless JSON/XML (`teryt`, PL only) | `poland` (`EMMA_ID` only, `en-GB`) | No (HDF5) |
+| **Czechia (CZ)** | ČHMÚ (raw ALADIN GRIB + text JSON, CC BY 4.0) | CAP XML dir (geocodes only, `en-GB`) | `czechia` (`CISORP`+`EMMA_ID` only, `en-GB`) | Partial (fixed PNG) |
+| **Slovakia (SK)** | SHMÚ (raw ALADIN GRIB, CC BY 4.0) | **Keyless CAP XML** (**polygons**, `en-GB`) | `slovakia` (`EMMA_ID` only, `en-GB`) | No (HDF5) |
+| **Hungary (HU)** | HungaroMet (raw NetCDF grids + text XML) | Zipped XML (micro-region codes) | `hungary` (`NUTS2` only, `en-GB`) | No (PNG/NC) |
+| **Romania (RO)** | ANM (raw ALARO-4 GRIB1, CC BY 4.0) | Keyless GeoJSON/CAP (**polygons**, RO only) | `romania` (`NUTS3` only, `en-GB`) | No (GeoZarr/H5) |
+| **Bulgaria (BG)** | NIMH (HTML tables only) | None | `bulgaria` (`NUTS3` only, `en-GB`) | No |
+| **Slovenia (SI)** | ARSO (undoc SPA JSON, 11 d; terms **Unverified**) | Keyless CAP XML (**polygons**, `en-GB`) | `slovenia` (**inline polygons**, `en-GB`) | No WMS (503) |
+| **Croatia (HR)** | DHMZ (6.65 MB 323-place XML, 7 d, no coords, Open Licence) | CAP XML (geocodes only, `en`) | `croatia` (`EMMA_ID`+`NUTS3` only, `en-GB`) | No (PNG/GIF) |
+| **Greece (GR)** | HNMS/EMY (undoc portal JSON, 3 h / 4 d; terms **Unverified**) | Keyless JSON CAP (`EMMA_ID`, CORS `*`) | `greece` (`EMMA_ID` only, `en-GB`) | **Yes** (EMY WMS 1.3.0, CORS `*`) |
+| **Serbia (RS)** | RHMZ (HTML only) | None | `serbia` (`EMMA_ID` only, `en-GB`) | No (PNG/GIF) |
+| **Bosnia & Herz. (BA)** | FHMZ XML (18 places, 4 d AM/PM text only) | None | `bosnia-herzegovina` (`EMMA_ID` only, `en`) | No |
+| **Montenegro (ME)** | ZHMS (HTML/SVG only) | None | `montenegro` (`EMMA_ID` only, `en-GB`) | No |
+| **North Macedonia (MK)** | UHMR (HTML only) | None | `republic-of-north-macedonia` (`NUTS3` only, `en-GB`) | No (static JPG) |
+| **Albania (AL)** | IGJEO (HTML/PDF only, CC BY 4.0) | None | Not in MeteoAlarm (404) | No |
+| **Ukraine (UA)** | Ukrhydrometcenter (HTML/app only) | None | `ukraine` (**inline polygons**, `en-GB`) | No (destroyed) |
+| **Belarus (BY)** | Belhydromet (forecast 401; obs-only public) | None (401) | Not in MeteoAlarm (404) | No |
+| **Moldova (MD)** | SHS (HTML only) | None | `moldova` (`EMMA_ID` only, `en-GB`) | No |
+| **Kosovo (XK)** | IHMK (HTML only) | None | Not in MeteoAlarm (404) | No |
+| **Andorra (AD)** | SMNA (`/en/json` requires manual approval + fixed IP) | None | `andorra` (**inline polygons**, `en-GB`) | No |
+| **Liechtenstein (LI)** | Covered by MeteoSwiss STAC CSVs (CC BY) | None | Via `switzerland` (**inline polygons**, `en`) | No (HDF5) |
+| **Monaco (MC)** | Covered by Météo-France (key + GRIB2, Etalab 2.0) | Keyed (`DPVigilance` 401) | No own slug (404); `france` uses `NUTS3` | No (key/BUFR) |
+| **San Marino (SM)** | None official (`meteo.sm` is private/paid obs-only) | None | No own slug (404); `italy` uses `EMMA_ID` | Via Italy DPC WMTS |
 
 ## Daily condition: how others choose one
 
@@ -407,6 +483,8 @@ There is no published standard for turning hourly source symbols into one daily 
 | Iowa Environmental Mesonet | Contiguous US | 5 min, archived | **XYZ tiles**: `ridge::USCOMP-N0Q-YYYYMMDDHHMI` | `*`, no key | No published terms, "All rights reserved" ISU. **Unverified:** usage policy |
 | EUMETNET OPERA (MeteoGate) | Europe, about 170 radars | 24 h rolling cache | ODIM HDF5. Needs a decode + reproject + tile pipeline | n/a | CC BY 4.0. **Unverified:** current endpoint |
 | DWD WMS | Germany | 5 min / about 3 days, plus nowcast | WMS layer `Niederschlagsradar` | `*` | © DWD |
+| Italy DPC WMTS | Italy (and San Marino) | 5 min | WMTS/TMS/WMS (`radar-geowebcache.protezionecivile.it`, layers `radar:vmi`, `radar:sri`, `EPSG:900913`) | **No** (needs backend proxy) | CC BY-SA 4.0 |
+| Greece EMY WMS | Greece | **Unverified** | WMS 1.3.0 (`api.emy.gr/api/cms/layer`, layers `radar:radar_cmax`, `radar:radar_sri`, `EPSG:3857`) | `*` | **Unverified** (website terms require HNMS/EMY attribution) |
 
 - Only RainViewer covers all four v1 countries with a national source from one source, but it's blurry at city scale and its terms have tightened twice in about a year. Keep it behind an adapter.
 - Sharp radar is easy in Finland (FMI WMS) and the US (IEM tiles). Sweden and Norway at high resolution need an offline tiling job, which can't run on Workers.
