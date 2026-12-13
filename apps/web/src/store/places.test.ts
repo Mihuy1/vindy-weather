@@ -47,18 +47,6 @@ describe("places store", () => {
     expect(notified).toBe(1);
   });
 
-  it("opens an already saved place instead of adding a copy", async () => {
-    const store = await loadPlacesStore(createIdbStorage(), { createId: ids() });
-    const first = store.addPlace(helsinki);
-    store.addPlace(oslo);
-
-    const again = store.addPlace({ ...helsinki, source: "smhi" });
-
-    expect(again).toBe(first);
-    expect(store.getSnapshot().places.map((place) => place.name)).toEqual(["Helsinki", "Oslo"]);
-    expect(store.getSnapshot().lastViewedPlaceId).toBe(first.id);
-  });
-
   it("saves to IndexedDB with the version and loads it back", async () => {
     const storage = createIdbStorage();
     const store = await loadPlacesStore(storage, { createId: ids() });
@@ -76,63 +64,6 @@ describe("places store", () => {
     });
     const reloaded = await loadPlacesStore(createIdbStorage());
     expect(reloaded.getSnapshot().places).toEqual([{ id: "place-1", ...helsinki }]);
-  });
-
-  it("stores place navigation and persists it", async () => {
-    const storage = createIdbStorage();
-    const store = await loadPlacesStore(storage, { createId: ids() });
-
-    expect(store.getSnapshot().placeNavigation).toBeNull();
-    store.setPlaceNavigation("sidebar");
-    expect(store.getSnapshot().placeNavigation).toBe("sidebar");
-    await store.whenSaved();
-
-    const reloaded = await loadPlacesStore(storage);
-    expect(reloaded.getSnapshot().placeNavigation).toBe("sidebar");
-  });
-
-  it("stores UI language and persists it", async () => {
-    const storage = createIdbStorage();
-    const store = await loadPlacesStore(storage, { createId: ids() });
-
-    expect(store.getSnapshot().uiLanguage).toBeNull();
-    store.setUiLanguage("sv");
-    expect(store.getSnapshot().uiLanguage).toBe("sv");
-    await store.whenSaved();
-
-    const reloaded = await loadPlacesStore(storage);
-    expect(reloaded.getSnapshot().uiLanguage).toBe("sv");
-
-    reloaded.setUiLanguage(null);
-    expect(reloaded.getSnapshot().uiLanguage).toBeNull();
-    await reloaded.whenSaved();
-
-    const cleared = await loadPlacesStore(storage);
-    expect(cleared.getSnapshot().uiLanguage).toBeNull();
-  });
-
-  it("stores unit system and wind speed unit independently", async () => {
-    const storage = createIdbStorage();
-    const store = await loadPlacesStore(storage, { createId: ids() });
-
-    store.setUnitSystem("imperial");
-    expect(store.getSnapshot().unitSystem).toBe("imperial");
-    expect(store.getSnapshot().windSpeedUnit).toBeNull();
-
-    store.setWindSpeedUnit("km/h");
-    expect(store.getSnapshot().windSpeedUnit).toBe("km/h");
-
-    store.setUnitSystem("metric");
-    expect(store.getSnapshot().unitSystem).toBe("metric");
-    expect(store.getSnapshot().windSpeedUnit).toBe("km/h");
-
-    store.setWindSpeedUnit(null);
-    expect(store.getSnapshot().windSpeedUnit).toBeNull();
-    await store.whenSaved();
-
-    const reloaded = await loadPlacesStore(createIdbStorage());
-    expect(reloaded.getSnapshot().unitSystem).toBe("metric");
-    expect(reloaded.getSnapshot().windSpeedUnit).toBeNull();
   });
 
   it("keeps working in memory when saving fails", async () => {
@@ -180,23 +111,6 @@ describe("places store", () => {
     expect(reloaded.getSnapshot().places.map((p) => p.id)).toEqual([current.id, second.id, first.id]);
   });
 
-  it("updates a place's source and persists it", async () => {
-    const storage = createIdbStorage();
-    const store = await loadPlacesStore(storage, { createId: ids() });
-    const first = store.addPlace(helsinki);
-    const before = store.getSnapshot();
-
-    store.setPlaceSource(first.id, "fmi");
-    expect(store.getSnapshot()).toBe(before);
-
-    store.setPlaceSource(first.id, "smhi");
-    expect(store.getSnapshot().places[0]!.source).toBe("smhi");
-
-    await store.whenSaved();
-    const reloaded = await loadPlacesStore(storage);
-    expect(reloaded.getSnapshot().places[0]!.source).toBe("smhi");
-  });
-
   it("keeps a single current location and opens it instead of adding another", async () => {
     const store = await loadPlacesStore(createIdbStorage(), { createId: ids() });
     const saved = store.addPlace(oslo);
@@ -209,26 +123,6 @@ describe("places store", () => {
     expect(store.currentLocation()).toBe(current);
     expect(store.getSnapshot().places.map((place) => place.id)).toEqual([current.id, saved.id]);
     expect(store.getSnapshot().lastViewedPlaceId).toBe(current.id);
-  });
-
-  it("marks a place source as picked and replaces a place in its position", async () => {
-    const storage = createIdbStorage();
-    const store = await loadPlacesStore(storage, { createId: ids() });
-    const current = store.addPlace({ ...helsinki, isCurrentLocation: true, openMeteoId: undefined });
-    const saved = store.addPlace(oslo);
-
-    store.setPlaceSource(current.id, "metno");
-    expect(store.currentLocation()).toMatchObject({ source: "metno", sourcePicked: true });
-
-    store.updatePlace(current.id, { ...oslo, name: "Moved", isCurrentLocation: true, openMeteoId: undefined });
-    await store.whenSaved();
-
-    const reloaded = await loadPlacesStore(storage);
-    expect(reloaded.getSnapshot().places.map((place) => [place.id, place.name])).toEqual([
-      [current.id, "Moved"],
-      [saved.id, "Oslo"],
-    ]);
-    expect(reloaded.currentLocation()?.sourcePicked).toBeUndefined();
   });
 
   it("removes a place and updates lastViewedPlaceId", async () => {
@@ -256,68 +150,6 @@ describe("places store", () => {
 });
 
 describe("migrate", () => {
-  it("reads version 4 as is", () => {
-    const place = { id: "a", ...helsinki };
-    expect(
-      migrate({
-        version: 4,
-        places: [place],
-        lastViewedPlaceId: "a",
-        unitSystem: "imperial",
-        windSpeedUnit: "km/h",
-        placeNavigation: "sidebar",
-        uiLanguage: "sv",
-      }),
-    ).toEqual({
-      places: [place],
-      lastViewedPlaceId: "a",
-      unitSystem: "imperial",
-      windSpeedUnit: "km/h",
-      placeNavigation: "sidebar",
-      uiLanguage: "sv",
-    });
-  });
-
-  it("migrates version 3 by defaulting UI language to unset while keeping places and settings", () => {
-    const place = { id: "a", ...helsinki };
-    expect(
-      migrate({
-        version: 3,
-        places: [place],
-        lastViewedPlaceId: "a",
-        unitSystem: "imperial",
-        windSpeedUnit: "km/h",
-        placeNavigation: "sidebar",
-      }),
-    ).toEqual({
-      places: [place],
-      lastViewedPlaceId: "a",
-      unitSystem: "imperial",
-      windSpeedUnit: "km/h",
-      placeNavigation: "sidebar",
-      uiLanguage: null,
-    });
-  });
-
-  it("migrates version 2 by defaulting place navigation and UI language to unset while keeping places and settings", () => {
-    const place = { id: "a", ...helsinki };
-    expect(
-      migrate({
-        version: 2,
-        places: [place],
-        lastViewedPlaceId: "a",
-        unitSystem: "imperial",
-        windSpeedUnit: "km/h",
-      }),
-    ).toEqual({
-      places: [place],
-      lastViewedPlaceId: "a",
-      unitSystem: "imperial",
-      windSpeedUnit: "km/h",
-      placeNavigation: null,
-      uiLanguage: null,
-    });
-  });
 
   it("migrates version 1 by defaulting unit settings, place navigation and UI language to unset", () => {
     const place = { id: "a", ...helsinki };

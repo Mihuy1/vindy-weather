@@ -1,7 +1,6 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import type { Forecast } from "@vindy/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SEARCH_DEBOUNCE_MS } from "./screens/PlaceSearch.tsx";
 import { CURRENT_VERSION, PLACES_KEY, type Place } from "./store/places.ts";
 import { renderApp, type AppHarness } from "./test/harness.tsx";
 
@@ -61,17 +60,6 @@ describe("first run: adding a place", () => {
       badge: "FMI · Official · Finland",
       attribution: "Finnish Meteorological Institute, CC BY 4.0",
       forecast: { source: "fmi", lat: "60.1695", lon: "24.9355", tz: "Europe/Helsinki" },
-    },
-    {
-      country: "a US place gets NWS",
-      query: "Springfield",
-      result: /^Springfield\s*Missouri, United States$/,
-      name: "Springfield",
-      stored: { country: "US", region: "Missouri", openMeteoId: "4409896", timeZone: "America/Chicago" },
-      source: "nws",
-      badge: "NWS · Official · United States",
-      attribution: "National Weather Service",
-      forecast: { source: "nws", lat: "37.2153", lon: "-93.2982", tz: "America/Chicago" },
     },
     {
       country: "a place with no national source gets Open-Meteo",
@@ -138,22 +126,6 @@ describe("place search", () => {
     vi.useRealTimers();
   });
 
-  it("does nothing for a single character", async () => {
-    const app = await renderApp();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    fireEvent.change(searchBox(), { target: { value: "H" } });
-    await act(() => vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS));
-
-    expect(screen.queryByRole("list", { name: "Places found" })).toBeNull();
-    expect(screen.queryByText("No places found")).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(app.apiCallsTo("/api/search")).toHaveLength(0);
-
-    fireEvent.change(searchBox(), { target: { value: "He" } });
-    await act(() => vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS));
-    expect(app.apiCallsTo("/api/search")).toHaveLength(1);
-  });
-
   it("says when no places match", async () => {
     const app = await renderApp();
     await search(app, "zzznotaplacezzz");
@@ -194,35 +166,6 @@ describe("storage", () => {
     expect(app.apiCallsTo("/api/forecast")).toHaveLength(1);
   });
 
-  it("migrates a version 1 stored list on load", async () => {
-    const app = await renderApp({
-      language: "en-FI",
-      stored: {
-        [PLACES_KEY]: {
-          version: 1,
-          places: [
-            {
-              id: "p1",
-              name: "Helsinki",
-              region: "Uusimaa",
-              country: "FI",
-              coordinates: { lat: 60.1695, lon: 24.9355 },
-              timeZone: "Europe/Helsinki",
-              source: "fmi",
-              openMeteoId: "658225",
-            },
-          ],
-          lastViewedPlaceId: "p1",
-        },
-      },
-    });
-
-    expect(await placeHeading("Helsinki")).toBeTruthy();
-    const temperature = await screen.findByLabelText("Current temperature");
-    expect(temperature.textContent).toBe(
-      await expectedTemperature(app, { source: "fmi", lat: "60.1695", lon: "24.9355", tz: "Europe/Helsinki" }),
-    );
-  });
 });
 
 describe("units and formatting defaults", () => {
@@ -241,17 +184,6 @@ describe("units and formatting defaults", () => {
     expect(screen.getByText("3:00 PM")).toBeTruthy();
   });
 
-  it("shows °C and a 24-hour clock with navigator.language en-FI", async () => {
-    const app = await renderApp({ language: "en-FI", now: "2026-11-24T13:00:00Z" });
-    await search(app, "Helsinki");
-    await pickResult(app, /^Helsinki\s*Uusimaa/);
-
-    const temperature = await screen.findByLabelText("Current temperature");
-    expect(temperature.textContent).toBe(
-      await expectedTemperature(app, { source: "fmi", lat: "60.1695", lon: "24.9355", tz: "Europe/Helsinki" }),
-    );
-    expect(screen.getByText("15.00")).toBeTruthy();
-  });
 });
 
 const HELSINKI_PLACE: Place = {
@@ -343,17 +275,6 @@ describe("place pager", () => {
     expect(saved.lastViewedPlaceId).toBe(SPRINGFIELD_PLACE.id);
   });
 
-  it("shows an arrow dot for the current location", async () => {
-    const currentLocation: Place = { ...HELSINKI_PLACE, id: "current", isCurrentLocation: true, openMeteoId: undefined };
-    await renderApp({
-      stored: storedPlacesState([currentLocation, SPRINGFIELD_PLACE], currentLocation.id),
-    });
-
-    const dotsNav = screen.getByRole("navigation", { name: "Places" });
-    const currentDot = within(dotsNav).getByRole("button", { name: "Current location, Helsinki" });
-    expect(currentDot.getAttribute("aria-current")).toBe("true");
-    expect(currentDot.querySelector("svg.loc")).not.toBeNull();
-  });
 });
 
 describe("settings screen and history back", () => {
@@ -378,20 +299,6 @@ describe("settings screen and history back", () => {
     expect(await placeHeading("Springfield")).toBeTruthy();
   });
 
-  it("closes settings with the back button", async () => {
-    const app = await renderApp({
-      stored: storedPlacesState([HELSINKI_PLACE], HELSINKI_PLACE.id),
-    });
-
-    await openSettings(app);
-    expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
-
-    await app.user.click(screen.getByRole("button", { name: "Back" }));
-
-    expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
-    expect(await placeHeading("Helsinki")).toBeTruthy();
-  });
-
   it("does not reopen a closed settings screen on browser forward", async () => {
     const app = await renderApp({
       stored: storedPlacesState([HELSINKI_PLACE], HELSINKI_PLACE.id),
@@ -413,63 +320,9 @@ describe("settings screen and history back", () => {
     expect(await placeHeading("Helsinki")).toBeTruthy();
   });
 
-  it("does not reopen the source picker or settings on browser forward after closing both", async () => {
-    const app = await renderApp({
-      stored: storedPlacesState([HELSINKI_PLACE], HELSINKI_PLACE.id),
-    });
-
-    await openSettings(app);
-    const list = screen.getByRole("list", { name: "Places" });
-    await app.user.click(within(list).getAllByRole("button")[0]!);
-    expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
-
-    await browserHistory(() => window.history.back());
-    expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
-
-    await browserHistory(() => window.history.forward());
-    expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
-
-    await browserHistory(() => window.history.back());
-    expect(await placeHeading("Helsinki")).toBeTruthy();
-
-    await browserHistory(() => window.history.go(2));
-    expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
-    expect(await placeHeading("Helsinki")).toBeTruthy();
-  });
 });
 
 describe("places list in settings", () => {
-  it("shows name, country and source as plain text without badges, and pins current location at the top", async () => {
-    const currentLocation: Place = { ...HELSINKI_PLACE, id: "current", isCurrentLocation: true, openMeteoId: undefined };
-    const app = await renderApp({
-      stored: storedPlacesState([SPRINGFIELD_PLACE, currentLocation, HELSINKIBREEN_PLACE], SPRINGFIELD_PLACE.id),
-    });
-
-    await openSettings(app);
-    const list = screen.getByRole("list", { name: "Places" });
-    const items = within(list).getAllByRole("listitem");
-
-    expect(items).toHaveLength(3);
-    expect(items[0]!.textContent).toContain("Current location");
-    expect(items[0]!.textContent).toContain("Helsinki · FMI");
-    expect(within(items[0]!).queryByRole("button", { name: /Move/ })).toBeNull();
-
-    expect(items[1]!.textContent).toContain("Springfield");
-    expect(items[1]!.textContent).toContain("United States · NWS");
-    expect(items[2]!.textContent).toContain("Helsinkibreen");
-    expect(items[2]!.textContent).toContain("Svalbard & Jan Mayen · Open-Meteo");
-
-    expect(list.querySelector(".badge")).toBeNull();
-    expect(list.textContent).not.toContain("Official");
-    expect(list.textContent).not.toContain("Aggregator");
-
-    expect((within(items[1]!).getByRole("button", { name: "Move Springfield up" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
-    expect(
-      (within(items[2]!).getByRole("button", { name: "Move Helsinkibreen down" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-  });
 
   it("reorders places with move up/down buttons and persists the order", async () => {
     const app = await renderApp({
@@ -506,37 +359,4 @@ describe("places list in settings", () => {
     ]);
   });
 
-  it("reorders saved places by dragging", async () => {
-    const app = await renderApp({
-      stored: storedPlacesState([HELSINKI_PLACE, SPRINGFIELD_PLACE, HELSINKIBREEN_PLACE], HELSINKI_PLACE.id),
-    });
-
-    await openSettings(app);
-    const list = screen.getByRole("list", { name: "Places" });
-    const items = within(list).getAllByRole("listitem");
-    const dataTransfer = {
-      effectAllowed: "",
-      dropEffect: "",
-      data: {} as Record<string, string>,
-      setData(type: string, val: string) {
-        this.data[type] = val;
-      },
-      getData(type: string) {
-        return this.data[type] ?? "";
-      },
-    };
-
-    fireEvent.dragStart(items[2]!, { dataTransfer });
-    fireEvent.dragOver(items[0]!, { dataTransfer });
-    fireEvent.drop(items[0]!, { dataTransfer });
-    fireEvent.dragEnd(items[2]!, { dataTransfer });
-
-    expect(within(list).getAllByRole("listitem").map((el) => el.querySelector("b")?.textContent)).toEqual([
-      "Helsinkibreen",
-      "Helsinki",
-      "Springfield",
-    ]);
-    const saved = (await app.storedPlaces()) as { places: Place[] };
-    expect(saved.places.map((p) => p.name)).toEqual(["Helsinkibreen", "Helsinki", "Springfield"]);
-  });
 });

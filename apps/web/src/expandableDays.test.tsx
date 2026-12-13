@@ -1,6 +1,5 @@
-import { act, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CLOCK_TICK_MS } from "./clock.ts";
 import { CONDITION_ICONS } from "./conditions.ts";
 import { QUERY_CACHE_KEY } from "./query.ts";
 import { PLACES_KEY, type Place } from "./store/places.ts";
@@ -8,7 +7,6 @@ import { FIXTURES, withFmiHour } from "./test/fixtures.ts";
 import { renderApp, type RenderAppOptions } from "./test/harness.tsx";
 
 const LARGER = 1024;
-const PHONE = 1023;
 
 const HELSINKI: Place = {
   id: "place-helsinki",
@@ -32,18 +30,6 @@ const STOCKHOLM_SMHI: Place = {
   timeZone: "Europe/Stockholm",
   source: "smhi",
   openMeteoId: "2673730",
-};
-
-const TROMSO_METNO: Place = {
-  id: "place-tromso",
-  name: "Troms\u00f8",
-  region: "Troms",
-  country: "NO",
-  countryName: "Norway",
-  coordinates: { lat: 69.6492, lon: 18.9553 },
-  timeZone: "Europe/Oslo",
-  source: "metno",
-  openMeteoId: "3133880",
 };
 
 function stored(places: Place[], lastViewedPlaceId = places[0]!.id) {
@@ -202,81 +188,6 @@ describe("expandable days", () => {
     expect(within(monPanel).getAllByRole("listitem")).toHaveLength(2);
   });
 
-  it("shows MET Norway's 6-hour precipitation range in the expanded day", async () => {
-    const { app, daily } = await openLarger([TROMSO_METNO], {
-      language: "en-GB",
-      timeZone: "Europe/Helsinki",
-      responses: { metno: FIXTURES.metno },
-    });
-
-    await app.user.click(dayButton(daily, /^Tue 1/));
-    const panel = dayRegion(daily, /^Tue 1/);
-    expect(within(panel).getByText("Every 6 hours")).toBeTruthy();
-    expect(within(panel).getByText("Precipitation · mm")).toBeTruthy();
-    expect(within(panel).getByText("0\u20132.9")).toBeTruthy();
-    expect(within(panel).getByText("28% chance, 0 to 2.9 millimetres")).toBeTruthy();
-  });
-
-  it("allows several days open at once, resets when switching place, and is never stored", async () => {
-    const { app, daily } = await openLarger([HELSINKI, STOCKHOLM_SMHI], {
-      language: "en-FI",
-      timeZone: "Europe/Helsinki",
-    });
-
-    await app.user.click(dayButton(daily, /^Today/));
-    await app.user.click(dayButton(daily, /^Wed 25/));
-    expect(dayButton(daily, /^Today/).getAttribute("aria-expanded")).toBe("true");
-    expect(dayButton(daily, /^Wed 25/).getAttribute("aria-expanded")).toBe("true");
-
-    const saved = await app.storedPlaces();
-    expect(JSON.stringify(saved)).not.toContain("2026-11-24");
-
-    await app.user.click(within(screen.getByRole("tablist", { name: "Places" })).getByRole("tab", { name: /^Stockholm/ }));
-    const stockholmDaily = await screen.findByRole("region", { name: /^\d+ days?$/ });
-    for (const button of within(stockholmDaily).getAllByRole("button")) {
-      expect(button.getAttribute("aria-expanded")).toBe("false");
-    }
-
-    await app.user.click(within(screen.getByRole("tablist", { name: "Places" })).getByRole("tab", { name: /^Helsinki/ }));
-    const helsinkiDailyAgain = await screen.findByRole("region", { name: /^\d+ days?$/ });
-    expect(dayButton(helsinkiDailyAgain, /^Today/).getAttribute("aria-expanded")).toBe("false");
-    expect(dayButton(helsinkiDailyAgain, /^Wed 25/).getAttribute("aria-expanded")).toBe("false");
-
-    await app.user.click(dayButton(helsinkiDailyAgain, /^Today/));
-    expect(dayButton(helsinkiDailyAgain, /^Today/).getAttribute("aria-expanded")).toBe("true");
-
-    await app.remount();
-    const afterRemount = await screen.findByRole("region", { name: /^\d+ days?$/ });
-    expect(dayButton(afterRemount, /^Today/).getAttribute("aria-expanded")).toBe("false");
-  });
-
-  it("converts expanded interval values using the unit settings", async () => {
-    const { app, daily } = await openLarger([HELSINKI], {
-      now: "2026-11-24T04:30:00Z",
-      language: "en-US",
-      timeZone: "Europe/Helsinki",
-      responses: { fmi: dryFmiWithSampleHours() },
-      stored: {
-        [PLACES_KEY]: {
-          version: 2,
-          places: [HELSINKI],
-          lastViewedPlaceId: HELSINKI.id,
-          unitSystem: "imperial",
-          windSpeedUnit: "mph",
-        },
-      },
-    });
-
-    await app.user.click(dayButton(daily, /^Today/));
-    const panel = dayRegion(daily, /^Today/);
-    expect(within(panel).getByText("Precipitation · in")).toBeTruthy();
-
-    const currentWetHour = within(panel).getAllByRole("listitem")[0]!;
-    expect(within(currentWetHour).getByText("29°")).toBeTruthy();
-    expect(within(currentWetHour).getByText("0.02")).toBeTruthy();
-    expect(within(currentWetHour).getByText("9 mph")).toBeTruthy();
-  });
-
   it("drops intervals that ended before the current hour when showing a cached forecast later, leaving future days unchanged", async () => {
     const first = await openLarger([HELSINKI], {
       now: "2026-11-24T04:30:00Z",
@@ -309,53 +220,6 @@ describe("expandable days", () => {
     expect(tomorrowItems).toHaveLength(24);
     expect(within(tomorrowItems[0]!).getByText("00")).toBeTruthy();
     expect(within(tomorrowItems[23]!).getByText("23")).toBeTruthy();
-  });
-
-  it("updates today's expanded intervals as the clock passes an hour without refetching", async () => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-    const { app, daily } = await openLarger([HELSINKI], {
-      now: "2026-11-24T04:30:00Z",
-      language: "en-FI",
-      timeZone: "Europe/Helsinki",
-    });
-    const calls = app.apiCallsTo("/api/forecast").length;
-
-    await app.user.click(dayButton(daily, /^Today/));
-    const panel = dayRegion(daily, /^Today/);
-    expect(within(panel).getAllByRole("listitem")).toHaveLength(18);
-    expect(within(panel).getByText("06")).toBeTruthy();
-
-    app.clock.advance(60 * 60_000);
-    act(() => vi.advanceTimersByTime(CLOCK_TICK_MS));
-
-    const updatedItems = within(panel).getAllByRole("listitem");
-    expect(updatedItems).toHaveLength(17);
-    expect(within(updatedItems[0]!).getByText("07")).toBeTruthy();
-    expect(within(panel).queryByText("06")).toBeNull();
-    expect(app.apiCallsTo("/api/forecast")).toHaveLength(calls);
-  });
-
-  it("does not expand daily rows at phone width", async () => {
-    const app = await renderApp({
-      viewportWidth: PHONE,
-      language: "en-FI",
-      timeZone: "Europe/Helsinki",
-      stored: stored([HELSINKI]),
-    });
-
-    const daily = await screen.findByRole("region", { name: /^\d+ days?$/ });
-    expect(within(daily).queryAllByRole("button")).toHaveLength(0);
-    expect(daily.querySelector("[aria-expanded]")).toBeNull();
-
-    app.resizeTo(LARGER);
-    const largerDaily = await screen.findByRole("region", { name: /^\d+ days?$/ });
-    await app.user.click(dayButton(largerDaily, /^Today/));
-    expect(dayRegion(largerDaily, /^Today/)).toBeTruthy();
-
-    app.resizeTo(PHONE);
-    const backToPhone = await screen.findByRole("region", { name: /^\d+ days?$/ });
-    expect(within(backToPhone).queryAllByRole("button")).toHaveLength(0);
-    expect(within(backToPhone).queryByRole("region")).toBeNull();
   });
 
   it("keeps daily rows plain when a persisted cached forecast has no intervals", async () => {

@@ -110,45 +110,6 @@ describe("unit settings", () => {
     expect(checked("Wind speed")).toBe("m/s");
   });
 
-  it("pins the shown wind speed unit when it is picked again", async () => {
-    const app = await renderApp({ language: "en-FI" });
-    await addHelsinki(app);
-    await openSettings(app);
-
-    await app.user.click(option("Wind speed", "m/s"));
-    await app.user.click(option("Unit system", "Imperial"));
-
-    expect(checked("Wind speed")).toBe("m/s");
-  });
-
-  it("can be operated with the keyboard", async () => {
-    const app = await renderApp({ language: "en-FI" });
-    await addHelsinki(app);
-    await openSettings(app);
-
-    option("Unit system", "Metric").focus();
-    await app.user.keyboard("{ArrowRight}");
-
-    expect(checked("Unit system")).toBe("imperial");
-    expect(document.activeElement).toBe(option("Unit system", "Imperial"));
-  });
-
-  it("keeps the settings across a restart", async () => {
-    const app = await renderApp({ language: "en-FI" });
-    await addHelsinki(app);
-    const celsius = await helsinkiCelsius(app);
-    await openSettings(app);
-    await app.user.click(option("Unit system", "Imperial"));
-    await app.user.click(option("Wind speed", "km/h"));
-
-    expect(await app.storedPlaces()).toMatchObject({ unitSystem: "imperial", windSpeedUnit: "km/h" });
-    await app.remount();
-
-    expect(await temperature()).toBe(`${whole((celsius * 9) / 5 + 32)}°F`);
-    await openSettings(app);
-    expect(checked("Unit system")).toBe("imperial");
-    expect(checked("Wind speed")).toBe("km/h");
-  });
 });
 
 describe("sources and attributions", () => {

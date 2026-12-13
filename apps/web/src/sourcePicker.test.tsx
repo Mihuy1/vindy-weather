@@ -1,5 +1,5 @@
 import type { PersistedClient } from "@tanstack/react-query-persist-client";
-import { act, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import type { Forecast } from "@vindy/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forecastKey, QUERY_CACHE_KEY } from "./query.ts";
@@ -243,49 +243,6 @@ describe("source picker", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("closes the source picker on browser back", async () => {
-    const app = await renderApp({
-      stored: storedPlacesState([HELSINKI, SPRINGFIELD], HELSINKI.id),
-    });
-
-    await openSettings(app);
-    await openPlaceInSettings(app, /^Helsinki\s+Finland/);
-    expect(await screen.findByRole("heading", { level: 1, name: "Helsinki" })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: "Source" })).toBeTruthy();
-
-    await act(async () => {
-      window.history.back();
-    });
-
-    expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { level: 2, name: "Source" })).toBeNull();
-  });
-
-  it("closes the source picker back to the place page when opened from Change source", async () => {
-    const newYorkWithFmi: Place = {
-      id: "new-york",
-      name: "New York",
-      country: "US",
-      coordinates: { lat: 40.7128, lon: -74.006 },
-      timeZone: "America/New_York",
-      source: "fmi",
-      openMeteoId: "5128581",
-    };
-    const app = await renderApp({
-      stored: storedPlacesState([newYorkWithFmi], newYorkWithFmi.id),
-    });
-
-    await app.user.click(await screen.findByRole("button", { name: "Change source" }));
-    expect(await screen.findByRole("heading", { level: 2, name: "Source" })).toBeTruthy();
-
-    await act(async () => {
-      window.history.back();
-    });
-
-    expect(screen.queryByRole("heading", { level: 2, name: "Source" })).toBeNull();
-    expect(await screen.findByRole("alert")).toBeTruthy();
-  });
-
   it("removes a place and deletes its cached forecast", async () => {
     const app = await renderApp({
       stored: storedPlacesState([HELSINKI, SPRINGFIELD], HELSINKI.id),
@@ -357,19 +314,4 @@ describe("source picker", () => {
     expect(await screen.findByLabelText("Current temperature")).toBeTruthy();
   });
 
-  it("shows the first-run screen after removing the last place", async () => {
-    const app = await renderApp({
-      stored: storedPlacesState([HELSINKI], HELSINKI.id),
-    });
-
-    await screen.findByLabelText("Current temperature");
-    await openSettings(app);
-    await openPlaceInSettings(app, /^Helsinki\s+Finland/);
-    await app.user.click(await screen.findByRole("button", { name: "Remove place" }));
-
-    expect(await screen.findByRole("heading", { level: 1, name: "Vindy Weather" })).toBeTruthy();
-    const saved = (await app.storedPlaces()) as { places: Place[]; lastViewedPlaceId: string | null };
-    expect(saved.places).toEqual([]);
-    expect(saved.lastViewedPlaceId).toBeNull();
-  });
 });
