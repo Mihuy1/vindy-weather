@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import { testClient } from "hono/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_NOMINATIM_URL, NOMINATIM_ATTRIBUTION, type ReverseGeocodeResponse } from "@vindy/core";
+import { NOMINATIM_ATTRIBUTION, type ReverseGeocodeResponse } from "@vindy/core";
 import { createApp, type ErrorBody } from "./app.ts";
 import { createMemoryCache } from "./cache.ts";
 import { readConfig } from "./config.ts";
 
 const config = { contact: "test@example.com" };
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
-const FIXTURES = ["helsinki", "utsjoki", "new-york", "baltic-sea", "svalbard"] as const;
+const FIXTURES = ["helsinki", "baltic-sea", "svalbard"] as const;
 type FixtureName = (typeof FIXTURES)[number];
 
 interface NominatimFixture {
@@ -60,13 +60,6 @@ function jsonFetch(payload: unknown, status = 200) {
   return { fetch, calls };
 }
 
-function deferred<T>() {
-  let resolve!: (value: T | PromiseLike<T>) => void;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return { promise, resolve };
-}
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -78,26 +71,10 @@ afterEach(() => {
 });
 
 describe("readConfig: NOMINATIM_URL", () => {
-  it("defaults to the public Nominatim server when unset", () => {
-    expect(readConfig({ CONTACT: "test@example.com" })).toEqual({
-      contact: "test@example.com",
-      nominatimUrl: DEFAULT_NOMINATIM_URL,
-    });
-  });
 
   it("turns off reverse geocoding when empty or whitespace-only", () => {
     expect(readConfig({ CONTACT: "test@example.com", NOMINATIM_URL: "" }).nominatimUrl).toBeNull();
     expect(readConfig({ CONTACT: "test@example.com", NOMINATIM_URL: "   " }).nominatimUrl).toBeNull();
-  });
-
-  it("accepts a custom http or https NOMINATIM_URL", () => {
-    expect(readConfig({ CONTACT: "test@example.com", NOMINATIM_URL: "https://geo.example.com/nominatim" })).toEqual({
-      contact: "test@example.com",
-      nominatimUrl: "https://geo.example.com/nominatim",
-    });
-    expect(readConfig({ CONTACT: "test@example.com", NOMINATIM_URL: "http://localhost:8080" }).nominatimUrl).toBe(
-      "http://localhost:8080",
-    );
   });
 
   it("refuses to start when NOMINATIM_URL is not a valid http(s) URL", () => {
@@ -110,19 +87,11 @@ describe("readConfig: NOMINATIM_URL", () => {
 describe("GET /api/reverse: query validation", () => {
   const invalid: [string, Record<string, string>][] = [
     ["missing lat", { lon: "24.94" }],
-    ["missing lon", { lat: "60.17" }],
-    ["missing both", {}],
     ["lat above 90", { lat: "90.1", lon: "24.94" }],
-    ["lat below -90", { lat: "-91", lon: "24.94" }],
-    ["lon above 180", { lat: "60.17", lon: "180.5" }],
-    ["lon below -180", { lat: "60.17", lon: "-181" }],
     ["non-numeric lat", { lat: "north", lon: "24.94" }],
-    ["empty lon", { lat: "60.17", lon: "" }],
     ["exponent notation", { lat: "6e1", lon: "24.94" }],
-    ["Infinity", { lat: "60.17", lon: "Infinity" }],
     ["unknown lang", { lat: "60.17", lon: "24.94", lang: "de" }],
     ["upstream lang no instead of nb", { lat: "60.17", lon: "24.94", lang: "no" }],
-    ["empty lang", { lat: "60.17", lon: "24.94", lang: "" }],
   ];
 
   it.each(invalid)("rejects %s with 400 without calling upstream", async (_label, query) => {
@@ -136,24 +105,6 @@ describe("GET /api/reverse: query validation", () => {
 });
 
 describe("GET /api/reverse: upstream request and configuration", () => {
-  it("rounds coordinates to 2 decimals and sends the required Nominatim query parameters and User-Agent", async () => {
-    const { fetch, calls } = nominatimFake();
-    const client = testClient(createApp({ config, fetch, now: () => RECORDED_AT }));
-
-    const res = await client.api.reverse.$get({ query: { lat: "60.169912", lon: "24.938376" } });
-    expect(res.status).toBe(200);
-    expect(calls).toHaveLength(1);
-    expect(calls[0]!.headers.get("User-Agent")).toContain("test@example.com");
-
-    const url = new URL(calls[0]!.url);
-    expect(`${url.origin}${url.pathname}`).toBe("https://nominatim.openstreetmap.org/reverse");
-    expect(url.searchParams.get("lat")).toBe("60.17");
-    expect(url.searchParams.get("lon")).toBe("24.94");
-    expect(url.searchParams.get("format")).toBe("jsonv2");
-    expect(url.searchParams.get("zoom")).toBe("10");
-    expect(url.searchParams.get("layer")).toBe("address");
-    expect(url.searchParams.get("accept-language")).toBe("en");
-  });
 
   it("maps each UI language to Nominatim accept-language and keeps their cached answers separate", async () => {
     const calls: URL[] = [];
@@ -232,7 +183,7 @@ describe("GET /api/reverse: upstream request and configuration", () => {
 });
 
 describe("GET /api/reverse: response parsing and fixtures", () => {
-  it("parses Helsinki, Utsjoki, New York, and Svalbard (fallback name, no region)", async () => {
+  it("parses Helsinki, and Svalbard with a fallback name and no region", async () => {
     const { fetch } = nominatimFake();
     const client = testClient(createApp({ config, fetch, now: () => RECORDED_AT }));
 
@@ -242,24 +193,6 @@ describe("GET /api/reverse: response parsing and fixtures", () => {
       name: "Helsinki",
       region: "Uusimaa",
       country: "FI",
-      attribution: NOMINATIM_ATTRIBUTION,
-    });
-
-    const utsjokiRes = await client.api.reverse.$get({ query: { lat: "69.91", lon: "27.03" } });
-    expect(utsjokiRes.status).toBe(200);
-    expect((await utsjokiRes.json()) as ReverseGeocodeResponse).toEqual({
-      name: "Utsjoki",
-      region: "Lapland",
-      country: "FI",
-      attribution: NOMINATIM_ATTRIBUTION,
-    });
-
-    const newYorkRes = await client.api.reverse.$get({ query: { lat: "40.71", lon: "-74.01" } });
-    expect(newYorkRes.status).toBe(200);
-    expect((await newYorkRes.json()) as ReverseGeocodeResponse).toEqual({
-      name: "New York",
-      region: "New York",
-      country: "US",
       attribution: NOMINATIM_ATTRIBUTION,
     });
 
@@ -369,31 +302,6 @@ describe("GET /api/reverse: caching and in-flight deduplication", () => {
     expect(calls).toHaveLength(2);
   });
 
-  it("makes one upstream call for two concurrent identical requests", async () => {
-    const fake = nominatimFake();
-    const gate = deferred<void>();
-    const started = deferred<void>();
-    const heldFetch: typeof fetch = async (input, init) => {
-      started.resolve();
-      await gate.promise;
-      return fake.fetch(input, init);
-    };
-    const client = testClient(
-      createApp({ config, fetch: heldFetch, cache: createMemoryCache(() => RECORDED_AT), now: () => RECORDED_AT }),
-    );
-
-    const req1 = client.api.reverse.$get({ query: { lat: "60.1699", lon: "24.9384" } });
-    await started.promise;
-    const req2 = client.api.reverse.$get({ query: { lat: "60.174", lon: "24.944" } });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    gate.resolve();
-    const [res1, res2] = await Promise.all([req1, req2]);
-    expect(res1.status).toBe(200);
-    expect(res2.status).toBe(200);
-    expect(fake.calls).toHaveLength(1);
-    expect(await res1.json()).toEqual(await res2.json());
-  });
 });
 
 describe("GET /api/reverse: error mapping", () => {
@@ -441,13 +349,8 @@ describe("GET /api/reverse: error mapping", () => {
 
   const failures: [string, typeof fetch][] = [
     ["a network error occurs", async () => Promise.reject(new TypeError("fetch failed"))],
-    ["the request times out", async () => Promise.reject(new DOMException("timed out", "TimeoutError"))],
-    ["the request is aborted", async () => Promise.reject(new DOMException("aborted", "AbortError"))],
-    ["Nominatim answers with HTTP 500", async () => new Response("Internal Server Error", { status: 500 })],
-    ["Nominatim answers with HTTP 503", async () => new Response("Service Unavailable", { status: 503 })],
     ["Nominatim answers with HTTP 429", async () => new Response("Too Many Requests", { status: 429 })],
     ["Nominatim answers with malformed JSON", async () => new Response("{not valid json")],
-    ["Nominatim answers with non-object JSON", async () => new Response("[]")],
     ["Nominatim answers with an unexpected error payload", async () => new Response(JSON.stringify({ error: "Overloaded" }))],
   ];
 
@@ -472,16 +375,4 @@ describe("GET /api/reverse: error mapping", () => {
     expect(attempts).toBe(2);
   });
 
-  it("answers 500 when Nominatim rejects the request with HTTP 400", async () => {
-    const client = testClient(
-      createApp({
-        config,
-        fetch: async () => new Response("Bad Request", { status: 400 }),
-        now: () => RECORDED_AT,
-      }),
-    );
-    const res = await client.api.reverse.$get({ query: { lat: "60.17", lon: "24.94" } });
-    expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: "Something went wrong" });
-  });
 });

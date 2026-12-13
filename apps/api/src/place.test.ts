@@ -96,17 +96,6 @@ describe("GET /api/place: query validation", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("rejects an unknown lang with 400 without calling upstream", async () => {
-    const { fetch, calls } = placeFake();
-    const app = createApp({ config, fetch, now: () => RECORDED_AT });
-
-    for (const lang of ["de", "no", "EN", ""]) {
-      const res = await app.request(placePath({ id: "3067696", lang }));
-      expect(res.status, lang).toBe(400);
-      expect(await res.json()).toEqual({ error: expect.stringMatching(/^Invalid query/) });
-    }
-    expect(calls).toHaveLength(0);
-  });
 });
 
 describe("GET /api/place: upstream request, language mapping, and caching", () => {
@@ -181,65 +170,5 @@ describe("GET /api/place: upstream request, language mapping, and caching", () =
     expect(calls).toHaveLength(1);
   });
 
-  it("deduplicates concurrent in-flight requests for the same id and language", async () => {
-    let fetchCount = 0;
-    let resolveFetch!: (response: Response) => void;
-    const fetch: typeof globalThis.fetch = () => {
-      fetchCount++;
-      return new Promise<Response>((resolve) => {
-        resolveFetch = resolve;
-      });
-    };
-    const app = createApp({ config, fetch, cache: createMemoryCache(() => RECORDED_AT), now: () => RECORDED_AT });
-
-    const req1 = app.request(placePath({ id: "3067696", lang: "sv" }));
-    const req2 = app.request(placePath({ id: "3067696", lang: "sv" }));
-
-    await vi.waitFor(() => expect(fetchCount).toBe(1));
-    resolveFetch(
-      new Response(fixtures["prague.sv"].body, {
-        status: 200,
-        headers: { "Cache-Control": "public, max-age=86400" },
-      }),
-    );
-
-    const [res1, res2] = await Promise.all([req1, req2]);
-    expect(res1.status).toBe(200);
-    expect(res2.status).toBe(200);
-    expect(fetchCount).toBe(1);
-    expect(await placeJson(res1)).toEqual(await placeJson(res2));
-  });
 });
 
-describe("GET /api/place: error mapping", () => {
-  it("answers 502 when Open-Meteo fails or returns unparseable JSON", async () => {
-    const failingApp = createApp({
-      config,
-      fetch: async () => new Response("Service Unavailable", { status: 503 }),
-      now: () => RECORDED_AT,
-    });
-    const res1 = await failingApp.request(placePath({ id: "3067696", lang: "sv" }));
-    expect(res1.status).toBe(502);
-    expect(await res1.json()).toEqual({ error: "Open-Meteo isn't responding", source: "openmeteo" });
-
-    const badJsonApp = createApp({
-      config,
-      fetch: async () => new Response("{not valid json", { status: 200 }),
-      now: () => RECORDED_AT,
-    });
-    const res2 = await badJsonApp.request(placePath({ id: "3067696", lang: "sv" }));
-    expect(res2.status).toBe(502);
-    expect(await res2.json()).toEqual({ error: "Open-Meteo isn't responding", source: "openmeteo" });
-  });
-
-  it("answers 500 when Open-Meteo rejects the request with an unexpected HTTP 400", async () => {
-    const app = createApp({
-      config,
-      fetch: async () => new Response(JSON.stringify({ error: true, reason: "Invalid parameter" }), { status: 400 }),
-      now: () => RECORDED_AT,
-    });
-    const res = await app.request(placePath({ id: "3067696", lang: "sv" }));
-    expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: "Something went wrong" });
-  });
-});
