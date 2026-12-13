@@ -1,6 +1,6 @@
 import type { Condition } from "./conditions.ts";
 
-export type SourceId = "fmi" | "smhi" | "metno" | "nws" | "dwd" | "openmeteo";
+export type SourceId = "fmi" | "smhi" | "metno" | "nws" | "dwd" | "metie" | "openmeteo";
 
 export type UiLanguage = "en" | "fi" | "sv" | "nb";
 

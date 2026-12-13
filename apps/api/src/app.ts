@@ -9,6 +9,7 @@ import {
   fmi,
   fmiWarnings,
   METEOALARM_WARNINGS,
+  metie,
   metieWarnings,
   metno,
   metnoWarnings,
@@ -88,8 +89,8 @@ const WARNINGS_ADAPTERS: Partial<Record<WarningsSourceId, WarningsAdapter>> = {
   ...Object.fromEntries(METEOALARM_WARNINGS.map((adapter) => [adapter.id, adapter])),
 };
 
-const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, nws, dwd, openmeteo };
-const SOURCE_IDS = ["fmi", "smhi", "metno", "nws", "dwd", "openmeteo"] as const satisfies readonly SourceId[];
+const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, nws, dwd, metie, openmeteo };
+const SOURCE_IDS = ["fmi", "smhi", "metno", "nws", "dwd", "metie", "openmeteo"] as const satisfies readonly SourceId[];
 const UI_LANGUAGES = ["en", "fi", "sv", "nb"] as const satisfies readonly UiLanguage[];
 const uiLanguage = z.enum(UI_LANGUAGES, `must be one of: ${UI_LANGUAGES.join(", ")}`).default("en");
 

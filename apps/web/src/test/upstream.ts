@@ -14,6 +14,7 @@ export type UpstreamService =
   | "brightsky"
   | "brightskyWarnings"
   | "meteoalarm"
+  | "metie"
   | "metieWarnings"
   | "openmeteo"
   | "nominatim";
@@ -45,6 +46,8 @@ function serviceOf(url: URL): UpstreamService {
       return url.pathname === "/alerts" ? "brightskyWarnings" : "brightsky";
     case "feeds.meteoalarm.org":
       return "meteoalarm";
+    case "openaccess.pf.api.met.ie":
+      return "metie";
     case "www.met.ie":
       return "metieWarnings";
     case "api.open-meteo.com":

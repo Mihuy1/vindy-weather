@@ -21,6 +21,7 @@
     "record:brightsky": "node scripts/record-brightsky.ts",
     "record:brightsky-warnings": "node scripts/record-brightsky-warnings.ts",
     "record:meteoalarm": "node scripts/record-meteoalarm.ts",
+    "record:metie": "node scripts/record-metie.ts",
     "record:metie-warnings": "node scripts/record-metie-warnings.ts",
     "generate:ie-counties": "node scripts/generate-ie-counties.ts"
   }

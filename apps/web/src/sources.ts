@@ -11,6 +11,7 @@ export const SOURCE_COUNTRY: Readonly<Record<SourceId, string | null>> = {
   metno: "NO",
   nws: "US",
   dwd: "DE",
+  metie: "IE",
   openmeteo: null,
 };
 
@@ -20,5 +21,6 @@ export const SOURCE_WRAPPER: Readonly<Record<SourceId, Wrapper | null>> = {
   metno: null,
   nws: null,
   dwd: BRIGHT_SKY_WRAPPER,
+  metie: null,
   openmeteo: null,
 };

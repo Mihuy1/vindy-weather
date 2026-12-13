@@ -172,16 +172,17 @@ describe("sources and attributions", () => {
     ["NWS", "National Weather Service", "https://www.weather.gov/"],
     ["DWD", "Based on data from Deutscher Wetterdienst", "https://www.dwd.de/EN/service/legal_notice/legal_notice.html"],
     ["DWD", "Bright Sky", "https://brightsky.dev/"],
+    ["Met Éireann", "Copyright Met Éireann · Source met.ie", "https://www.met.ie/"],
+    ["Met Éireann", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
+    [
+      "Met Éireann",
+      "Met Éireann Custom Open Data Licence",
+      "https://www.met.ie/about-us/specialised-services/open-data",
+    ],
     ["Open-Meteo", "Weather data by Open-Meteo.com", "https://open-meteo.com/"],
     ["Open-Meteo", "Place search by Open-Meteo.com (GeoNames)", "https://open-meteo.com/en/docs/geocoding-api"],
     ["Keskkonnaagentuur", "Keskkonnaagentuur", "https://www.ilmateenistus.ee/"],
     ["Keskkonnaagentuur", "MeteoAlarm", "https://www.meteoalarm.org/"],
-    ["Met Éireann", "Copyright Met Éireann · Source met.ie", "https://www.met.ie/"],
-    [
-      "Met Éireann",
-      "CC BY 4.0 · Met Éireann Custom Open Data Licence",
-      "https://www.met.ie/about-us/specialised-services/open-data",
-    ],
     [
       "Tailte Éireann",
       "Tailte Éireann, CC BY 4.0",
@@ -209,9 +210,9 @@ describe("sources and attributions", () => {
       "MET Norway",
       "NWS",
       "DWD",
+      "Met Éireann",
       "Open-Meteo",
       "Keskkonnaagentuur",
-      "Met Éireann",
       "Tailte Éireann",
       "GeoNames",
       "OpenStreetMap",
@@ -223,14 +224,15 @@ describe("sources and attributions", () => {
     }
     expect(within(items[0]!).getByText("Official forecasts · Finland")).toBeTruthy();
     expect(within(items[4]!).getByText("Official forecasts · Germany via Bright Sky")).toBeTruthy();
-    expect(within(items[5]!).getByText("Forecasts and place search · Aggregator")).toBeTruthy();
-    expect(within(items[6]!).getByText("Official warnings · Estonia via MeteoAlarm")).toBeTruthy();
-    expect(within(items[7]!).getByText("Official warnings · Ireland")).toBeTruthy();
+    expect(within(items[5]!).getByText("Official forecasts · Ireland")).toBeTruthy();
+    expect(within(items[5]!).getByText("Forecast data has been modified from the original.")).toBeTruthy();
     expect(
-      within(items[7]!).getByText(
+      within(items[5]!).getByText(
         "Met Éireann does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use.",
       ),
     ).toBeTruthy();
+    expect(within(items[6]!).getByText("Forecasts and place search · Aggregator")).toBeTruthy();
+    expect(within(items[7]!).getByText("Official warnings · Estonia via MeteoAlarm")).toBeTruthy();
     expect(within(items[8]!).getByText("County boundaries for warnings in Ireland, simplified from the original")).toBeTruthy();
     expect(within(items[8]!).getByText(/should be used for reference purposes only/)).toBeTruthy();
     expect(app.apiCalls).toHaveLength(callsBefore);
@@ -241,9 +243,9 @@ describe("sources and attributions", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Helsinki" })).toBeTruthy();
   });
   it.each([
-    ["fi-FI", "Asetukset", "Lähteet ja lähdemerkinnät", "Lähteet ja lähdemerkinnät", "Viralliset varoitukset · Irlanti", "Irlannin kreivikuntien rajat varoituksiin, alkuperäisestä yksinkertaistettuina"],
-    ["sv-SE", "Inställningar", "Källor och licenser", "Källor och licenser", "Officiella varningar · Irland", "Grevskapsgränser för varningar i Irland, förenklade från originalet"],
-    ["nb-NO", "Innstillinger", "Kilder og kreditering", "Kilder og kreditering", "Offisielle farevarsler · Irland", "Fylkesgrenser for farevarsler i Irland, forenklet fra originalen"],
+    ["fi-FI", "Asetukset", "Lähteet ja lähdemerkinnät", "Lähteet ja lähdemerkinnät", "Viralliset ennusteet · Irlanti", "Irlannin kreivikuntien rajat varoituksiin, alkuperäisestä yksinkertaistettuina"],
+    ["sv-SE", "Inställningar", "Källor och licenser", "Källor och licenser", "Officiella prognoser · Irland", "Grevskapsgränser för varningar i Irland, förenklade från originalet"],
+    ["nb-NO", "Innstillinger", "Kilder og kreditering", "Kilder og kreditering", "Offisielle værvarsler · Irland", "Fylkesgrenser for farevarsler i Irland, forenklet fra originalen"],
   ])(
     "credits Met Éireann and Tailte Éireann in %s, with their own statements left as written",
     async (language, settings, sources, title, metieUse, tailteUse) => {
@@ -259,6 +261,8 @@ describe("sources and attributions", () => {
       const tailte = items.find((item) => item.querySelector("b")?.textContent === "Tailte Éireann")!;
       expect(within(metie).getByText(metieUse)).toBeTruthy();
       expect(within(metie).getByRole("link", { name: "Copyright Met Éireann · Source met.ie" })).toBeTruthy();
+      expect(within(metie).getByRole("link", { name: "CC BY 4.0" })).toBeTruthy();
+      expect(within(metie).getByText("Forecast data has been modified from the original.")).toBeTruthy();
       expect(within(metie).getByText(/^Met Éireann does not accept any liability/)).toBeTruthy();
       expect(within(tailte).getByText(tailteUse)).toBeTruthy();
       expect(within(tailte).getByText(/should be used for reference purposes only/)).toBeTruthy();

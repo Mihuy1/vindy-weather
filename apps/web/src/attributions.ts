@@ -5,8 +5,10 @@ import {
   METEOALARM_COUNTRIES,
   METEOALARM_WRAPPER,
   meteoalarmWarningsSource,
+  METIE_CC_BY_ATTRIBUTION,
   METIE_DISCLAIMER,
   METIE_LICENCE,
+  METIE_MODIFICATION_NOTE,
   METIE_WARNINGS_ATTRIBUTION,
   METNO_ATTRIBUTION,
   NOMINATIM_ATTRIBUTION,
@@ -16,7 +18,6 @@ import {
   SMHI_ATTRIBUTION,
   TAILTE_EIREANN_ATTRIBUTION,
   TAILTE_EIREANN_DISCLAIMER,
-  warningsSource,
   type Attribution,
   type SourceId,
   type WarningsSource,
@@ -57,6 +58,12 @@ export const CREDITED: readonly Credited[] = [
   { kind: "source", id: "metno", credits: [METNO_ATTRIBUTION] },
   { kind: "source", id: "nws", credits: [NWS_ATTRIBUTION] },
   { kind: "source", id: "dwd", credits: [DWD_ATTRIBUTION, BRIGHT_SKY_ATTRIBUTION] },
+  {
+    kind: "source",
+    id: "metie",
+    credits: [METIE_WARNINGS_ATTRIBUTION, METIE_CC_BY_ATTRIBUTION, METIE_LICENCE],
+    notes: [METIE_MODIFICATION_NOTE, METIE_DISCLAIMER],
+  },
   { kind: "source", id: "openmeteo", credits: [OPEN_METEO_ATTRIBUTION, OPEN_METEO_GEOCODING_ATTRIBUTION] },
   ...METEOALARM_COUNTRIES.map(
     (entry): Credited => ({
@@ -68,12 +75,6 @@ export const CREDITED: readonly Credited[] = [
       ],
     }),
   ),
-  {
-    kind: "warnings",
-    ...warningsSource("IE")!,
-    credits: [METIE_WARNINGS_ATTRIBUTION, METIE_LICENCE],
-    notes: [METIE_DISCLAIMER],
-  },
   {
     kind: "service",
     id: "tailte",

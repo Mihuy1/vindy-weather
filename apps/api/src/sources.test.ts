@@ -1,6 +1,6 @@
 import { testClient } from "hono/testing";
 import { describe, expect, it } from "vitest";
-import { dwd, fmi, metno, nws, openmeteo, smhi, SOURCE_NAMES, type SourceAdapter, type SourceId } from "@vindy/core";
+import { dwd, fmi, metie, metno, nws, openmeteo, smhi, SOURCE_NAMES, type SourceAdapter, type SourceId } from "@vindy/core";
 import { createApp, type ErrorBody, type SourcesResponse } from "./app.ts";
 
 const config = { contact: "test@example.com" };
@@ -8,7 +8,7 @@ const unusedFetch: typeof fetch = () => {
   throw new Error("GET /api/sources must not make network requests");
 };
 
-const ADAPTERS: Record<SourceId, SourceAdapter> = { fmi, smhi, metno, nws, dwd, openmeteo };
+const ADAPTERS: Record<SourceId, SourceAdapter> = { fmi, smhi, metno, nws, dwd, metie, openmeteo };
 
 function makeClient(adapters?: Partial<Record<SourceId, SourceAdapter>>) {
   return testClient(createApp({ config, fetch: unusedFetch, ...(adapters ? { adapters } : {}) }));
@@ -88,11 +88,33 @@ describe("GET /api/sources: coverage and default source", () => {
     expect(body.sources.map((s) => s.id)).toEqual(["metno", "openmeteo"]);
   });
 
+  it("returns Met Éireann as default for Ireland with MET Norway, excluding Open-Meteo", async () => {
+    const body = await getSources({ country: "IE", lat: "53.3498", lon: "-6.2603" });
+    expect(body.defaultSource).toBe("metie");
+    expect(body.sources.map((s) => s.id)).toEqual(["metno", "metie"]);
+    expect(body.sources.find((s) => s.id === "metie")).toEqual({
+      id: "metie",
+      name: "Met Éireann",
+      kind: "official",
+      attribution: {
+        text: "Copyright Met Éireann · Source met.ie · Modified from the original",
+        url: "https://www.met.ie/about-us/specialised-services/open-data",
+      },
+    });
+  });
+
+  it("doesn't offer Met Éireann in GB, including Northern Ireland", async () => {
+    const body = await getSources({ country: "GB", lat: "54.5973", lon: "-5.9301" });
+    expect(body.defaultSource).toBe("openmeteo");
+    expect(body.sources.map((s) => s.id)).toEqual(["metno", "openmeteo"]);
+  });
+
   it("matches each returned source's name, kind and attribution to its adapter", async () => {
     const responses = await Promise.all([
       getSources({ country: "FI", lat: "60.1699", lon: "24.9384" }),
       getSources({ country: "US", lat: "40.7128", lon: "-74.006" }),
       getSources({ country: "DE", lat: "52.52", lon: "13.405" }),
+      getSources({ country: "IE", lat: "53.3498", lon: "-6.2603" }),
       getSources({ country: "JP", lat: "35.6762", lon: "139.6503" }),
     ]);
 
@@ -110,7 +132,7 @@ describe("GET /api/sources: coverage and default source", () => {
         seen.add(source.id);
       }
     }
-    expect(seen).toEqual(new Set<SourceId>(["fmi", "smhi", "metno", "nws", "dwd", "openmeteo"]));
+    expect(seen).toEqual(new Set<SourceId>(["fmi", "smhi", "metno", "nws", "dwd", "metie", "openmeteo"]));
   });
 
   it("returns only registered adapters when custom adapters are passed", async () => {

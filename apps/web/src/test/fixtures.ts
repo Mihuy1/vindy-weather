@@ -80,6 +80,7 @@ export const FIXTURES = {
     "brightsky-warnings/severe.oberstaufen.json",
   ),
   meteoalarm: fixture("meteoalarm/feeds-estonia.meta.json", "meteoalarm/feeds-estonia.json"),
+  metie: fixture("metie/dublin.json", "metie/dublin.xml"),
   metieWarnings: fixture("metie-warnings/empty.meta.json", "metie-warnings/empty.json"),
   metieWarningsCorkKerry: savedBody("metie-warnings/cork-kerry.json", "https://www.met.ie/Open_Data/json/warning_IRELAND.json"),
   openmeteo: fixture("openmeteo/berlin.meta.json", "openmeteo/berlin.json"),

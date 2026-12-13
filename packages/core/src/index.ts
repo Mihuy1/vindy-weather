@@ -68,9 +68,13 @@ export { nwsWarnings } from "./nws/warnings.ts";
 export { dwd } from "./dwd/dwd.ts";
 export { dwdWarnings } from "./dwd/warnings.ts";
 export { BRIGHT_SKY_WRAPPER, DWD_ATTRIBUTION } from "./dwd/attribution.ts";
+export { metie } from "./metie/metie.ts";
 export {
+  METIE_ATTRIBUTION,
+  METIE_CC_BY_ATTRIBUTION,
   METIE_DISCLAIMER,
   METIE_LICENCE,
+  METIE_MODIFICATION_NOTE,
   METIE_WARNINGS_ATTRIBUTION,
   TAILTE_EIREANN_ATTRIBUTION,
   TAILTE_EIREANN_DISCLAIMER,
