@@ -60,9 +60,6 @@ export const FIXTURES = {
   metno: fixture("metno/helsinki.meta.json", "metno/helsinki.json"),
   metnoTromso: fixture("metno/tromso.meta.json", "metno/tromso.json"),
   metnoWarnings: fixture("metno-warnings/oslo.meta.json", "metno-warnings/oslo.json"),
-  metnoWarningsLand: fixture("metno-warnings/coastal-waters.meta.json", "metno-warnings/land.json"),
-  metnoWarningsKristiansandNo: fixture("metno-warnings/kristiansand.no.meta.json", "metno-warnings/kristiansand.no.json"),
-  metnoWarningsKristiansandEn: fixture("metno-warnings/kristiansand.en.meta.json", "metno-warnings/kristiansand.en.json"),
   metnoWarningsCap: metnoCap(METNO_CAP_ID),
   metnoWarningsCaps: {
     [METNO_CAP_ID]: metnoCap(METNO_CAP_ID),

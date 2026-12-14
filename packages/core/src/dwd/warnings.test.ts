@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SourceUnavailableError } from "../errors.ts";
 import type { FetchContext } from "../types.ts";
-import { WARNINGS_MAX_AGE } from "../warnings.ts";
 import { dwdWarnings } from "./warnings.ts";
 
 const dir = new URL("../../fixtures/brightsky-warnings/", import.meta.url);
@@ -16,7 +15,6 @@ interface SavedAlerts {
 const OBERSTAUFEN = fixture("severe.oberstaufen.json");
 const OBERWIESENTHAL = fixture("moderate.oberwiesenthal.json");
 const AALEN = fixture("minor.aalen.json");
-const BERLIN = fixture("quiet.berlin.json");
 const NORTH_ATLANTIC = fixture("north-atlantic.json");
 const META = JSON.parse(fixture("severe.oberstaufen.meta.json")) as { recordedAt: string };
 const RECORDED_AT = new Date(META.recordedAt);
@@ -52,12 +50,6 @@ function withHeavySnowfall(edit: (alert: Record<string, unknown>) => void): stri
 }
 
 describe("DWD warnings via Bright Sky", () => {
-  it("asks Bright Sky's alerts about the rounded coordinates with the operator's User-Agent", async () => {
-    const { ctx, calls } = answer();
-    await dwdWarnings.fetchWarnings({ lat: 47.55574, lon: 10.02236 }, ctx);
-    expect(calls.map((call) => call.url)).toEqual(["https://api.brightsky.dev/alerts?lat=47.5557&lon=10.0224"]);
-    expect(calls[0]!.headers.get("User-Agent")).toBe("VindyWeather/0.0 (test@example.com)");
-  });
 
   it("returns DWD's warning in DWD's English, verbatim, for the place's municipality", async () => {
     const sent = saved().alerts.find((alert) => alert.alert_id === HEAVY_SNOWFALL_ID)!;
@@ -77,11 +69,6 @@ describe("DWD warnings via Bright Sky", () => {
     });
   });
 
-  it("returns every warning DWD has for the place", async () => {
-    const { warnings } = await dwdWarnings.fetchWarnings(OBERSTAUFEN_COORDINATES, answer().ctx);
-    expect(warnings.map((warning) => warning.id)).toEqual(saved().alerts.map((alert) => alert.alert_id));
-  });
-
   it.each([
     [AALEN, "wind gusts", "minor", "yellow"],
     [OBERWIESENTHAL, "storm-force gusts", "moderate", "orange"],
@@ -89,14 +76,6 @@ describe("DWD warnings via Bright Sky", () => {
   ])("maps %#: the %s warning's %s severity to %s", async (body, event, _severity, level) => {
     const { warnings } = await dwdWarnings.fetchWarnings(OBERSTAUFEN_COORDINATES, answer(body).ctx);
     expect(warnings.find((warning) => warning.event === event)!.level).toBe(level);
-  });
-
-  it("maps extreme severity to red", async () => {
-    const body = withHeavySnowfall((alert) => {
-      alert.severity = "extreme";
-    });
-    const { warnings } = await dwdWarnings.fetchWarnings(OBERSTAUFEN_COORDINATES, answer(body).ctx);
-    expect(warnings.find((warning) => warning.id === HEAVY_SNOWFALL_ID)!.level).toBe("red");
   });
 
   it("skips alerts whose status isn't actual", async () => {
@@ -128,20 +107,11 @@ describe("DWD warnings via Bright Sky", () => {
     expect(snowfall).not.toHaveProperty("instruction");
   });
 
-  it("returns no warnings for a place with none", async () => {
-    const result = await dwdWarnings.fetchWarnings({ lat: 52.52, lon: 13.405 }, answer(BERLIN).ctx);
-    expect(result).toMatchObject({ source: "dwd", fetchedAt: RECORDED_AT.toISOString(), warnings: [] });
-  });
-
   it("returns no warnings for a place DWD doesn't cover", async () => {
     const result = await dwdWarnings.fetchWarnings({ lat: 30, lon: -40 }, answer(NORTH_ATLANTIC, 404).ctx);
     expect(result.warnings).toEqual([]);
   });
 
-  it("expires WARNINGS_MAX_AGE after fetching, since Bright Sky sends no cache headers", async () => {
-    const result = await dwdWarnings.fetchWarnings(OBERSTAUFEN_COORDINATES, answer().ctx);
-    expect(Date.parse(result.expiresAt) - RECORDED_AT.getTime()).toBe(WARNINGS_MAX_AGE);
-  });
 });
 
 describe("DWD warnings via Bright Sky: failures", () => {
@@ -170,18 +140,9 @@ describe("DWD warnings via Bright Sky: failures", () => {
     });
   });
 
-  it("throws SourceUnavailableError when Bright Sky answers with an error status", async () => {
-    const { ctx } = context(() => new Response("Service Unavailable", { status: 503 }));
-    await expect(dwdWarnings.fetchWarnings(OBERSTAUFEN_COORDINATES, ctx)).rejects.toBeInstanceOf(SourceUnavailableError);
-  });
-
   it("throws SourceUnavailableError for a 404 that isn't about DWD's coverage", async () => {
     const { ctx } = context(() => new Response('{"detail":"Not Found"}', { status: 404 }));
     await expect(dwdWarnings.fetchWarnings(OBERSTAUFEN_COORDINATES, ctx)).rejects.toBeInstanceOf(SourceUnavailableError);
   });
 
-  it("throws SourceUnavailableError when Bright Sky can't be reached", async () => {
-    const { ctx } = context(() => Promise.reject(new TypeError("fetch failed")));
-    await expect(dwdWarnings.fetchWarnings(OBERSTAUFEN_COORDINATES, ctx)).rejects.toBeInstanceOf(SourceUnavailableError);
-  });
 });

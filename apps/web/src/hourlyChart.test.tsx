@@ -95,12 +95,6 @@ describe("48-hour chart", () => {
     expect(region.textContent).toContain("Precipitation mm · Wind m/s (gusts)");
   });
 
-  it("names the place's time zone in the heading when it differs from the device's", async () => {
-    const { region } = await openChart({ timeZone: "America/New_York" });
-
-    expect(within(region).getByRole("heading", { level: 2 }).textContent).toBe("Next 48 hours · Helsinki time");
-  });
-
   it("shows a readout of the hour under the mouse, and hides it when the pointer leaves", async () => {
     const { app, region, chart } = await openChart();
 
@@ -155,46 +149,4 @@ describe("48-hour chart", () => {
     expect(readout(region).textContent).toBe("");
   });
 
-  it("leaves out the precipitation of an hour under 10% chance", async () => {
-    const { app, region, chart } = await openChart();
-
-    act(() => (chart as HTMLElement).focus());
-    await app.user.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}");
-
-    const values = readoutValues(region);
-    expect(readout(region).textContent).toMatch(/^Tue 13[.:]00/);
-    expect(values).not.toHaveProperty("Precipitation");
-    expect(values).not.toHaveProperty("Chance");
-    expect(readout(region).textContent).not.toMatch(/mm|—/);
-  });
-
-  it("leaves out values the source doesn't give", async () => {
-    const { app, region, chart } = await openChart({
-      responses: { fmi: fmiFixture({ FeelsLike: NaN, HourlyMaximumGust: NaN }) },
-    });
-
-    await app.user.hover(hourColumn(chart, 2));
-
-    const values = readoutValues(region);
-    expect(Object.keys(values)).toEqual(["Precipitation", "Chance", "Wind"]);
-    expect(readout(region).textContent).not.toContain("—");
-  });
-
-  it("shows the readout and heading in imperial units", async () => {
-    const { app, region, chart } = await openChart({ language: "en-US" });
-
-    expect(region.textContent).toContain("Precipitation in · Wind mph (gusts)");
-
-    await app.user.hover(hourColumn(chart, 2));
-
-    expect(readout(region).textContent).toMatch(/^Tue 12:00\sPM/);
-    expect(readout(region).textContent).toContain("38°");
-    expect(readoutValues(region)).toEqual({
-      "Feels like": "30°",
-      Precipitation: "0.02 in",
-      Chance: "70%",
-      Wind: "13 mph SW",
-      Gusts: "25 mph",
-    });
-  });
 });

@@ -347,12 +347,26 @@ Layout and behaviour follow [mockups/app.html](mockups/app.html) (its icons are 
 
 ### Test rules
 
-For anyone adding or changing tests, people and agents alike. `pnpm lint` enforces the ones marked *(lint)* in test files.
+For anyone adding or changing tests, people and agents alike. `pnpm lint` enforces the ones marked *(lint)* in test files, and the [test reviewer](../.claude/agents/test-reviewer.md) applies the rest to every change.
+
+**A test earns its place only if it would catch a realistic bug in behaviour users or the API contract depend on.** For example: a parser reading a saved response, the source and warnings policy for a country, an expiry being honoured, a warning matched to the right place, an error turning into the right status, a required credit being shown. If you can't name the bug a test catches, don't write it.
+
+These don't earn a place, so don't write them:
+
+- **Restating config or constants:** "the cron runs at 5 PM", "the source name is FMI", "the URL is exactly …", "this table has entry X" *(lint, for imported constants)*.
+- **Testing the library or the language:** what the framework, `Intl`, the typechecker or JavaScript already guarantee.
+- **Near-duplicate cases on one code path:** every row of a symbol table, every failure that takes the same branch, every source that shares the code. Keep one or two examples *(lint: at most 10 `it.each` rows)*.
+- **Trivial wiring:** getters, passthrough, the typed client, a function that only forwards its arguments.
+- **Per-language copies of one UI test:** one non-English test per area is enough.
+- **Lower-level duplicates of a public-seam test:** cover each behaviour in one place. A route test doesn't repeat a core table: it gets one example, plus what only the route does (validation, errors, caching).
+- **Snapshots and tautologies:** no snapshot tests, no `expect` on a literal, no value compared with itself *(lint)*.
+
+A file holds at most 30 tests, a `describe` block at most 15, nested at most 2 deep *(lint)*. Past that, merge or delete.
+
+How to write the ones that do earn a place:
 
 - **Test through public seams:** core functions, API routes, and the web app through `apps/web/src/test/harness.tsx`. Don't assert cache keys, internal call counts or private helpers. Assert what the caller sees: responses, the screen, and the requests sent upstream.
 - **Fake only the outside world:** upstream `fetch` with saved real responses, the clock, geolocation, storage and the window size (the harness's `viewportWidth` option and `resizeTo`, which set happy-dom's window so `matchMedia` answers like a browser; phone width is the default), and scrolling an element into view (`lastScrolledIntoView`). No `vi.mock` *(lint)*. No hand-written fake that re-implements real logic, such as a fake adapter.
-- **Cover each behaviour in one place.** Search before adding a test. A route test doesn't repeat a core table: it gets one example case, plus what only the route does (validation, errors, caching).
-- **No tests that only restate a constant,** repeat a table that's already tested, or check that removed UI is still gone.
 - **Deterministic:** use the injected clock, fake timers for debounce and intervals, and wait for a visible result (`findBy*`, `vi.waitFor`). No real-time sleeps *(lint)*. Speed goes in a `*.bench.ts` file, never in a test *(lint)*.
 - **A "must not happen" check needs proof it can fail:** break the code once and watch it go red.
 - **Test names describe current behaviour** in [glossary](../GLOSSARY.md) terms, never history ("replaces the old rule").

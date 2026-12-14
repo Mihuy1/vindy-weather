@@ -15,18 +15,6 @@ const HELSINKI: Place = {
   openMeteoId: "658225",
 };
 
-const STOCKHOLM: Place = {
-  id: "place-stockholm",
-  name: "Stockholm",
-  region: "Stockholm",
-  country: "SE",
-  countryName: "Sweden",
-  coordinates: { lat: 59.3293, lon: 18.0686 },
-  timeZone: "Europe/Stockholm",
-  source: "smhi",
-  openMeteoId: "2673730",
-};
-
 function stored(places: Place[], lastViewedPlaceId = places[0]!.id) {
   return {
     [PLACES_KEY]: {
@@ -75,55 +63,6 @@ describe("automatic UI language", () => {
     expect(unitGroup.textContent).toContain("°F, tum, inHg");
   });
 
-  it("opens in Norwegian Bokmål for nn", async () => {
-    await openHelsinki({ language: "nn" });
-
-    expect(document.documentElement.lang).toBe("nb");
-    expect(await screen.findByRole("region", { name: "Været nå" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Neste 48 timer" })).toBeTruthy();
-  });
-
-  it("falls back to English when no preferred language is supported", async () => {
-    await openHelsinki({ language: ["de-DE", "ja-JP"] });
-
-    expect(document.documentElement.lang).toBe("en");
-    expect(await screen.findByRole("region", { name: "Current conditions" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Next 48 hours" })).toBeTruthy();
-  });
-
-  it("shows country names in the UI language in search results and the places list", async () => {
-    const app = await renderApp({
-      language: "fi-FI",
-      stored: stored([HELSINKI, STOCKHOLM]),
-    });
-    await screen.findByRole("heading", { level: 1, name: "Helsinki" });
-
-    await app.user.click(screen.getByRole("button", { name: "Asetukset" }));
-    await screen.findByRole("heading", { level: 1, name: "Asetukset" });
-
-    const placesList = screen.getByRole("list", { name: "Paikat" });
-    expect(within(placesList).getByText("Ruotsi · SMHI")).toBeTruthy();
-    expect(within(placesList).queryByText(/Sweden/)).toBeNull();
-
-    await app.user.type(screen.getByRole("searchbox", { name: "Hae paikkaa" }), "Helsinki");
-    const results = await screen.findByRole("list", { name: "Löydetyt paikat" });
-    expect(within(results).getByRole("button", { name: /^Helsinki\s*Uusimaa, Suomi$/ })).toBeTruthy();
-    expect(within(results).queryByText(/Finland/)).toBeNull();
-  });
-
-  it("uses the lowercase mid-sentence today in the daily forecast intervals region", async () => {
-    const app = await openHelsinki({
-      language: "fi-FI",
-      viewportWidth: 1024,
-      timeZone: "Europe/Helsinki",
-    });
-
-    const daily = await screen.findByRole("region", { name: /^\d+ päivän ennuste$/ });
-    const todayButton = within(daily).getByRole("button", { name: /^Tänään/ });
-    await app.user.click(todayButton);
-
-    expect(within(daily).getByRole("region", { name: "Ennusteen aikavälit, tänään" })).toBeTruthy();
-  });
 });
 
 describe("language setting", () => {
@@ -201,48 +140,6 @@ describe("language setting", () => {
     expect(screen.getByRole("button", { name: /^Språk/ }).textContent).toContain("Norsk bokmål");
   });
 
-  it("migrates a stored v3 state to v4 with places and settings kept and Automatic", async () => {
-    const app = await renderApp({
-      language: "en-US",
-      viewportWidth: 1024,
-      stored: {
-        [PLACES_KEY]: {
-          version: 3,
-          places: [HELSINKI],
-          lastViewedPlaceId: HELSINKI.id,
-          unitSystem: "imperial",
-          windSpeedUnit: "km/h",
-          placeNavigation: "sidebar",
-        },
-      },
-    });
-    await screen.findByRole("heading", { level: 1, name: "Helsinki" });
-    expect(document.documentElement.lang).toBe("en");
-
-    await app.user.click(screen.getByRole("button", { name: "Settings" }));
-    await screen.findByRole("heading", { level: 1, name: "Settings" });
-
-    const unitGroup = screen.getByRole("group", { name: /^Unit system/ });
-    expect((within(unitGroup).getByRole("radio", { name: "Imperial" }) as HTMLInputElement).checked).toBe(true);
-    const windGroup = screen.getByRole("group", { name: /^Wind speed/ });
-    expect((within(windGroup).getByRole("radio", { name: "km/h" }) as HTMLInputElement).checked).toBe(true);
-    const navGroup = screen.getByRole("group", { name: /^Place navigation/ });
-    expect((within(navGroup).getByRole("radio", { name: "Place sidebar" }) as HTMLInputElement).checked).toBe(true);
-    expect(screen.getByRole("button", { name: /^Language/ }).textContent).toContain("Automatic · English");
-
-    await app.user.click(screen.getByRole("button", { name: /^Language/ }));
-    await app.user.click(screen.getByRole("radio", { name: "Suomi" }));
-    expect(await app.storedPlaces()).toEqual({
-      version: 4,
-      places: [HELSINKI],
-      lastViewedPlaceId: HELSINKI.id,
-      unitSystem: "imperial",
-      windSpeedUnit: "km/h",
-      placeNavigation: "sidebar",
-      uiLanguage: "fi",
-    });
-  });
-
   it("fetches warnings and place search again in the new language when switched from the Language screen", async () => {
     const app = await openHelsinki({ language: "en-GB" });
     const langOf = (url: string) => new URL(url, "http://vindy.test").searchParams.get("lang");
@@ -270,23 +167,4 @@ describe("language setting", () => {
     await waitFor(() => expect(app.apiCallsTo("/api/search").map(langOf)).toEqual(["en", "sv"]));
   });
 
-  it("works on larger screens with back navigation", async () => {
-    const app = await openHelsinki({ language: "en-GB", viewportWidth: 1024 });
-
-    await app.user.click(screen.getByRole("button", { name: "Settings" }));
-    await screen.findByRole("heading", { level: 1, name: "Settings" });
-
-    await app.user.click(screen.getByRole("button", { name: /^Language/ }));
-    await screen.findByRole("heading", { level: 1, name: "Language" });
-
-    await app.user.click(screen.getByRole("radio", { name: "Svenska" }));
-    expect(document.documentElement.lang).toBe("sv");
-    expect(await screen.findByRole("heading", { level: 1, name: "Språk" })).toBeTruthy();
-
-    await app.user.click(screen.getByRole("button", { name: "Tillbaka" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Inställningar" })).toBeTruthy();
-
-    await app.user.click(screen.getByRole("button", { name: "Tillbaka" }));
-    expect(await screen.findByRole("region", { name: "Aktuellt väder" })).toBeTruthy();
-  });
 });

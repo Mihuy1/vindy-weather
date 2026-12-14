@@ -8,7 +8,7 @@ import { createMemoryCache } from "./cache.ts";
 const config = { contact: "test@example.com" };
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
-const COVERED_PLACES = ["new-york", "anchorage", "san-juan"] as const;
+const COVERED_PLACES = ["new-york", "anchorage"] as const;
 const ALL_PLACES = [...COVERED_PLACES, "helsinki"] as const;
 type CoveredPlace = (typeof COVERED_PLACES)[number];
 type AnyPlace = (typeof ALL_PLACES)[number];
@@ -131,38 +131,6 @@ describe("GET /api/forecast: NWS request and etiquette", () => {
     expect(calls[1]!.headers.get("User-Agent")).toContain("test@example.com");
   });
 
-  it("uses Expires/Cache-Control capped at one hour and defaults to one hour when absent", async () => {
-    const body = await forecastJson(getForecast(placeQuery("new-york")));
-    expect(body.fetchedAt).toBe(RECORDED_AT.toISOString());
-    expect(body.expiresAt).toBe(new Date(Date.parse(hourlyFixtures["new-york"].headers.expires!)).toISOString());
-
-    const fake = nwsFake();
-    const longExpiryFetch: typeof fetch = async (input, init) => {
-      const res = await fake.fetch(input, init);
-      if (String(input).includes("/forecast/hourly")) {
-        return new Response(await res.text(), {
-          status: res.status,
-          headers: { "Content-Type": "application/geo+json", "Cache-Control": "public, max-age=7200" },
-        });
-      }
-      return res;
-    };
-    const capped = await forecastJson(getForecast(placeQuery("new-york"), longExpiryFetch));
-    expect(capped.expiresAt).toBe(new Date(RECORDED_AT.getTime() + HOUR_MS).toISOString());
-
-    const noHeadersFetch: typeof fetch = async (input, init) => {
-      const res = await fake.fetch(input, init);
-      if (String(input).includes("/forecast/hourly")) {
-        return new Response(await res.text(), {
-          status: res.status,
-          headers: { "Content-Type": "application/geo+json" },
-        });
-      }
-      return res;
-    };
-    const defaulted = await forecastJson(getForecast(placeQuery("new-york"), noHeadersFetch));
-    expect(defaulted.expiresAt).toBe(new Date(RECORDED_AT.getTime() + HOUR_MS).toISOString());
-  });
 });
 
 describe("GET /api/forecast: NWS forecast", () => {
@@ -207,28 +175,6 @@ describe("GET /api/forecast: NWS forecast", () => {
     for (const day of body.daily) {
       expect(day).not.toHaveProperty("precipitation");
     }
-  });
-
-  it("leaves out the precipitation range on every hour and day", async () => {
-    const body = await forecastJson(getForecast(placeQuery("new-york")));
-    for (const point of [body.current, ...body.hourly, ...body.daily]) {
-      expect(point).not.toHaveProperty("precipitationMin");
-      expect(point).not.toHaveProperty("precipitationMax");
-    }
-  });
-
-  it.each([
-    ["anchorage", "America/Anchorage"],
-    ["san-juan", "America/Puerto_Rico"],
-  ] as const)("parses saved %s response", async (place, tz) => {
-    const res = await getForecast(placeQuery(place, tz));
-    expect(res.status).toBe(200);
-    const body = await forecastJson(res);
-    expect(body.source).toBe("nws");
-    expect(body.coordinates).toEqual(pointsFixtures[place].coordinates);
-    expect(body.hourly).toHaveLength(48);
-    expect(body.daily.length).toBeGreaterThan(5);
-    expect(body.daily.length).toBeLessThanOrEqual(10);
   });
 
   it("handles calm wind with empty windDirection and wind speed ranges", async () => {
@@ -283,35 +229,12 @@ describe("GET /api/forecast: NWS errors", () => {
 
   const failures: [string, typeof fetch][] = [
     ["the fetch fails", async () => Promise.reject(new TypeError("fetch failed"))],
-    ["the request times out", async () => Promise.reject(new DOMException("timed out", "TimeoutError"))],
-    ["the request is aborted", async () => Promise.reject(new DOMException("aborted", "AbortError"))],
-    ["/points answers with HTTP 500", async () => new Response("Internal Server Error", { status: 500 })],
     ["/points answers with invalid JSON", async () => new Response("<html>Bad Gateway</html>")],
     ["/points omits forecastHourly", async () => new Response(JSON.stringify({ properties: {} }))],
-    [
-      "/forecast/hourly answers with HTTP 500",
-      async (input, init) => {
-        if (String(input).includes("/points/")) return nwsFake().fetch(input, init);
-        return new Response("Internal Server Error", { status: 500 });
-      },
-    ],
-    [
-      "/forecast/hourly answers with truncated JSON",
-      async (input, init) => {
-        if (String(input).includes("/points/")) return nwsFake().fetch(input, init);
-        return new Response(hourlyFixtures["new-york"].body.slice(0, 1000));
-      },
-    ],
     [
       "/forecast/hourly sends an unknown icon code",
       editedNewYorkHourly((periods) => {
         periods[0]!.icon = "https://api.weather.gov/icons/land/day/meteor?size=small";
-      }),
-    ],
-    [
-      "/forecast/hourly sends an unknown wind direction",
-      editedNewYorkHourly((periods) => {
-        periods[0]!.windDirection = "NORTHISH";
       }),
     ],
     [

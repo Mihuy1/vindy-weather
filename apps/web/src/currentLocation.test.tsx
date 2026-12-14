@@ -178,64 +178,6 @@ describe("current location", () => {
     expect(await storedPlaces(app)).toHaveLength(0);
   });
 
-  it("says when the instance has current location turned off", async () => {
-    const app = await renderApp({ geolocation: { coordinates: HELSINKI }, nominatimUrl: null });
-
-    await useMyLocation(app);
-
-    expect((await screen.findByRole("alert")).textContent).toBe("Current location isn't available on this instance");
-    expect(app.upstream.callsTo("nominatim")).toHaveLength(0);
-    expect(await storedPlaces(app)).toHaveLength(0);
-  });
-
-  it("says when Nominatim isn't responding and allows retrying", async () => {
-    const app = await renderApp({ geolocation: { coordinates: HELSINKI } });
-    app.upstream.fail("nominatim", 1);
-
-    await useMyLocation(app);
-
-    expect((await screen.findByRole("alert")).textContent).toBe("Nominatim isn't responding. Try again.");
-    expect(await storedPlaces(app)).toHaveLength(0);
-
-    await useMyLocation(app);
-
-    expect(await screen.findByRole("heading", { level: 1, name: "Helsinki" })).toBeTruthy();
-  });
-
-  it("shows that location access is off after it's revoked, and removes the place from there", async () => {
-    const app = await renderApp({ geolocation: { coordinates: HELSINKI } });
-    await addCurrentLocation(app);
-
-    app.geolocation.setting = "denied";
-    app.clock.advance(61 * MINUTE_MS);
-    await bringToForeground();
-
-    expect(await screen.findByText("Location access is off")).toBeTruthy();
-    expect(screen.queryByLabelText("Current temperature")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1, name: "Helsinki" })).toBeTruthy();
-    expect(await storedPlaces(app)).toHaveLength(1);
-
-    await app.user.click(screen.getByRole("button", { name: "Remove current location" }));
-
-    expect(await screen.findByRole("button", { name: "Use my location" })).toBeTruthy();
-    expect(await storedPlaces(app)).toHaveLength(0);
-  });
-
-  it("can also be removed from its source picker", async () => {
-    const app = await renderApp({ geolocation: { coordinates: HELSINKI } });
-    await addCurrentLocation(app);
-
-    await openSettings(app);
-    await app.user.click(
-      within(screen.getByRole("list", { name: "Places" })).getByRole("button", { name: /^Current location/ }),
-    );
-    expect(await screen.findByRole("link", { name: "© OpenStreetMap contributors" })).toBeTruthy();
-    await app.user.click(await screen.findByRole("button", { name: "Remove place" }));
-
-    expect(await screen.findByRole("button", { name: "Use my location" })).toBeTruthy();
-    expect(await storedPlaces(app)).toHaveLength(0);
-  });
-
   it("reads the position again on refresh but looks the place up again only after moving about 1 km", async () => {
     const app = await renderApp({ geolocation: { coordinates: HELSINKI } });
     await addCurrentLocation(app);

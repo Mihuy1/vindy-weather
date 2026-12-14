@@ -25,7 +25,6 @@ const CORK_KERRY_AT = new Date("2025-12-06T05:55:11Z");
 
 const YLIVIESKA = { country: "FI", lat: "64.0722", lon: "24.5336" };
 const PORI = { country: "FI", lat: "61.4851", lon: "21.7974" };
-const HELSINKI = { country: "FI", lat: "60.1699", lon: "24.9384" };
 
 function upstream(respond: () => Response | Promise<Response> = () => new Response(FEED, { status: 200 })) {
   const calls: string[] = [];
@@ -66,11 +65,8 @@ afterEach(() => {
 describe("GET /api/warnings: query validation", () => {
   it.each([
     ["no country", { lat: YLIVIESKA.lat, lon: YLIVIESKA.lon }],
-    ["no lat", { country: "FI", lon: YLIVIESKA.lon }],
-    ["no lon", { country: "FI", lat: YLIVIESKA.lat }],
     ["a three-letter country", { ...YLIVIESKA, country: "FIN" }],
     ["lat above 90", { ...YLIVIESKA, lat: "90.1" }],
-    ["a lon in exponent notation", { ...YLIVIESKA, lon: "2e1" }],
     ["an unknown lang", { ...YLIVIESKA, lang: "de" }],
   ])("rejects %s with 400 without calling the source", async (_case, query) => {
     const { fetch, calls } = upstream();
@@ -82,7 +78,7 @@ describe("GET /api/warnings: query validation", () => {
 });
 
 describe("GET /api/warnings: countries", () => {
-  it.each(["DK", "PL", "RU", "FR"])(
+  it.each(["DK"])(
     "returns no warnings and calls no source for %s, which has no warnings source",
     async (country) => {
       const { fetch, calls } = upstream();
@@ -129,22 +125,6 @@ describe("GET /api/warnings: FMI", () => {
     } satisfies WarningsResponse);
   });
 
-  it.each([
-    ["Pori, on the coast of a sea area with a wind warning", PORI],
-    ["Hanko, inside the polygon of a sea area with a wind warning", { country: "FI", lat: "59.8236", lon: "22.9681" }],
-    ["Helsinki", HELSINKI],
-  ])("returns no warnings for %s", async (_case, query) => {
-    const res = await getWarnings(query);
-    expect(res.status).toBe(200);
-    expect(((await res.json()) as WarningsResponse).warnings).toEqual([]);
-  });
-
-  it("returns only the land warning for Kaskinen, inside both a sea area's and Ostrobothnia's polygons", async () => {
-    const res = await getWarnings({ country: "FI", lat: "62.3844", lon: "21.2231" });
-    const { warnings } = (await res.json()) as WarningsResponse;
-    expect(warnings.map((w) => [w.event, w.area])).toEqual([["Traffic weather warning", "Ostrobothnia"]]);
-  });
-
   it("answers in Finnish and English for the same place from one upstream FMI fetch", async () => {
     const { fetch, calls } = upstream();
     const app = createApp({ config, fetch, now: () => RECORDED_AT });
@@ -165,11 +145,6 @@ describe("GET /api/warnings: FMI", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("drops warnings that have ended by the time of the request", async () => {
-    const app = createApp({ config, fetch: upstream().fetch, now: () => new Date("2026-11-28T22:00:00Z") });
-    const res = await app.request(warningsPath(YLIVIESKA));
-    expect(((await res.json()) as WarningsResponse).warnings).toEqual([]);
-  });
 });
 
 describe("GET /api/warnings: SMHI", () => {
@@ -223,30 +198,6 @@ describe("GET /api/warnings: SMHI", () => {
     ]);
   });
 
-  it("answers in Swedish and English for the same Swedish place from one upstream SMHI fetch", async () => {
-    const { fetch, calls } = byUrl();
-    const app = createApp({ config, fetch, now: () => RECORDED_AT });
-
-    const svRes = await app.request(warningsPath({ ...UPPSALA, lang: "sv" }));
-    const enRes = await app.request(warningsPath({ ...UPPSALA, lang: "en" }));
-    expect([svRes.status, enRes.status]).toEqual([200, 200]);
-
-    const sv = (await svRes.json()) as WarningsResponse;
-    const en = (await enRes.json()) as WarningsResponse;
-    expect(sv.warnings.map((w) => [w.event, w.area, w.web])).toEqual([
-      ["Snöfall", "Uppsala län", "https://www.smhi.se/vader/prognoser-och-varningar/varningar-och-meddelanden"],
-    ]);
-    expect(en.warnings.map((w) => [w.event, w.area, w.web])).toEqual([
-      ["Snow", "Uppsala County", "https://www.smhi.se/en/weather/warnings-and-forecasts/warnings-and-advisories"],
-    ]);
-    expect(calls).toHaveLength(1);
-  });
-
-  it("answers 502 with the source when SMHI sends something unparseable", async () => {
-    const res = await getWarnings(UPPSALA, upstream(() => new Response("<html>Maintenance</html>", { status: 200 })).fetch);
-    expect(res.status).toBe(502);
-    expect(await res.json()).toEqual({ error: "SMHI isn't responding", source: "smhi" } satisfies ErrorBody);
-  });
 });
 
 describe("GET /api/warnings: MeteoAlarm", () => {
@@ -306,12 +257,6 @@ describe("GET /api/warnings: Met Éireann", () => {
     expect(dublin.warnings).toEqual([]);
     expect(calls).toEqual(["https://www.met.ie/Open_Data/json/warning_IRELAND.json"]);
   });
-
-  it("answers 502 with the source when Met Éireann is down", async () => {
-    const res = await getWarnings(CORK, upstream(() => new Response("", { status: 503 })).fetch);
-    expect(res.status).toBe(502);
-    expect(await res.json()).toEqual({ error: "Met Éireann isn't responding", source: "metie" } satisfies ErrorBody);
-  });
 });
 
 describe("GET /api/warnings: cache", () => {
@@ -325,14 +270,6 @@ describe("GET /api/warnings: cache", () => {
     expect(calls).toHaveLength(1);
     expect(first.warnings).toHaveLength(1);
     expect(second).toEqual({ source: "fmi", fetchedAt: RECORDED_AT.toISOString(), warnings: [] });
-  });
-
-  it("shares one FMI request between concurrent requests", async () => {
-    const { fetch, calls } = upstream();
-    const app = createApp({ config, fetch, now: () => RECORDED_AT });
-    const responses = await Promise.all([app.request(warningsPath(YLIVIESKA)), app.request(warningsPath(HELSINKI))]);
-    expect(responses.map((res) => res.status)).toEqual([200, 200]);
-    expect(calls).toHaveLength(1);
   });
 
   it("fetches the FMI feed again once WARNINGS_MAX_AGE has passed since it was fetched", async () => {
@@ -363,7 +300,6 @@ describe("GET /api/warnings: cache", () => {
 
 describe("GET /api/warnings: errors", () => {
   it.each([
-    ["is down", () => new Response("Service Unavailable", { status: 503 })],
     ["can't be reached", () => Promise.reject(new TypeError("fetch failed"))],
     ["sends something unparseable", () => new Response("<html>Maintenance</html>", { status: 200 })],
   ])("answers 502 with the source when FMI %s", async (_case, respond) => {

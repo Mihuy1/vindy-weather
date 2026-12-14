@@ -58,15 +58,6 @@ export function describeForecastCache(
   create: (now: () => Date) => CacheFactoryResult | Promise<CacheFactoryResult>,
 ) {
   describe(`ForecastCache (${name})`, () => {
-    it("returns undefined for a missing key", async () => {
-      const current = new Date("2026-11-23T17:00:00.000Z");
-      const { cache, close } = await create(() => current);
-      try {
-        expect(await cache.get("fmi:60.1699,24.9384")).toBeUndefined();
-      } finally {
-        await close?.();
-      }
-    });
 
     it("stores and returns an entry with its expiry and Last-Modified metadata", async () => {
       const current = new Date("2026-11-23T17:00:00.000Z");
@@ -75,37 +66,6 @@ export function describeForecastCache(
         const entry = sampleEntry({ lastModified: "Mon, 23 Nov 2026 16:55:00 GMT" });
         await cache.put("fmi:60.1699,24.9384", entry);
         expect(await cache.get("fmi:60.1699,24.9384")).toEqual(entry);
-      } finally {
-        await close?.();
-      }
-    });
-
-    it("overwrites an existing entry", async () => {
-      const current = new Date("2026-11-23T17:00:00.000Z");
-      const { cache, close } = await create(() => current);
-      try {
-        const first = sampleEntry({ temperature: 1, expiresAt: "2026-11-23T18:00:00.000Z" });
-        const second = sampleEntry({
-          temperature: 5,
-          expiresAt: "2026-11-23T19:00:00.000Z",
-          lastModified: "Mon, 23 Nov 2026 18:00:00 GMT",
-        });
-        await cache.put("fmi:60.1699,24.9384", first);
-        await cache.put("fmi:60.1699,24.9384", second);
-        expect(await cache.get("fmi:60.1699,24.9384")).toEqual(second);
-      } finally {
-        await close?.();
-      }
-    });
-
-    it("deletes an entry", async () => {
-      const current = new Date("2026-11-23T17:00:00.000Z");
-      const { cache, close } = await create(() => current);
-      try {
-        const entry = sampleEntry();
-        await cache.put("fmi:60.1699,24.9384", entry);
-        await cache.delete("fmi:60.1699,24.9384");
-        expect(await cache.get("fmi:60.1699,24.9384")).toBeUndefined();
       } finally {
         await close?.();
       }

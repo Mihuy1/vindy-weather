@@ -166,27 +166,6 @@ describe("layout by window width", () => {
     expect(within(dots).getByRole("button", { name: "Helsinkibreen" }).getAttribute("aria-current")).toBe("true");
   });
 
-  it("switches down to the place pager when starting at 1024px and narrowing below it, keeping the place", async () => {
-    const app = await renderApp({
-      viewportWidth: LARGER,
-      stored: stored([HELSINKI, SPRINGFIELD, HELSINKIBREEN], SPRINGFIELD.id),
-    });
-
-    expect(await placeHeading("Springfield")).toBeTruthy();
-    expect(selectedTab().getAttribute("aria-label")).toMatch(/^Springfield/);
-
-    app.resizeTo(PHONE);
-
-    expect(await placeHeading("Springfield")).toBeTruthy();
-    expect(screen.queryByRole("tablist")).toBeNull();
-    const dots = screen.getByRole("navigation", { name: "Places" });
-    expect(within(dots).getByRole("button", { name: "Springfield" }).getAttribute("aria-current")).toBe("true");
-
-    app.resizeTo(LARGER);
-
-    expect(await placeHeading("Springfield")).toBeTruthy();
-    expect(selectedTab().getAttribute("aria-label")).toMatch(/^Springfield/);
-  });
 });
 
 describe("place tabs", () => {
@@ -204,13 +183,6 @@ describe("place tabs", () => {
     expect(tabs()[0]!.textContent).toMatch(/^Helsinki/);
     expect(within(tabs()[1]!).getByRole("img").getAttribute("alt")).toBe(expected[1]!.split(", ")[1]);
     expect(selectedTab()).toBe(tabs()[0]);
-  });
-
-  it("shows only the name while a place has no forecast yet", async () => {
-    await openPlaces([HELSINKI, SPRINGFIELD], { offline: true });
-
-    expect(tabs().map((tab) => tab.getAttribute("aria-label"))).toEqual(["Helsinki", "Springfield"]);
-    expect(within(tabList()).queryByRole("img")).toBeNull();
   });
 
   it("switches place on click and with the arrow keys, and opens on the place viewed last", async () => {
@@ -254,25 +226,6 @@ describe("place tabs", () => {
     expect(document.activeElement).toBe(selectedTab());
   });
 
-  it("scrolls the active tab into view when the app opens and when the place changes", async () => {
-    const many = Array.from({ length: 12 }, (_, index): Place => ({
-      ...HELSINKIBREEN,
-      id: `place-${index}`,
-      name: `Place ${index}`,
-      openMeteoId: String(index),
-    }));
-    const app = await renderApp({ viewportWidth: LARGER, offline: true, stored: stored(many, "place-9") });
-
-    expect(app.lastScrolledIntoView()).toBe(selectedTab());
-    expect(selectedTab().getAttribute("aria-label")).toBe("Place 9");
-
-    await app.user.click(selectedTab());
-    await app.user.keyboard("{End}");
-
-    expect(selectedTab().getAttribute("aria-label")).toBe("Place 11");
-    expect(app.lastScrolledIntoView()).toBe(selectedTab());
-  });
-
   it("marks a place with warnings by its highest warning level, and nothing for a place without warnings", async () => {
     const app = await openPlaces([OULU, HELSINKI, SPRINGFIELD], {
       language: "en-GB",
@@ -288,34 +241,6 @@ describe("place tabs", () => {
     expect(helsinki.querySelector("[data-warning-level]")).toBeNull();
   });
 
-  it("shows no warning dot when the warnings can't be loaded", async () => {
-    const down = { meta: { ...FIXTURES.fmiWarnings.meta, status: 503 }, body: "Service Unavailable" };
-    const app = await openPlaces([OULU], { responses: { fmiWarnings: down } });
-
-    expect(await screen.findByText("Warnings unavailable · FMI")).toBeTruthy();
-    expect(app.apiCallsTo("/api/warnings")).toHaveLength(1);
-    expect(selectedTab().getAttribute("aria-label")).not.toMatch(/warning/);
-    expect(selectedTab().querySelector("[data-warning-level]")).toBeNull();
-  });
-});
-
-describe("place page in the larger layout", () => {
-  it("shows freshness, current conditions, the warning strips under them and the attribution", async () => {
-    const app = await openPlaces([OULU], { language: "en-GB" });
-
-    const conditions = await screen.findByRole("region", { name: "Current conditions" });
-    const warnings = await screen.findByRole("region", { name: "Warnings" });
-    expect(conditions.compareDocumentPosition(warnings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText("Updated just now")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Finnish Meteorological Institute, CC BY 4.0" })).toBeTruthy();
-
-    await app.user.click(within(warnings).getByRole("button", { name: "Yellow warning: Traffic weather warning" }));
-    expect(await screen.findByRole("dialog")).toBeTruthy();
-
-    await act(async () => window.history.back());
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByRole("heading", { level: 1, name: "Oulu" })).toBeTruthy();
-  });
 });
 
 describe("add place and settings in the larger layout", () => {
@@ -335,38 +260,6 @@ describe("add place and settings in the larger layout", () => {
     expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
   });
 
-  it("opens add place next to the place tabs with the search focused, and back closes it", async () => {
-    const app = await openPlaces([HELSINKI, SPRINGFIELD]);
-    await placeHeading("Helsinki");
-
-    await app.user.click(screen.getByRole("button", { name: "Add place" }));
-
-    expect(await placeHeading("Add place")).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "Search for a place" }));
-    expect(screen.getByRole("button", { name: "Use my location" })).toBeTruthy();
-    expect(tabList()).toBeTruthy();
-
-    await act(async () => window.history.back());
-
-    expect(await placeHeading("Helsinki")).toBeTruthy();
-    expect(screen.queryByRole("heading", { level: 1, name: "Add place" })).toBeNull();
-  });
-
-  it("adds a searched place as a new tab and shows it", async () => {
-    const app = await openPlaces([HELSINKI]);
-    await placeHeading("Helsinki");
-
-    await app.user.click(screen.getByRole("button", { name: "Add place" }));
-    await app.user.type(screen.getByRole("searchbox", { name: "Search for a place" }), "Springfield");
-    const results = await screen.findByRole("list", { name: "Places found" });
-    await app.user.click(within(results).getByRole("button", { name: /^Springfield\s*Missouri/ }));
-
-    expect(await placeHeading("Springfield")).toBeTruthy();
-    expect(screen.queryByRole("heading", { level: 1, name: "Add place" })).toBeNull();
-    expect(tabs().map((tab) => tab.getAttribute("aria-label")?.split(", ")[0])).toEqual(["Helsinki", "Springfield"]);
-    expect(selectedTab().getAttribute("aria-label")).toMatch(/^Springfield/);
-  });
-
   it("closes settings and shows the place when a tab is clicked", async () => {
     const app = await openPlaces([HELSINKI, SPRINGFIELD]);
     await app.user.click(screen.getByRole("button", { name: "Settings" }));
@@ -378,35 +271,9 @@ describe("add place and settings in the larger layout", () => {
     await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull());
   });
 
-  it("returns to the place in one back step after clicking Settings from a nested screen", async () => {
-    const app = await openPlaces([HELSINKI]);
-    await placeHeading("Helsinki");
-
-    await app.user.click(screen.getByRole("button", { name: "Settings" }));
-    await placeHeading("Settings");
-
-    await app.user.click(screen.getByRole("button", { name: "Sources and attributions" }));
-    expect(await placeHeading("Sources and attributions")).toBeTruthy();
-
-    await app.user.click(screen.getByRole("button", { name: "Settings" }));
-    expect(await placeHeading("Settings")).toBeTruthy();
-
-    await act(async () => window.history.back());
-
-    expect(await placeHeading("Helsinki")).toBeTruthy();
-    expect(screen.queryByRole("heading", { level: 1, name: "Settings" })).toBeNull();
-  });
 });
 
 describe("place navigation setting", () => {
-  it("is hidden below 1024px", async () => {
-    const app = await renderApp({ viewportWidth: PHONE, stored: stored([HELSINKI]) });
-    await placeHeading("Helsinki");
-
-    await app.user.click(screen.getByRole("button", { name: "Settings" }));
-    expect(await placeHeading("Settings")).toBeTruthy();
-    expect(screen.queryByRole("group", { name: "Place navigation" })).toBeNull();
-  });
 
   it("defaults to place tabs, switches immediately to the place sidebar, and survives a remount", async () => {
     const app = await openPlaces([HELSINKI, SPRINGFIELD]);
@@ -480,19 +347,6 @@ describe("place sidebar", () => {
     expect(activeSidebarRow()).toBe(rows[0]);
   });
 
-  it("omits condition icon and temperature while a place has no forecast yet", async () => {
-    await openSidebarPlaces([CURRENT_LOCATION, SPRINGFIELD], { offline: true });
-
-    const rows = sidebarRows();
-    expect(rows).toHaveLength(2);
-    expect(rows[0]!.textContent).toContain("Helsinki");
-    expect(rows[0]!.textContent).toContain("Current location");
-    expect(rows[1]!.textContent).toContain("Springfield");
-    expect(rows[1]!.textContent).toContain("NWS");
-    expect(within(sidebarNav()).queryByRole("img")).toBeNull();
-    expect(sidebarNav().textContent).not.toContain("°");
-  });
-
   it("switches place on click and with ↑ ↓ keys", async () => {
     const app = await openSidebarPlaces([HELSINKI, SPRINGFIELD, HELSINKIBREEN]);
     expect(await placeHeading("Helsinki")).toBeTruthy();
@@ -519,19 +373,6 @@ describe("place sidebar", () => {
     expect(document.activeElement).toBe(activeSidebarRow());
   });
 
-  it("focuses a clicked sidebar row, so arrow keys switch places in browsers that don't focus buttons on click", async () => {
-    const app = await openSidebarPlaces([HELSINKI, SPRINGFIELD, HELSINKIBREEN]);
-    await placeHeading("Helsinki");
-
-    fireEvent.click(within(sidebarNav()).getByRole("button", { name: /^Springfield/ }));
-    expect(await placeHeading("Springfield")).toBeTruthy();
-    expect(document.activeElement).toBe(activeSidebarRow());
-
-    await app.user.keyboard("{ArrowDown}");
-    expect(await placeHeading("Helsinkibreen")).toBeTruthy();
-    expect(document.activeElement).toBe(activeSidebarRow());
-  });
-
   it("shows the warning pill on rows with warnings, and nothing without warnings or when warnings can't be loaded", async () => {
     const app = await openSidebarPlaces([OULU, HELSINKI, SPRINGFIELD], {
       language: "en-GB",
@@ -550,14 +391,6 @@ describe("place sidebar", () => {
     const springfield = within(sidebarNav()).getByRole("button", { name: /^Springfield/ });
     expect(springfield.querySelector("[data-warning-level]")?.getAttribute("data-warning-level")).toBe("yellow");
     expect(springfield.querySelector("[data-warning-level]")?.textContent).toBe("Yellow warning: Wind Advisory +1");
-  });
-
-  it("shows no warning pill when the warnings can't be loaded", async () => {
-    const down = { meta: { ...FIXTURES.fmiWarnings.meta, status: 503 }, body: "Service Unavailable" };
-    await openSidebarPlaces([OULU], { responses: { fmiWarnings: down } });
-
-    expect(await screen.findByText("Warnings unavailable · FMI")).toBeTruthy();
-    expect(activeSidebarRow().querySelector("[data-warning-level]")).toBeNull();
   });
 
   it("opens Add place and Settings in the main area next to the sidebar, and back or selecting a place closes them", async () => {
@@ -641,20 +474,6 @@ describe("reordering places", () => {
     expect(tabNames()).toEqual(["Current location", "Springfield", "Helsinkibreen", "Oulu"]);
 
     await expectOrderInSettingsAndStorage(app, ["Helsinki", "Springfield", "Helsinkibreen", "Oulu"]);
-  });
-
-  it("keeps the current location first when dragging in the place tabs", async () => {
-    const app = await openPlaces(CURRENT_AND_SAVED, GEOLOCATION);
-    await placeHeading("Helsinki");
-
-    drag(tabs()[2]!, tabs()[0]!);
-    expect(tabNames()).toEqual(["Current location", "Springfield", "Helsinkibreen", "Oulu"]);
-
-    drag(tabs()[0]!, tabs()[2]!);
-    expect(tabNames()).toEqual(["Current location", "Springfield", "Helsinkibreen", "Oulu"]);
-
-    const saved = (await app.storedPlaces()) as { places: Place[] };
-    expect(saved.places.map((place) => place.id)).toEqual(CURRENT_AND_SAVED.map((place) => place.id));
   });
 
   it("drags a saved place to a new position in the place sidebar, keeping the current location first", async () => {

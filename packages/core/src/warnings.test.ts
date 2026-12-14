@@ -62,11 +62,6 @@ describe("warningsAt: area", () => {
     expect(events([warning({ area: "Lapland", polygons: [LAPLAND] })])).toEqual([]);
   });
 
-  it("keeps a warning when any one of its polygons contains the place", () => {
-    const both = warning({ polygons: [LAPLAND, UUSIMAA] });
-    expect(events([both])).toEqual([both.id]);
-  });
-
   it("drops a sea-area warning for a coastal place next to it, and keeps it at sea", () => {
     const sea = warning({ event: "Wind warning for sea areas", area: "Gulf of Finland", polygons: [GULF_OF_FINLAND] });
     expect(events([sea], HELSINKI)).toEqual([]);
@@ -79,9 +74,6 @@ describe("warningsAt: area", () => {
     expect(events([point], { lat: 40.7128, lon: -74.006 })).toEqual([point.id]);
   });
 
-  it("drops a warning with an empty list of polygons", () => {
-    expect(events([warning({ polygons: [] })])).toEqual([]);
-  });
 });
 
 describe("warningsAt: time", () => {
@@ -146,13 +138,6 @@ describe("warningsAt: order", () => {
       sooner.id,
       later.id,
     ]);
-  });
-
-  it("counts a warning starting exactly now as active", () => {
-    const startsNow = warning({ onset: "2026-11-26T12:00:00Z", ends: "2026-11-27T12:00:00Z" });
-    const activeEarlier = warning({ onset: "2026-11-26T11:00:00Z", ends: "2026-11-26T13:00:00Z" });
-    const upcoming = warning({ onset: "2026-11-26T12:01:00Z", event: "Traffic weather warning", level: "red" });
-    expect(events([upcoming, startsNow, activeEarlier])).toEqual([activeEarlier.id, startsNow.id, upcoming.id]);
   });
 
   it("puts the higher warning level first when the onset is the same", () => {

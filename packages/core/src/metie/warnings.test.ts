@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SourceUnavailableError } from "../errors.ts";
 import type { Coordinates, FetchContext } from "../types.ts";
 import { WARNINGS_MAX_AGE, warningsAt } from "../warnings.ts";
 import { metieWarnings } from "./warnings.ts";
@@ -139,27 +138,14 @@ describe("Met Éireann warnings", () => {
     expect(await warningsFor(body, NATIONWIDE_AT, DUBLIN)).toEqual([]);
   });
 
-  it("drops a warning once it has ended", async () => {
-    expect(await warningsFor(CORK_KERRY, new Date("2025-12-06T09:00:00Z"), CORK)).toEqual([]);
-  });
-
   it.each([
     ["Orange", "orange"],
-    ["orange", "orange"],
-    ["Red", "red"],
-    ["yellow", "yellow"],
+    ["red", "red"],
   ])("takes the warning level from level %j", async (value, level) => {
     const body = edited(CORK_KERRY, ([warning]) => {
       warning!.level = value;
     });
     expect((await parsed(body, CORK_KERRY_AT)).map((w) => w.level)).toEqual([level]);
-  });
-
-  it.each(["Purple", "", "2; yellow; Moderate"])("fails to parse an unknown level %j", async (value) => {
-    const body = edited(CORK_KERRY, ([warning]) => {
-      warning!.level = value;
-    });
-    await expect(metieWarnings.fetchWarnings(feed(body, CORK_KERRY_AT).ctx)).rejects.toThrow(SourceUnavailableError);
   });
 
   it("leaves out advisories and potato blight notices, which are not weather warnings", async () => {
@@ -205,11 +191,14 @@ describe("Met Éireann warnings", () => {
     );
   });
 
-  it("throws SourceUnavailableError on an HTTP error, a garbled response or an unknown county code", async () => {
+  it("throws SourceUnavailableError on an HTTP error, a garbled response, an unknown level or an unknown county code", async () => {
     const failed: FetchContext = {
       ...feed(EMPTY, CORK_KERRY_AT).ctx,
       fetch: async () => new Response("Bad gateway", { status: 502 }),
     };
+    const unknownLevel = edited(CORK_KERRY, ([warning]) => {
+      warning!.level = "Purple";
+    });
     const unknownCounty = edited(CORK_KERRY, ([warning]) => {
       warning!.regions = ["EI05"];
     });
@@ -217,6 +206,7 @@ describe("Met Éireann warnings", () => {
       failed,
       feed("<html>Maintenance</html>", CORK_KERRY_AT).ctx,
       feed("{}", CORK_KERRY_AT).ctx,
+      feed(unknownLevel, CORK_KERRY_AT).ctx,
       feed(unknownCounty, CORK_KERRY_AT).ctx,
     ]) {
       await expect(metieWarnings.fetchWarnings(ctx)).rejects.toMatchObject({

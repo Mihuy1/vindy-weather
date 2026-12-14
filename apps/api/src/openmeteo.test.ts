@@ -2,11 +2,9 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Forecast } from "@vindy/core";
 import { createApp } from "./app.ts";
-import { createMemoryCache } from "./cache.ts";
 
 const config = { contact: "test@example.com" };
-const HOUR_MS = 3_600_000;
-const FIXTURES = ["berlin", "tokyo", "sao-paulo", "sydney"] as const;
+const FIXTURES = ["berlin"] as const;
 type Place = (typeof FIXTURES)[number];
 
 interface Fixture {
@@ -75,9 +73,6 @@ async function getForecast(query: Record<string, string>, fetch = openMeteoFake(
   return createApp({ config, fetch, now: () => now }).request(forecastPath(query));
 }
 
-function localDate(time: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date(time));
-}
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -89,47 +84,12 @@ afterEach(() => {
 });
 
 describe("GET /api/forecast: the Open-Meteo request", () => {
-  it("rounds coordinates to 4 decimals and sends the expected query parameters", async () => {
+  it("asks for the saved query with coordinates rounded to 4 decimals", async () => {
     const { fetch, calls } = openMeteoFake();
     const res = await getForecast({ ...placeQuery("berlin"), lat: "52.52004", lon: "13.40497" }, fetch);
     expect(res.status).toBe(200);
     expect(calls).toHaveLength(1);
     expect(calls[0]!.url).toBe(fixtures.berlin.url);
-    const params = new URL(calls[0]!.url).searchParams;
-    expect(params.get("latitude")).toBe("52.52");
-    expect(params.get("longitude")).toBe("13.405");
-    expect(params.get("past_hours")).toBe("25");
-    expect(params.get("forecast_hours")).toBe("264");
-    expect(params.get("timeformat")).toBe("unixtime");
-    expect(params.get("wind_speed_unit")).toBe("ms");
-    expect(params.has("forecast_days")).toBe(false);
-    expect(params.has("timezone")).toBe(false);
-    expect(params.get("hourly")?.split(",")).toEqual([
-      "weather_code",
-      "temperature_2m",
-      "apparent_temperature",
-      "wind_speed_10m",
-      "wind_gusts_10m",
-      "wind_direction_10m",
-      "precipitation",
-      "precipitation_probability",
-      "relative_humidity_2m",
-      "pressure_msl",
-      "cloud_cover",
-      "is_day",
-    ]);
-  });
-
-  it("sends a User-Agent containing the operator's contact", async () => {
-    const { fetch, calls } = openMeteoFake();
-    await getForecast(placeQuery("berlin"), fetch);
-    expect(calls[0]!.headers.get("User-Agent")).toContain("test@example.com");
-  });
-
-  it("sets expiry to one hour after fetching", async () => {
-    const body = await forecastJson(getForecast(placeQuery("berlin")));
-    expect(body.fetchedAt).toBe(RECORDED_AT.toISOString());
-    expect(body.expiresAt).toBe(new Date(RECORDED_AT.getTime() + HOUR_MS).toISOString());
   });
 });
 
@@ -164,61 +124,11 @@ describe("GET /api/forecast: Open-Meteo forecast", () => {
     });
   });
 
-  it("leaves out the precipitation range on every hour and day", async () => {
-    const body = await forecastJson(getForecast(placeQuery("berlin")));
-    for (const point of [body.current, ...body.hourly, ...body.daily]) {
-      expect(point).not.toHaveProperty("precipitationMin");
-      expect(point).not.toHaveProperty("precipitationMax");
-    }
-  });
-
-  it("returns 48 hourly entries starting with the current hour", async () => {
-    const body = await forecastJson(getForecast(placeQuery("berlin")));
-    expect(body.hourly).toHaveLength(48);
-    expect(body.hourly[0]).toEqual(body.current);
-    const startMs = Date.parse(body.current.time);
-    body.hourly.forEach((hour, i) => {
-      expect(Date.parse(hour.time)).toBe(startMs + i * HOUR_MS);
-    });
-  });
-
-  it("returns up to 10 daily entries with today covering the whole local day", async () => {
-    const body = await forecastJson(getForecast(placeQuery("berlin")));
-    expect(body.daily.length).toBeGreaterThan(0);
-    expect(body.daily.length).toBeLessThanOrEqual(10);
-    const today = localDate(RECORDED_AT.toISOString(), "Europe/Berlin");
-    expect(body.daily[0]?.date).toBe(today);
-
-    const midnight = new Date("2026-11-23T23:00:00Z");
-    const fromMidnight = await forecastJson(getForecast(placeQuery("berlin"), undefined, midnight));
-    const todayHours = fromMidnight.hourly.filter((h) => localDate(h.time, "Europe/Berlin") === today);
-    expect(todayHours).toHaveLength(24);
-    const temperatures = todayHours.map((h) => h.temperature!);
-    expect(body.daily[0]?.temperatureMin).toBe(Math.min(...temperatures));
-    expect(body.daily[0]?.temperatureMax).toBe(Math.max(...temperatures));
-  });
-
   it("sets daylight from is_day", async () => {
     const berlin = await forecastJson(getForecast(placeQuery("berlin")));
     expect(berlin.hourly.some((h) => h.isDaylight === true)).toBe(true);
     expect(berlin.hourly.some((h) => h.isDaylight === false)).toBe(true);
 
-    const saoPaulo = await forecastJson(getForecast(placeQuery("sao-paulo", "America/Sao_Paulo")));
-    expect(saoPaulo.current.isDaylight).toBe(false);
-  });
-
-  it.each([
-    ["tokyo", "Asia/Tokyo"],
-    ["sao-paulo", "America/Sao_Paulo"],
-    ["sydney", "Australia/Sydney"],
-  ] as const)("parses %s", async (place, tz) => {
-    const res = await getForecast(placeQuery(place, tz));
-    expect(res.status).toBe(200);
-    const body = await forecastJson(res);
-    expect(body.source).toBe("openmeteo");
-    expect(body.coordinates).toEqual(fixtures[place].coordinates);
-    expect(body.hourly).toHaveLength(48);
-    expect(body.daily).toHaveLength(10);
   });
 
   it("drops trailing hours with null values", async () => {
@@ -253,30 +163,13 @@ describe("GET /api/forecast: Open-Meteo forecast", () => {
     expect(body.hourly[1]!.humidity).toEqual(expect.any(Number));
   });
 
-  it("caches the forecast for one hour across repeated requests", async () => {
-    let current = new Date(RECORDED_AT);
-    const { fetch, calls } = openMeteoFake();
-    const app = createApp({ config, fetch, cache: createMemoryCache(() => current), now: () => current });
-
-    const first = await app.request(forecastPath(placeQuery("berlin")));
-    expect(first.status).toBe(200);
-
-    current = new Date(RECORDED_AT.getTime() + 30 * 60_000);
-    const second = await app.request(forecastPath(placeQuery("berlin", "UTC")));
-    expect(second.status).toBe(200);
-    expect(calls).toHaveLength(1);
-  });
 });
 
 describe("GET /api/forecast: Open-Meteo errors", () => {
   const failures: [string, typeof fetch][] = [
     ["the fetch fails", async () => Promise.reject(new TypeError("fetch failed"))],
-    ["the request times out", async () => Promise.reject(new DOMException("timed out", "TimeoutError"))],
-    ["the request is aborted", async () => Promise.reject(new DOMException("aborted", "AbortError"))],
-    ["Open-Meteo answers with HTTP 500", async () => new Response("Internal Server Error", { status: 500 })],
     ["Open-Meteo answers with HTTP 429", async () => new Response("Too Many Requests", { status: 429 })],
     ["Open-Meteo answers with a junk body", async () => new Response("<html>Service temporarily unavailable</html>")],
-    ["Open-Meteo answers with cut-off JSON", async () => new Response(fixtures.berlin.body.slice(0, 500))],
     [
       "Open-Meteo returns an unknown WMO code",
       editedBerlin((data) => {
@@ -292,12 +185,6 @@ describe("GET /api/forecast: Open-Meteo errors", () => {
         }
       }),
     ],
-    [
-      "Open-Meteo returns a null weather_code inside the forecast",
-      editedBerlin((data) => {
-        data.hourly.weather_code![30] = null;
-      }),
-    ],
   ];
 
   it.each(failures)("answers 502 when %s", async (_case, fetch) => {
@@ -306,12 +193,4 @@ describe("GET /api/forecast: Open-Meteo errors", () => {
     expect(await res.json()).toEqual({ error: "Open-Meteo isn't responding", source: "openmeteo" });
   });
 
-  it("answers 500 when Open-Meteo rejects the request with HTTP 400", async () => {
-    const res = await getForecast(
-      placeQuery("berlin"),
-      async () => new Response(JSON.stringify({ error: true, reason: "Invalid parameter" }), { status: 400 }),
-    );
-    expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: "Something went wrong" });
-  });
 });

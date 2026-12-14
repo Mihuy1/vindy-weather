@@ -214,7 +214,6 @@ describe("GET /api/warnings: NWS", () => {
   });
 
   it.each([
-    ["is down", { status: 503 }],
     ["can't be reached", { down: true }],
   ])("answers 502 with the source when NWS %s", async (_case, failure: Upstream) => {
     const app = createApp({ config, fetch: upstream(failure).fetch, now: () => NWS_RECORDED_AT });

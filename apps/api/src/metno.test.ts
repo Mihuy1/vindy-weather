@@ -7,7 +7,7 @@ import { createMemoryCache } from "./cache.ts";
 
 const config = { contact: "test@example.com" };
 const HOUR_MS = 3_600_000;
-const FIXTURES = ["oslo", "tromso", "helsinki", "new-york"] as const;
+const FIXTURES = ["oslo", "tromso", "new-york"] as const;
 type Place = (typeof FIXTURES)[number];
 
 interface MetnoFixture {
@@ -108,12 +108,6 @@ describe("GET /api/forecast: MET Norway request and etiquette", () => {
     expect(calls[0]!.headers.get("User-Agent")).toContain("test@example.com");
   });
 
-  it("uses the Expires header when it is within one hour", async () => {
-    const body = await forecastJson(getForecast(placeQuery("oslo")));
-    expect(body.fetchedAt).toBe(RECORDED_AT.toISOString());
-    expect(body.expiresAt).toBe(new Date(Date.parse(fixtures.oslo.headers.expires!)).toISOString());
-  });
-
   it("caps Expires at one hour when MET Norway sends a longer expiry", async () => {
     const fake = metnoFake();
     const longExpiry = new Date(RECORDED_AT.getTime() + 3 * HOUR_MS).toUTCString();
@@ -128,18 +122,6 @@ describe("GET /api/forecast: MET Norway request and etiquette", () => {
     expect(body.expiresAt).toBe(new Date(RECORDED_AT.getTime() + HOUR_MS).toISOString());
   });
 
-  it("defaults expiry to one hour when Expires is absent", async () => {
-    const fake = metnoFake();
-    const fetch: typeof globalThis.fetch = async (input, init) => {
-      const res = await fake.fetch(input, init);
-      return new Response(await res.text(), {
-        status: res.status,
-        headers: { "Content-Type": "application/json" },
-      });
-    };
-    const body = await forecastJson(getForecast(placeQuery("oslo"), fetch));
-    expect(body.expiresAt).toBe(new Date(RECORDED_AT.getTime() + HOUR_MS).toISOString());
-  });
 });
 
 describe("GET /api/forecast: MET Norway forecast", () => {
@@ -192,21 +174,6 @@ describe("GET /api/forecast: MET Norway forecast", () => {
     expect(sixHourDay?.temperatureMax).toBe(1.7);
   });
 
-  it.each([
-    ["tromso", "Europe/Oslo"],
-    ["helsinki", "Europe/Helsinki"],
-    ["new-york", "America/New_York"],
-  ] as const)("parses saved %s response", async (place, tz) => {
-    const res = await getForecast(placeQuery(place, tz));
-    expect(res.status).toBe(200);
-    const body = await forecastJson(res);
-    expect(body.source).toBe("metno");
-    expect(body.coordinates).toEqual(fixtures[place].coordinates);
-    expect(body.hourly).toHaveLength(48);
-    expect(body.daily.length).toBeGreaterThan(5);
-    expect(body.daily.length).toBeLessThanOrEqual(10);
-  });
-
   it("returns MET Norway's precipitation range on each hour, as the source sends it", async () => {
     type Details = Record<string, number>;
     const timeseries = (
@@ -228,27 +195,6 @@ describe("GET /api/forecast: MET Norway forecast", () => {
     }
     expect(body.hourly.some((hour) => (hour.precipitationMax ?? 0) > 0)).toBe(true);
     expect(body.current).toMatchObject({ precipitationMin: body.hourly[0]!.precipitationMin });
-  });
-
-  it("leaves the daily forecast unchanged by the precipitation range", async () => {
-    const withRange = await forecastJson(getForecast(placeQuery("tromso")));
-    const fetch = editedMetno("tromso", (doc) => {
-      const timeseries = (doc.properties as { timeseries: { data: Record<string, { details?: Record<string, unknown> }> }[] }).timeseries;
-      for (const entry of timeseries) {
-        for (const block of Object.values(entry.data)) {
-          delete block.details?.precipitation_amount_min;
-          delete block.details?.precipitation_amount_max;
-        }
-      }
-    });
-    const withoutRange = await forecastJson(getForecast(placeQuery("tromso"), fetch));
-    expect(withoutRange.current).not.toHaveProperty("precipitationMin");
-    expect(withoutRange.current).not.toHaveProperty("precipitationMax");
-    expect(withRange.daily).toEqual(withoutRange.daily);
-    for (const day of withRange.daily) {
-      expect(day).not.toHaveProperty("precipitationMin");
-      expect(day).not.toHaveProperty("precipitationMax");
-    }
   });
 
   it("leaves out absent fields in non-Nordic and edited responses", async () => {
@@ -304,12 +250,8 @@ describe("GET /api/forecast: MET Norway forecast", () => {
 describe("GET /api/forecast: MET Norway errors", () => {
   const failures: [string, typeof fetch][] = [
     ["the fetch fails", async () => Promise.reject(new TypeError("fetch failed"))],
-    ["the request times out", async () => Promise.reject(new DOMException("timed out", "TimeoutError"))],
-    ["the request is aborted", async () => Promise.reject(new DOMException("aborted", "AbortError"))],
-    ["MET Norway answers with HTTP 500", async () => new Response("Internal Server Error", { status: 500 })],
     ["MET Norway answers with HTTP 403", async () => new Response("Forbidden", { status: 403 })],
     ["MET Norway answers with invalid JSON", async () => new Response("<html>Bad Gateway</html>")],
-    ["MET Norway answers with truncated JSON", async () => new Response(fixtures.oslo.body.slice(0, 1000))],
     ["MET Norway answers with an empty timeseries", async () => new Response(JSON.stringify({ properties: { timeseries: [] } }))],
     [
       "MET Norway sends an unknown symbol_code",

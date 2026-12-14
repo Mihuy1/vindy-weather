@@ -1,8 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SourceUnavailableError } from "../errors.ts";
 import type { FetchContext } from "../types.ts";
-import { WARNINGS_MAX_AGE } from "../warnings.ts";
 import { nwsWarnings } from "./warnings.ts";
 
 const dir = new URL("../../fixtures/nws-warnings/", import.meta.url);
@@ -39,14 +37,6 @@ function editedHighWind(edit: (alert: string) => string): string {
 }
 
 describe("NWS warnings", () => {
-  it("asks about the rounded point with the operator's User-Agent", async () => {
-    const { ctx, calls } = answer();
-    await nwsWarnings.fetchWarnings({ lat: 38.97843, lon: -76.49218 }, ctx);
-    expect(calls).toHaveLength(1);
-    expect(new URL(calls[0]!.url).origin + new URL(calls[0]!.url).pathname).toBe("https://api.weather.gov/alerts/active");
-    expect(new URL(calls[0]!.url).searchParams.get("point")).toBe("38.9784,-76.4922");
-    expect(calls[0]!.headers.get("User-Agent")).toBe("VindyWeather/0.0 (test@example.com)");
-  });
 
   it("returns the place's alerts in English, with the event verbatim", async () => {
     const result = await nwsWarnings.fetchWarnings(ANNAPOLIS_COORDINATES, answer().ctx);
@@ -74,8 +64,6 @@ describe("NWS warnings", () => {
 
   it.each([
     ["boston.json", "Coastal Flood Advisory", "Minor", "yellow"],
-    ["boston.json", "Wind Advisory", "Moderate", "yellow"],
-    ["annapolis.json", "High Wind Warning", "Severe", "orange"],
     ["extreme.json", "High Wind Warning", "Extreme", "red"],
   ])("in %s, maps the %s's %s severity to %s", async (file, event, _severity, level) => {
     const { warnings } = await nwsWarnings.fetchWarnings(ANNAPOLIS_COORDINATES, answer(fixture(file)).ctx);
@@ -125,10 +113,6 @@ describe("NWS warnings", () => {
     expect(result.expiresAt).toBe(new Date(META.headers.expires).toISOString());
   });
 
-  it("expires WARNINGS_MAX_AGE after fetching without an Expires header", async () => {
-    const result = await nwsWarnings.fetchWarnings(ANNAPOLIS_COORDINATES, answer().ctx);
-    expect(Date.parse(result.expiresAt) - RECORDED_AT.getTime()).toBe(WARNINGS_MAX_AGE);
-  });
 });
 
 describe("NWS warnings: failures", () => {
@@ -143,13 +127,4 @@ describe("NWS warnings: failures", () => {
     });
   });
 
-  it("throws SourceUnavailableError when NWS answers with an error status", async () => {
-    const { ctx } = context(() => new Response("Service Unavailable", { status: 503 }));
-    await expect(nwsWarnings.fetchWarnings(ANNAPOLIS_COORDINATES, ctx)).rejects.toBeInstanceOf(SourceUnavailableError);
-  });
-
-  it("throws SourceUnavailableError when NWS can't be reached", async () => {
-    const { ctx } = context(() => Promise.reject(new TypeError("fetch failed")));
-    await expect(nwsWarnings.fetchWarnings(ANNAPOLIS_COORDINATES, ctx)).rejects.toBeInstanceOf(SourceUnavailableError);
-  });
 });

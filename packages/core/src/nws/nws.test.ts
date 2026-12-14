@@ -1,108 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { isCondition } from "../conditions.ts";
-import { NWS_ICON_CODES, extractNwsIconCode, mapNwsIcon, mapNwsIconCode } from "./iconCode.ts";
-import { nws } from "./nws.ts";
-
-describe("NWS coverage", () => {
-  it("covers the US and its territories only", () => {
-    for (const country of ["US", "us", "PR", "VI", "GU", "AS", "MP"]) {
-      expect(nws.covers({ country, coordinates: { lat: 40.7128, lon: -74.006 } }), country).toBe(true);
-    }
-    for (const country of ["CA", "MX", "FI", "GB", "JP", ""]) {
-      expect(nws.covers({ country, coordinates: { lat: 60.1699, lon: 24.9384 } }), country).toBe(false);
-    }
-  });
-});
+import { extractNwsIconCode, mapNwsIcon, mapNwsIconCode } from "./iconCode.ts";
 
 describe("NWS source symbols", () => {
-  const DOCUMENTED_CODES = [
-    "skc",
-    "few",
-    "sct",
-    "bkn",
-    "ovc",
-    "wind_skc",
-    "wind_few",
-    "wind_sct",
-    "wind_bkn",
-    "wind_ovc",
-    "snow",
-    "rain_snow",
-    "rain_sleet",
-    "snow_sleet",
-    "fzra",
-    "rain_fzra",
-    "snow_fzra",
-    "sleet",
-    "rain",
-    "rain_showers",
-    "rain_showers_hi",
-    "tsra",
-    "tsra_sct",
-    "tsra_hi",
-    "tornado",
-    "hurricane",
-    "tropical_storm",
-    "dust",
-    "smoke",
-    "haze",
-    "hot",
-    "cold",
-    "blizzard",
-    "fog",
-  ] as const;
-
-  it("maps every documented NWS icon code to a valid condition", () => {
-    expect(DOCUMENTED_CODES).toHaveLength(34);
-    expect(Object.keys(NWS_ICON_CODES)).toHaveLength(34);
-    for (const code of DOCUMENTED_CODES) {
-      expect(isCondition(mapNwsIconCode(code)), code).toBe(true);
-      expect(isCondition(mapNwsIconCode(code, "Light")), code).toBe(true);
-      expect(isCondition(mapNwsIconCode(code, "Heavy")), code).toBe(true);
-    }
-  });
-
   it.each([
-    ["skc", undefined, "clear"],
     ["few", undefined, "mostly-clear"],
-    ["sct", undefined, "partly-cloudy"],
-    ["bkn", undefined, "mostly-cloudy"],
-    ["ovc", undefined, "overcast"],
-    ["wind_skc", undefined, "clear"],
-    ["wind_few", undefined, "mostly-clear"],
-    ["wind_sct", undefined, "partly-cloudy"],
     ["wind_bkn", undefined, "mostly-cloudy"],
-    ["wind_ovc", undefined, "overcast"],
-    ["hot", undefined, "clear"],
-    ["cold", undefined, "clear"],
-    ["fog", undefined, "fog"],
     ["haze", undefined, "haze"],
-    ["dust", undefined, "dust"],
-    ["smoke", undefined, "smoke"],
-    ["rain", "Rain", "rain"],
     ["rain", "Light Rain Likely", "light-rain"],
     ["rain", "Heavy Rain", "heavy-rain"],
     ["rain", "Slight Chance Rain", "rain"],
-    ["rain_showers", "Scattered Rain Showers", "rain-showers"],
-    ["rain_showers", "Chance Light Rain Showers", "light-rain-showers"],
-    ["rain_showers_hi", "Heavy Rain Showers", "heavy-rain-showers"],
     ["snow", "Slight Chance Light Snow", "light-snow"],
-    ["snow", "Snow", "snow"],
-    ["snow", "Heavy Snow", "heavy-snow"],
-    ["sleet", "Light Sleet", "light-sleet"],
     ["rain_snow", "Rain And Snow", "sleet"],
-    ["rain_sleet", "Heavy Rain And Sleet", "heavy-sleet"],
-    ["snow_sleet", "Snow And Sleet", "sleet"],
-    ["blizzard", "Blizzard", "heavy-snow"],
     ["fzra", "Freezing Rain", "freezing-rain"],
-    ["rain_fzra", "Rain And Freezing Rain", "freezing-rain"],
-    ["snow_fzra", "Snow And Freezing Rain", "freezing-rain"],
-    ["tsra", "Thunderstorms", "thundershowers"],
-    ["tsra_sct", "Scattered Showers And Thunderstorms", "thundershowers"],
-    ["tsra_hi", "Heavy Thunderstorms", "thundershowers"],
     ["tornado", "Tornado", "thundershowers"],
-    ["hurricane", "Hurricane", "thundershowers"],
-    ["tropical_storm", "Tropical Storm", "thundershowers"],
   ] as const)("maps %s (%s) to %s", (code, shortForecast, expected) => {
     expect(mapNwsIconCode(code, shortForecast)).toBe(expected);
   });
