@@ -62,6 +62,18 @@ const HELGOLAND: Place = {
   openMeteoId: "2906530",
 };
 
+const DUBLIN: Place = {
+  id: "place-dublin",
+  name: "Dublin",
+  region: "Leinster",
+  country: "IE",
+  countryName: "Ireland",
+  coordinates: { lat: 53.3498, lon: -6.2603 },
+  timeZone: "Europe/Dublin",
+  source: "metie",
+  openMeteoId: "2964574",
+};
+
 function storedPlacesState(places: Place[], lastViewedPlaceId: string | null = places[0]?.id ?? null) {
   return {
     [PLACES_KEY]: {
@@ -170,6 +182,29 @@ describe("source picker", () => {
     expect(buttons.map((button) => button.querySelector("b")?.textContent)).toEqual(["MET Norway", "DWD"]);
     expect(within(buttons[0]!).getByText("Official · Norway")).toBeTruthy();
     expect(within(buttons[1]!).getByText("Official · Germany via Bright Sky")).toBeTruthy();
+    expect(buttons[1]!.textContent).toContain("Default");
+    expect(buttons[1]!.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("shows Met Éireann with the Official · Ireland badge, compact forecast footer, and covering sources in Ireland", async () => {
+    const app = await renderApp({
+      stored: storedPlacesState([DUBLIN], DUBLIN.id),
+      now: "2026-12-13T11:30:00Z",
+    });
+
+    expect(await screen.findByText("Met Éireann · Official · Ireland")).toBeTruthy();
+    expect(await screen.findByLabelText("Current temperature")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Copyright Met Éireann · Source met.ie · Modified from the original" }).getAttribute("href"),
+    ).toBe("https://www.met.ie/about-us/specialised-services/open-data");
+
+    await openSettings(app);
+    await openPlaceInSettings(app, /^Dublin/);
+    const sources = await screen.findByRole("list", { name: "Source" });
+    const buttons = within(sources).getAllByRole("button");
+    expect(buttons.map((button) => button.querySelector("b")?.textContent)).toEqual(["MET Norway", "Met Éireann"]);
+    expect(within(buttons[0]!).getByText("Official · Norway")).toBeTruthy();
+    expect(within(buttons[1]!).getByText("Official · Ireland")).toBeTruthy();
     expect(buttons[1]!.textContent).toContain("Default");
     expect(buttons[1]!.getAttribute("aria-pressed")).toBe("true");
   });

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLOCK_TICK_MS } from "./clock.ts";
 import { applyUiLanguage } from "./i18n/index.ts";
 import { PLACES_KEY, type Place } from "./store/places.ts";
-import { FIXTURES, withFmiWarnings, type FmiWarningEdit } from "./test/fixtures.ts";
+import { FIXTURES, withFmiWarnings, withMetieWarning, type FmiWarningEdit } from "./test/fixtures.ts";
 import { renderApp, type RenderAppOptions } from "./test/harness.tsx";
 
 const MINUTE_MS = 60_000;
@@ -95,6 +95,31 @@ const KARDLA: Place = {
 const METEOALARM_KARDLA = {
   now: FIXTURES.meteoalarm.meta.recordedAt!,
   responses: { openmeteo: FIXTURES.openmeteoKardla },
+} satisfies RenderAppOptions;
+
+const CORK: Place = {
+  id: "place-cork",
+  name: "Cork",
+  region: "Munster",
+  country: "IE",
+  countryName: "Ireland",
+  coordinates: { lat: 51.8979, lon: -8.4706 },
+  timeZone: "Europe/Dublin",
+  source: "metno",
+  openMeteoId: "2965140",
+};
+
+const METIE_HTML_DESCRIPTION =
+  "<p>Rainfall accumulations from heavy showers or longer spells of rain</p><p>Possible impacts:</p><ul><li>Localised flooding</li><li>Poor visibility</li><li>Difficult travelling conditions</li></ul>";
+
+const METIE_CORK = {
+  now: FIXTURES.metno.meta.recordedAt!,
+  responses: {
+    metieWarnings: withMetieWarning(FIXTURES.metieWarningsCorkKerry, {
+      issued: "2026-11-24T07:40:00Z",
+      description: METIE_HTML_DESCRIPTION,
+    }),
+  },
 } satisfies RenderAppOptions;
 
 const DWD_RECORDED_AT = FIXTURES.brightskyWarningsOberstaufen.meta.recordedAt!;
@@ -396,6 +421,28 @@ describe("warning sheet", () => {
     );
   });
 
+  it("shows a Met Éireann warning in Met Éireann's own words as plain text, with every county, its copyright line and a link to met.ie/warnings", async () => {
+    const app = await openPlace(CORK, METIE_CORK);
+
+    const { dialog } = await openStrip(app, "Yellow warning: Rain warning for Cork, Kerry");
+
+    expect(sheetTexts(dialog)).toEqual([
+      "Rain warning for Cork, Kerry",
+      "Now – Tue 10:50",
+      "Cork, Kerry",
+      "What to expect",
+      "Rainfall accumulations from heavy showers or longer spells of rain\n\nPossible impacts:\n\n• Localised flooding\n• Poor visibility\n• Difficult travelling conditions",
+      "Issued Tue 7:40 · checked just now",
+      "Copyright Met Éireann · Source met.ie",
+    ]);
+    expect(dialog.textContent).not.toContain("<");
+    expect(dialog.textContent).not.toContain("Modified");
+    expect(within(dialog).getByText("Official · Ireland")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Met Éireann warnings" }).getAttribute("href")).toBe(
+      "https://www.met.ie/warnings",
+    );
+  });
+
   it('reads "Until further notice" for a warning the source issued without an end', async () => {
     const app = await openPlace(JONKOPING, { responses: SMHI_EDITED });
 
@@ -499,6 +546,17 @@ describe("warnings attribution", () => {
     expect(footer.textContent).toContain("Warnings: Keskkonnaagentuur · MeteoAlarm");
   });
 
+  it("credits Met Éireann's copyright line and licence for an Irish place's warnings", async () => {
+    await openPlace(CORK, METIE_CORK);
+
+    const footer = screen.getByRole("article", { name: "Cork" }).querySelector("footer")!;
+    expect(
+      (await within(footer).findByRole("link", { name: "Copyright Met Éireann · Source met.ie" })).getAttribute("href"),
+    ).toBe("https://www.met.ie/");
+    expect(footer.textContent).toContain(
+      "Warnings: Copyright Met Éireann · Source met.ie · CC BY 4.0 · Met Éireann Custom Open Data Licence",
+    );
+  });
 });
 
 describe("warnings in the UI language", () => {
@@ -553,4 +611,21 @@ describe("warnings in the UI language", () => {
     );
   });
 
+  it("keeps Met Éireann's warning and copyright line in English in a non-English UI, around translated labels", async () => {
+    const app = await renderApp({
+      ...METIE_CORK,
+      language: "fi-FI",
+      stored: { [PLACES_KEY]: { version: 3, places: [CORK], lastViewedPlaceId: CORK.id } },
+    });
+
+    const section = await screen.findByRole("region", { name: "Varoitukset" });
+    await app.user.click(within(section).getByRole("button", { name: "Keltainen varoitus: Rain warning for Cork, Kerry" }));
+    const dialog = await screen.findByRole("dialog", { name: "Keltainen varoitus Rain warning for Cork, Kerry" });
+    expect(within(dialog).getByText("Cork, Kerry")).toBeTruthy();
+    expect(within(dialog).getByText("Copyright Met Éireann · Source met.ie")).toBeTruthy();
+    expect(within(dialog).getByText("Virallinen · Irlanti")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Varoitukset: Met Éireann" }).getAttribute("href")).toBe(
+      "https://www.met.ie/warnings",
+    );
+  });
 });

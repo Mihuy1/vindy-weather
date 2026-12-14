@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { METEOALARM_WRAPPER, warningsSource, type Warning, type WarningsSource } from "@vindy/core";
+import { METEOALARM_WRAPPER, METIE_WARNINGS_ATTRIBUTION, warningsSource, type Warning, type WarningsSource } from "@vindy/core";
 import { useCallback, useId, useRef, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useFormatter, useServices, useUiLanguage } from "../AppContext.tsx";
@@ -134,6 +134,7 @@ function SheetContent({ warning, source, fetchedAt, timeZone, onClose }: SheetCo
         </p>
         {source.id === "smhi" && <p className="warn-notice">{t("warnings.smhiNotice")}</p>}
         {source.id === "dwd" && <p className="warn-notice">{t("warnings.dwdSourceNote")}</p>}
+        {source.id === "metie" && <p className="warn-notice">{METIE_WARNINGS_ATTRIBUTION.text}</p>}
         {source.wrapper === METEOALARM_WRAPPER && (
           <p className="warn-notice">
             <Trans

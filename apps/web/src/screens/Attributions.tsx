@@ -16,7 +16,12 @@ function useCreditLabels() {
     }
     if (entry.kind === "warnings") {
       const country = format.country(entry.country);
-      return { name: entry.name, use: t("attributions.uses.officialWarningsVia", { country, wrapper: entry.wrapper.name }) };
+      return {
+        name: entry.name,
+        use: entry.wrapper
+          ? t("attributions.uses.officialWarningsVia", { country, wrapper: entry.wrapper.name })
+          : t("attributions.uses.officialWarnings", { country }),
+      };
     }
     const country = SOURCE_COUNTRY[entry.id];
     const wrapper = SOURCE_WRAPPER[entry.id];
@@ -57,6 +62,11 @@ export function Attributions({ onClose }: AttributionsProps) {
                     <a key={credit.url} className="credit-link" href={credit.url} target="_blank" rel="noreferrer">
                       {credit.text}
                     </a>
+                  ))}
+                  {entry.notes?.map((note) => (
+                    <span key={note} className="credit-note">
+                      {note}
+                    </span>
                   ))}
                 </span>
               </li>

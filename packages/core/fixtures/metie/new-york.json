@@ -1,0 +1,13 @@
+{
+  "coordinates": {
+    "lat": 40.7128,
+    "lon": -74.006
+  },
+  "url": "https://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast?lat=40.7128&long=-74.006",
+  "status": 200,
+  "headers": {
+    "content-type": "application/xml",
+    "cache-control": null
+  },
+  "recordedAt": "2026-12-13T11:32:03.164Z"
+}

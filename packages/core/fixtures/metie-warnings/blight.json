@@ -1,0 +1,16 @@
+[{
+"id": 1,
+"capId": "2.49.0.1.372.0.210926105459.N_Norm010_Blight",
+"type": "Blight",
+"severity": "Moderate",
+"certainty": "Likely",
+"level": "Yellow",
+"issued": "2021-09-26T11:54:44+01:00",
+"updated": "2021-09-26T11:54:44+01:00",
+"onset": "2021-09-26T11:54:44+01:00",
+"expiry": "2021-09-27T06:00:00+01:00",
+"headline": "Blight Warning for Ireland",
+"description": "Weather conditions conducive to the spread of Potato Blight continue today (Sunday), and in eastern areas tonight. There will be opportunities for spraying for a time today in eastern areas.",
+"regions": ["EI30","EI21","EI31","EI23","EI19","EI18","EI01","EI15","EI29","EI13","EI12","EI07","EI02","EI22","EI06","EI26","EI27","EI16","EI03","EI04","EI11","EI25","EI24","EI14","EI20","EI10"],
+"status": "Warning"
+}]

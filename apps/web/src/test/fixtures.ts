@@ -77,6 +77,9 @@ export const FIXTURES = {
     "brightsky-warnings/severe.oberstaufen.json",
   ),
   meteoalarm: fixture("meteoalarm/feeds-estonia.meta.json", "meteoalarm/feeds-estonia.json"),
+  metie: fixture("metie/dublin.json", "metie/dublin.xml"),
+  metieWarnings: fixture("metie-warnings/empty.meta.json", "metie-warnings/empty.json"),
+  metieWarningsCorkKerry: savedBody("metie-warnings/cork-kerry.json", "https://www.met.ie/Open_Data/json/warning_IRELAND.json"),
   openmeteo: fixture("openmeteo/berlin.meta.json", "openmeteo/berlin.json"),
   openmeteoKardla: fixture("openmeteo/kardla.meta.json", "openmeteo/kardla.json"),
   nominatim: {
@@ -148,4 +151,23 @@ export function withFmiWarnings(base: Fixture, edits: readonly FmiWarningEdit[])
       .replaceAll(FMI_TRAFFIC_EXPIRES, ends),
   );
   return { meta: base.meta, body: `${body.slice(0, firstEntry)}${entries.join("\n")}\n</feed>\n` };
+}
+
+export interface MetieWarningEdit {
+  issued: string;
+  description?: string;
+}
+
+export function withMetieWarning(base: Fixture, { issued, description }: MetieWarningEdit): Fixture {
+  const warnings = JSON.parse(base.body) as Record<string, unknown>[];
+  const first = warnings[0]!;
+  const shift = Date.parse(issued) - Date.parse(String(first.updated));
+  const shifted = (value: unknown) => new Date(Date.parse(String(value)) + shift).toISOString();
+  for (const warning of warnings) {
+    for (const field of ["issued", "updated", "onset", "expiry"]) {
+      if (typeof warning[field] === "string") warning[field] = shifted(warning[field]);
+    }
+  }
+  if (description !== undefined) first.description = description;
+  return { meta: base.meta, body: JSON.stringify(warnings) };
 }

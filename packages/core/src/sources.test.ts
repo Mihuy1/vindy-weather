@@ -9,6 +9,8 @@ describe("defaultSource", () => {
     ["NO", "metno"],
     ["PR", "nws"],
     ["DE", "dwd"],
+    ["IE", "metie"],
+    ["GB", "openmeteo"],
     ["EE", "openmeteo"],
     ["JP", "openmeteo"],
   ] as const)("returns %s -> %s", (country, expected) => {
@@ -23,6 +25,8 @@ describe("coveringSources", () => {
     ["Svalbard (SJ)", "SJ", { lat: 78.2232, lon: 15.6267 }, ["metno", "openmeteo"]],
     ["Guam", "GU", { lat: 13.4443, lon: 144.7937 }, ["metno", "nws"]],
     ["Germany", "DE", { lat: 52.52, lon: 13.405 }, ["metno", "dwd"]],
+    ["Ireland", "IE", { lat: 53.3498, lon: -6.2603 }, ["metno", "metie"]],
+    ["United Kingdom", "GB", { lat: 54.5973, lon: -5.9301 }, ["metno", "openmeteo"]],
     ["Japan", "JP", { lat: 35.6762, lon: 139.6503 }, ["metno", "openmeteo"]],
   ] as const)("offers %s its covering sources, including the default", (_label, country, coordinates, expected) => {
     const ids = coveringSources({ country, coordinates }).map((adapter) => adapter.id);
@@ -38,9 +42,10 @@ describe("warningsSource", () => {
     ["NO", "metno"],
     ["PR", "nws"],
     ["DE", "dwd"],
+    ["IE", "metie"],
     ["ee", "meteoalarm-ee"],
     ["DK", undefined],
-    ["SJ", undefined],
+    ["GB", undefined],
   ] as const)("picks the warnings source for %s: %s", (country, id) => {
     expect(warningsSource(country)?.id).toBe(id);
   });
