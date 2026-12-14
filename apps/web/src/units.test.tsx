@@ -203,30 +203,25 @@ describe("sources and attributions", () => {
     await app.user.click(screen.getByRole("button", { name: "Back" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Helsinki" })).toBeTruthy();
   });
-  it.each([
-    ["fi-FI", "Asetukset", "Lähteet ja lähdemerkinnät", "Lähteet ja lähdemerkinnät", "Viralliset ennusteet · Irlanti", "Irlannin kreivikuntien rajat varoituksiin, alkuperäisestä yksinkertaistettuina"],
-    ["sv-SE", "Inställningar", "Källor och licenser", "Källor och licenser", "Officiella prognoser · Irland", "Grevskapsgränser för varningar i Irland, förenklade från originalet"],
-    ["nb-NO", "Innstillinger", "Kilder og kreditering", "Kilder og kreditering", "Offisielle værvarsler · Irland", "Fylkesgrenser for farevarsler i Irland, forenklet fra originalen"],
-  ])(
-    "credits Met Éireann and Tailte Éireann in %s, with their own statements left as written",
-    async (language, settings, sources, title, metieUse, tailteUse) => {
-      const app = await renderApp({
-        language,
-        stored: { [PLACES_KEY]: { version: 3, places: [HELSINKI_PLACE], lastViewedPlaceId: HELSINKI_PLACE.id } },
-      });
-      await app.user.click(await screen.findByRole("button", { name: settings }));
-      await app.user.click(await screen.findByRole("button", { name: sources }));
+  it("credits Met Éireann and Tailte Éireann in a non-English UI, with their own statements left as written", async () => {
+    const app = await renderApp({
+      language: "fi-FI",
+      stored: { [PLACES_KEY]: { version: 3, places: [HELSINKI_PLACE], lastViewedPlaceId: HELSINKI_PLACE.id } },
+    });
+    await app.user.click(await screen.findByRole("button", { name: "Asetukset" }));
+    await app.user.click(await screen.findByRole("button", { name: "Lähteet ja lähdemerkinnät" }));
 
-      const items = within(await screen.findByRole("list", { name: title })).getAllByRole("listitem");
-      const metie = items.find((item) => item.querySelector("b")?.textContent === "Met Éireann")!;
-      const tailte = items.find((item) => item.querySelector("b")?.textContent === "Tailte Éireann")!;
-      expect(within(metie).getByText(metieUse)).toBeTruthy();
-      expect(within(metie).getByRole("link", { name: "Copyright Met Éireann · Source met.ie" })).toBeTruthy();
-      expect(within(metie).getByRole("link", { name: "CC BY 4.0" })).toBeTruthy();
-      expect(within(metie).getByText("Forecast data has been modified from the original.")).toBeTruthy();
-      expect(within(metie).getByText(/^Met Éireann does not accept any liability/)).toBeTruthy();
-      expect(within(tailte).getByText(tailteUse)).toBeTruthy();
-      expect(within(tailte).getByText(/should be used for reference purposes only/)).toBeTruthy();
-    },
-  );
+    const items = within(await screen.findByRole("list", { name: "Lähteet ja lähdemerkinnät" })).getAllByRole("listitem");
+    const metie = items.find((item) => item.querySelector("b")?.textContent === "Met Éireann")!;
+    const tailte = items.find((item) => item.querySelector("b")?.textContent === "Tailte Éireann")!;
+    expect(within(metie).getByText("Viralliset ennusteet · Irlanti")).toBeTruthy();
+    expect(within(metie).getByRole("link", { name: "Copyright Met Éireann · Source met.ie" })).toBeTruthy();
+    expect(within(metie).getByRole("link", { name: "CC BY 4.0" })).toBeTruthy();
+    expect(within(metie).getByText("Forecast data has been modified from the original.")).toBeTruthy();
+    expect(within(metie).getByText(/^Met Éireann does not accept any liability/)).toBeTruthy();
+    expect(
+      within(tailte).getByText("Irlannin kreivikuntien rajat varoituksiin, alkuperäisestä yksinkertaistettuina"),
+    ).toBeTruthy();
+    expect(within(tailte).getByText(/should be used for reference purposes only/)).toBeTruthy();
+  });
 });

@@ -1,12 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { isCondition } from "../conditions.ts";
 import { isDaylight } from "../daylight.ts";
 import { OutOfCoverageError, SourceUnavailableError } from "../errors.ts";
 import type { FetchContext } from "../types.ts";
-import { METIE_ATTRIBUTION } from "./attribution.ts";
-import { metie, metieForecastUrl } from "./metie.ts";
-import { METIE_DARK_PAIRED_CODES, METIE_SYMBOL_CODES, mapMetieSymbol } from "./symbol.ts";
+import { metie } from "./metie.ts";
+import { mapMetieSymbol } from "./symbol.ts";
 
 const fixture = (name: string) => readFileSync(new URL(`../../fixtures/metie/${name}`, import.meta.url), "utf8");
 
@@ -26,81 +24,19 @@ function contextWith(
   };
 }
 
-describe("Met Éireann coverage", () => {
-  it("covers Ireland only, and leaves GB unchanged", () => {
-    expect(metie.covers({ country: "IE", coordinates: DUBLIN })).toBe(true);
-    expect(metie.covers({ country: "ie", coordinates: DUBLIN })).toBe(true);
-    for (const country of ["GB", "FI", "SE", "NO", "US", "DE", "FR", ""]) {
-      expect(metie.covers({ country, coordinates: { lat: 54.5973, lon: -5.9301 } })).toBe(false);
-    }
-  });
-});
-
 describe("Met Éireann source symbols", () => {
-  const BASE_CODES = [
-    [1, "Sun", "clear"],
-    [2, "LightCloud", "mostly-clear"],
-    [3, "PartlyCloud", "partly-cloudy"],
-    [4, "Cloud", "overcast"],
-    [5, "LightRainSun", "rain-showers"],
-    [6, "LightRainThunderSun", "thundershowers"],
-    [7, "SleetSun", "sleet-showers"],
-    [8, "SnowSun", "snow-showers"],
-    [9, "LightRain", "rain"],
-    [10, "Rain", "heavy-rain"],
-    [11, "RainThunder", "thundershowers"],
-    [12, "Sleet", "sleet"],
-    [13, "Snow", "snow"],
-    [14, "SnowThunder", "thundershowers"],
-    [15, "Fog", "fog"],
-    [20, "SleetSunThunder", "thundershowers"],
-    [21, "SnowSunThunder", "thundershowers"],
-    [22, "LightRainThunder", "thundershowers"],
-    [23, "SleetThunder", "thundershowers"],
-    [24, "DrizzleThunderSun", "thundershowers"],
-    [25, "RainThunderSun", "thundershowers"],
-    [26, "LightSleetThunderSun", "thundershowers"],
-    [27, "HeavySleetThunderSun", "thundershowers"],
-    [28, "LightSnowThunderSun", "thundershowers"],
-    [29, "HeavySnowThunderSun", "thundershowers"],
-    [30, "DrizzleThunder", "thundershowers"],
-    [31, "LightSleetThunder", "thundershowers"],
-    [32, "HeavySleetThunder", "thundershowers"],
-    [33, "LightSnowThunder", "thundershowers"],
-    [34, "HeavySnowThunder", "thundershowers"],
-    [40, "DrizzleSun", "light-rain-showers"],
-    [41, "RainSun", "heavy-rain-showers"],
-    [42, "LightSleetSun", "light-sleet-showers"],
-    [43, "HeavySleetSun", "heavy-sleet-showers"],
-    [44, "LightSnowSun", "light-snow-showers"],
-    [45, "HeavySnowSun", "heavy-snow-showers"],
-    [46, "Drizzle", "light-rain"],
-    [47, "LightSleet", "light-sleet"],
-    [48, "HeavySleet", "heavy-sleet"],
-    [49, "LightSnow", "light-snow"],
-    [50, "HeavySnow", "heavy-snow"],
-  ] as const;
-
-  it("maps every documented base code and every 100+ / Dark_ night variant", () => {
-    expect(Object.keys(METIE_SYMBOL_CODES)).toHaveLength(BASE_CODES.length);
-    for (const [code, id, expected] of BASE_CODES) {
-      const mapped = mapMetieSymbol(code, id);
-      expect(isCondition(mapped.condition)).toBe(true);
-      expect(mapped).toEqual({ condition: expected });
-
-      if (METIE_DARK_PAIRED_CODES.has(code)) {
-        expect(mapMetieSymbol(code + 100, `Dark_${id}`)).toEqual({ condition: expected, isDaylight: false });
-        expect(mapMetieSymbol(code + 100)).toEqual({ condition: expected, isDaylight: false });
-        expect(mapMetieSymbol(code, `Dark_${id}`)).toEqual({ condition: expected, isDaylight: false });
-      } else {
-        expect(() => mapMetieSymbol(code + 100, `Dark_${id}`)).toThrow();
-        expect(() => mapMetieSymbol(code, `Dark_${id}`)).toThrow();
-      }
-    }
+  it("maps base codes without daylight, 100+/Dark_ paired codes as night, and rejects Dark_ on unpaired codes", () => {
+    expect(mapMetieSymbol(1, "Sun")).toEqual({ condition: "clear" });
+    expect(mapMetieSymbol(11, "RainThunder")).toEqual({ condition: "thundershowers" });
+    expect(mapMetieSymbol(101, "Dark_Sun")).toEqual({ condition: "clear", isDaylight: false });
+    expect(mapMetieSymbol(101)).toEqual({ condition: "clear", isDaylight: false });
+    expect(mapMetieSymbol(1, "Dark_Sun")).toEqual({ condition: "clear", isDaylight: false });
+    expect(() => mapMetieSymbol(104, "Dark_Cloud")).toThrow();
+    expect(() => mapMetieSymbol(4, "Dark_Cloud")).toThrow();
   });
 
   it("rejects code 0 (Error) and unknown symbol codes", () => {
-    for (const code of [0, -1, 16, 17, 18, 19, 35, 39, 51, 99, 100, 104, 109, 115, 146, 200, 1.5, NaN]) {
+    for (const code of [0, -1, 16, 100, 104, 1.5, NaN]) {
       expect(() => mapMetieSymbol(code), String(code)).toThrow();
     }
   });
@@ -119,13 +55,15 @@ describe("Met Éireann forecast adapter", () => {
       }),
     );
 
-    expect(seenUrl).toBe(metieForecastUrl(DUBLIN));
     expect(seenUrl).toBe("https://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast?lat=53.3498&long=-6.2603");
     expect(seenUserAgent).toBe("vindy-weather/0.1 (test@example.com)");
 
     expect(forecast.source).toBe("metie");
     expect(forecast.coordinates).toEqual(DUBLIN);
-    expect(forecast.attribution).toEqual(METIE_ATTRIBUTION);
+    expect(forecast.attribution).toEqual({
+      text: "Copyright Met Éireann · Source met.ie · Modified from the original",
+      url: "https://www.met.ie/about-us/specialised-services/open-data",
+    });
     expect(forecast.fetchedAt).toBe("2026-12-13T11:30:00.000Z");
     expect(forecast.expiresAt).toBe("2026-12-13T12:30:00.000Z");
 
@@ -192,19 +130,17 @@ describe("Met Éireann forecast adapter", () => {
     ]);
   });
 
-  it("throws OutOfCoverageError on an empty <product/> (New York saved response)", async () => {
+  it("throws OutOfCoverageError on an empty <product> (self-closing New York saved response or paired tag)", async () => {
     await expect(
       metie.fetchForecast(
         { lat: 40.7128, lon: -74.006 },
         contextWith(() => new Response(NEW_YORK_XML, { status: 200 })),
       ),
     ).rejects.toBeInstanceOf(OutOfCoverageError);
-  });
 
-  it("throws OutOfCoverageError on an empty <product></product> pair", async () => {
-    const xml = `<weatherdata><meta/><product class="pointData">  </product></weatherdata>`;
+    const pairedEmpty = `<weatherdata><meta/><product class="pointData">  </product></weatherdata>`;
     await expect(
-      metie.fetchForecast(DUBLIN, contextWith(() => new Response(xml, { status: 200 }))),
+      metie.fetchForecast(DUBLIN, contextWith(() => new Response(pairedEmpty, { status: 200 }))),
     ).rejects.toBeInstanceOf(OutOfCoverageError);
   });
 

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { METIE_ATTRIBUTION, type Forecast } from "@vindy/core";
+import type { Forecast } from "@vindy/core";
 import { createApp } from "./app.ts";
 import { createMemoryCache } from "./cache.ts";
 
@@ -72,7 +72,10 @@ describe("GET /api/forecast: Met Éireann", () => {
       source: "metie",
       coordinates: DUBLIN.coordinates,
       timeZone: "Europe/Dublin",
-      attribution: METIE_ATTRIBUTION,
+      attribution: {
+        text: "Copyright Met Éireann · Source met.ie · Modified from the original",
+        url: "https://www.met.ie/about-us/specialised-services/open-data",
+      },
       fetchedAt: RECORDED_AT.toISOString(),
       expiresAt: new Date(RECORDED_AT.getTime() + HOUR_MS).toISOString(),
     });

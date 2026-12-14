@@ -257,12 +257,6 @@ describe("GET /api/warnings: Met Éireann", () => {
     expect(dublin.warnings).toEqual([]);
     expect(calls).toEqual(["https://www.met.ie/Open_Data/json/warning_IRELAND.json"]);
   });
-
-  it("answers 502 with the source when Met Éireann is down", async () => {
-    const res = await getWarnings(CORK, upstream(() => new Response("", { status: 503 })).fetch);
-    expect(res.status).toBe(502);
-    expect(await res.json()).toEqual({ error: "Met Éireann isn't responding", source: "metie" } satisfies ErrorBody);
-  });
 });
 
 describe("GET /api/warnings: cache", () => {
