@@ -1,6 +1,6 @@
 import { BRIGHT_SKY_WRAPPER } from "./dwd/attribution.ts";
 import { METEOALARM_COUNTRIES, meteoalarmWarningsSource } from "./meteoalarm/countries.ts";
-import type { SourceId, WarningsSource } from "./types.ts";
+import type { RadarSourceId, SourceId, WarningsSource } from "./types.ts";
 
 type NationalSourceId = Exclude<SourceId, "openmeteo">;
 
@@ -49,4 +49,8 @@ export function warningsSource(country: string): WarningsSource | undefined {
   if (Object.hasOwn(COUNTRY_WARNINGS_SOURCES, upper)) return COUNTRY_WARNINGS_SOURCES[upper];
   if (Object.hasOwn(NATIONAL_SOURCES, upper)) return NATIONAL_WARNINGS_SOURCES[NATIONAL_SOURCES[upper]!];
   return undefined;
+}
+
+export function radarSource(_country: string): RadarSourceId {
+  return "librewxr";
 }

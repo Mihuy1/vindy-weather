@@ -188,3 +188,26 @@ export interface PointWarningsAdapter {
 }
 
 export type WarningsAdapter = FeedWarningsAdapter | PointWarningsAdapter;
+
+export type RadarSourceId = "fmi" | "librewxr";
+
+export interface RadarFrame {
+  time: string;
+  urlTemplate: string;
+}
+
+export interface SourceRadar {
+  source: RadarSourceId;
+  frames: RadarFrame[];
+  tileSize: number;
+  attribution: Attribution;
+  fetchedAt: string;
+  expiresAt: string;
+}
+
+export interface RadarAdapter {
+  id: RadarSourceId;
+  attribution: Attribution;
+  tileSize: number;
+  fetchRadar(ctx: FetchContext): Promise<SourceRadar>;
+}

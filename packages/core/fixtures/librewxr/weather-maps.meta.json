@@ -1,0 +1,12 @@
+{
+  "url": "https://api.librewxr.net/public/weather-maps.json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "cache-control": null,
+    "expires": null,
+    "last-modified": null,
+    "etag": null
+  },
+  "recordedAt": "2026-12-15T13:44:37.321Z"
+}

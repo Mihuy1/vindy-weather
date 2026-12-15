@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { warningsSource } from "./policy.ts";
+import { radarSource, warningsSource } from "./policy.ts";
 import { coveringSources, defaultSource } from "./sources.ts";
 
 describe("defaultSource", () => {
@@ -48,5 +48,15 @@ describe("warningsSource", () => {
     ["GB", undefined],
   ] as const)("picks the warnings source for %s: %s", (country, id) => {
     expect(warningsSource(country)?.id).toBe(id);
+  });
+});
+
+describe("radarSource", () => {
+  it.each([
+    ["FI", "librewxr"],
+    ["se", "librewxr"],
+    ["US", "librewxr"],
+  ] as const)("picks the radar source for %s: %s", (country, id) => {
+    expect(radarSource(country)).toBe(id);
   });
 });

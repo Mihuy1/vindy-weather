@@ -8,6 +8,7 @@ import {
   dwdWarnings,
   fmi,
   fmiWarnings,
+  librewxr,
   METEOALARM_WARNINGS,
   metie,
   metieWarnings,
@@ -19,6 +20,8 @@ import {
   OPEN_METEO_GEOCODING_ATTRIBUTION,
   openmeteo,
   OutOfCoverageError,
+  RADAR_SOURCE_NAMES,
+  radarSource,
   smhi,
   smhiWarnings,
   SOURCE_NAMES,
@@ -29,9 +32,12 @@ import {
   type Attribution,
   type FetchContext,
   type PlaceSearchResponse,
+  type RadarAdapter,
+  type RadarSourceId,
   type SourceAdapter,
   type SourceId,
   type SourceKind,
+  type SourceRadar,
   type UiLanguage,
   type Warning,
   type WarningsAdapter,
@@ -44,6 +50,7 @@ import { createLookupCache, createMemoryCache, type ForecastCache } from "./cach
 import type { Config } from "./config.ts";
 import { FORECAST_CACHE_VERSION, createForecastFetcher } from "./forecast-cache.ts";
 import { createPlaceFetcher } from "./place-cache.ts";
+import { createRadarFetcher } from "./radar-cache.ts";
 import { createReverseFetcher } from "./reverse-cache.ts";
 import { createSearchFetcher } from "./search-cache.ts";
 import { createWarningsFetcher } from "./warnings-cache.ts";
@@ -59,8 +66,10 @@ export interface AppDeps {
 
 export interface ErrorBody {
   error: string;
-  source?: SourceId | WarningsSourceId;
+  source?: SourceId | WarningsSourceId | RadarSourceId;
 }
+
+export type RadarResponse = SourceRadar;
 
 export interface SourceSummary {
   id: SourceId;
@@ -87,6 +96,10 @@ const WARNINGS_ADAPTERS: Partial<Record<WarningsSourceId, WarningsAdapter>> = {
   dwd: dwdWarnings,
   metie: metieWarnings,
   ...Object.fromEntries(METEOALARM_WARNINGS.map((adapter) => [adapter.id, adapter])),
+};
+
+const RADAR_ADAPTERS: Partial<Record<RadarSourceId, RadarAdapter>> = {
+  librewxr,
 };
 
 const DEFAULT_ADAPTERS: Partial<Record<SourceId, SourceAdapter>> = { fmi, smhi, metno, nws, dwd, metie, openmeteo };
@@ -141,6 +154,10 @@ const reverseQuery = z.object({
   lang: uiLanguage,
 });
 
+const radarQuery = z.object({
+  country: countryCode,
+});
+
 function isTimeZone(value: string): boolean {
   try {
     new Intl.DateTimeFormat("en", { timeZone: value });
@@ -177,6 +194,7 @@ export function createApp({
   const getForecast = createForecastFetcher(cache, forecastCacheVersion);
   const getSearch = createSearchFetcher(cache);
   const getPlace = createPlaceFetcher(cache);
+  const getRadar = createRadarFetcher(cache);
   const getReverse = createReverseFetcher(cache);
   const getWarnings = createWarningsFetcher(cache);
   const nominatimUrl = config.nominatimUrl === undefined ? DEFAULT_NOMINATIM_URL : config.nominatimUrl;
@@ -369,6 +387,36 @@ export function createApp({
           if (err instanceof SourceUnavailableError) {
             console.warn(err);
             return c.json({ error: `${name} isn't responding`, source } satisfies ErrorBody, 502);
+          }
+          throw err;
+        }
+      },
+    )
+    .get(
+      "/radar",
+      zValidator("query", radarQuery, (result, c) => {
+        if (!result.success) {
+          const problems = result.error.issues.map((issue) => `${issue.path.join(".") || "query"}: ${issue.message}`);
+          return c.json({ error: `Invalid query. ${problems.join("; ")}` } satisfies ErrorBody, 400);
+        }
+      }),
+      async (c) => {
+        const { country } = c.req.valid("query");
+        const source = radarSource(country);
+        const adapter = RADAR_ADAPTERS[source];
+        if (!adapter) {
+          throw new Error(`No radar adapter registered for ${source}`);
+        }
+        try {
+          const radar = await getRadar(adapter, ctx);
+          return c.json(radar satisfies RadarResponse, 200);
+        } catch (err) {
+          if (err instanceof SourceUnavailableError) {
+            console.warn(err);
+            return c.json(
+              { error: `${RADAR_SOURCE_NAMES[source]} isn't responding`, source: err.source } satisfies ErrorBody,
+              502,
+            );
           }
           throw err;
         }
