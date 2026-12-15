@@ -51,6 +51,6 @@ export function warningsSource(country: string): WarningsSource | undefined {
   return undefined;
 }
 
-export function radarSource(_country: string): RadarSourceId {
-  return "librewxr";
+export function radarSource(country: string): RadarSourceId {
+  return country.toUpperCase() === "FI" ? "fmi" : "librewxr";
 }

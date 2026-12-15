@@ -9,6 +9,11 @@ const WEATHER_MAPS = readFileSync(new URL("weather-maps.json", dir), "utf8");
 const RECORDED_AT = new Date(
   (JSON.parse(readFileSync(new URL("weather-maps.meta.json", dir), "utf8")) as { recordedAt: string }).recordedAt,
 );
+const fmiDir = new URL("../../../packages/core/fixtures/fmi-radar/", import.meta.url);
+const FMI_CAPABILITIES = readFileSync(new URL("capabilities.xml", fmiDir), "utf8");
+const FMI_RECORDED_AT = new Date(
+  (JSON.parse(readFileSync(new URL("capabilities.meta.json", fmiDir), "utf8")) as { recordedAt: string }).recordedAt,
+);
 
 function upstream(respond: () => Response | Promise<Response> = () => new Response(WEATHER_MAPS, { status: 200 })) {
   const calls: string[] = [];
@@ -144,6 +149,37 @@ describe("GET /api/radar: response and caching", () => {
     const res = await app.request("/api/radar?country=SE");
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: "LibreWXR isn't responding", source: "librewxr" } satisfies ErrorBody);
+  });
+});
+
+describe("GET /api/radar: Finland", () => {
+  it.each(["FI", "fi"])("serves FMI radar for country=%s and other countries keep LibreWXR", async (country) => {
+    const { fetch, calls } = upstream(() => new Response(FMI_CAPABILITIES, { status: 200 }));
+    const res = await createApp({ config, fetch, now: () => FMI_RECORDED_AT }).request(`/api/radar?country=${country}`);
+
+    expect(res.status).toBe(200);
+    expect(calls).toEqual([
+      "https://openwms.fmi.fi/geoserver/Radar/wms?service=WMS&version=1.3.0&request=GetCapabilities",
+    ]);
+    const body = (await res.json()) as SourceRadar;
+    expect(body).toMatchObject({
+      source: "fmi",
+      tileSize: 256,
+      attribution: { text: "Finnish Meteorological Institute, CC BY 4.0" },
+      expiresAt: new Date(FMI_RECORDED_AT.getTime() + RADAR_MAX_AGE).toISOString(),
+    });
+    expect(body.frames).toHaveLength(13);
+    expect(body.frames.at(-1)!.urlTemplate).toContain("bbox={bbox-epsg-3857}&time=2026-12-15T13:45:00.000Z");
+  });
+
+  it("answers 502 for an FMI outage without falling back to LibreWXR", async () => {
+    const { fetch, calls } = upstream(() => new Response("", { status: 503 }));
+    const res = await createApp({ config, fetch, now: () => FMI_RECORDED_AT }).request("/api/radar?country=FI");
+
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "FMI isn't responding", source: "fmi" } satisfies ErrorBody);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain("openwms.fmi.fi");
   });
 });
 

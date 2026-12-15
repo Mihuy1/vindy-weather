@@ -7,6 +7,7 @@ import {
   dwd,
   dwdWarnings,
   fmi,
+  fmiRadar,
   fmiWarnings,
   librewxr,
   METEOALARM_WARNINGS,
@@ -99,6 +100,7 @@ const WARNINGS_ADAPTERS: Partial<Record<WarningsSourceId, WarningsAdapter>> = {
 };
 
 const RADAR_ADAPTERS: Partial<Record<RadarSourceId, RadarAdapter>> = {
+  fmi: fmiRadar,
   librewxr,
 };
 

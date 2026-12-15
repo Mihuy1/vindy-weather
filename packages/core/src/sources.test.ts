@@ -53,7 +53,8 @@ describe("warningsSource", () => {
 
 describe("radarSource", () => {
   it.each([
-    ["FI", "librewxr"],
+    ["FI", "fmi"],
+    ["fi", "fmi"],
     ["se", "librewxr"],
     ["US", "librewxr"],
   ] as const)("picks the radar source for %s: %s", (country, id) => {

@@ -49,6 +49,8 @@ export { parseNominatimReverse } from "./nominatim/parse.ts";
 export { fmi } from "./fmi/fmi.ts";
 export { FMI_ATTRIBUTION } from "./fmi/attribution.ts";
 export { FMI_WARNINGS_URL, fmiWarnings } from "./fmi/warnings.ts";
+export { FMI_RADAR_URL, fmiRadar } from "./fmi/radar.ts";
+export { FMI_RADAR_LAYER, fmiRadarTileUrlTemplate, parseFmiRadar } from "./fmi/radar-parse.ts";
 export { WARNINGS_MAX_AGE, warningInLanguage, warningsAt, warningsExpiry } from "./warnings.ts";
 export { openmeteo } from "./openmeteo/openmeteo.ts";
 export { OPEN_METEO_ATTRIBUTION, OPEN_METEO_GEOCODING_ATTRIBUTION } from "./openmeteo/attribution.ts";
