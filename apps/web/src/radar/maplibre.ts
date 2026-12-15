@@ -21,13 +21,6 @@ function markerElement(): HTMLElement {
   return element;
 }
 
-function stillElement(image: HTMLImageElement): HTMLElement {
-  const element = document.createElement("div");
-  element.className = "radar-still";
-  element.append(image, markerElement());
-  return element;
-}
-
 function sameFrames(a: RadarLayers, b: RadarLayers): boolean {
   return (
     a.tileSize === b.tileSize &&
@@ -38,13 +31,7 @@ function sameFrames(a: RadarLayers, b: RadarLayers): boolean {
 
 export const maplibreRadarMap: RadarMapRenderer = (container: HTMLElement, options: RadarMapOptions): RadarMap => {
   let map: MapLibreMap | undefined;
-  let loading = false;
   let destroyed = false;
-  let still: HTMLElement | undefined;
-  let stillUrl: string | undefined;
-  let generation = 0;
-  let requested = -1;
-  let capturing = false;
   let styleReady = false;
   let radar: RadarLayers | undefined;
   let active = -1;
@@ -130,81 +117,6 @@ export const maplibreRadarMap: RadarMapRenderer = (container: HTMLElement, optio
     applyOpacity();
   }
 
-  function clearStill() {
-    still?.remove();
-    still = undefined;
-    if (stillUrl) URL.revokeObjectURL(stillUrl);
-    stillUrl = undefined;
-  }
-
-  function releaseMap() {
-    map?.remove();
-    map = undefined;
-    styleReady = false;
-    visibleId = undefined;
-    added.clear();
-  }
-
-  function basemapLoaded(target: MapLibreMap): boolean {
-    return Object.keys(target.getStyle().sources).every((id) => id.startsWith(LAYER_PREFIX) || target.isSourceLoaded(id));
-  }
-
-  async function showStill(blob: Blob, captured: number) {
-    const url = URL.createObjectURL(blob);
-    const image = new Image();
-    image.alt = "";
-    image.src = url;
-    const decoded = await image.decode().then(
-      () => true,
-      () => false,
-    );
-    if (!decoded || captured !== generation || destroyed || !map) {
-      URL.revokeObjectURL(url);
-      return;
-    }
-    clearStill();
-    still = stillElement(image);
-    stillUrl = url;
-    container.append(still);
-    releaseMap();
-  }
-
-  function stillReady(): boolean {
-    return !options.interactive && !preloaded && styleReady && visibleId !== undefined && visibleId === activeId();
-  }
-
-  function requestStill(target: MapLibreMap) {
-    if (requested === generation || !stillReady()) return;
-    requested = generation;
-    capturing = true;
-    target.triggerRepaint();
-  }
-
-  function captureStill(target: MapLibreMap) {
-    if (!capturing) return;
-    capturing = false;
-    if (requested !== generation || !stillReady()) return;
-    const captured = generation;
-    try {
-      target.getCanvas().toBlob((blob) => {
-        if (blob) void showStill(blob, captured);
-      }, "image/webp");
-    } catch {
-      return;
-    }
-  }
-
-  function wake() {
-    generation += 1;
-    if (map || loading || destroyed) return;
-    loading = true;
-    void load()
-      .catch(() => undefined)
-      .finally(() => {
-        loading = false;
-      });
-  }
-
   async function load() {
     const [maplibre, worker] = await Promise.all([
       import("maplibre-gl"),
@@ -239,44 +151,35 @@ export const maplibreRadarMap: RadarMapRenderer = (container: HTMLElement, optio
     created.on("sourcedata", (event) => {
       if (event.sourceId !== visibleId && event.sourceId === activeId()) applyOpacity();
     });
-    created.on("render", () => {
-      captureStill(created);
-      if (still && preloaded && styleReady && visibleId && created.isSourceLoaded(visibleId) && basemapLoaded(created)) clearStill();
-    });
-    created.on("idle", () => requestStill(created));
     new maplibre.Marker({ element: markerElement() })
       .setLngLat([options.center.lon, options.center.lat])
       .addTo(created);
     map = created;
   }
 
-  wake();
+  void load().catch(() => undefined);
 
   return {
     setRadar(next) {
       const unchanged = radar !== undefined && sameFrames(radar, next);
       radar = next;
       if (unchanged) return;
-      wake();
       syncLayers();
     },
     showFrame(index) {
       if (index === active) return;
       active = index;
-      wake();
       if (preloaded) applyOpacity();
       else syncLayers();
     },
     preload() {
       if (preloaded) return;
       preloaded = true;
-      wake();
       syncLayers();
     },
     setTheme(next) {
       if (next === theme) return;
       theme = next;
-      wake();
       if (!map) return;
       styleReady = false;
       map.setStyle(MAP_STYLES[next], { diff: false });
@@ -291,8 +194,11 @@ export const maplibreRadarMap: RadarMapRenderer = (container: HTMLElement, optio
     },
     destroy() {
       destroyed = true;
-      clearStill();
-      releaseMap();
+      map?.remove();
+      map = undefined;
+      styleReady = false;
+      visibleId = undefined;
+      added.clear();
     },
   };
 };
