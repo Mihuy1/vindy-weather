@@ -133,6 +133,7 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
       min: point.precipitationMin,
       max: point.precipitationMax,
       chance: point.precipitationChance,
+      condition: point.condition,
     }),
   );
   const hasAmount = precipitations.some((item) => item?.amountCompact !== undefined);

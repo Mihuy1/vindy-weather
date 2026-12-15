@@ -58,6 +58,7 @@ export function CurrentConditions({ current, today }: CurrentConditionsProps) {
     min: current.precipitationMin,
     max: current.precipitationMax,
     chance: current.precipitationChance,
+    condition: current.condition,
   });
   const tiles: (TileProps & { key: string })[] = [];
 

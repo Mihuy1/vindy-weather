@@ -1,3 +1,5 @@
+import { isPrecipitationCondition, type Condition } from "@vindy/core";
+
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
@@ -36,6 +38,7 @@ export interface PrecipitationInput {
   min?: number;
   max?: number;
   chance?: number;
+  condition?: Condition;
 }
 
 export type SpokenRange = (low: string, high: string) => string;
@@ -271,6 +274,7 @@ export function formatPercent(percent: number, locale: string): string {
 }
 
 export const MIN_SHOWN_PRECIPITATION_CHANCE = 10;
+export const MIN_SHOWN_DRY_PRECIPITATION_CHANCE = 30;
 export const HIGH_PRECIPITATION_CHANCE = 50;
 
 export function formatPrecipitationSpoken(mm: number, unitSystem: UnitSystem, locale: string): string {
@@ -364,7 +368,11 @@ export function formatPrecipitation(
   spokenRange: SpokenRange = DEFAULT_SPOKEN_RANGE,
 ): FormattedPrecipitation | null {
   const chance = Number.isFinite(input.chance) ? roundTo(input.chance!, 0) : undefined;
-  if (chance !== undefined && chance < MIN_SHOWN_PRECIPITATION_CHANCE) return null;
+  const minChance =
+    input.condition !== undefined && !isPrecipitationCondition(input.condition)
+      ? MIN_SHOWN_DRY_PRECIPITATION_CHANCE
+      : MIN_SHOWN_PRECIPITATION_CHANCE;
+  if (chance !== undefined && chance < minChance) return null;
 
   const shown = shownPrecipitation(input, unitSystem);
   if (chance === undefined && shown === undefined) return null;

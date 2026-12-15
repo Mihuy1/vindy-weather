@@ -192,10 +192,15 @@ describe("hourly precipitation", () => {
     expect(unlikely.amount!.textContent).toBe("");
     expect(unlikely.label).toBeNull();
 
-    const startsAtZero = hourParts(items[4]!);
-    expect(startsAtZero.chance!.textContent).toBe("15%");
-    expect(startsAtZero.amount!.textContent).toBe("0\u20130.2");
-    expect(startsAtZero.label).toBe("15% chance, 0 to 0.2 millimetres");
+    const lowOnDry = hourParts(items[4]!);
+    expect(lowOnDry.chance!.textContent).toBe("");
+    expect(lowOnDry.amount!.textContent).toBe("");
+    expect(lowOnDry.label).toBeNull();
+
+    const startsAtZero = hourParts(items[5]!);
+    expect(startsAtZero.chance!.textContent).toBe("30%");
+    expect(startsAtZero.amount!.textContent).toBe("0\u20130.4");
+    expect(startsAtZero.label).toBe("30% chance, 0 to 0.4 millimetres");
 
     const wet = hourParts(items[7]!);
     expect(wet.chance!.textContent).toBe("61%");

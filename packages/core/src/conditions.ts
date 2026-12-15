@@ -44,3 +44,9 @@ export function severity(condition: Condition): number {
 export function isCondition(value: string): value is Condition {
   return SEVERITY.has(value as Condition);
 }
+
+const LAST_DRY_SEVERITY = severity("smoke");
+
+export function isPrecipitationCondition(condition: Condition): boolean {
+  return severity(condition) > LAST_DRY_SEVERITY;
+}

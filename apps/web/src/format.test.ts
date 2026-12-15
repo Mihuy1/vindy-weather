@@ -79,6 +79,31 @@ describe("precipitation visibility rules", () => {
 
   it.each([
     {
+      label: "a dry condition hides a 29.4% chance and its amount",
+      input: { amount: 0.4, chance: 29.4, condition: "smoke" as const },
+      expected: null,
+    },
+    {
+      label: "a dry condition shows a 29.5% chance once it rounds to 30%",
+      input: { amount: 0.4, chance: 29.5, condition: "overcast" as const },
+      expected: { chance: "30%", chanceIsHigh: false, ...mm("0.4") },
+    },
+    {
+      label: "a dry condition with no chance still shows a non-zero amount",
+      input: { amount: 0.2, condition: "overcast" as const },
+      expected: mm("0.2"),
+    },
+    {
+      label: "a precipitation condition shows a 10% chance",
+      input: { chance: 10, condition: "drizzle" as const },
+      expected: { chance: "10%", chanceIsHigh: false },
+    },
+  ])("$label", ({ input, expected }) => {
+    expect(formatPrecipitation(input, metric, "en-US")).toEqual(expected);
+  });
+
+  it.each([
+    {
       label: "a range starting at zero writes the low end as 0",
       input: { amount: 0.1, min: 0, max: 0.2, chance: 40 },
       unitSystem: metric,

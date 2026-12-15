@@ -36,6 +36,7 @@ export function HourlyStrip({ hourly, timeZone }: HourlyStripProps) {
       min: point.precipitationMin,
       max: point.precipitationMax,
       chance: point.precipitationChance,
+      condition: point.condition,
     }),
   );
   const hasChanceLine = precipitations.some((item) => item?.chance !== undefined);

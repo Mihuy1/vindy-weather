@@ -82,6 +82,7 @@ function DayIntervals({ intervals, timeZone }: { intervals: readonly ForecastInt
       min: interval.precipitationMin,
       max: interval.precipitationMax,
       chance: interval.precipitationChance,
+      condition: interval.condition,
     }),
   );
   const hasChanceLine = precipitations.some((item) => item?.chance !== undefined);
