@@ -1,7 +1,8 @@
 import { QueryClient, queryOptions, type Query, keepPreviousData } from "@tanstack/react-query";
 import type { PersistedClient, Persister } from "@tanstack/react-query-persist-client";
-import type { WarningsResponse } from "@vindy/api";
+import type { RadarResponse, WarningsResponse } from "@vindy/api";
 import {
+  radarSource,
   warningsSource,
   WARNINGS_MAX_AGE,
   type Coordinates,
@@ -124,6 +125,25 @@ export function warningsQuery(
     },
     enabled: warningsSource(country) !== undefined,
     staleTime: (query) => warningsStaleTime(query.state.data, now()),
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchInterval: false,
+  });
+}
+
+export function radarKey(country: string) {
+  return ["radar", radarSource(country)] as const;
+}
+
+export function radarQuery(api: Api, now: () => Date, country: string) {
+  return queryOptions({
+    queryKey: radarKey(country),
+    queryFn: async (): Promise<RadarResponse> => {
+      const res = await api.api.radar.$get({ query: { country: country.toUpperCase() } });
+      if (!res.ok) throw await apiError(res);
+      return (await res.json()) as RadarResponse;
+    },
+    staleTime: (query) => forecastStaleTime(query.state.data?.expiresAt, now()),
     refetchOnMount: true,
     refetchOnWindowFocus: true,
     refetchInterval: false,

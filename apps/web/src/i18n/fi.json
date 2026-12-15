@@ -76,6 +76,15 @@
     "intervalEveryHours": "{{hours}} tunnin välein",
     "intervalsRegion": "Ennusteen aikavälit, {{day}}"
   },
+  "radar": {
+    "title": "Sadetutka",
+    "play": "Toista tutka-animaatio",
+    "pause": "Pysäytä tutka-animaatio",
+    "map": "Sadetutkakartta",
+    "frameTime": "Tutkakuvan aika",
+    "loading": "Ladataan tutkaa…",
+    "unavailable": "Tutka ei ole saatavilla · {{source}}"
+  },
   "warnings": {
     "title": "Varoitukset",
     "level": {
@@ -243,7 +252,9 @@
       "geonames": "GeoNames",
       "openstreetmap": "OpenStreetMap",
       "meteocons": "Meteocons",
-      "tailte": "Tailte Éireann"
+      "tailte": "Tailte Éireann",
+      "librewxr": "LibreWXR",
+      "openfreemap": "OpenFreeMap"
     },
     "uses": {
       "officialForecasts": "Viralliset ennusteet · {{country}}",
@@ -254,7 +265,9 @@
       "placeSearch": "Paikannimet haussa",
       "currentLocation": "Nykyisen sijainnin nimet",
       "weatherIcons": "Sääkuvakkeet",
-      "irishCountyBoundaries": "Irlannin kreivikuntien rajat varoituksiin, alkuperäisestä yksinkertaistettuina"
+      "irishCountyBoundaries": "Irlannin kreivikuntien rajat varoituksiin, alkuperäisestä yksinkertaistettuina",
+      "radarComposite": "Sadetutka Suomen ulkopuolella, koottu virallisista tutkaverkoista, kuten EUMETNET OPERA ja NOAA MRMS",
+      "mapTiles": "Sadetutkan taustakartta"
     }
   },
   "location": {

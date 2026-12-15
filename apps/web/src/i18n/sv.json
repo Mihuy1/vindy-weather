@@ -76,6 +76,15 @@
     "intervalEveryHours": "Var {{hours}}:e timme",
     "intervalsRegion": "Prognosintervall för {{day}}"
   },
+  "radar": {
+    "title": "Nederbördsradar",
+    "play": "Spela upp radarloopen",
+    "pause": "Pausa radarloopen",
+    "map": "Karta med nederbördsradar",
+    "frameTime": "Radarbildens tid",
+    "loading": "Laddar radar…",
+    "unavailable": "Radarn är inte tillgänglig · {{source}}"
+  },
   "warnings": {
     "title": "Varningar",
     "level": {
@@ -243,7 +252,9 @@
       "geonames": "GeoNames",
       "openstreetmap": "OpenStreetMap",
       "meteocons": "Meteocons",
-      "tailte": "Tailte Éireann"
+      "tailte": "Tailte Éireann",
+      "librewxr": "LibreWXR",
+      "openfreemap": "OpenFreeMap"
     },
     "uses": {
       "officialForecasts": "Officiella prognoser · {{country}}",
@@ -254,7 +265,9 @@
       "placeSearch": "Platsnamn i sökningen",
       "currentLocation": "Namn på din position",
       "weatherIcons": "Vädersymboler",
-      "irishCountyBoundaries": "Grevskapsgränser för varningar i Irland, förenklade från originalet"
+      "irishCountyBoundaries": "Grevskapsgränser för varningar i Irland, förenklade från originalet",
+      "radarComposite": "Nederbördsradar utanför Finland, sammanställd från officiella radarnätverk som EUMETNET OPERA och NOAA MRMS",
+      "mapTiles": "Bakgrundskarta för nederbördsradarn"
     }
   },
   "location": {

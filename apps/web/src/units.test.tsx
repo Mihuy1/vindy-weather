@@ -149,6 +149,9 @@ describe("sources and attributions", () => {
       "Tailte Éireann, CC BY 4.0",
       "https://data-osi.opendata.arcgis.com/datasets/7ef9c5102d61424295e98505a00251ea_0",
     ],
+    ["LibreWXR", "LibreWXR, CC BY 4.0", "https://librewxr.net/"],
+    ["OpenFreeMap", "OpenFreeMap", "https://openfreemap.org/"],
+    ["OpenFreeMap", "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
     ["GeoNames", "GeoNames, CC BY 4.0", "https://www.geonames.org/"],
     ["OpenStreetMap", "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
     ["Meteocons", "MIT License", "https://github.com/basmilius/weather-icons"],
@@ -175,6 +178,8 @@ describe("sources and attributions", () => {
       "Open-Meteo",
       "Keskkonnaagentuur",
       "Tailte Éireann",
+      "LibreWXR",
+      "OpenFreeMap",
       "GeoNames",
       "OpenStreetMap",
       "Meteocons",
@@ -196,6 +201,7 @@ describe("sources and attributions", () => {
     expect(within(items[7]!).getByText("Official warnings · Estonia via MeteoAlarm")).toBeTruthy();
     expect(within(items[8]!).getByText("County boundaries for warnings in Ireland, simplified from the original")).toBeTruthy();
     expect(within(items[8]!).getByText(/should be used for reference purposes only/)).toBeTruthy();
+    expect(within(items[9]!).getByText(/EUMETNET OPERA and NOAA MRMS/)).toBeTruthy();
     expect(app.apiCalls).toHaveLength(callsBefore);
 
     await app.user.click(screen.getByRole("button", { name: "Back" }));

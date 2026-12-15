@@ -13,6 +13,8 @@ import {
   FORECAST_GC_TIME_MS,
   isPersistedQuery,
 } from "./query.ts";
+import { maplibreRadarMap } from "./radar/maplibre.ts";
+import type { RadarMapRenderer } from "./radar/renderer.ts";
 import { loadPlacesStore, type PlacesStore } from "./store/places.ts";
 import { createIdbStorage, type KeyValueStorage } from "./store/storage.ts";
 
@@ -26,6 +28,7 @@ export interface AppDeps {
   storage?: KeyValueStorage;
   places?: PlacesStore;
   navigation?: Navigation;
+  radarMap?: RadarMapRenderer;
 }
 
 function browserLanguages(): readonly string[] {
@@ -44,6 +47,7 @@ export async function startApp({
   storage = createIdbStorage(),
   places: injectedPlaces,
   navigation = createHistoryNavigation(),
+  radarMap = maplibreRadarMap,
 }: AppDeps): Promise<ReactElement> {
   const places = injectedPlaces ?? (await loadPlacesStore(storage));
   const initialLanguage = places.getSnapshot().uiLanguage ?? resolveUiLanguage(language());
@@ -51,7 +55,7 @@ export async function startApp({
   const api = createApi(fetch, apiBaseUrl);
   const queryClient = createQueryClient();
   const currentLocation = createCurrentLocation({ api, geolocation, places, queryClient, timeZone });
-  const services: AppServices = { api, now, geolocation, places, language, timeZone, navigation, currentLocation };
+  const services: AppServices = { api, now, geolocation, places, language, timeZone, navigation, currentLocation, radarMap };
   const persistOptions = {
     persister: createQueryPersister(storage),
     maxAge: FORECAST_GC_TIME_MS,

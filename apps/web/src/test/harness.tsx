@@ -1,8 +1,9 @@
 import { act, fireEvent, render, type RenderResult } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { createApp } from "@vindy/api";
-import type { Coordinates } from "@vindy/core";
+import type { Coordinates, RadarFrame } from "@vindy/core";
 import { PULL_THRESHOLD_PX } from "../pullToRefresh.ts";
+import type { MapTheme, RadarMapOptions, RadarMapRenderer } from "../radar/renderer.ts";
 import { startApp } from "../root.tsx";
 import { loadPlacesStore, PLACES_KEY, type PlacesStore } from "../store/places.ts";
 import { createIdbStorage, type KeyValueStorage } from "../store/storage.ts";
@@ -113,6 +114,60 @@ export function pullDown(page: HTMLElement, distance = PULL_THRESHOLD_PX + 10) {
   fireEvent.touchEnd(page);
 }
 
+export interface TestRadarMap {
+  container: HTMLElement;
+  options: RadarMapOptions;
+  theme: MapTheme;
+  frames: readonly RadarFrame[];
+  tileSize: number | undefined;
+  shownFrame: number;
+  recenters: number;
+  destroyed: boolean;
+  shownFrameUrl(): string | undefined;
+}
+
+export function createTestRadarMaps() {
+  const maps: TestRadarMap[] = [];
+  const renderer: RadarMapRenderer = (container, options) => {
+    const map: TestRadarMap = {
+      container,
+      options,
+      theme: options.theme,
+      frames: [],
+      tileSize: undefined,
+      shownFrame: -1,
+      recenters: 0,
+      destroyed: false,
+      shownFrameUrl: () => map.frames[map.shownFrame]?.urlTemplate,
+    };
+    maps.push(map);
+    return {
+      setRadar(radar) {
+        map.frames = radar.frames;
+        map.tileSize = radar.tileSize;
+      },
+      showFrame(index) {
+        map.shownFrame = index;
+      },
+      setTheme(theme) {
+        map.theme = theme;
+      },
+      recenter() {
+        map.recenters += 1;
+      },
+      destroy() {
+        map.destroyed = true;
+      },
+    };
+  };
+  return {
+    renderer,
+    within(element: Element): TestRadarMap | undefined {
+      return maps.findLast((map) => !map.destroyed && element.contains(map.container));
+    },
+  };
+}
+
 export interface RenderAppOptions {
   now?: Date | string;
   language?: string | readonly string[];
@@ -140,6 +195,7 @@ export interface AppHarness {
   swipeTo(placeIdOrIndex: string | number): void;
   resizeTo(width: number): void;
   lastScrolledIntoView(): Element | undefined;
+  radarMapIn(element: Element): TestRadarMap | undefined;
   remount(): Promise<void>;
   unmount(): void;
 }
@@ -401,6 +457,7 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
   const geolocation = createFakeGeolocation(options.geolocation, clock);
   const storage = createTrackedStorage();
   const apiCalls: string[] = [];
+  const radarMaps = createTestRadarMaps();
   let offline = options.offline ?? false;
 
   stubLanguage(options.language ?? "en");
@@ -432,6 +489,7 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
       storage,
       places: placesStore,
       timeZone: () => timeZone,
+      radarMap: radarMaps.renderer,
     });
     let result: RenderResult | undefined;
     await act(async () => {
@@ -474,6 +532,7 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
     swipeTo: observerStub.swipeTo,
     resizeTo: viewport.resizeTo,
     lastScrolledIntoView: scrolling.lastScrolledIntoView,
+    radarMapIn: radarMaps.within,
     async remount() {
       await flushAll();
       current.unmount();

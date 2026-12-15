@@ -76,6 +76,15 @@
     "intervalEveryHours": "Hver {{hours}}. time",
     "intervalsRegion": "Varselintervaller for {{day}}"
   },
+  "radar": {
+    "title": "Nedbørsradar",
+    "play": "Spill av radarsløyfen",
+    "pause": "Sett radarsløyfen på pause",
+    "map": "Kart med nedbørsradar",
+    "frameTime": "Tidspunkt for radarbildet",
+    "loading": "Laster radar…",
+    "unavailable": "Radar utilgjengelig · {{source}}"
+  },
   "warnings": {
     "title": "Farevarsler",
     "level": {
@@ -243,7 +252,9 @@
       "geonames": "GeoNames",
       "openstreetmap": "OpenStreetMap",
       "meteocons": "Meteocons",
-      "tailte": "Tailte Éireann"
+      "tailte": "Tailte Éireann",
+      "librewxr": "LibreWXR",
+      "openfreemap": "OpenFreeMap"
     },
     "uses": {
       "officialForecasts": "Offisielle værvarsler · {{country}}",
@@ -254,7 +265,9 @@
       "placeSearch": "Stedsnavn i søk",
       "currentLocation": "Navn for posisjonen din",
       "weatherIcons": "Værikoner",
-      "irishCountyBoundaries": "Fylkesgrenser for farevarsler i Irland, forenklet fra originalen"
+      "irishCountyBoundaries": "Fylkesgrenser for farevarsler i Irland, forenklet fra originalen",
+      "radarComposite": "Nedbørsradar utenfor Finland, satt sammen fra offisielle radarnettverk som EUMETNET OPERA og NOAA MRMS",
+      "mapTiles": "Bakgrunnskart for nedbørsradaren"
     }
   },
   "location": {

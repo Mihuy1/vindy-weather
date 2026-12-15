@@ -44,7 +44,7 @@ describe("automatic UI language", () => {
     expect(document.documentElement.lang).toBe("fi");
     expect(await screen.findByRole("region", { name: "Sää nyt" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Seuraavat 48 tuntia" })).toBeTruthy();
-    expect(screen.getByText(/Ilmatieteen laitos/)).toBeTruthy();
+    expect(screen.getByText(/Ilmatieteen laitos · Virallinen/)).toBeTruthy();
   });
 
   it("picks the first supported language from the browser list and uses Swedish unit summaries", async () => {

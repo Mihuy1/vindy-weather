@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
-import type { WarningsResponse } from "@vindy/api";
-import { SOURCE_NAMES, warningsSource, WARNINGS_MAX_AGE, type SourceId, type Warning, type WarningsSource } from "@vindy/core";
+import type { RadarResponse, WarningsResponse } from "@vindy/api";
+import { radarSource, SOURCE_NAMES, warningsSource, WARNINGS_MAX_AGE, type SourceId, type Warning, type WarningsSource } from "@vindy/core";
 import { Fragment, useCallback } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -11,6 +11,7 @@ import { DailyForecast } from "../components/DailyForecast.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
 import { HourlyChart } from "../components/HourlyChart.tsx";
 import { HourlyStrip } from "../components/HourlyStrip.tsx";
+import { RadarCard, type RadarState } from "../components/RadarCard.tsx";
 import { SourceBadge } from "../components/SourceBadge.tsx";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { Warnings, type WarningsState } from "../components/Warnings.tsx";
@@ -18,7 +19,7 @@ import { useCurrentLocationStatus, useServices, useFormatter, useUiLanguage } fr
 import { useMinuteClock } from "../clock.ts";
 import { usePlaceName } from "../placeName.ts";
 import { usePullToRefresh } from "../pullToRefresh.ts";
-import { forecastQuery, removeUnusedForecastQuery, warningsQuery } from "../query.ts";
+import { forecastQuery, radarQuery, removeUnusedForecastQuery, warningsQuery } from "../query.ts";
 import { SOURCE_WRAPPER } from "../sources.ts";
 import { useLargerScreen } from "../viewport.ts";
 import type { Place } from "../store/places.ts";
@@ -66,6 +67,14 @@ function warningsState(
   return data ? { kind: "shown", warnings: data.warnings } : { kind: "none" };
 }
 
+function radarState(country: string, query: UseQueryResult<RadarResponse>, now: Date): RadarState {
+  const data = query.data;
+  const fresh = data !== undefined && now.getTime() < Date.parse(data.expiresAt);
+  const failed = query.isError || query.fetchStatus === "paused";
+  if (failed && !fresh) return { kind: "unavailable", source: radarSource(country) };
+  return data ? { kind: "shown", radar: data } : { kind: "loading" };
+}
+
 export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning }: PlacePageProps) {
   const { t } = useTranslation();
   const { api, now, places, currentLocation } = useServices();
@@ -79,12 +88,14 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
   const lang = useUiLanguage();
   const placeName = usePlaceName(place);
   const warnings = useQuery(warningsQuery(api, now, place, lang));
+  const radar = useQuery(radarQuery(api, now, place.country));
   const refresh = () => void forecast.refetch();
   const refetchForecast = forecast.refetch;
   const refetchWarnings = warnings.refetch;
+  const refetchRadar = radar.refetch;
   const refreshAll = useCallback(
-    () => Promise.all([refetchForecast(), placeWarningsSource && refetchWarnings()]),
-    [refetchForecast, refetchWarnings, placeWarningsSource],
+    () => Promise.all([refetchForecast(), placeWarningsSource && refetchWarnings(), refetchRadar()]),
+    [refetchForecast, refetchWarnings, refetchRadar, placeWarningsSource],
   );
   const pullRef = usePullToRefresh(refreshAll);
   const data = forecast.data;
@@ -179,6 +190,12 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
           now={clock}
         />
       )}
+      <RadarCard
+        key={`${place.coordinates.lat},${place.coordinates.lon}`}
+        state={radarState(place.country, radar, clock)}
+        center={place.coordinates}
+        timeZone={place.timeZone}
+      />
     </>
   );
 
