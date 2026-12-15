@@ -31,4 +31,10 @@ The free Cloudflare "quick tunnel" address changes every time it restarts, which
 
 ## Alternative: Cloudflare Workers
 
-The same app also deploys as a single Cloudflare Worker, with no machine needed. See [architecture.md](architecture.md#deployment). Set `CONTACT` as a Worker variable.
+The same app also deploys as a single Cloudflare Worker, with no machine needed. See [architecture.md](architecture.md#deployment). Set `CONTACT` as a Worker variable or secret.
+
+```sh
+pnpm build                                                  # build the web app assets
+pnpm --filter @vindy/api exec wrangler secret put CONTACT   # once (or set as a Worker variable)
+pnpm --filter @vindy/api exec wrangler deploy               # deploy or update the Worker
+```
