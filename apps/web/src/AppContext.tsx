@@ -5,6 +5,7 @@ import type { CurrentLocation, CurrentLocationStatus } from "./currentLocation.t
 import { createFormatter, formattingLocale, resolveUnits, type Formatter } from "./format.ts";
 import { currentUiLanguage, type UiLanguage } from "./i18n/index.ts";
 import type { Navigation, Screen } from "./navigation.ts";
+import type { RadarMapRenderer } from "./radar/renderer.ts";
 import type { PlacesState, PlacesStore } from "./store/places.ts";
 
 export interface AppServices {
@@ -16,6 +17,7 @@ export interface AppServices {
   timeZone: () => string;
   navigation: Navigation;
   currentLocation: CurrentLocation;
+  radarMap: RadarMapRenderer;
 }
 
 export const AppContext = createContext<AppServices | null>(null);

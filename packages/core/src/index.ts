@@ -12,12 +12,16 @@ export type {
   PlaceRef,
   PlaceSearchResponse,
   PlaceSearchResult,
+  RadarAdapter,
+  RadarFrame,
+  RadarSourceId,
   ReverseGeocodeResponse,
   ReverseGeocodeResult,
   SourceAdapter,
   SourceForecast,
   SourceId,
   SourceKind,
+  SourceRadar,
   SourceWarning,
   SourceWarnings,
   UiLanguage,
@@ -45,6 +49,8 @@ export { parseNominatimReverse } from "./nominatim/parse.ts";
 export { fmi } from "./fmi/fmi.ts";
 export { FMI_ATTRIBUTION } from "./fmi/attribution.ts";
 export { FMI_WARNINGS_URL, fmiWarnings } from "./fmi/warnings.ts";
+export { FMI_RADAR_URL, fmiRadar } from "./fmi/radar.ts";
+export { FMI_RADAR_LAYER, fmiRadarTileUrlTemplate, parseFmiRadar } from "./fmi/radar-parse.ts";
 export { WARNINGS_MAX_AGE, warningInLanguage, warningsAt, warningsExpiry } from "./warnings.ts";
 export { openmeteo } from "./openmeteo/openmeteo.ts";
 export { OPEN_METEO_ATTRIBUTION, OPEN_METEO_GEOCODING_ATTRIBUTION } from "./openmeteo/attribution.ts";
@@ -84,4 +90,8 @@ export { METEOALARM_COUNTRIES, METEOALARM_WRAPPER, meteoalarmWarningsSource } fr
 export type { MeteoalarmCountry } from "./meteoalarm/countries.ts";
 export { METEOALARM_WARNINGS, meteoalarmFeedUrl } from "./meteoalarm/warnings.ts";
 export { ALL_SOURCES, SOURCE_NAMES, coveringSources, defaultSource, hasNationalSource } from "./sources.ts";
-export { nationalSource, warningsSource } from "./policy.ts";
+export { nationalSource, radarSource, warningsSource } from "./policy.ts";
+export { RADAR_MAX_AGE, RADAR_SOURCE_NAMES } from "./radar.ts";
+export { LIBREWXR_ATTRIBUTION } from "./librewxr/attribution.ts";
+export { LIBREWXR_RADAR_URL, librewxr } from "./librewxr/librewxr.ts";
+export { parseLibreWxrRadar } from "./librewxr/parse.ts";

@@ -1,6 +1,7 @@
 import type { Warning } from "@vindy/core";
 import type { ReactNode } from "react";
 import { usePlaces, useScreen, useServices } from "./AppContext.tsx";
+import { RadarFullscreen } from "./components/RadarFullscreen.tsx";
 import { WarningSheet } from "./components/WarningSheet.tsx";
 import type { Screen } from "./navigation.ts";
 import { AddPlace } from "./screens/AddPlace.tsx";
@@ -27,6 +28,10 @@ export function App() {
 
   function openWarning(place: Place, warning: Warning) {
     navigation.push({ name: "warning", placeId: place.id, warningId: warning.id });
+  }
+
+  function openRadar(place: Place) {
+    navigation.push({ name: "radar", placeId: place.id });
   }
 
   function onPlaceRemoved() {
@@ -79,13 +84,20 @@ export function App() {
     />
   );
 
+  const radarPlace = screen.name === "radar" ? places.find((entry) => entry.id === screen.placeId) : undefined;
+  const radarOverlay = radarPlace && (
+    <RadarFullscreen key={radarPlace.id} place={radarPlace} onClose={() => navigation.back()} />
+  );
+  const overlay = warningSheet || radarOverlay;
+
   if (largerScreen) {
     return (
       <LargerScreenShell
         content={content}
         onChangeSource={openSourcePicker}
         onOpenWarning={openWarning}
-        overlay={warningSheet}
+        onOpenRadar={openRadar}
+        overlay={overlay}
       />
     );
   }
@@ -97,8 +109,9 @@ export function App() {
         onOpenSettings={() => navigation.push({ name: "settings" })}
         onChangeSource={openSourcePicker}
         onOpenWarning={openWarning}
+        onOpenRadar={openRadar}
       />
-      {warningSheet}
+      {overlay}
     </>
   );
 }

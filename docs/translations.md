@@ -26,7 +26,7 @@ Vindy Weather's own text comes in English, Finnish, Swedish and Norwegian Bokmå
 - **Swedish:** SMHI's symbols (https://www.smhi.se/kunskapsbanken/meteorologi/vaderprognoser/vad-betyder-smhis-vadersymboler) and weather words (https://www.smhi.se/kunskapsbanken/meteorologi/vaderprognoser/vadersprak-vad-betyder-orden), SMHI's warnings API (headings *Vad händer?* and *Vad ska jag tänka på?*), FMI's Swedish symbols (https://sv.ilmatieteenlaitos.fi/vadersymbolerna), Klart.se and Foreca.se.
 - **Norwegian:** Yr's own interface text (https://www.yr.no/nb), MET Norway's weather symbol legend, Varsom's *farevarsel* wording, and SNL for *underkjølt regn*.
 
-Not yet checked by a native speaker: Swedish and Norwegian. The least certain terms are *Dis* (haze), *Damm*/*Støv* (dust), *Hagelskurar*/*Haglbyger* (hail showers), and the Finnish *Utua* (haze; *Auerta* is the technical term).
+Not yet checked by a native speaker: Swedish and Norwegian (including radar labels). The least certain terms are *Dis* (haze), *Damm*/*Støv* (dust), *Hagelskurar*/*Haglbyger* (hail showers), and the Finnish *Utua* (haze; *Auerta* is the technical term).
 
 ## Current terms
 
@@ -78,6 +78,9 @@ Not yet checked by a native speaker: Swedish and Norwegian. The least certain te
 | Yellow warning | Yellow warning | Keltainen varoitus | Gul varning | Gult farevarsel |
 | What to expect | What to expect | Odotettavissa | Vad händer? | Hva du kan vente |
 | What to do | What to do | Toimintaohjeet | Vad ska jag tänka på? | Hva du bør gjøre |
+| Radar map title | Rain radar | Sadetutka | Nederbördsradar | Nedbørsradar |
+| Radar loop play | Play radar loop | Toista tutka-animaatio | Spela upp radaranimationen | Spill av radaranimasjonen |
+| Radar legend, light to heavy | Light / Heavy | Heikko / Voimakas | Lätt / Kraftig | Lett / Kraftig |
 | Until further notice | Until further notice | Toistaiseksi | Tills vidare | Inntil videre |
 | Official | Official · {{country}} | Virallinen · {{country}} | Officiell · {{country}} | Offisiell · {{country}} |
 | Aggregator | Aggregator | Useita malleja | Flera modeller | Flere modeller |

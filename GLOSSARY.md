@@ -147,7 +147,7 @@ _Avoid_: locale, app language, display language
 ### Radar
 
 **Radar source**:
-The service that supplies radar frames for a place: an official radar when one covers the place, otherwise a global radar composite. Chosen automatically from the place's country and coordinates, independently of the place source.
+The service that supplies radar frames for a place: an official radar when one covers the place, otherwise a global radar composite. Chosen automatically from the place's country, independently of the place source.
 _Avoid_: radar provider, radar API
 
 **Radar map**:

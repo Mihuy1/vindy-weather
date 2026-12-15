@@ -11,23 +11,26 @@ import { DailyForecast } from "../components/DailyForecast.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
 import { HourlyChart } from "../components/HourlyChart.tsx";
 import { HourlyStrip } from "../components/HourlyStrip.tsx";
+import { RadarCard, radarState } from "../components/RadarCard.tsx";
 import { SourceBadge } from "../components/SourceBadge.tsx";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { Warnings, type WarningsState } from "../components/Warnings.tsx";
-import { useCurrentLocationStatus, useServices, useFormatter, useUiLanguage } from "../AppContext.tsx";
+import { useCurrentLocationStatus, useScreen, useServices, useFormatter, useUiLanguage } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { usePlaceName } from "../placeName.ts";
 import { usePullToRefresh } from "../pullToRefresh.ts";
-import { forecastQuery, removeUnusedForecastQuery, warningsQuery } from "../query.ts";
+import { forecastQuery, radarQuery, removeUnusedForecastQuery, warningsQuery } from "../query.ts";
 import { SOURCE_WRAPPER } from "../sources.ts";
 import { useLargerScreen } from "../viewport.ts";
 import type { Place } from "../store/places.ts";
 
 export interface PlacePageProps {
   place: Place;
+  isActive?: boolean | undefined;
   onOpenSettings?: () => void;
   onChangeSource: () => void;
   onOpenWarning?: ((warning: Warning) => void) | undefined;
+  onOpenRadar?: (() => void) | undefined;
 }
 
 function isNotCovered(error: unknown): error is ApiError {
@@ -66,8 +69,16 @@ function warningsState(
   return data ? { kind: "shown", warnings: data.warnings } : { kind: "none" };
 }
 
-export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning }: PlacePageProps) {
+export function PlacePage({
+  place,
+  isActive = true,
+  onOpenSettings,
+  onChangeSource,
+  onOpenWarning,
+  onOpenRadar,
+}: PlacePageProps) {
   const { t } = useTranslation();
+  const radarOpen = useScreen().name === "radar";
   const { api, now, places, currentLocation } = useServices();
   const queryClient = useQueryClient();
   const { accessOff } = useCurrentLocationStatus();
@@ -79,12 +90,14 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
   const lang = useUiLanguage();
   const placeName = usePlaceName(place);
   const warnings = useQuery(warningsQuery(api, now, place, lang));
+  const radar = useQuery(radarQuery(api, now, place.country));
   const refresh = () => void forecast.refetch();
   const refetchForecast = forecast.refetch;
   const refetchWarnings = warnings.refetch;
+  const refetchRadar = radar.refetch;
   const refreshAll = useCallback(
-    () => Promise.all([refetchForecast(), placeWarningsSource && refetchWarnings()]),
-    [refetchForecast, refetchWarnings, placeWarningsSource],
+    () => Promise.all([refetchForecast(), placeWarningsSource && refetchWarnings(), refetchRadar()]),
+    [refetchForecast, refetchWarnings, refetchRadar, placeWarningsSource],
   );
   const pullRef = usePullToRefresh(refreshAll);
   const data = forecast.data;
@@ -179,6 +192,15 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
           now={clock}
         />
       )}
+      <RadarCard
+        key={`${place.coordinates.lat},${place.coordinates.lon}`}
+        state={radarState(place.country, radar, clock)}
+        center={place.coordinates}
+        timeZone={place.timeZone}
+        isActive={isActive}
+        isCovered={radarOpen}
+        onExpand={onOpenRadar}
+      />
     </>
   );
 

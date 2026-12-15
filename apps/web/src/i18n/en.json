@@ -76,6 +76,22 @@
     "intervalEveryHours": "Every {{hours}} hours",
     "intervalsRegion": "{{day}} forecast intervals"
   },
+  "radar": {
+    "title": "Rain radar",
+    "play": "Play radar loop",
+    "pause": "Pause radar loop",
+    "map": "Rain radar map",
+    "frameTime": "Radar image time",
+    "loading": "Loading radar…",
+    "unavailable": "Radar unavailable · {{source}}",
+    "expand": "Expand rain radar map",
+    "close": "Close rain radar map",
+    "recenter": "Re-centre map",
+    "scrubber": "Radar image",
+    "legend": "Precipitation intensity:",
+    "light": "Light",
+    "heavy": "Heavy"
+  },
   "warnings": {
     "title": "Warnings",
     "level": {
@@ -243,7 +259,9 @@
       "geonames": "GeoNames",
       "openstreetmap": "OpenStreetMap",
       "meteocons": "Meteocons",
-      "tailte": "Tailte Éireann"
+      "tailte": "Tailte Éireann",
+      "librewxr": "LibreWXR",
+      "openfreemap": "OpenFreeMap"
     },
     "uses": {
       "officialForecasts": "Official forecasts · {{country}}",
@@ -254,7 +272,9 @@
       "placeSearch": "Place names in search",
       "currentLocation": "Names for your current location",
       "weatherIcons": "Weather icons",
-      "irishCountyBoundaries": "County boundaries for warnings in Ireland, simplified from the original"
+      "irishCountyBoundaries": "County boundaries for warnings in Ireland, simplified from the original",
+      "radarComposite": "Radar map outside Finland, a composite of official radar networks such as EUMETNET OPERA and NOAA MRMS",
+      "mapTiles": "Background map for the radar map"
     }
   },
   "location": {

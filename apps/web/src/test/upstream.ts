@@ -17,7 +17,9 @@ export type UpstreamService =
   | "metie"
   | "metieWarnings"
   | "openmeteo"
-  | "nominatim";
+  | "nominatim"
+  | "fmiRadar"
+  | "librewxr";
 
 export interface FakeUpstream {
   fetch: typeof globalThis.fetch;
@@ -54,6 +56,10 @@ function serviceOf(url: URL): UpstreamService {
       return "openmeteo";
     case "nominatim.openstreetmap.org":
       return "nominatim";
+    case "openwms.fmi.fi":
+      return "fmiRadar";
+    case "api.librewxr.net":
+      return "librewxr";
     default:
       throw new Error(`The fake upstream has no saved responses for ${url.hostname}`);
   }

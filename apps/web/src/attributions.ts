@@ -2,6 +2,7 @@ import {
   BRIGHT_SKY_WRAPPER,
   DWD_ATTRIBUTION,
   FMI_ATTRIBUTION,
+  LIBREWXR_ATTRIBUTION,
   METEOALARM_COUNTRIES,
   METEOALARM_WRAPPER,
   meteoalarmWarningsSource,
@@ -24,7 +25,13 @@ import {
   type WarningsSourceId,
 } from "@vindy/core";
 
-export type ServiceUse = "placeSearch" | "currentLocation" | "weatherIcons" | "irishCountyBoundaries";
+export type ServiceUse =
+  | "placeSearch"
+  | "currentLocation"
+  | "weatherIcons"
+  | "irishCountyBoundaries"
+  | "radarComposite"
+  | "mapTiles";
 
 interface Credits {
   credits: readonly Attribution[];
@@ -34,7 +41,7 @@ interface Credits {
 export type Credited =
   | ({ kind: "source"; id: SourceId } & Credits)
   | ({ kind: "warnings" } & WarningsSource & Credits)
-  | ({ kind: "service"; id: "geonames" | "openstreetmap" | "meteocons" | "tailte"; use: ServiceUse } & Credits);
+  | ({ kind: "service"; id: "geonames" | "openstreetmap" | "meteocons" | "tailte" | "librewxr" | "openfreemap"; use: ServiceUse } & Credits);
 
 export const GEONAMES_ATTRIBUTION: Attribution = {
   text: "GeoNames, CC BY 4.0",
@@ -44,6 +51,22 @@ export const GEONAMES_ATTRIBUTION: Attribution = {
 export const METEOCONS_ATTRIBUTION: Attribution = {
   text: "MIT License",
   url: "https://github.com/basmilius/weather-icons",
+};
+
+export const OPENSTREETMAP_ATTRIBUTION: Attribution = {
+  text: "OpenStreetMap",
+  url: "https://www.openstreetmap.org/copyright",
+};
+
+export const OPENFREEMAP_ATTRIBUTIONS: readonly Attribution[] = [
+  { text: "OpenFreeMap", url: "https://openfreemap.org/" },
+  { text: "© OpenMapTiles", url: "https://www.openmaptiles.org/" },
+  { text: "© OpenStreetMap contributors", url: OPENSTREETMAP_ATTRIBUTION.url },
+];
+
+export const LIBREWXR_LICENCE_ATTRIBUTION: Attribution = {
+  text: "CC BY 4.0",
+  url: "https://creativecommons.org/licenses/by/4.0/",
 };
 
 export const BRIGHT_SKY_ATTRIBUTION: Attribution = {
@@ -81,6 +104,13 @@ export const CREDITED: readonly Credited[] = [
     credits: [TAILTE_EIREANN_ATTRIBUTION],
     notes: [TAILTE_EIREANN_DISCLAIMER],
   },
+  {
+    kind: "service",
+    id: "librewxr",
+    use: "radarComposite",
+    credits: [LIBREWXR_ATTRIBUTION, LIBREWXR_LICENCE_ATTRIBUTION],
+  },
+  { kind: "service", id: "openfreemap", use: "mapTiles", credits: OPENFREEMAP_ATTRIBUTIONS },
   { kind: "service", id: "geonames", use: "placeSearch", credits: [GEONAMES_ATTRIBUTION] },
   { kind: "service", id: "openstreetmap", use: "currentLocation", credits: [NOMINATIM_ATTRIBUTION] },
   { kind: "service", id: "meteocons", use: "weatherIcons", credits: [METEOCONS_ATTRIBUTION] },

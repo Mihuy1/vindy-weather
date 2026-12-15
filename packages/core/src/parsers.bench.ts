@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, test } from "vitest";
 import { parseBrightSkyForecast } from "./dwd/parse.ts";
 import { parseFmiForecast } from "./fmi/parse.ts";
+import { parseFmiRadar } from "./fmi/radar-parse.ts";
 import { parseFmiWarnings } from "./fmi/warnings-parse.ts";
 import { METEOALARM_COUNTRIES } from "./meteoalarm/countries.ts";
 import { parseMeteoalarmWarnings } from "./meteoalarm/warnings-parse.ts";
@@ -17,6 +18,7 @@ import { warningsAt } from "./warnings.ts";
 const fixture = (path: string) => readFileSync(new URL(`../fixtures/${path}`, import.meta.url), "utf8");
 
 const helsinki = fixture("fmi/helsinki.xml");
+const fmiRadarCapabilities = fixture("fmi-radar/capabilities.xml");
 const fmiWarningsFeed = fixture("fmi-warnings/feed.xml");
 const estonia = METEOALARM_COUNTRIES.find((entry) => entry.country === "EE")!;
 const meteoalarmEstoniaFeed = fixture(`meteoalarm/${estonia.feed}.json`);
@@ -98,6 +100,14 @@ describe("warnings parsers", () => {
     const now = new Date("2020-06-10T19:00:00Z");
     await bench("nationwide warning, filtered for Belfast outside all 26 counties", () => {
       warningsAt(parseMetieWarnings(metieNationwideFeed), { lat: 54.5973, lon: -5.9301 }, now);
+    }).run();
+  });
+});
+
+describe("radar parsers", () => {
+  test("FMI", async ({ bench }) => {
+    await bench("WMS capabilities", () => {
+      parseFmiRadar(fmiRadarCapabilities, times);
     }).run();
   });
 });

@@ -1,4 +1,4 @@
-import type { SourceId, WarningsSourceId } from "./types.ts";
+import type { RadarSourceId, SourceId, WarningsSourceId } from "./types.ts";
 
 export class OutOfCoverageError extends Error {
   override name = "OutOfCoverageError";
@@ -11,8 +11,12 @@ export class OutOfCoverageError extends Error {
 
 export class SourceUnavailableError extends Error {
   override name = "SourceUnavailableError";
-  readonly source: SourceId | WarningsSourceId;
-  constructor(source: SourceId | WarningsSourceId, message = `${source} isn't responding`, options?: { cause?: unknown }) {
+  readonly source: SourceId | WarningsSourceId | RadarSourceId;
+  constructor(
+    source: SourceId | WarningsSourceId | RadarSourceId,
+    message = `${source} isn't responding`,
+    options?: { cause?: unknown },
+  ) {
     super(message, options);
     this.source = source;
   }
