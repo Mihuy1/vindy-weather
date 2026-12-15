@@ -546,11 +546,12 @@ There is no published standard for turning hourly source symbols into one daily 
 
 ## Rain radar (for the post-v1 radar map)
 
-> Checked 2026-11-23 with live requests. Target: MapLibre GL JS, current rain plus a loop of about the last 30 minutes.
+> Checked 2026-11-23 with live requests; LibreWXR and RainViewer re-probed 2026-12-15. Target: MapLibre GL JS, observed radar loop of about the last hour.
 
 | Source | Coverage | Steps / history | Format | CORS | Terms |
 |---|---|---|---|---|---|
-| RainViewer | Global | 10 min / 2 h | XYZ PNG tiles, **max zoom 7** on free tier | `*`, no key | **"Personal and educational use only"**, link attribution. Free tier cut on 2026-01-01 (no nowcast, one color scheme). https://www.rainviewer.com/api/transition-faq.html |
+| LibreWXR | Global (EUMETNET OPERA in Europe, NOAA MRMS in US, ECCC, JMA, etc. + satellite/ECMWF where no ground radar exists) | 10 min / 2 h past (+ 1 h nowcast, unused) | RainViewer-v2-compatible XYZ PNG tiles (`api.librewxr.net/public/weather-maps.json`), high zoom (verified zoom 10+) | `*`, no key | **CC BY 4.0** (commercial OK with attribution; CC BY-SA 4.0 caveat on Italian DPC tiles). FOSS (AGPL-3.0 self-hostable). Public instance is best-effort with no SLA |
+| RainViewer | Global | 10 min / 2 h | XYZ PNG tiles, **max zoom 7** on free tier | `*`, no key | **"Personal and educational use only"**, link attribution. Free tier cut on 2026-01-01 (no nowcast, Universal Blue only, 100 req/min/IP). https://www.rainviewer.com/api/transition-faq.html |
 | FMI WMS | Finland | 5 min / 7 days | WMS 1.3.0, works in EPSG:3857 (`{bbox-epsg-3857}` source). Layers `Radar:suomi_dbz_eureffin`, `suomi_rr_eureffin` | `*` | CC BY 4.0. **Unverified:** WMS rate limits |
 | SMHI | Sweden | 5 min / about 24 h | Single-frame PNG/GeoTIFF in SWEREF99, HDF5. **No tiles** | `*` | CC BY 4.0 |
 | MET Norway Radar 2.0 | Nordics / Norway | 10 min / 3 h+ | RGB PNG, Lambert projection, no transparency. **Not usable as an overlay** | `*`, User-Agent required | NLOD / CC BY |
@@ -561,5 +562,5 @@ There is no published standard for turning hourly source symbols into one daily 
 | Italy DPC WMTS | Italy (and San Marino) | 5 min | WMTS/TMS/WMS (`radar-geowebcache.protezionecivile.it`, layers `radar:vmi`, `radar:sri`, `EPSG:900913`) | **No** (needs backend proxy) | CC BY-SA 4.0 |
 | Greece EMY WMS | Greece | **Unverified** | WMS 1.3.0 (`api.emy.gr/api/cms/layer`, layers `radar:radar_cmax`, `radar:radar_sri`, `EPSG:3857`) | `*` | **Unverified** (website terms require HNMS/EMY attribution) |
 
-- Only RainViewer covers all four v1 countries with a national source from one source, but it's blurry at city scale and its terms have tightened twice in about a year. Keep it behind an adapter.
-- Sharp radar is easy in Finland (FMI WMS) and the US (IEM tiles). Sweden and Norway at high resolution need an offline tiling job, which can't run on Workers.
+- **LibreWXR** (`api.librewxr.net`, probe 2026-12-15) returns `version: "2.0"` JSON with 12 past frames (2 h, 10-min steps) and 6 nowcast frames, `access-control-allow-origin: *` and `cache-control: public, max-age=300` on tiles, behind Cloudflare. Tiles at zoom 8 and zoom 10 returned HTTP 200. Chosen as the global fallback radar source behind an adapter ([ADR 0016](adr/0016-hybrid-radar-sources-and-direct-tile-loading.md)).
+- Sharp 5-minute direct radar is easy in Finland (FMI WMS `Radar:suomi_rr_eureffin`, 500 m), Germany (DWD WMS `dwd:Niederschlagsradar`, 1 km) and the US (NOAA ImageServer). Sweden and Norway at high resolution directly from SMHI/MET Norway would need an offline tiling job, which can't run on Workers, so they use LibreWXR (which composites EUMETNET OPERA).

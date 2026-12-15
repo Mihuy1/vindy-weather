@@ -13,7 +13,7 @@
                   └──────────────────────────────────────────────────────────────────────────┘
                   Runs as: Docker on the laptop (main)  |  Cloudflare Worker (alternative)
 
- Browser ──▶ FMI WMS / NOAA ImageServer     (radar tiles loaded directly, after v1)
+ Browser ──▶ FMI WMS / LibreWXR / OpenFreeMap (radar and basemap tiles loaded directly)
 ```
 
 ## Repo layout
@@ -159,8 +159,9 @@ Hono, with requests validated by zod through `@hono/zod-validator`. The frontend
 | `GET /api/search?q&lang`           | Place search through Open-Meteo geocoding, results include each place's time zone |
 | `GET /api/place?id&lang`           | A saved place's name in the UI language, through Open-Meteo geocoding      |
 | `GET /api/reverse?lat&lon&lang`    | The current location's name and country, through Nominatim (OpenStreetMap) |
+| `GET /api/radar?country`           | Radar source, available observed radar frames (last ~1 h), tile URL templates and attribution |
 
-**Every forecast, warnings, search and reverse geocoding request goes through the backend.** The browser never calls a weather source directly, except radar tiles after v1.
+**Every forecast, warnings, search, reverse geocoding and radar metadata request goes through the backend.** The browser loads radar and basemap tiles directly from the radar source and OpenFreeMap ([ADR 0016](adr/0016-hybrid-radar-sources-and-direct-tile-loading.md)).
 
 ### Forecast route
 
@@ -217,6 +218,16 @@ Gives the current location its name and country. Open-Meteo's geocoding can't do
 - A response with no `country_code` (the open sea) or Nominatim's "Unable to geocode" returns HTTP 422 `{ error: "No place found here" }`, and that answer is cached too. Nominatim being down, timing out or sending something unparseable returns 502 `{ error: "Nominatim isn't responding" }` with no `source` field, because Nominatim isn't a weather source. Anything else is 500, as in the other routes.
 - The **`NOMINATIM_URL`** setting defaults to the public server. An operator can point it at their own Nominatim, or set it empty to turn the route off, which the OSMF policy requires to be possible without a software update. Turned off, it returns HTTP 404 `{ error }`, and the app then tells the user that current location isn't available on this instance and doesn't add one.
 - The current location's time zone is the device's (`Intl.DateTimeFormat().resolvedOptions().timeZone`). Nominatim returns none, and the device is physically at that location.
+
+### Radar route
+
+- `GET /api/radar?country`: `country` (two-letter ISO 3166-1 alpha-2, case-insensitive) required; invalid queries return HTTP 400 with `{ error }`.
+- Picks the place's **radar source** via `radarSource(country)` in `packages/core`: `fmi` for `FI`, `librewxr` everywhere else ([ADR 0016](adr/0016-hybrid-radar-sources-and-direct-tile-loading.md)).
+- Fetches and parses the source's available observed **radar frames** for about the last hour (`RadarAdapter` in `packages/core`, tested against saved real responses):
+  - **FMI:** `openwms.fmi.fi/geoserver/Radar/wms?service=WMS&version=1.3.0&request=GetCapabilities` (or layer-scoped capabilities), reading the `TIME` dimension for `Radar:suomi_rr_eureffin` (5-minute steps) and building `{bbox-epsg-3857}` WMS `GetMap` tile URL templates.
+  - **LibreWXR:** `https://api.librewxr.net/public/weather-maps.json`, reading `radar.past` (10-minute steps, ignoring `nowcast`) and building XYZ tile URL templates with Universal Blue (`id: 2`).
+- Cached in the backend `Cache` under `radar:{source}` with a **5-minute** expiry (`RADAR_MAX_AGE`) and in-flight deduplication; expired entries are never served.
+- Returns `{ source, frames: [{ time, urlTemplate }], tileSize, attribution, fetchedAt, expiresAt }`. `SourceUnavailableError` maps to HTTP 502 with `{ error, source }`, matching the forecast and warnings routes.
 
 ### Deployment interfaces
 
@@ -325,9 +336,16 @@ Layout and behaviour follow [mockups/app.html](mockups/app.html) (its icons are 
 - Every icon has a translated text label (the condition name), and wind arrows say the direction in words ("from southwest"). Text meets WCAG AA contrast in light and dark. Places can be reordered with move up and down buttons as well as by dragging. Everything works with the keyboard.
 - v1 is laid out for phones, and on a wide screen it shows the phone layout centred. To make a larger-screen layout easy later, each screen's parts (place header, current conditions, hourly strip, daily forecast, places list, settings) are self-contained components that size to their container, not to the viewport, using container queries rather than media queries. They don't know which screen holds them, so a desktop layout can put the places list beside the forecast without rewriting them.
 
+### Radar map
+
+- Lazy-loaded **MapLibre GL JS** (`React.lazy` / dynamic `import()`) with **OpenFreeMap** muted light and dark vector styles following the system theme. MapLibre and the loop playback controller attach via a ref callback (no `useEffect`).
+- **Radar metadata** uses TanStack Query keyed by `radarSource(place.country)`, with `staleTime` from `expiresAt` (`RADAR_MAX_AGE`, 5 minutes), refreshed on the same triggers as forecasts and warnings (open, foreground, pull-to-refresh) with no background polling and **no offline persistence**.
+- **Compact card** sits at the bottom of the place page (below the daily forecast, above the attribution footer) as a self-contained component so it can be moved easily. Pan and zoom are locked so it never fights phone scrolling or horizontal place-swiping; it shows the latest frame static with a Play/Pause button, local frame timestamp, compact credit (`FMI · OpenStreetMap` or `LibreWXR · OpenStreetMap`), and an Expand button (tapping the map also expands).
+- **Fullscreen radar map** opens as a full-viewport overlay pushed onto browser history (`navigation.ts`, so phone back and `Esc` close it). Autoplays the radar loop by preloading the frames as MapLibre raster layers and toggling `raster-opacity`, with full pan/zoom, Play/Pause, timeline scrubber with local frame time, re-centre button, close button, compact Light → Heavy intensity legend, and attribution.
+- **Offline or error:** shows a quiet "Radar unavailable" line rather than stale rain or silent failover to another radar source. Full credits for LibreWXR (CC BY 4.0 and underlying radar networks) and OpenFreeMap live on the Attributions screen.
+
 ### Other
 - Browsers: iOS Safari 16.4 or later, plus current Chrome, Edge and Firefox.
-- After v1, the radar map uses MapLibre GL JS with FMI WMS / NOAA ImageServer as raster sources, loaded directly by the browser (both allow cross-origin requests).
 
 ## Deployment
 

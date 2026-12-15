@@ -146,8 +146,12 @@ _Avoid_: locale, app language, display language
 
 ### Radar
 
+**Radar source**:
+The service that supplies radar frames for a place: an official radar when one covers the place, otherwise a global radar composite. Chosen automatically from the place's country and coordinates, independently of the place source.
+_Avoid_: radar provider, radar API
+
 **Radar map**:
-The map screen showing where it's raining, drawn from the place source's radar.
+The map showing where it's precipitating, drawn from the place's radar source — shown compact on the place page and expandable to fullscreen.
 _Avoid_: rain map (fine in the app's own text, not in docs)
 
 **Radar frame**:
@@ -155,7 +159,7 @@ One radar image at one moment.
 _Avoid_: tile set, snapshot
 
 **Radar loop**:
-The radar frames from about the last 30 minutes up to the latest, played in order.
+The observed radar frames from about the last hour up to the latest, played in order.
 _Avoid_: animation, timeline
 
 ### Freshness

@@ -89,11 +89,11 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 
 1. **Layout for larger screens.** From a window about 1024px wide (desktops, laptops, iPad in landscape), the place's forecast sits in one centred column of at most about 1040px, with places reached through **place tabs** across the top (the default) or a **place sidebar**, chosen in settings. All 48 hours fit in one chart, hovering or tapping it shows one hour in full, and clicking a day shows its forecast intervals. Phones keep the swipeable pages. Screen layout: [mockups/desktop.html](mockups/desktop.html).
 2. **Push notifications for warnings** on the user's places, using Web Push. The instance stores the push subscription and rounded coordinates, and deletes them when notifications are turned off.
-3. **Radar map** with a radar loop of about the last 30 minutes up to the latest radar frame. Radar comes from **the place source**, and only if that source offers map-ready radar. At launch:
-   - **FMI** (WMS)
-   - **NWS/NOAA** (official ImageServer)
+3. **Radar map** with a **radar loop** of about the last hour of observed **radar frames** (no future nowcast). Each place's **radar source** is chosen automatically from its country, independently of the place source ([ADR 0016](adr/0016-hybrid-radar-sources-and-direct-tile-loading.md)):
+   - **FMI** (`Radar:suomi_rr_eureffin` WMS, 5-minute steps) for Finland (`FI`)
+   - **LibreWXR** (10-minute steps, CC BY 4.0) everywhere else
 
-   For any other source, the map is hidden.
+   The radar map sits as a compact card at the bottom of the place page (below the daily forecast, locked against pan/zoom so it doesn't fight scrolling or swiping, showing the latest frame static with Play/Pause) and expands to a fullscreen radar map with full pan/zoom, autoplay loop, scrubber, re-centre button and a compact Light → Heavy intensity legend. Offline or on error, it shows a quiet unavailable notice rather than stale rain or silent failover.
 
 ## 8. Later / maybe
 
@@ -102,8 +102,8 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 - More languages, Norwegian Nynorsk first
 - Observations from the nearest weather station
 - "Rain starting soon" notifications
+- Direct official radar sources for Germany (**DWD** WMS) and the US (**NOAA** ImageServer) behind the same radar adapter interface
 - Radar for SMHI and MET Norway (needs an image-processing job)
-- RainViewer as a radar source
 - MeteoAlarm warnings for countries other than Estonia (France first, once the licence of MeteoAlarm's area-shape file is confirmed)
 - More sources
 - App Store / Play Store releases (the source logic is designed to be reused)
@@ -119,7 +119,7 @@ Decided **not** to do:
 - Analytics or tracking SDKs
 - Estimated, filled-in or blended values when a source lacks a field
 - App Store / Play Store apps and Android install files (APKs) in v1
-- Radar from any source other than the place source, and unofficial radar (e.g. Iowa State Mesonet tiles)
+- Unofficial radar without clear open reuse terms (e.g. Iowa State Mesonet tiles) or personal-only free tiers (e.g. RainViewer)
 - Any feature that costs money to run
 - Built-in tunnelling or exposure of an instance (each operator chooses their own, see [self-hosting.md](self-hosting.md))
 - Rate limiting or abuse protection for public instances in v1

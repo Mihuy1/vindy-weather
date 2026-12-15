@@ -10,7 +10,7 @@ Source of truth for what we're building and why.
 | [sources.md](sources.md) | Facts about each weather and radar source: API, coverage, terms, attribution, quirks | Research, 2026-11-23 |
 | [translations.md](translations.md) | Where the Finnish, Swedish and Norwegian wording comes from, and the rules for changing it | Research, 2026-12-12 |
 | [self-hosting.md](self-hosting.md) | Running your own copy and exposing it | Agreed |
-| [adr/](adr/) | Architecture Decision Records, one file per decision | 0001–0015 |
+| [adr/](adr/) | Architecture Decision Records, one file per decision | 0001–0016 |
 | [mockups/app.html](mockups/app.html) | Screen mock-ups for the web app: layout and behaviour, not final visuals (icons are stand-ins) | Draft, 2026-11-24 |
 | [mockups/warnings.html](mockups/warnings.html) | Warnings on the place page, the warning sheet and the places list | Draft, 2026-11-26 |
 
@@ -31,6 +31,7 @@ Source of truth for what we're building and why.
 13. [0013: Warnings: national feeds are cached whole and filtered by point in core](adr/0013-warnings-national-feeds-cached-whole-point-filtered-in-core.md)
 14. [0014: Warnings and place names follow the UI language when the source has it](adr/0014-warnings-and-place-names-follow-the-ui-language.md)
 15. [0015: Warnings: bundle simplified official boundary polygons for geocode-only feeds](adr/0015-bundled-official-boundary-polygons-for-geocode-warnings.md)
+16. [0016: Radar: automatic hybrid radar sources and direct tile loading](adr/0016-hybrid-radar-sources-and-direct-tile-loading.md)
 
 ## Conventions
 
