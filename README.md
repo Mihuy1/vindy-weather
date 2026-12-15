@@ -4,6 +4,16 @@ A simple, self-hostable weather app. You choose which official weather service y
 
 It's one installable web app for iOS, Android and desktop, with a backend you can run on your own machine or on Cloudflare.
 
+<p align="center">
+  <img src="docs/screenshots/desktop-light.png" alt="Desktop layout with place tabs: Helsinki forecast from FMI with current conditions, two warnings, the 48-hour chart and the 10-day list" width="49%">
+  <img src="docs/screenshots/desktop-dark.png" alt="Desktop layout in dark mode with the place sidebar, showing a warning pill on Helsinki" width="49%">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/mobile-light.png" alt="Phone layout: Helsinki forecast with current conditions, warnings and hourly forecast" width="32%">
+  <img src="docs/screenshots/mobile-dark.png" alt="Phone layout in dark mode" width="32%">
+</p>
+
 - Terms: [GLOSSARY.md](GLOSSARY.md)
 - What it is and isn't: [docs/PRD.md](docs/PRD.md)
 - How it's built: [docs/architecture.md](docs/architecture.md)
