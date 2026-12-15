@@ -323,6 +323,7 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
             return (
               <image
                 key={`icon-${point.time}`}
+                className="condition-icon"
                 href={url}
                 x={x}
                 y={ICON_TOP}
