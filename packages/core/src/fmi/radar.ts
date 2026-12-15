@@ -2,9 +2,9 @@ import { SourceUnavailableError } from "../errors.ts";
 import { RADAR_MAX_AGE } from "../radar.ts";
 import type { FetchContext, RadarAdapter, SourceRadar } from "../types.ts";
 import { FMI_ATTRIBUTION } from "./attribution.ts";
-import { FMI_RADAR_TILE_SIZE, FMI_RADAR_WMS_URL, parseFmiRadar } from "./radar-parse.ts";
+import { FMI_RADAR_LAYER, FMI_RADAR_TILE_SIZE, parseFmiRadar } from "./radar-parse.ts";
 
-export const FMI_RADAR_URL = `${FMI_RADAR_WMS_URL}?service=WMS&version=1.3.0&request=GetCapabilities`;
+export const FMI_RADAR_URL = `https://openwms.fmi.fi/geoserver/Radar/${FMI_RADAR_LAYER}/wms?service=WMS&version=1.3.0&request=GetCapabilities`;
 
 const TIMEOUT_MS = 10_000;
 

@@ -153,13 +153,13 @@ describe("GET /api/radar: response and caching", () => {
 });
 
 describe("GET /api/radar: Finland", () => {
-  it.each(["FI", "fi"])("serves FMI radar for country=%s and other countries keep LibreWXR", async (country) => {
+  it.each(["FI", "fi"])("serves FMI radar for country=%s", async (country) => {
     const { fetch, calls } = upstream(() => new Response(FMI_CAPABILITIES, { status: 200 }));
     const res = await createApp({ config, fetch, now: () => FMI_RECORDED_AT }).request(`/api/radar?country=${country}`);
 
     expect(res.status).toBe(200);
     expect(calls).toEqual([
-      "https://openwms.fmi.fi/geoserver/Radar/wms?service=WMS&version=1.3.0&request=GetCapabilities",
+      "https://openwms.fmi.fi/geoserver/Radar/suomi_rr_eureffin/wms?service=WMS&version=1.3.0&request=GetCapabilities",
     ]);
     const body = (await res.json()) as SourceRadar;
     expect(body).toMatchObject({
@@ -169,7 +169,7 @@ describe("GET /api/radar: Finland", () => {
       expiresAt: new Date(FMI_RECORDED_AT.getTime() + RADAR_MAX_AGE).toISOString(),
     });
     expect(body.frames).toHaveLength(13);
-    expect(body.frames.at(-1)!.urlTemplate).toContain("bbox={bbox-epsg-3857}&time=2026-12-15T13:45:00.000Z");
+    expect(body.frames.at(-1)!.urlTemplate).toContain("bbox={bbox-epsg-3857}&time=2026-12-15T13:50:00.000Z");
   });
 
   it("answers 502 for an FMI outage without falling back to LibreWXR", async () => {
@@ -180,6 +180,24 @@ describe("GET /api/radar: Finland", () => {
     expect(await res.json()).toEqual({ error: "FMI isn't responding", source: "fmi" } satisfies ErrorBody);
     expect(calls).toHaveLength(1);
     expect(calls[0]).toContain("openwms.fmi.fi");
+  });
+
+  it("caches FMI and LibreWXR separately so a cached LibreWXR response is never served to Finland", async () => {
+    const calls: string[] = [];
+    const fetch: typeof globalThis.fetch = async (input) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.includes("openwms.fmi.fi")) return new Response(FMI_CAPABILITIES, { status: 200 });
+      return new Response(WEATHER_MAPS, { status: 200 });
+    };
+    const app = createApp({ config, fetch, now: () => FMI_RECORDED_AT });
+
+    const se = (await (await app.request("/api/radar?country=SE")).json()) as SourceRadar;
+    const fi = (await (await app.request("/api/radar?country=FI")).json()) as SourceRadar;
+
+    expect(se.source).toBe("librewxr");
+    expect(fi.source).toBe("fmi");
+    expect(calls).toHaveLength(2);
   });
 });
 

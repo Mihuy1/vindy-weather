@@ -52,11 +52,11 @@ describe("FMI radar adapter", () => {
     });
     expect(frameTimes(radar)).toHaveLength(13);
     expect(radar.frames[0]).toEqual({
-      time: "2026-12-15T12:45:00.000Z",
+      time: "2026-12-15T12:50:00.000Z",
       urlTemplate:
-        "https://openwms.fmi.fi/geoserver/Radar/wms?service=WMS&version=1.3.0&request=GetMap&layers=Radar:suomi_rr_eureffin&styles=&format=image/png&transparent=true&crs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}&time=2026-12-15T12:45:00.000Z",
+        "https://openwms.fmi.fi/geoserver/Radar/wms?service=WMS&version=1.3.0&request=GetMap&layers=Radar:suomi_rr_eureffin&styles=&format=image/png&transparent=true&crs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}&time=2026-12-15T12:50:00.000Z",
     });
-    expect(radar.frames.at(-1)!.time).toBe("2026-12-15T13:45:00.000Z");
+    expect(radar.frames.at(-1)!.time).toBe("2026-12-15T13:50:00.000Z");
   });
 
   it("handles comma-separated timestamps mixed with ranges, in any order, for the layer's own dimension only", async () => {

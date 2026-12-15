@@ -51,6 +51,15 @@ export function parseLibreWxrRadar(json: string, times: LibreWxrRadarTimes): Sou
     throw new Error("LibreWXR response has no host");
   }
   const host = parsed.host.trim().replace(/\/+$/, "");
+  let hostUrl: URL;
+  try {
+    hostUrl = new URL(host);
+  } catch {
+    throw new Error(`LibreWXR response has invalid host: ${host}`);
+  }
+  if (hostUrl.protocol !== "https:") {
+    throw new Error(`LibreWXR host must use https: ${host}`);
+  }
 
   if (!isRecord(parsed.radar) || !Array.isArray(parsed.radar.past)) {
     throw new Error("LibreWXR response has no radar.past array");
@@ -64,7 +73,13 @@ export function parseLibreWxrRadar(json: string, times: LibreWxrRadarTimes): Sou
   parsedFrames.sort((a, b) => a.timeMs - b.timeMs);
   const latestMs = parsedFrames[parsedFrames.length - 1]!.timeMs;
   const cutoffMs = latestMs - RADAR_WINDOW_MS;
-  const frames = parsedFrames.filter((item) => item.timeMs >= cutoffMs).map((item) => item.frame);
+  const seen = new Set<number>();
+  const frames: RadarFrame[] = [];
+  for (const item of parsedFrames) {
+    if (item.timeMs < cutoffMs || seen.has(item.timeMs)) continue;
+    seen.add(item.timeMs);
+    frames.push(item.frame);
+  }
 
   return {
     source: "librewxr",

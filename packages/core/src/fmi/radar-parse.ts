@@ -34,8 +34,8 @@ function layerTimeDimension(xml: string): string {
     const tagEnd = xml.indexOf(">", tagStart);
     if (tagEnd === -1) throw new Error("FMI capabilities are truncated");
     searchFrom = tagEnd;
-    const tag = xml.slice(tagStart, tagEnd).toLowerCase();
-    if (!tag.includes('name="time"')) continue;
+    const tag = xml.slice(tagStart, tagEnd);
+    if (!/\bname\s*=\s*["']time["']/i.test(tag)) continue;
     if (xml.charCodeAt(tagEnd - 1) === 47) throw new Error("FMI time dimension is empty");
     const close = xml.indexOf("</Dimension>", tagEnd);
     if (close === -1) throw new Error("FMI capabilities are truncated");
