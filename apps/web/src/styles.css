@@ -2178,13 +2178,13 @@ h1 {
 
 .radar-frame {
   position: relative;
-  height: 232px;
+  height: 310px;
   background: var(--line);
 }
 
 @container radar (min-width: 560px) {
   .radar-frame {
-    height: 300px;
+    height: 500px;
   }
 }
 
