@@ -17,6 +17,7 @@ export interface RadarLayers {
 export interface RadarMap {
   setRadar(radar: RadarLayers): void;
   showFrame(index: number): void;
+  preload(): void;
   setTheme(theme: MapTheme): void;
   recenter(): void;
   destroy(): void;

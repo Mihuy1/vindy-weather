@@ -9,6 +9,7 @@ import { OPENSTREETMAP_ATTRIBUTION } from "../attributions.ts";
 import { createRadarLoop } from "../radar/loop.ts";
 
 export const COMPACT_RADAR_ZOOM = 6.5;
+const NEAR_VIEW_MARGIN = "25% 0px";
 
 export type RadarState =
   | { kind: "loading" }
@@ -20,6 +21,7 @@ export interface RadarCardProps {
   center: Coordinates;
   timeZone: string;
   isActive?: boolean | undefined;
+  isCovered?: boolean | undefined;
   onExpand?: (() => void) | undefined;
 }
 
@@ -32,6 +34,29 @@ export function radarState(country: string, query: UseQueryResult<RadarResponse>
     return { kind: "unavailable", source: radarSource(country) };
   }
   return { kind: "loading" };
+}
+
+function scrollParent(element: HTMLElement): HTMLElement | null {
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(parent).overflowY)) return parent;
+  }
+  return null;
+}
+
+function observeNearView(element: HTMLElement, onChange: (near: boolean) => void): () => void {
+  if (typeof IntersectionObserver === "undefined") {
+    onChange(true);
+    return () => undefined;
+  }
+  const observer = new IntersectionObserver(
+    (entries) => {
+      const latest = entries.at(-1);
+      if (latest) onChange(latest.isIntersecting);
+    },
+    { root: scrollParent(element), rootMargin: NEAR_VIEW_MARGIN },
+  );
+  observer.observe(element);
+  return () => observer.disconnect();
 }
 
 export function radarSourceName(source: RadarSourceId, t: TFunction): string {
@@ -84,10 +109,11 @@ interface RadarMapViewProps {
   radar: RadarResponse;
   center: Coordinates;
   timeZone: string;
+  isLive: boolean;
   onExpand: (() => void) | undefined;
 }
 
-function RadarMapView({ radar, center, timeZone, onExpand }: RadarMapViewProps) {
+function RadarMapView({ radar, center, timeZone, isLive, onExpand }: RadarMapViewProps) {
   const { t } = useTranslation();
   const format = useFormatter();
   const { radarMap } = useServices();
@@ -119,7 +145,7 @@ function RadarMapView({ radar, center, timeZone, onExpand }: RadarMapViewProps) 
     <div className="radar-frame" ref={syncRadar}>
       <div
         className={onExpand ? "radar-map radar-map-expandable" : "radar-map"}
-        ref={attach}
+        ref={isLive ? attach : undefined}
         role="img"
         aria-label={t("radar.map")}
         onClick={expand}
@@ -152,15 +178,17 @@ function RadarMapView({ radar, center, timeZone, onExpand }: RadarMapViewProps) 
   );
 }
 
-export function RadarCard({ state, center, timeZone, isActive = true, onExpand }: RadarCardProps) {
+export function RadarCard({ state, center, timeZone, isActive = true, isCovered = false, onExpand }: RadarCardProps) {
   const { t } = useTranslation();
   const headingId = useId();
+  const [nearView, setNearView] = useState(false);
+  const watchView = useCallback((element: HTMLElement) => observeNearView(element, setNearView), []);
   return (
-    <section className="card radar" aria-labelledby={headingId}>
+    <section className="card radar" aria-labelledby={headingId} ref={watchView}>
       <h2 id={headingId}>{t("radar.title")}</h2>
       {state.kind === "shown" &&
         (isActive ? (
-          <RadarMapView radar={state.radar} center={center} timeZone={timeZone} onExpand={onExpand} />
+          <RadarMapView radar={state.radar} center={center} timeZone={timeZone} isLive={nearView && !isCovered} onExpand={onExpand} />
         ) : (
           <div className="radar-frame" />
         ))}

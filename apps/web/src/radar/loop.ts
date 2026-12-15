@@ -64,6 +64,7 @@ export function createRadarLoop(renderer: RadarMapRenderer): RadarLoop {
       const created = renderer(container, { ...options, theme: systemTheme() });
       map = created;
       if (radar) created.setRadar(radar);
+      if (state.playing) created.preload();
       if (state.index >= 0) created.showFrame(state.index);
       const stopTheme = onSystemThemeChange((theme) => created.setTheme(theme));
       return () => {
@@ -84,6 +85,7 @@ export function createRadarLoop(renderer: RadarMapRenderer): RadarLoop {
     play() {
       if (state.playing || state.count < 2) return;
       const index = state.index >= state.count - 1 ? 0 : state.index;
+      map?.preload();
       update({ ...state, index, playing: true });
       timer = setInterval(tick, FRAME_INTERVAL_MS);
     },

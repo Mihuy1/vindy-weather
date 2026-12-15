@@ -144,6 +144,7 @@ export function createTestRadarMaps() {
       showFrame(index) {
         map.shownFrame = index;
       },
+      preload() {},
       setTheme() {},
       recenter() {
         map.recenters += 1;
@@ -186,6 +187,7 @@ export interface AppHarness {
   storedPlaces(): Promise<unknown>;
   flushStorage(): Promise<void>;
   swipeTo(placeIdOrIndex: string | number): void;
+  scrollIntoView(element: Element): void;
   resizeTo(width: number): void;
   lastScrolledIntoView(): Element | undefined;
   radarMapIn(element: Element): TestRadarMap | undefined;
@@ -269,6 +271,15 @@ function stubIntersectionObserver() {
               }) as IntersectionObserverEntry,
           );
           record.callback(entries, {} as IntersectionObserver);
+        }
+      });
+    },
+    scrollIntoView(element: Element) {
+      act(() => {
+        for (const record of [...observers]) {
+          if (!record.targets.has(element)) continue;
+          const entry = { target: element, isIntersecting: true, intersectionRatio: 1 } as IntersectionObserverEntry;
+          record.callback([entry], {} as IntersectionObserver);
         }
       });
     },
@@ -523,6 +534,7 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
     },
     flushStorage: flushAll,
     swipeTo: observerStub.swipeTo,
+    scrollIntoView: observerStub.scrollIntoView,
     resizeTo: viewport.resizeTo,
     lastScrolledIntoView: scrolling.lastScrolledIntoView,
     radarMapIn: radarMaps.within,

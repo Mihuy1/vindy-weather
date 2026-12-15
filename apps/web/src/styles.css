@@ -2191,6 +2191,7 @@ h1 {
 .radar-frame > .radar-map {
   position: absolute;
   inset: 0;
+  isolation: isolate;
 }
 
 .radar-empty {
@@ -2434,4 +2435,24 @@ h1 {
 
 .radar-bar-credit a {
   color: inherit;
+}
+
+.radar-still {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+
+.radar-still > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.radar-still > .radar-marker {
+  position: relative;
 }

@@ -15,7 +15,7 @@ import { RadarCard, radarState } from "../components/RadarCard.tsx";
 import { SourceBadge } from "../components/SourceBadge.tsx";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { Warnings, type WarningsState } from "../components/Warnings.tsx";
-import { useCurrentLocationStatus, useServices, useFormatter, useUiLanguage } from "../AppContext.tsx";
+import { useCurrentLocationStatus, useScreen, useServices, useFormatter, useUiLanguage } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
 import { usePlaceName } from "../placeName.ts";
 import { usePullToRefresh } from "../pullToRefresh.ts";
@@ -78,6 +78,7 @@ export function PlacePage({
   onOpenRadar,
 }: PlacePageProps) {
   const { t } = useTranslation();
+  const radarOpen = useScreen().name === "radar";
   const { api, now, places, currentLocation } = useServices();
   const queryClient = useQueryClient();
   const { accessOff } = useCurrentLocationStatus();
@@ -197,6 +198,7 @@ export function PlacePage({
         center={place.coordinates}
         timeZone={place.timeZone}
         isActive={isActive}
+        isCovered={radarOpen}
         onExpand={onOpenRadar}
       />
     </>

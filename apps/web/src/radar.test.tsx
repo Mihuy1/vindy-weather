@@ -55,6 +55,7 @@ function radarCard(name = "Rain radar") {
 
 async function shownMap(app: AppHarness, card: HTMLElement) {
   await within(card).findByRole("img", { name: /radar map/i });
+  app.scrollIntoView(card);
   return mapIn(app, card);
 }
 
@@ -82,13 +83,15 @@ async function bringToForeground() {
 }
 
 describe("compact radar map", () => {
-  it("sits below the daily forecast, locked against pan and zoom, showing the latest FMI frame without playing", async () => {
+  it("sits below the daily forecast, starts its map once scrolled near, locked against pan and zoom, showing the latest FMI frame without playing", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     const app = await openPlace(OULU);
 
     const card = await radarCard();
     const daily = screen.getByRole("region", { name: /days/ });
     expect(daily.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await within(card).findByRole("img", { name: "Rain radar map" });
+    expect(app.radarMapIn(card)).toBeUndefined();
     const map = await shownMap(app, card);
     expect(map.options).toMatchObject({ center: OULU.coordinates, interactive: false });
     expect(map.shownFrameUrl()).toContain("time=2026-12-15T13:50:00.000Z");
@@ -138,16 +141,16 @@ async function openFullscreen(app: AppHarness, card: HTMLElement) {
 }
 
 describe("fullscreen radar map", () => {
-  it("opens from Expand with pan and zoom, autoplays the radar loop and stops the compact card's loop", async () => {
+  it("opens from Expand with pan and zoom, autoplays the radar loop and releases the compact card's map until closed", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     const app = await openPlace(UPPSALA, { timeZone: "America/New_York" });
     const card = await radarCard();
     const compact = await shownMap(app, card);
     await app.user.click(within(card).getByRole("button", { name: "Play radar loop" }));
     tick();
-    const compactFrame = compact.shownFrame;
 
     const { dialog, map } = await openFullscreen(app, card);
+    expect(compact.destroyed).toBe(true);
     expect(map.options).toMatchObject({ center: UPPSALA.coordinates, interactive: true });
     expect(map.shownFrameUrl()).toBe(map.frames[0]!.urlTemplate);
     expect(frameTime(dialog)).toBe("13:40");
@@ -160,7 +163,10 @@ describe("fullscreen radar map", () => {
     tick(2);
     expect(map.shownFrameUrl()).toBe(map.frames[2]!.urlTemplate);
     expect(frameTime(dialog)).toBe("14:00");
-    expect(compact.shownFrame).toBe(compactFrame);
+
+    await app.user.click(within(dialog).getByRole("button", { name: "Close rain radar map" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect((await mapIn(app, card)).shownFrameUrl()).toBe(compact.shownFrameUrl());
   });
 
   it("selects a radar frame with the scrubber in the place's time zone, and re-centres the map", async () => {
@@ -271,11 +277,11 @@ describe("radar freshness", () => {
     });
     const ouluSlide = document.querySelector<HTMLElement>(`[data-place-id="${OULU.id}"]`)!;
     const uppsalaSlide = document.querySelector<HTMLElement>(`[data-place-id="${UPPSALA.id}"]`)!;
-    const ouluMap = await shownMap(app, ouluSlide);
+    const ouluMap = await shownMap(app, await within(ouluSlide).findByRole("region", { name: "Rain radar" }));
     expect(app.radarMapIn(uppsalaSlide)).toBeUndefined();
 
     await app.user.click(screen.getByRole("button", { name: UPPSALA.name }));
     await waitFor(() => expect(ouluMap.destroyed).toBe(true));
-    await shownMap(app, uppsalaSlide);
+    await shownMap(app, await within(uppsalaSlide).findByRole("region", { name: "Rain radar" }));
   });
 });
