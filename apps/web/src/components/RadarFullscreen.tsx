@@ -95,7 +95,11 @@ function FullscreenMap({ radar, place }: { radar: RadarResponse; place: Place })
   const wantsPlay = useRef(true);
   const { lat, lon } = place.coordinates;
   const attach = useCallback(
-    (element: HTMLDivElement) => loop.attach(element, { center: { lat, lon }, zoom: FULLSCREEN_RADAR_ZOOM, interactive: true }),
+    (element: HTMLDivElement) => {
+      const cleanup = loop.attach(element, { center: { lat, lon }, zoom: FULLSCREEN_RADAR_ZOOM, interactive: true });
+      if (wantsPlay.current) loop.play();
+      return cleanup;
+    },
     [loop, lat, lon],
   );
   const syncRadar = useCallback(

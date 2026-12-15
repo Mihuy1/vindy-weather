@@ -78,8 +78,8 @@
   },
   "radar": {
     "title": "Nederbördsradar",
-    "play": "Spela upp radarloopen",
-    "pause": "Pausa radarloopen",
+    "play": "Spela upp radaranimationen",
+    "pause": "Pausa radaranimationen",
     "map": "Karta med nederbördsradar",
     "frameTime": "Radarbildens tid",
     "loading": "Laddar radar…",

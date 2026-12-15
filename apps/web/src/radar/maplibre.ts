@@ -131,7 +131,12 @@ export const maplibreRadarMap: RadarMapRenderer = (container: HTMLElement, optio
       map.setStyle(MAP_STYLES[next], { diff: false });
     },
     recenter() {
-      map?.easeTo({ center: [options.center.lon, options.center.lat], zoom: options.zoom });
+      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+      map?.easeTo({
+        center: [options.center.lon, options.center.lat],
+        zoom: options.zoom,
+        duration: reduced ? 0 : undefined,
+      });
     },
     destroy() {
       destroyed = true;

@@ -26,6 +26,7 @@ import type { Place } from "../store/places.ts";
 
 export interface PlacePageProps {
   place: Place;
+  isActive?: boolean | undefined;
   onOpenSettings?: () => void;
   onChangeSource: () => void;
   onOpenWarning?: ((warning: Warning) => void) | undefined;
@@ -68,7 +69,14 @@ function warningsState(
   return data ? { kind: "shown", warnings: data.warnings } : { kind: "none" };
 }
 
-export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning, onOpenRadar }: PlacePageProps) {
+export function PlacePage({
+  place,
+  isActive = true,
+  onOpenSettings,
+  onChangeSource,
+  onOpenWarning,
+  onOpenRadar,
+}: PlacePageProps) {
   const { t } = useTranslation();
   const { api, now, places, currentLocation } = useServices();
   const queryClient = useQueryClient();
@@ -188,6 +196,7 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
         state={radarState(place.country, radar, clock)}
         center={place.coordinates}
         timeZone={place.timeZone}
+        isActive={isActive}
         onExpand={onOpenRadar}
       />
     </>

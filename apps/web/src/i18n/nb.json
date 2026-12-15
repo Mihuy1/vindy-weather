@@ -78,8 +78,8 @@
   },
   "radar": {
     "title": "Nedbørsradar",
-    "play": "Spill av radarsløyfen",
-    "pause": "Sett radarsløyfen på pause",
+    "play": "Spill av radaranimasjonen",
+    "pause": "Sett radaranimasjonen på pause",
     "map": "Kart med nedbørsradar",
     "frameTime": "Tidspunkt for radarbildet",
     "loading": "Laster radar…",

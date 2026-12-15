@@ -32,7 +32,7 @@ function parseFrame(entry: unknown, host: string): { timeMs: number; frame: Rada
     throw new Error(`LibreWXR frame has out-of-range time: ${String(time)}`);
   }
   const trimmedPath = path.trim();
-  const normalizedPath = trimmedPath.startsWith("/") ? trimmedPath : `/${trimmedPath}`;
+  const normalizedPath = (trimmedPath.startsWith("/") ? trimmedPath : `/${trimmedPath}`).replace(/\/+$/, "");
   return {
     timeMs,
     frame: {

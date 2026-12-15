@@ -64,6 +64,11 @@ export const OPENFREEMAP_ATTRIBUTIONS: readonly Attribution[] = [
   { text: "© OpenStreetMap contributors", url: OPENSTREETMAP_ATTRIBUTION.url },
 ];
 
+export const LIBREWXR_LICENCE_ATTRIBUTION: Attribution = {
+  text: "CC BY 4.0",
+  url: "https://creativecommons.org/licenses/by/4.0/",
+};
+
 export const BRIGHT_SKY_ATTRIBUTION: Attribution = {
   text: BRIGHT_SKY_WRAPPER.name,
   url: BRIGHT_SKY_WRAPPER.url,
@@ -99,7 +104,12 @@ export const CREDITED: readonly Credited[] = [
     credits: [TAILTE_EIREANN_ATTRIBUTION],
     notes: [TAILTE_EIREANN_DISCLAIMER],
   },
-  { kind: "service", id: "librewxr", use: "radarComposite", credits: [LIBREWXR_ATTRIBUTION] },
+  {
+    kind: "service",
+    id: "librewxr",
+    use: "radarComposite",
+    credits: [LIBREWXR_ATTRIBUTION, LIBREWXR_LICENCE_ATTRIBUTION],
+  },
   { kind: "service", id: "openfreemap", use: "mapTiles", credits: OPENFREEMAP_ATTRIBUTIONS },
   { kind: "service", id: "geonames", use: "placeSearch", credits: [GEONAMES_ATTRIBUTION] },
   { kind: "service", id: "openstreetmap", use: "currentLocation", credits: [NOMINATIM_ATTRIBUTION] },

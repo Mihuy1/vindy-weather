@@ -19,15 +19,19 @@ export interface RadarCardProps {
   state: RadarState;
   center: Coordinates;
   timeZone: string;
+  isActive?: boolean | undefined;
   onExpand?: (() => void) | undefined;
 }
 
 export function radarState(country: string, query: UseQueryResult<RadarResponse>, now: Date): RadarState {
   const data = query.data;
   const fresh = data !== undefined && now.getTime() < Date.parse(data.expiresAt);
-  const failed = query.isError || query.fetchStatus === "paused";
-  if (failed && !fresh) return { kind: "unavailable", source: radarSource(country) };
-  return data ? { kind: "shown", radar: data } : { kind: "loading" };
+  if (fresh) return { kind: "shown", radar: data };
+  if (query.fetchStatus === "fetching") return { kind: "loading" };
+  if (query.isError || query.fetchStatus === "paused" || data !== undefined) {
+    return { kind: "unavailable", source: radarSource(country) };
+  }
+  return { kind: "loading" };
 }
 
 export function radarSourceName(source: RadarSourceId, t: TFunction): string {
@@ -148,15 +152,18 @@ function RadarMapView({ radar, center, timeZone, onExpand }: RadarMapViewProps) 
   );
 }
 
-export function RadarCard({ state, center, timeZone, onExpand }: RadarCardProps) {
+export function RadarCard({ state, center, timeZone, isActive = true, onExpand }: RadarCardProps) {
   const { t } = useTranslation();
   const headingId = useId();
   return (
     <section className="card radar" aria-labelledby={headingId}>
       <h2 id={headingId}>{t("radar.title")}</h2>
-      {state.kind === "shown" && (
-        <RadarMapView radar={state.radar} center={center} timeZone={timeZone} onExpand={onExpand} />
-      )}
+      {state.kind === "shown" &&
+        (isActive ? (
+          <RadarMapView radar={state.radar} center={center} timeZone={timeZone} onExpand={onExpand} />
+        ) : (
+          <div className="radar-frame" />
+        ))}
       {state.kind === "loading" && (
         <div className="radar-frame radar-empty">
           <p className="sub">{t("radar.loading")}</p>

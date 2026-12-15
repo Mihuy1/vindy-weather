@@ -182,6 +182,7 @@ export function PlacePager({ onOpenSettings, onChangeSource, onOpenWarning, onOp
             >
               <PlacePage
                 place={place}
+                isActive={isActive}
                 onChangeSource={() => onChangeSource(place)}
                 onOpenWarning={onOpenWarning && ((warning) => onOpenWarning(place, warning))}
                 onOpenRadar={onOpenRadar && (() => onOpenRadar(place))}

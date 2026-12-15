@@ -250,4 +250,32 @@ describe("radar freshness", () => {
     pullDown(screen.getByRole("article", { name: "Oulu" }));
     await waitFor(() => expect(app.apiCallsTo("/api/radar")).toHaveLength(3));
   });
+
+  it("shows Radar unavailable once the five-minute expiry passes without a refresh", async () => {
+    const app = await openPlace(OULU);
+    const card = await radarCard();
+    await shownMap(app, card);
+
+    app.setOffline(true);
+    app.clock.advance(5 * MINUTE_MS);
+    await bringToForeground();
+
+    expect(await within(card).findByText("Radar unavailable · FMI")).toBeTruthy();
+    expect(within(card).queryByRole("img")).toBeNull();
+  });
+
+  it("mounts only the active slide's radar map in the phone pager", async () => {
+    const app = await renderApp({
+      language: "en-GB",
+      stored: { [PLACES_KEY]: { version: 1, places: [OULU, UPPSALA], lastViewedPlaceId: OULU.id } },
+    });
+    const ouluSlide = document.querySelector<HTMLElement>(`[data-place-id="${OULU.id}"]`)!;
+    const uppsalaSlide = document.querySelector<HTMLElement>(`[data-place-id="${UPPSALA.id}"]`)!;
+    const ouluMap = await shownMap(app, ouluSlide);
+    expect(app.radarMapIn(uppsalaSlide)).toBeUndefined();
+
+    await app.user.click(screen.getByRole("button", { name: UPPSALA.name }));
+    await waitFor(() => expect(ouluMap.destroyed).toBe(true));
+    await shownMap(app, uppsalaSlide);
+  });
 });
