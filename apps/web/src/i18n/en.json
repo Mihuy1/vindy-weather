@@ -83,7 +83,14 @@
     "map": "Rain radar map",
     "frameTime": "Radar image time",
     "loading": "Loading radar…",
-    "unavailable": "Radar unavailable · {{source}}"
+    "unavailable": "Radar unavailable · {{source}}",
+    "expand": "Expand rain radar map",
+    "close": "Close rain radar map",
+    "recenter": "Re-centre map",
+    "scrubber": "Radar image",
+    "legend": "Precipitation intensity:",
+    "light": "Light",
+    "heavy": "Heavy"
   },
   "warnings": {
     "title": "Warnings",

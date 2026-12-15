@@ -14,6 +14,7 @@ export interface RadarLoop {
   setRadar(radar: RadarLayers): void;
   play(): void;
   pause(): void;
+  select(index: number): void;
   recenter(): void;
   subscribe(listener: () => void): () => void;
   getSnapshot(): RadarLoopState;
@@ -87,6 +88,11 @@ export function createRadarLoop(renderer: RadarMapRenderer): RadarLoop {
       timer = setInterval(tick, FRAME_INTERVAL_MS);
     },
     pause,
+    select(index) {
+      if (state.count === 0) return;
+      stopTimer();
+      update({ ...state, index: Math.min(Math.max(Math.round(index), 0), state.count - 1), playing: false });
+    },
     recenter() {
       map?.recenter();
     },

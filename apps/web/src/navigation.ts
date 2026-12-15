@@ -5,7 +5,8 @@ export type Screen =
   | { name: "language" }
   | { name: "attributions" }
   | { name: "source-picker"; placeId: string }
-  | { name: "warning"; placeId: string; warningId: string };
+  | { name: "warning"; placeId: string; warningId: string }
+  | { name: "radar"; placeId: string };
 
 export interface Navigation {
   getSnapshot(): Screen;
@@ -41,6 +42,9 @@ function readScreen(state: unknown): Screen {
   if (candidate.name === "source-picker" && typeof candidate.placeId === "string" && candidate.placeId.length > 0) {
     return { name: "source-picker", placeId: candidate.placeId };
   }
+  if (candidate.name === "radar" && typeof candidate.placeId === "string" && candidate.placeId.length > 0) {
+    return { name: "radar", placeId: candidate.placeId };
+  }
   if (
     candidate.name === "warning" &&
     typeof candidate.placeId === "string" &&
@@ -56,6 +60,7 @@ function readScreen(state: unknown): Screen {
 function sameScreen(a: Screen, b: Screen): boolean {
   if (a.name !== b.name) return false;
   if (a.name === "source-picker" && b.name === "source-picker") return a.placeId === b.placeId;
+  if (a.name === "radar" && b.name === "radar") return a.placeId === b.placeId;
   if (a.name === "warning" && b.name === "warning") return a.placeId === b.placeId && a.warningId === b.warningId;
   return true;
 }

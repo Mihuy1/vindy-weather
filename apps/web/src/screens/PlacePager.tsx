@@ -11,6 +11,7 @@ export interface PlacePagerProps {
   onOpenSettings: () => void;
   onChangeSource: (place: Place) => void;
   onOpenWarning?: (place: Place, warning: Warning) => void;
+  onOpenRadar?: (place: Place) => void;
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -46,7 +47,7 @@ function PlaceDot({ place, isActive, onSelect }: { place: Place; isActive: boole
   );
 }
 
-export function PlacePager({ onOpenSettings, onChangeSource, onOpenWarning }: PlacePagerProps) {
+export function PlacePager({ onOpenSettings, onChangeSource, onOpenWarning, onOpenRadar }: PlacePagerProps) {
   const { t } = useTranslation();
   const { places, lastViewedPlaceId } = usePlaces();
   const { places: placesStore } = useServices();
@@ -183,6 +184,7 @@ export function PlacePager({ onOpenSettings, onChangeSource, onOpenWarning }: Pl
                 place={place}
                 onChangeSource={() => onChangeSource(place)}
                 onOpenWarning={onOpenWarning && ((warning) => onOpenWarning(place, warning))}
+                onOpenRadar={onOpenRadar && (() => onOpenRadar(place))}
               />
             </div>
           );

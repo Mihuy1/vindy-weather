@@ -12,6 +12,7 @@ export interface LargerScreenShellProps {
   overlay: ReactNode;
   onChangeSource: (place: Place) => void;
   onOpenWarning: (place: Place, warning: Warning) => void;
+  onOpenRadar: (place: Place) => void;
 }
 
 function activeView(screen: Screen, content: ReactNode): PlaceNavigationProps["activeView"] {
@@ -20,7 +21,7 @@ function activeView(screen: Screen, content: ReactNode): PlaceNavigationProps["a
   return "other";
 }
 
-export function LargerScreenShell({ content, overlay, onChangeSource, onOpenWarning }: LargerScreenShellProps) {
+export function LargerScreenShell({ content, overlay, onChangeSource, onOpenWarning, onOpenRadar }: LargerScreenShellProps) {
   const { places, lastViewedPlaceId, placeNavigation } = usePlaces();
   const screen = useScreen();
   const { navigation, places: placesStore } = useServices();
@@ -59,6 +60,7 @@ export function LargerScreenShell({ content, overlay, onChangeSource, onOpenWarn
           place={activePlace}
           onChangeSource={() => onChangeSource(activePlace)}
           onOpenWarning={(warning) => onOpenWarning(activePlace, warning)}
+          onOpenRadar={() => onOpenRadar(activePlace)}
         />
       </div>
     </main>

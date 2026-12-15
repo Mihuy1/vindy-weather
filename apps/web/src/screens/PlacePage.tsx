@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
-import type { RadarResponse, WarningsResponse } from "@vindy/api";
-import { radarSource, SOURCE_NAMES, warningsSource, WARNINGS_MAX_AGE, type SourceId, type Warning, type WarningsSource } from "@vindy/core";
+import type { WarningsResponse } from "@vindy/api";
+import { SOURCE_NAMES, warningsSource, WARNINGS_MAX_AGE, type SourceId, type Warning, type WarningsSource } from "@vindy/core";
 import { Fragment, useCallback } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -11,7 +11,7 @@ import { DailyForecast } from "../components/DailyForecast.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
 import { HourlyChart } from "../components/HourlyChart.tsx";
 import { HourlyStrip } from "../components/HourlyStrip.tsx";
-import { RadarCard, type RadarState } from "../components/RadarCard.tsx";
+import { RadarCard, radarState } from "../components/RadarCard.tsx";
 import { SourceBadge } from "../components/SourceBadge.tsx";
 import { LocationArrow } from "../components/UseMyLocation.tsx";
 import { Warnings, type WarningsState } from "../components/Warnings.tsx";
@@ -29,6 +29,7 @@ export interface PlacePageProps {
   onOpenSettings?: () => void;
   onChangeSource: () => void;
   onOpenWarning?: ((warning: Warning) => void) | undefined;
+  onOpenRadar?: (() => void) | undefined;
 }
 
 function isNotCovered(error: unknown): error is ApiError {
@@ -67,15 +68,7 @@ function warningsState(
   return data ? { kind: "shown", warnings: data.warnings } : { kind: "none" };
 }
 
-function radarState(country: string, query: UseQueryResult<RadarResponse>, now: Date): RadarState {
-  const data = query.data;
-  const fresh = data !== undefined && now.getTime() < Date.parse(data.expiresAt);
-  const failed = query.isError || query.fetchStatus === "paused";
-  if (failed && !fresh) return { kind: "unavailable", source: radarSource(country) };
-  return data ? { kind: "shown", radar: data } : { kind: "loading" };
-}
-
-export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning }: PlacePageProps) {
+export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning, onOpenRadar }: PlacePageProps) {
   const { t } = useTranslation();
   const { api, now, places, currentLocation } = useServices();
   const queryClient = useQueryClient();
@@ -195,6 +188,7 @@ export function PlacePage({ place, onOpenSettings, onChangeSource, onOpenWarning
         state={radarState(place.country, radar, clock)}
         center={place.coordinates}
         timeZone={place.timeZone}
+        onExpand={onOpenRadar}
       />
     </>
   );

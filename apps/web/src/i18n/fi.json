@@ -83,7 +83,14 @@
     "map": "Sadetutkakartta",
     "frameTime": "Tutkakuvan aika",
     "loading": "Ladataan tutkaa…",
-    "unavailable": "Tutka ei ole saatavilla · {{source}}"
+    "unavailable": "Tutka ei ole saatavilla · {{source}}",
+    "expand": "Avaa sadetutka koko näytölle",
+    "close": "Sulje sadetutka",
+    "recenter": "Keskitä kartta",
+    "scrubber": "Tutkakuva",
+    "legend": "Sateen voimakkuus:",
+    "light": "Heikko",
+    "heavy": "Voimakas"
   },
   "warnings": {
     "title": "Varoitukset",

@@ -78,6 +78,7 @@ Not yet checked by a native speaker: Swedish and Norwegian. The least certain te
 | Yellow warning | Yellow warning | Keltainen varoitus | Gul varning | Gult farevarsel |
 | What to expect | What to expect | Odotettavissa | Vad händer? | Hva du kan vente |
 | What to do | What to do | Toimintaohjeet | Vad ska jag tänka på? | Hva du bør gjøre |
+| Radar legend, light to heavy | Light / Heavy | Heikko / Voimakas | Lätt / Kraftig | Lett / Kraftig |
 | Until further notice | Until further notice | Toistaiseksi | Tills vidare | Inntil videre |
 | Official | Official · {{country}} | Virallinen · {{country}} | Officiell · {{country}} | Offisiell · {{country}} |
 | Aggregator | Aggregator | Useita malleja | Flera modeller | Flere modeller |

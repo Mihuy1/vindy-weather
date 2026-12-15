@@ -1,5 +1,6 @@
+import type { UseQueryResult } from "@tanstack/react-query";
 import type { RadarResponse } from "@vindy/api";
-import { RADAR_SOURCE_NAMES, type Coordinates, type RadarSourceId } from "@vindy/core";
+import { RADAR_SOURCE_NAMES, radarSource, type Coordinates, type RadarSourceId } from "@vindy/core";
 import type { TFunction } from "i18next";
 import { useCallback, useId, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,15 +19,24 @@ export interface RadarCardProps {
   state: RadarState;
   center: Coordinates;
   timeZone: string;
+  onExpand?: (() => void) | undefined;
+}
+
+export function radarState(country: string, query: UseQueryResult<RadarResponse>, now: Date): RadarState {
+  const data = query.data;
+  const fresh = data !== undefined && now.getTime() < Date.parse(data.expiresAt);
+  const failed = query.isError || query.fetchStatus === "paused";
+  if (failed && !fresh) return { kind: "unavailable", source: radarSource(country) };
+  return data ? { kind: "shown", radar: data } : { kind: "loading" };
 }
 
 export function radarSourceName(source: RadarSourceId, t: TFunction): string {
   return source === "fmi" ? t("source.names.fmi") : RADAR_SOURCE_NAMES[source];
 }
 
-function PlayIcon({ playing }: { playing: boolean }) {
+export function PlayIcon({ playing, size = 14 }: { playing: boolean; size?: number }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       {playing ? (
         <path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor" />
       ) : (
@@ -36,7 +46,44 @@ function PlayIcon({ playing }: { playing: boolean }) {
   );
 }
 
-function RadarMapView({ radar, center, timeZone }: { radar: RadarResponse; center: Coordinates; timeZone: string }) {
+export function RadarCredit({ radar, className }: { radar: RadarResponse; className: string }) {
+  const { t } = useTranslation();
+  return (
+    <p className={className}>
+      <a href={radar.attribution.url} target="_blank" rel="noreferrer">
+        {radarSourceName(radar.source, t)}
+      </a>
+      {" · "}
+      <a href={OPENSTREETMAP_ATTRIBUTION.url} target="_blank" rel="noreferrer">
+        {OPENSTREETMAP_ATTRIBUTION.text}
+      </a>
+    </p>
+  );
+}
+
+function ExpandIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+interface RadarMapViewProps {
+  radar: RadarResponse;
+  center: Coordinates;
+  timeZone: string;
+  onExpand: (() => void) | undefined;
+}
+
+function RadarMapView({ radar, center, timeZone, onExpand }: RadarMapViewProps) {
   const { t } = useTranslation();
   const format = useFormatter();
   const { radarMap } = useServices();
@@ -58,9 +105,26 @@ function RadarMapView({ radar, center, timeZone }: { radar: RadarResponse; cente
   const frame = radar.frames[index];
   const playing = snapshot.playing;
 
+  function expand() {
+    if (!onExpand) return;
+    loop.pause();
+    onExpand();
+  }
+
   return (
     <div className="radar-frame" ref={syncRadar}>
-      <div className="radar-map" ref={attach} role="img" aria-label={t("radar.map")} />
+      <div
+        className={onExpand ? "radar-map radar-map-expandable" : "radar-map"}
+        ref={attach}
+        role="img"
+        aria-label={t("radar.map")}
+        onClick={expand}
+      />
+      {onExpand && (
+        <button type="button" className="radar-expand" onClick={expand} aria-label={t("radar.expand")}>
+          <ExpandIcon />
+        </button>
+      )}
       <div className="radar-controls">
         {radar.frames.length > 1 && (
           <button
@@ -79,26 +143,20 @@ function RadarMapView({ radar, center, timeZone }: { radar: RadarResponse; cente
           </span>
         )}
       </div>
-      <p className="radar-credit">
-        <a href={radar.attribution.url} target="_blank" rel="noreferrer">
-          {radarSourceName(radar.source, t)}
-        </a>
-        {" · "}
-        <a href={OPENSTREETMAP_ATTRIBUTION.url} target="_blank" rel="noreferrer">
-          {OPENSTREETMAP_ATTRIBUTION.text}
-        </a>
-      </p>
+      <RadarCredit radar={radar} className="radar-credit" />
     </div>
   );
 }
 
-export function RadarCard({ state, center, timeZone }: RadarCardProps) {
+export function RadarCard({ state, center, timeZone, onExpand }: RadarCardProps) {
   const { t } = useTranslation();
   const headingId = useId();
   return (
     <section className="card radar" aria-labelledby={headingId}>
       <h2 id={headingId}>{t("radar.title")}</h2>
-      {state.kind === "shown" && <RadarMapView radar={state.radar} center={center} timeZone={timeZone} />}
+      {state.kind === "shown" && (
+        <RadarMapView radar={state.radar} center={center} timeZone={timeZone} onExpand={onExpand} />
+      )}
       {state.kind === "loading" && (
         <div className="radar-frame radar-empty">
           <p className="sub">{t("radar.loading")}</p>

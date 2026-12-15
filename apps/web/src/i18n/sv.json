@@ -83,7 +83,14 @@
     "map": "Karta med nederbördsradar",
     "frameTime": "Radarbildens tid",
     "loading": "Laddar radar…",
-    "unavailable": "Radarn är inte tillgänglig · {{source}}"
+    "unavailable": "Radarn är inte tillgänglig · {{source}}",
+    "expand": "Visa nederbördsradarn i helskärm",
+    "close": "Stäng nederbördsradarn",
+    "recenter": "Centrera kartan",
+    "scrubber": "Radarbild",
+    "legend": "Nederbördens intensitet:",
+    "light": "Lätt",
+    "heavy": "Kraftig"
   },
   "warnings": {
     "title": "Varningar",

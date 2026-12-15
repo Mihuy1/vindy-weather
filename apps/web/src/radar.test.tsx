@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FRAME_INTERVAL_MS } from "./radar/loop.ts";
 import { PLACES_KEY, type Place } from "./store/places.ts";
@@ -55,8 +55,12 @@ function radarCard(name = "Rain radar") {
 
 async function shownMap(app: AppHarness, card: HTMLElement) {
   await within(card).findByRole("img", { name: /radar map/i });
+  return mapIn(app, card);
+}
+
+function mapIn(app: AppHarness, element: HTMLElement) {
   return vi.waitFor(() => {
-    const map = app.radarMapIn(card);
+    const map = app.radarMapIn(element);
     if (!map || map.frames.length === 0) throw new Error("The radar map has no frames yet");
     return map;
   });
@@ -124,6 +128,99 @@ describe("compact radar map", () => {
     const card = await radarCard("Sadetutka");
     expect(within(card).getByRole("button", { name: "Toista tutka-animaatio" })).toBeTruthy();
     expect(within(card).getByRole("link", { name: "Ilmatieteen laitos" })).toBeTruthy();
+  });
+});
+
+async function openFullscreen(app: AppHarness, card: HTMLElement) {
+  await app.user.click(within(card).getByRole("button", { name: "Expand rain radar map" }));
+  const dialog = await screen.findByRole("dialog", { name: "Rain radar" });
+  return { dialog, map: await mapIn(app, dialog) };
+}
+
+describe("fullscreen radar map", () => {
+  it("opens from Expand with pan and zoom, autoplays the radar loop and stops the compact card's loop", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const app = await openPlace(UPPSALA, { timeZone: "America/New_York" });
+    const card = await radarCard();
+    const compact = await shownMap(app, card);
+    await app.user.click(within(card).getByRole("button", { name: "Play radar loop" }));
+    tick();
+    const compactFrame = compact.shownFrame;
+
+    const { dialog, map } = await openFullscreen(app, card);
+    expect(map.options).toMatchObject({ center: UPPSALA.coordinates, interactive: true });
+    expect(map.shownFrameUrl()).toBe(map.frames[0]!.urlTemplate);
+    expect(frameTime(dialog)).toBe("13:40");
+    expect(within(dialog).getByRole("button", { name: "Pause radar loop" })).toBeTruthy();
+    expect(within(dialog).getByText("Light")).toBeTruthy();
+    expect(within(dialog).getByText("Heavy")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "LibreWXR" })).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "OpenStreetMap" })).toBeTruthy();
+
+    tick(2);
+    expect(map.shownFrameUrl()).toBe(map.frames[2]!.urlTemplate);
+    expect(frameTime(dialog)).toBe("14:00");
+    expect(compact.shownFrame).toBe(compactFrame);
+  });
+
+  it("selects a radar frame with the scrubber in the place's time zone, and re-centres the map", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const app = await openPlace(UPPSALA, { timeZone: "America/New_York" });
+    const { dialog, map } = await openFullscreen(app, await radarCard());
+
+    const scrubber = within(dialog).getByRole("slider", { name: "Radar image" });
+    fireEvent.change(scrubber, { target: { value: "4" } });
+    expect(map.shownFrameUrl()).toBe(map.frames[4]!.urlTemplate);
+    expect(frameTime(dialog)).toBe("14:20");
+    expect(scrubber.getAttribute("aria-valuetext")).toBe("14:20");
+    tick(3);
+    expect(map.shownFrameUrl()).toBe(map.frames[4]!.urlTemplate);
+    expect(within(dialog).getByRole("button", { name: "Play radar loop" })).toBeTruthy();
+
+    await app.user.click(within(dialog).getByRole("button", { name: "Re-centre map" }));
+    expect(map.recenters).toBe(1);
+  });
+
+  it("opens by tapping the compact map, and Close, Escape and browser back each return to the place page", async () => {
+    const app = await openPlace(OULU);
+    const card = await radarCard();
+    await shownMap(app, card);
+    const before = window.history.state;
+
+    await app.user.click(within(card).getByRole("img", { name: "Rain radar map" }));
+    const tapped = await screen.findByRole("dialog", { name: "Rain radar" });
+    const map = await mapIn(app, tapped);
+    await app.user.click(within(tapped).getByRole("button", { name: "Close rain radar map" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(map.destroyed).toBe(true);
+    expect(window.history.state).toEqual(before);
+
+    const expand = within(card).getByRole("button", { name: "Expand rain radar map" });
+    await openFullscreen(app, card);
+    await app.user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(expand);
+    expect(window.history.state).toEqual(before);
+
+    await openFullscreen(app, card);
+    await act(async () => window.history.back());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("heading", { level: 1, name: OULU.name })).toBeTruthy();
+    expect(window.history.state).toEqual(before);
+  });
+
+  it("shows Finnish fullscreen controls in a Finnish UI", async () => {
+    const app = await openPlace(OULU, { language: "fi-FI" });
+    const card = await radarCard("Sadetutka");
+
+    await app.user.click(await within(card).findByRole("button", { name: "Avaa sadetutka koko näytölle" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sadetutka" });
+    expect(within(dialog).getByRole("button", { name: "Sulje sadetutka" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Keskitä kartta" })).toBeTruthy();
+    expect(within(dialog).getByRole("slider", { name: "Tutkakuva" })).toBeTruthy();
+    expect(within(dialog).getByText("Heikko")).toBeTruthy();
+    expect(within(dialog).getByText("Voimakas")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Ilmatieteen laitos" })).toBeTruthy();
   });
 });
 

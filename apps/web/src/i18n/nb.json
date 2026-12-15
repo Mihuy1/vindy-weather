@@ -83,7 +83,14 @@
     "map": "Kart med nedbørsradar",
     "frameTime": "Tidspunkt for radarbildet",
     "loading": "Laster radar…",
-    "unavailable": "Radar utilgjengelig · {{source}}"
+    "unavailable": "Radar utilgjengelig · {{source}}",
+    "expand": "Vis nedbørsradaren i fullskjerm",
+    "close": "Lukk nedbørsradaren",
+    "recenter": "Sentrer kartet",
+    "scrubber": "Radarbilde",
+    "legend": "Nedbørsintensitet:",
+    "light": "Lett",
+    "heavy": "Kraftig"
   },
   "warnings": {
     "title": "Farevarsler",
