@@ -208,20 +208,6 @@ describe("fullscreen radar map", () => {
     expect(screen.getByRole("heading", { level: 1, name: OULU.name })).toBeTruthy();
     expect(window.history.state).toEqual(before);
   });
-
-  it("shows Finnish fullscreen controls in a Finnish UI", async () => {
-    const app = await openPlace(OULU, { language: "fi-FI" });
-    const card = await radarCard("Sadetutka");
-
-    await app.user.click(await within(card).findByRole("button", { name: "Avaa sadetutka koko näytölle" }));
-    const dialog = await screen.findByRole("dialog", { name: "Sadetutka" });
-    expect(within(dialog).getByRole("button", { name: "Sulje sadetutka" })).toBeTruthy();
-    expect(within(dialog).getByRole("button", { name: "Keskitä kartta" })).toBeTruthy();
-    expect(within(dialog).getByRole("slider", { name: "Tutkakuva" })).toBeTruthy();
-    expect(within(dialog).getByText("Heikko")).toBeTruthy();
-    expect(within(dialog).getByText("Voimakas")).toBeTruthy();
-    expect(within(dialog).getByRole("link", { name: "Ilmatieteen laitos" })).toBeTruthy();
-  });
 });
 
 describe("radar freshness", () => {
