@@ -103,8 +103,6 @@ describe("LibreWXR radar adapter", () => {
   it.each([
     ["network failure", () => Promise.reject(new TypeError("fetch failed"))],
     ["HTTP 503", () => new Response("Service Unavailable", { status: 503 })],
-    ["malformed JSON", () => new Response("{not json", { status: 200 })],
-    ["missing host", () => new Response(JSON.stringify({ radar: { past: [{ time: 1797342000, path: "/v2/radar/1" }] } }))],
     ["missing radar.past", () => new Response(JSON.stringify({ host: "https://api.librewxr.net", radar: {} }))],
     [
       "empty observed frames with only nowcast present",

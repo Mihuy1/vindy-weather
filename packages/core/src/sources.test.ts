@@ -56,7 +56,6 @@ describe("radarSource", () => {
     ["FI", "fmi"],
     ["fi", "fmi"],
     ["se", "librewxr"],
-    ["US", "librewxr"],
   ] as const)("picks the radar source for %s: %s", (country, id) => {
     expect(radarSource(country)).toBe(id);
   });

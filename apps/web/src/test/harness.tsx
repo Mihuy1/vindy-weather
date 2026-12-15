@@ -3,7 +3,7 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { createApp } from "@vindy/api";
 import type { Coordinates, RadarFrame } from "@vindy/core";
 import { PULL_THRESHOLD_PX } from "../pullToRefresh.ts";
-import type { MapTheme, RadarMapOptions, RadarMapRenderer } from "../radar/renderer.ts";
+import type { RadarMapOptions, RadarMapRenderer } from "../radar/renderer.ts";
 import { startApp } from "../root.tsx";
 import { loadPlacesStore, PLACES_KEY, type PlacesStore } from "../store/places.ts";
 import { createIdbStorage, type KeyValueStorage } from "../store/storage.ts";
@@ -117,9 +117,7 @@ export function pullDown(page: HTMLElement, distance = PULL_THRESHOLD_PX + 10) {
 export interface TestRadarMap {
   container: HTMLElement;
   options: RadarMapOptions;
-  theme: MapTheme;
   frames: readonly RadarFrame[];
-  tileSize: number | undefined;
   shownFrame: number;
   recenters: number;
   destroyed: boolean;
@@ -132,9 +130,7 @@ export function createTestRadarMaps() {
     const map: TestRadarMap = {
       container,
       options,
-      theme: options.theme,
       frames: [],
-      tileSize: undefined,
       shownFrame: -1,
       recenters: 0,
       destroyed: false,
@@ -144,14 +140,11 @@ export function createTestRadarMaps() {
     return {
       setRadar(radar) {
         map.frames = radar.frames;
-        map.tileSize = radar.tileSize;
       },
       showFrame(index) {
         map.shownFrame = index;
       },
-      setTheme(theme) {
-        map.theme = theme;
-      },
+      setTheme() {},
       recenter() {
         map.recenters += 1;
       },

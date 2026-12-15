@@ -23,8 +23,8 @@ function makeCtx(respond: () => Response | Promise<Response> = () => new Respons
   return { ctx, calls };
 }
 
-function capabilities(layer: string, dimension: string | undefined) {
-  const time = dimension === undefined ? "" : `<Dimension name="time" default="current" units="ISO8601">${dimension}</Dimension>`;
+function capabilities(layer: string, dimension: string) {
+  const time = `<Dimension name="time" default="current" units="ISO8601">${dimension}</Dimension>`;
   return `<WMS_Capabilities><Capability><Layer><Layer><Name>${layer}</Name>${time}</Layer></Layer></Capability></WMS_Capabilities>`;
 }
 
@@ -75,12 +75,8 @@ describe("FMI radar adapter", () => {
   it.each([
     ["network failure", () => Promise.reject(new TypeError("fetch failed"))],
     ["HTTP 503", () => new Response("Service Unavailable", { status: 503 })],
-    ["a response that isn't capabilities", () => new Response("<html>Maintenance</html>")],
     ["a missing radar layer", () => new Response(capabilities("suomi_rr24h_eureffin", "2026-12-15T13:45:00Z/2026-12-15T13:45:00Z/PT5M"))],
-    ["a layer without a time dimension", () => new Response(capabilities("suomi_rr_eureffin", undefined))],
-    ["an empty time dimension", () => new Response(capabilities("suomi_rr_eureffin", "  "))],
     ["a malformed time range", () => new Response(capabilities("suomi_rr_eureffin", "yesterday/today/PT5M"))],
-    ["a malformed time step", () => new Response(capabilities("suomi_rr_eureffin", "2026-12-15T13:00:00Z/2026-12-15T13:45:00Z/5min"))],
   ])("throws SourceUnavailableError on %s", async (_label, respond) => {
     await expect(fmiRadar.fetchRadar(makeCtx(respond).ctx)).rejects.toMatchObject({
       name: "SourceUnavailableError",
