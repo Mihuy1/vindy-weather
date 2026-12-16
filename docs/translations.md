@@ -18,6 +18,7 @@ Vindy Weather's own text comes in English, Finnish, Swedish and Norwegian Bokmå
 - **Swedish forecast intervals:** *Var {{hours}}:e timme*. The value is only ever 3, 6 or 12, which all take *:e*.
 - **Mid-sentence "today":** `daily.todayInLabel` gives the form used inside sentence-style labels such as `daily.intervalsRegion` (*tänään*, *idag*, *i dag*; *Today* in English, where it starts the label).
 - **Finland-Swedish:** one Swedish file for Sweden and Finland, in Sweden-Swedish, as SMHI writes it. FMI's Swedish site (*Meteorologiska institutet*) agrees on nearly every weather term.
+- **MeteoAlarm's name** is never inflected either: Finnish links to the full warning *MeteoAlarm-sivustolla* ("on the MeteoAlarm site") instead of *MeteoAlarmissa*.
 - **Nynorsk** is not yet translated. A browser set to `nn` gets Bokmål.
 
 ## Main sources (researched 2026-12-12)
@@ -78,6 +79,7 @@ Not yet checked by a native speaker: Swedish and Norwegian (including radar labe
 | Yellow warning | Yellow warning | Keltainen varoitus | Gul varning | Gult farevarsel |
 | What to expect | What to expect | Odotettavissa | Vad händer? | Hva du kan vente |
 | What to do | What to do | Toimintaohjeet | Vad ska jag tänka på? | Hva du bør gjøre |
+| Link to a MeteoAlarm warning | Full warning on MeteoAlarm | Koko varoitus MeteoAlarm-sivustolla | Hela varningen på MeteoAlarm | Hele farevarselet på MeteoAlarm |
 | Radar map title | Rain radar | Sadetutka | Nederbördsradar | Nedbørsradar |
 | Radar loop play | Play radar loop | Toista tutka-animaatio | Spela upp radaranimationen | Spill av radaranimasjonen |
 | Radar legend, light to heavy | Light / Heavy | Heikko / Voimakas | Lätt / Kraftig | Lett / Kraftig |

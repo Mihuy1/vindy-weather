@@ -89,6 +89,7 @@ function SheetContent({ warning, source, fetchedAt, timeZone, onClose }: SheetCo
   const issued = t("warnings.at", { day: format.weekday(warning.issued, timeZone), time: format.time(warning.issued, timeZone) });
   const ago = format.ago(fetchedAt, clock);
   const sourceName = warningsSourceName(source, t);
+  const meteoalarm = source.wrapper === METEOALARM_WRAPPER;
 
   return (
     <dialog
@@ -113,8 +114,12 @@ function SheetContent({ warning, source, fetchedAt, timeZone, onClose }: SheetCo
         <h2 id={`${id}-title`}>{warning.event}</h2>
         <p className="warn-when">{when(warning)}</p>
         <p className="warn-area">{warning.area}</p>
-        <h3 className="warn-k">{t("warnings.whatToExpect")}</h3>
-        <p className="warn-text">{warning.description}</p>
+        {warning.description !== undefined && (
+          <>
+            <h3 className="warn-k">{t("warnings.whatToExpect")}</h3>
+            <p className="warn-text">{warning.description}</p>
+          </>
+        )}
         {warning.instruction && (
           <>
             <h3 className="warn-k">{t("warnings.whatToDo")}</h3>
@@ -135,7 +140,7 @@ function SheetContent({ warning, source, fetchedAt, timeZone, onClose }: SheetCo
         {source.id === "smhi" && <p className="warn-notice">{t("warnings.smhiNotice")}</p>}
         {source.id === "dwd" && <p className="warn-notice">{t("warnings.dwdSourceNote")}</p>}
         {source.id === "metie" && <p className="warn-notice">{METIE_WARNINGS_ATTRIBUTION.text}</p>}
-        {source.wrapper === METEOALARM_WRAPPER && (
+        {meteoalarm && (
           <p className="warn-notice">
             <Trans
               i18nKey="warnings.meteoalarmNotice"
@@ -148,7 +153,7 @@ function SheetContent({ warning, source, fetchedAt, timeZone, onClose }: SheetCo
             <OfficialBadge country={source.country} wrapper={source.wrapper} /> {sourceName}
           </span>
           <a href={warning.web} target="_blank" rel="noreferrer">
-            {t("warnings.sourceLink", { source: sourceName })}
+            {meteoalarm ? t("warnings.meteoalarmLink") : t("warnings.sourceLink", { source: sourceName })}
             <span aria-hidden="true"> ↗</span>
           </a>
         </div>

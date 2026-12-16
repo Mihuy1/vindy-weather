@@ -9,13 +9,13 @@ export interface MeteoalarmCountry {
   country: string;
   feed: string;
   issuer: { name: string; url: string };
-  isLand(areaDesc: string): boolean;
+  isLand?: (areaDesc: string) => boolean;
 }
 
 export const METEOALARM_COUNTRIES: readonly MeteoalarmCountry[] = [
   {
     country: "EE",
-    feed: "feeds-estonia",
+    feed: "estonia",
     issuer: { name: "Keskkonnaagentuur", url: "https://www.ilmateenistus.ee/" },
     isLand: (areaDesc) => areaDesc.endsWith(" county"),
   },

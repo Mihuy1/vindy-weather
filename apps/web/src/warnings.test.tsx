@@ -93,7 +93,7 @@ const KARDLA: Place = {
 };
 
 const METEOALARM_KARDLA = {
-  now: FIXTURES.meteoalarm.meta.recordedAt!,
+  now: "2026-12-16T05:00:00Z",
   responses: { openmeteo: FIXTURES.openmeteoKardla },
 } satisfies RenderAppOptions;
 
@@ -393,31 +393,25 @@ describe("warning sheet", () => {
     );
   });
 
-  it("names Keskkonnaagentuur on an Estonian warning, with the time of issue, MeteoAlarm's notice and a link to meteoalarm.org", async () => {
+  it("shows an Estonian warning without \"What to expect\" or \"What to do\", naming Keskkonnaagentuur via MeteoAlarm, with MeteoAlarm's notice and a link to the full warning", async () => {
     const app = await openPlace(KARDLA, METEOALARM_KARDLA);
 
-    const { dialog } = await openStrip(app, "Yellow warning: Snow Level 1");
+    const { dialog } = await openStrip(app, "Yellow warning: Glazed ice Level 1");
 
     expect(sheetTexts(dialog)).toEqual([
-      "Snow Level 1",
-      "Now – Sun 7:00",
+      "Glazed ice Level 1",
+      "Now – Wed 8:00",
       "Hiiu county",
-      "What to expect",
-      "Heavy snowfall!",
-      "What to do",
-      "https://www.rescue.ee/en",
-      "Issued Sat 6:16 · checked just now",
+      "Issued Wed 3:32 · checked just now",
       "Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to www.meteoalarm.org.",
     ]);
     expect(within(dialog).getByText("Official · Estonia via MeteoAlarm")).toBeTruthy();
+    expect(within(dialog).getByText("Keskkonnaagentuur")).toBeTruthy();
     expect(within(dialog).getByRole("link", { name: "www.meteoalarm.org" }).getAttribute("href")).toBe(
       "https://www.meteoalarm.org/",
     );
-    expect(within(dialog).getByRole("link", { name: "https://www.rescue.ee/en" }).getAttribute("href")).toBe(
-      "https://www.rescue.ee/en",
-    );
-    expect(within(dialog).getByRole("link", { name: "Keskkonnaagentuur warnings" }).getAttribute("href")).toBe(
-      "https://www.ilmateenistus.ee/ilm/prognoosid/hoiatused/",
+    expect(within(dialog).getByRole("link", { name: "Full warning on MeteoAlarm" }).getAttribute("href")).toBe(
+      "https://meteoalarm.org?polygon=9eb98927-167f-47d5-83b5-2b5680adfd6d,0,0,1",
     );
   });
 

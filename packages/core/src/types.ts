@@ -148,7 +148,7 @@ export type WarningPolygon = [lat: number, lon: number][];
 export interface WarningText {
   event: string;
   area: string;
-  description: string;
+  description?: string;
   instruction?: string;
   web: string;
 }

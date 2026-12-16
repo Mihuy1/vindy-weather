@@ -6,132 +6,135 @@ import { warningsAt } from "../warnings.ts";
 import { METEOALARM_WARNINGS } from "./warnings.ts";
 
 const dir = new URL("../../fixtures/meteoalarm/", import.meta.url);
-const FEED = readFileSync(new URL("feeds-estonia.json", dir), "utf8");
-const META = JSON.parse(readFileSync(new URL("feeds-estonia.meta.json", dir), "utf8")) as { recordedAt: string };
+const FEED = readFileSync(new URL("atom-estonia.xml", dir), "utf8");
+const META = JSON.parse(readFileSync(new URL("atom-estonia.meta.json", dir), "utf8")) as { recordedAt: string };
 const RECORDED_AT = new Date(META.recordedAt);
 
-const KARDLA: Coordinates = { lat: 58.9978, lon: 22.7492 };
-const HAAPSALU: Coordinates = { lat: 58.9431, lon: 23.5414 };
 const TALLINN: Coordinates = { lat: 59.437, lon: 24.7536 };
+const HAAPSALU: Coordinates = { lat: 58.9431, lon: 23.5414 };
+const KARDLA: Coordinates = { lat: 58.9978, lon: 22.7492 };
+const ELVA: Coordinates = { lat: 58.2225, lon: 26.4211 };
+const OTEPAA: Coordinates = { lat: 58.0581, lon: 26.4961 };
 
-const HIIU_SNOW = "2.49.0.0.233.0.20261212041647.9904";
-const HIIU_ALL_CLEAR = "2.49.0.0.233.0.20261210072013.9831";
+const TARTU_ICE = "2.49.0.0.233.0.20261216082936.10097";
+const HIIU_ICE = "2.49.0.0.233.0.20261216013233.10087";
 
 const estonia = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-ee")!;
 
-type Json = Record<string, any>;
-
 function feed(body = FEED) {
-  const calls: { url: string; headers: Headers }[] = [];
   const ctx: FetchContext = {
-    fetch: async (input, init) => {
-      calls.push({ url: String(input), headers: new Headers(init?.headers) });
-      return new Response(body, { status: 200, headers: { "Content-Type": "application/json" } });
-    },
+    fetch: async () => new Response(body, { status: 200, headers: { "Content-Type": "application/atom+xml" } }),
     userAgent: "VindyWeather/0.0 (test@example.com)",
     now: () => RECORDED_AT,
   };
-  return { ctx, calls };
+  return { ctx };
 }
 
-function edited(identifier: string, edit: (alert: Json, info: Json) => void): string {
-  const body = JSON.parse(FEED) as { warnings: { alert: Json }[] };
-  const { alert } = body.warnings.find((warning) => warning.alert.identifier === identifier)!;
-  edit(alert, alert.info.find((info: Json) => info.language === "en-GB"));
-  return JSON.stringify(body);
+function edited(identifier: string, area: string, edit: (entry: string) => string): string {
+  let found = false;
+  const body = FEED.replace(/<entry>[\s\S]*?<\/entry>/g, (entry) => {
+    if (!entry.includes(`<cap:identifier>${identifier}</cap:identifier>`)) return entry;
+    if (!entry.includes(`<cap:areaDesc>${area}</cap:areaDesc>`)) return entry;
+    found = true;
+    return edit(entry);
+  });
+  if (!found) throw new Error(`The saved feed has no ${identifier} for ${area}`);
+  return body;
 }
 
 async function warningsFor(body: string, coordinates: Coordinates, now = RECORDED_AT) {
   const { warnings } = await estonia.fetchWarnings(feed(body).ctx);
-  return warningsAt(warnings, coordinates, now);
+  return warningsAt(warnings, coordinates, now).map((w) => [w.event, w.level, w.area]);
 }
 
 describe("MeteoAlarm warnings for Estonia", () => {
-
-  it("returns one warning per county from the English info, leaving out sea, lake and port areas and green all-clears", async () => {
+  it("returns one warning per county from the Atom feed, without a description, and leaves out sea, lake and port areas", async () => {
     const { warnings } = await estonia.fetchWarnings(feed().ctx);
-    expect(warnings.map((w) => [w.event, w.level, w.area])).toEqual([
-      ["Snow Level 1", "yellow", "Hiiu county"],
-      ["Snowstorm Level 1", "yellow", "Hiiu county"],
+
+    expect(new Set(warnings.map((w) => w.area))).toEqual(
+      new Set([
+        "Harju county",
+        "Hiiu county",
+        "Ida-Viru county",
+        "Järva county",
+        "Jõgeva county",
+        "Lääne county",
+        "Lääne-Viru county",
+        "Põlva county",
+        "Pärnu county",
+        "Rapla county",
+        "Saare county",
+        "Tartu county",
+        "Valga county",
+        "Viljandi county",
+        "Võru county",
+      ]),
+    );
+    expect(warnings.filter((w) => w.area === "Harju county").map((w) => w.event)).toEqual([
+      "Fog Level 1",
+      "Glazed ice Level 1",
     ]);
-    expect(warnings[0]).toEqual({
-      id: HIIU_SNOW,
-      replaces: ["2.49.0.0.233.0.20261211121642.9904"],
-      event: "Snow Level 1",
+    expect(warnings.find((w) => w.id === HIIU_ICE && w.area === "Hiiu county")).toEqual({
+      id: HIIU_ICE,
+      event: "Glazed ice Level 1",
       level: "yellow",
-      onset: "2026-12-12T04:00:00.000Z",
-      ends: "2026-12-13T05:00:00.000Z",
-      issued: "2026-12-12T04:16:47.000Z",
+      onset: "2026-12-16T00:00:00.000Z",
+      ends: "2026-12-16T06:00:00.000Z",
+      issued: "2026-12-16T01:32:33.000Z",
       area: "Hiiu county",
-      description: "Heavy snowfall!",
-      instruction: "https://www.rescue.ee/en",
-      web: "https://www.ilmateenistus.ee/ilm/prognoosid/hoiatused/",
+      web: "https://meteoalarm.org?polygon=9eb98927-167f-47d5-83b5-2b5680adfd6d,0,0,1",
       polygons: [expect.any(Array), expect.any(Array)],
     });
   });
 
-  it("gives a place the warnings of the county it is in until they end, and none from a sea area around it", async () => {
-    expect((await warningsFor(FEED, KARDLA)).map((w) => w.event)).toEqual(["Snow Level 1", "Snowstorm Level 1"]);
-    expect(await warningsFor(FEED, HAAPSALU)).toEqual([]);
-    expect(await warningsFor(FEED, TALLINN)).toEqual([]);
-    expect(await warningsFor(FEED, KARDLA, new Date("2026-12-13T05:00:00Z"))).toEqual([]);
+  it("gives a place the warnings of the county it is in, across all of the county's polygons, until they end, and none from a sea area around it", async () => {
+    expect(await warningsFor(FEED, TALLINN)).toEqual([["Fog Level 1", "yellow", "Harju county"]]);
+    expect(await warningsFor(FEED, HAAPSALU)).toEqual([["Fog Level 1", "yellow", "Lääne county"]]);
+    expect(await warningsFor(FEED, ELVA)).toEqual([
+      ["Glazed ice Level 1", "yellow", "Tartu county"],
+      ["Fog Level 1", "yellow", "Tartu county"],
+    ]);
+    expect(await warningsFor(FEED, OTEPAA)).toEqual([["Fog Level 1", "yellow", "Valga county"]]);
+    expect(await warningsFor(FEED, KARDLA, new Date("2026-12-16T05:00:00Z"))).toEqual([
+      ["Glazed ice Level 1", "yellow", "Hiiu county"],
+    ]);
+    expect(await warningsFor(FEED, KARDLA)).toEqual([]);
   });
 
   it.each([
-    ["3; orange; Severe", "orange"],
-    ["4; red; Extreme", "red"],
-  ])("takes the level from the leading number of awareness_level %j", async (value, level) => {
-    const body = edited(HIIU_SNOW, (_alert, info) => {
-      info.parameter[0].value = value;
-    });
-    expect((await warningsFor(body, KARDLA)).map((w) => [w.event, w.level])).toEqual([
-      ["Snow Level 1", level],
-      ["Snowstorm Level 1", "yellow"],
+    ["Orange", "orange"],
+    ["Red", "red"],
+  ])("takes the level from the colour word %j that starts the entry title", async (colour, level) => {
+    const body = edited(TARTU_ICE, "Tartu county", (entry) =>
+      entry.replace("<title>Yellow Snow-ice Warning", `<title>${colour} Snow-ice Warning`),
+    );
+    expect(await warningsFor(body, ELVA)).toEqual([
+      ["Glazed ice Level 1", level, "Tartu county"],
+      ["Fog Level 1", "yellow", "Tartu county"],
     ]);
   });
 
-  it.each(["5; purple; Unknown", "Yellow"])("fails to parse an unknown awareness_level %j", async (value) => {
-    const body = edited(HIIU_SNOW, (_alert, info) => {
-      info.parameter[0].value = value;
-    });
-    await expect(estonia.fetchWarnings(feed(body).ctx)).rejects.toThrow(SourceUnavailableError);
+  it("skips green all-clears, entries that aren't Actual and cancellations", async () => {
+    const green = edited(TARTU_ICE, "Tartu county", (entry) => entry.replace("<title>Yellow ", "<title>Green "));
+    const test = edited(TARTU_ICE, "Tartu county", (entry) =>
+      entry.replace("<cap:status>Actual</cap:status>", "<cap:status>Test</cap:status>"),
+    );
+    const cancel = edited(TARTU_ICE, "Tartu county", (entry) =>
+      entry.replace("<cap:message_type>Update</cap:message_type>", "<cap:message_type>Cancel</cap:message_type>"),
+    );
+    for (const body of [green, test, cancel]) {
+      expect(await warningsFor(body, ELVA)).toEqual([["Fog Level 1", "yellow", "Tartu county"]]);
+    }
   });
 
-  it("drops the warning a green all-clear refers to", async () => {
-    const body = edited(HIIU_ALL_CLEAR, (alert) => {
-      alert.references = `synopt@envir.ee,${HIIU_SNOW},2026-12-12T04:16:47+00:00`;
-    });
-    expect((await warningsFor(body, KARDLA)).map((w) => w.event)).toEqual(["Snowstorm Level 1"]);
-  });
-
-  it("drops a cancelled warning even when the Cancel alert has no info block", async () => {
-    const body = edited(HIIU_ALL_CLEAR, (alert) => {
-      alert.msgType = "Cancel";
-      alert.references = `synopt@envir.ee,${HIIU_SNOW},2026-12-12T04:16:47+00:00`;
-      delete alert.info;
-    });
-    expect((await warningsFor(body, KARDLA)).map((w) => w.event)).toEqual(["Snowstorm Level 1"]);
-  });
-
-  it("skips alerts whose status is not Actual", async () => {
-    const body = edited(HIIU_SNOW, (alert) => {
-      alert.status = "Test";
-    });
-    expect((await warningsFor(body, KARDLA)).map((w) => w.event)).toEqual(["Snowstorm Level 1"]);
-  });
-
-  it("throws SourceUnavailableError on an HTTP error or garbled response", async () => {
+  it("throws SourceUnavailableError on an HTTP error, a garbled response or a title with an unknown colour", async () => {
     const failedCtx: FetchContext = {
       ...feed().ctx,
-      fetch: async () => new Response("Bad gateway", { status: 502 }),
+      fetch: async () => new Response("Not Acceptable", { status: 406 }),
     };
-    await expect(estonia.fetchWarnings(failedCtx)).rejects.toMatchObject({
-      name: "SourceUnavailableError",
-      source: "meteoalarm-ee",
-    });
-    await expect(estonia.fetchWarnings(feed("<html>Maintenance</html>").ctx)).rejects.toMatchObject({
-      name: "SourceUnavailableError",
-      source: "meteoalarm-ee",
-    });
+    const purple = edited(TARTU_ICE, "Tartu county", (entry) => entry.replace("<title>Yellow ", "<title>Purple "));
+    for (const ctx of [failedCtx, feed("<html>Maintenance</html>").ctx, feed(purple).ctx]) {
+      await expect(estonia.fetchWarnings(ctx)).rejects.toThrow(SourceUnavailableError);
+    }
   });
 });

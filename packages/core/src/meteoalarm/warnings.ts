@@ -7,7 +7,7 @@ import { parseMeteoalarmWarnings } from "./warnings-parse.ts";
 const TIMEOUT_MS = 10_000;
 
 export function meteoalarmFeedUrl(feed: string): string {
-  return `https://feeds.meteoalarm.org/api/v1/warnings/${feed}`;
+  return `https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-${feed}`;
 }
 
 async function fetchMeteoalarmWarnings(
@@ -20,7 +20,7 @@ async function fetchMeteoalarmWarnings(
   let body: string;
   try {
     const response = await ctx.fetch(meteoalarmFeedUrl(feed), {
-      headers: { "User-Agent": ctx.userAgent, Accept: "application/json" },
+      headers: { "User-Agent": ctx.userAgent, Accept: "*/*" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     status = response.status;
@@ -34,7 +34,7 @@ async function fetchMeteoalarmWarnings(
 
   let warnings: SourceWarning[];
   try {
-    warnings = parseMeteoalarmWarnings(body, isLand);
+    warnings = parseMeteoalarmWarnings(body, { isLand });
   } catch (cause) {
     throw new SourceUnavailableError(source, "MeteoAlarm's warnings couldn't be parsed", { cause });
   }
