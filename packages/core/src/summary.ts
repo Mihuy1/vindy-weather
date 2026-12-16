@@ -4,46 +4,27 @@ import type { HourlyPoint } from "./types.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
 
-/** The forecast summary covers this many hours from the current hour. */
 export const SUMMARY_HOURS = 24;
-/** With fewer hours than this left from now, there is no forecast summary. */
 export const SUMMARY_MIN_HOURS = 6;
-/** A change this many hours from now or sooner gets a clock time; later ones get a day part. */
 export const SUMMARY_CLOCK_TIME_HOURS = 6;
-/** A precipitation chance below this is a "slight chance". */
 export const SUMMARY_SLIGHT_CHANCE_BELOW = 30;
-/** A precipitation chance below this (and from the slight-chance step) is a "chance"; from it, plain. */
 export const SUMMARY_CHANCE_BELOW = 60;
-/** At most this many weather clauses; the temperature comes on top. */
 export const SUMMARY_MAX_CLAUSES = 2;
-/** Day parts start at these local hours: morning, afternoon, evening, overnight (of the same night). */
 export const SUMMARY_MORNING_FROM = 6;
 export const SUMMARY_AFTERNOON_FROM = 12;
 export const SUMMARY_EVENING_FROM = 18;
-/** The temperature tail is today's high from 06:00 up to this hour, and tonight's low otherwise. */
 export const SUMMARY_HIGH_UNTIL = 18;
 
 export type SummaryDayPart = "morning" | "afternoon" | "evening" | "overnight";
 
-/**
- * When something changes: a clock time (the hour it happens, within a few hours of now), or a day part.
- * "overnight" is always the coming night (00–06), never "tomorrow"; the other day parts are tomorrow
- * when they fall on the next local date.
- */
 export type SummaryTime =
   | { kind: "clock"; time: string }
   | { kind: "day-part"; part: SummaryDayPart; tomorrow: boolean };
 
-/** How sure the precipitation is: "slight-chance" under 30%, "chance" from 30% to 59%, "plain" from 60% or without a chance. */
 export type SummaryChance = "slight-chance" | "chance" | "plain";
 
-/** Sky conditions as the forecast summary names them: changes within one group aren't reported. */
 export type SummarySky = "clear" | "partly-cloudy" | "cloudy" | "haze" | "fog" | "dust" | "smoke";
 
-/**
- * A stretch of precipitation of one type. Without `start` it is falling now; without `end` it lasts to
- * the end of the hours the summary covers.
- */
 export interface SummaryPrecipitation {
   kind: "precipitation";
   condition: Condition;
@@ -52,7 +33,6 @@ export interface SummaryPrecipitation {
   end?: SummaryTime;
 }
 
-/** The same sky over all the hours the summary covers. */
 export interface SummarySteadySky {
   kind: "steady-sky";
   sky: SummarySky;
@@ -60,18 +40,12 @@ export interface SummarySteadySky {
 
 export type SummaryClause = SummaryPrecipitation | SummarySteadySky;
 
-/** Today's high (06:00–18:00 local time) or tonight's low (otherwise), in °C. */
 export interface SummaryTemperature {
   kind: "high" | "low";
   celsius: number;
 }
 
-/**
- * The language-free forecast summary: what a language's wording turns into a sentence. It holds no
- * words, units or locale.
- */
 export interface SummaryDescription {
-  /** "next-24-hours" when all 24 hours are there; "remaining" when the forecast runs out sooner. */
   span: "next-24-hours" | "remaining";
   clauses: SummaryClause[];
   temperature?: SummaryTemperature;
@@ -138,7 +112,7 @@ const SKY_ORDER: readonly SummarySky[] = ["clear", "partly-cloudy", "cloudy", "h
 function mostCommon<T>(values: readonly T[], rank: (value: T) => number): T {
   const counts = new Map<T, number>();
   for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
-  let best = values[0]!;
+  let best = values[0] as T;
   let bestCount = 0;
   for (const [value, count] of counts) {
     if (count > bestCount || (count === bestCount && rank(value) > rank(best))) {
@@ -165,10 +139,6 @@ function dayPartOf(hour: number): SummaryDayPart {
   return "evening";
 }
 
-/**
- * The time of a change at `changeMs`. `during` is the hour whose day part names it: the first wet hour
- * for a start, the last wet hour for an end.
- */
 function timeOf(changeMs: number, during: Hour, nowMs: number, today: string): SummaryTime {
   if (changeMs - nowMs <= SUMMARY_CLOCK_TIME_HOURS * HOUR_MS) {
     return { kind: "clock", time: new Date(Math.round(changeMs / HOUR_MS) * HOUR_MS).toISOString() };
@@ -230,16 +200,11 @@ function temperatureOf(hours: readonly Hour[], now: { date: string; hour: number
     : { kind: "low", celsius: Math.min(...temperatures) };
 }
 
-/** How many hours from now come before the next 06:00. */
 function untilMorning(hours: readonly Hour[]): number {
   const index = hours.findIndex((h, i) => i > 0 && h.hour === SUMMARY_MORNING_FROM);
   return index === -1 ? hours.length : index;
 }
 
-/**
- * The forecast summary's description of the next 24 hours, from the hourly forecast, the current time
- * and the place's time zone. Nothing when fewer than 6 hours from now are left.
- */
 export function describeForecast(
   hourly: readonly HourlyPoint[],
   now: Date,

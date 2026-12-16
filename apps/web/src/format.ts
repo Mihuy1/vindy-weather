@@ -438,7 +438,6 @@ export function formatTime(isoTime: string, timeZone: string, locale: string): s
   return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone }).format(new Date(isoTime));
 }
 
-/** A whole hour in the locale's clock style: "11 PM" with a 12-hour clock, "23:00" with a 24-hour clock. */
 export function formatClockHour(isoTime: string, timeZone: string, locale: string): string {
   const { hourCycle } = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions();
   const twelveHour = hourCycle === "h11" || hourCycle === "h12";

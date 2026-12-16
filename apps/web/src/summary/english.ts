@@ -11,7 +11,6 @@ import type {
 } from "@vindy/core";
 import type { SummaryRenderer, SummaryRenderContext } from "./renderer.ts";
 
-/** Condition names mid-sentence, following the English condition names in docs/translations.md. */
 const CONDITION_NAMES: Readonly<Record<Condition, string>> = {
   clear: "clear",
   "mostly-clear": "mostly clear",
@@ -63,7 +62,6 @@ const CHANCE_WORDS: Readonly<Record<SummaryChance, string>> = {
   plain: "",
 };
 
-/** Day parts as the time something happens in: "rain this evening". */
 const DURING: Readonly<Record<SummaryDayPart, readonly [today: string, tomorrow: string]>> = {
   morning: ["this morning", "tomorrow morning"],
   afternoon: ["this afternoon", "tomorrow afternoon"],
@@ -71,7 +69,6 @@ const DURING: Readonly<Record<SummaryDayPart, readonly [today: string, tomorrow:
   overnight: ["overnight", "overnight"],
 };
 
-/** Day parts as the time something starts: "rain from this evening". */
 const FROM: Readonly<Record<SummaryDayPart, readonly [today: string, tomorrow: string]>> = {
   morning: ["from this morning", "from tomorrow morning"],
   afternoon: ["from this afternoon", "from tomorrow afternoon"],
@@ -79,12 +76,11 @@ const FROM: Readonly<Record<SummaryDayPart, readonly [today: string, tomorrow: s
   overnight: ["from late tonight", "from late tonight"],
 };
 
-/** Day parts as the time something stops in: "snow into the evening". */
 const INTO: Readonly<Record<SummaryDayPart, readonly [today: string, tomorrow: string]>> = {
   morning: ["into the morning", "into tomorrow morning"],
   afternoon: ["into the afternoon", "into tomorrow afternoon"],
   evening: ["into the evening", "into tomorrow evening"],
-  overnight: ["into the night", "into the night"],
+  overnight: ["through the night", "through the night"],
 };
 
 function capitalise(text: string): string {

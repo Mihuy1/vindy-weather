@@ -15,12 +15,10 @@ function hours(start: string, count: number, at: (i: number) => Partial<HourlyPo
   }));
 }
 
-/** 48 Helsinki hours from 2026-01-14 00:00 local (UTC+2), the condition picked by the hour's index. */
 function helsinki(conditionAt: (i: number) => Condition, extra: (i: number) => Partial<HourlyPoint> = () => ({})) {
   return hours("2026-01-13T22:00:00Z", 48, (i) => ({ condition: conditionAt(i), ...extra(i) }));
 }
 
-/** A Helsinki local time on 2026-01-14 ("19:00"), or the next day with a "+1 " prefix. */
 function at(time: string): Date {
   const nextDay = time.startsWith("+1 ");
   const [hour, minute] = time.replace("+1 ", "").split(":").map(Number);

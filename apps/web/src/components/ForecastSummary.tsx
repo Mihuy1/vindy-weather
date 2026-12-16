@@ -8,7 +8,6 @@ export interface ForecastSummaryProps {
   now: Date;
 }
 
-/** The forecast summary for the next 24 hours, in the UI language when it has wording, otherwise nothing. */
 export function ForecastSummary({ hourly, timeZone, now }: ForecastSummaryProps) {
   const format = useFormatter();
   const render = SUMMARY_RENDERERS[useUiLanguage()];
