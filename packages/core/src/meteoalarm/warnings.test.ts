@@ -193,8 +193,9 @@ describe("MeteoAlarm warning regions", () => {
 
   it("keeps the Dutch polygon once for land and drops both entries for sea", async () => {
     const netherlands = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-nl")!;
-    const body = readFileSync(new URL("atom-netherlands.xml", dir), "utf8").replaceAll("NL810", "NL007");
-    const { warnings } = await netherlands.fetchWarnings(feed(body).ctx);
+    const saved = readFileSync(new URL("atom-netherlands.xml", dir), "utf8");
+    expect((await netherlands.fetchWarnings(feed(saved).ctx)).warnings.map((w) => w.area)).not.toContain("IJsselmeer");
+    const { warnings } = await netherlands.fetchWarnings(feed(saved.replaceAll("NL810", "NL007")).ctx);
     expect(warnings).toMatchObject([{ area: "IJsselmeer", web: expect.stringContaining("?polygon=") }]);
     expect(warnings[0]!.polygons).toHaveLength(1);
   });
