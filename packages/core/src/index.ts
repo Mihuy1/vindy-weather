@@ -45,12 +45,18 @@ export type {
   SummaryChance,
   SummaryClause,
   SummaryDayPart,
+  SummaryDayPartTime,
   SummaryDescription,
+  SummaryFog,
+  SummaryFollowingSky,
   SummaryPrecipitation,
   SummarySky,
+  SummarySkyChange,
   SummarySteadySky,
   SummaryTemperature,
   SummaryTime,
+  SummaryWind,
+  SummaryWindBand,
 } from "./summary.ts";
 export { buildForecast, intervalHasEnded } from "./forecast.ts";
 export { NominatimUnavailableError, OutOfCoverageError, SourceUnavailableError } from "./errors.ts";

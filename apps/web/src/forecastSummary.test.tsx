@@ -34,14 +34,24 @@ const SNOW = 58;
 const RAIN = 38;
 const OVERCAST = 7;
 
-type FmiValues = Partial<Record<"SmartSymbol" | "Precipitation1h" | "PoP" | "Temperature", number>>;
+type FmiValues = Partial<
+  Record<"SmartSymbol" | "Precipitation1h" | "PoP" | "Temperature" | "WindSpeedMS" | "HourlyMaximumGust", number>
+>;
 
 function fmiHours(start: string, temperature: number, override: (hour: number) => FmiValues | undefined): Fixture {
   const startMs = Date.parse(start);
   let fixture = FIXTURES.fmi;
   for (let hour = 0; hour < 48; hour += 1) {
     const iso = new Date(startMs + hour * HOUR_MS).toISOString().replace(".000Z", "Z");
-    const values = { SmartSymbol: OVERCAST, Precipitation1h: 0, PoP: 0, Temperature: temperature, ...override(hour) };
+    const values = {
+      SmartSymbol: OVERCAST,
+      Precipitation1h: 0,
+      PoP: 0,
+      Temperature: temperature,
+      WindSpeedMS: 5,
+      HourlyMaximumGust: 8,
+      ...override(hour),
+    };
     fixture = withFmiHour(fixture, iso, values);
   }
   return fixture;
@@ -56,6 +66,10 @@ const RAIN_FROM_NOON = fmiHours("2026-11-24T08:00:00Z", 4, (hour) => {
   if (hour < 2 || hour >= 10) return undefined;
   return { SmartSymbol: RAIN, Precipitation1h: 1.2, PoP: 80, ...(hour === 5 ? { Temperature: 7 } : {}) };
 });
+
+const WINDY_AFTERNOON = fmiHours("2026-11-24T08:00:00Z", 4, (hour) =>
+  hour >= 4 && hour < 8 ? { WindSpeedMS: 13, HourlyMaximumGust: hour === 6 ? 19 : 16 } : undefined,
+);
 
 async function openPlace(place: Place, options: RenderAppOptions = {}, currentConditions = "Current conditions") {
   const app = await renderApp({
@@ -80,7 +94,7 @@ describe("forecast summary", () => {
       responses: { fmi: SNOW_THIS_EVENING },
     });
 
-    expect(summaryUnder(current)).toMatch(/^Snow until around 23:00\. Low [\u2212-]8\u00b0\.$/);
+    expect(summaryUnder(current)).toMatch(/^Snow until around 23:00, then cloudy\. Low [\u2212-]8\u00b0\.$/);
   });
 
   it("says when rain starts and stops, with today's high", async () => {
@@ -89,7 +103,17 @@ describe("forecast summary", () => {
       responses: { fmi: RAIN_FROM_NOON },
     });
 
-    expect(summaryUnder(current)).toBe("Rain from around 12 PM into the evening. High 7\u00b0.");
+    expect(summaryUnder(current)).toBe("Rain from around 12 PM into the evening, then cloudy. High 7\u00b0.");
+  });
+
+  it("gives a windy day's top gust in the user's wind speed unit", async () => {
+    const { current } = await openPlace(HELSINKI, {
+      now: "2026-11-24T08:00:00Z",
+      language: "en-US",
+      responses: { fmi: WINDY_AFTERNOON },
+    });
+
+    expect(summaryUnder(current)).toBe("Cloudy for the next 24 hours. Windy, gusts up to 43 mph. High 39\u00b0.");
   });
 
   it("gives an imperial place's temperature in \u00b0F", async () => {
