@@ -30,7 +30,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 ## 4. Audience and goal
 
 - **The app is built for the author's own daily use first**, but kept ready to go public: every source's terms respected, attribution shown, nothing personal hard-coded.
-- **Countries with a national source:** Finland, Sweden, Norway, the US, Germany and Ireland. Places anywhere else work through Open-Meteo. Estonia also gets its own official warnings, through MeteoAlarm.
+- **Countries with a national source:** Finland, Sweden, Norway, the US, Germany and Ireland. Places anywhere else work through Open-Meteo. Most other European countries and Israel also get their own official warnings, through MeteoAlarm.
 - Name: **Vindy Weather**. The code lives in a private GitHub repo until the app goes public.
 
 ## 5. Source policy
@@ -93,8 +93,9 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 
 ## 7. Next (planned)
 
-1. **Push notifications for warnings** on the user's places, using Web Push. The instance stores the push subscription and rounded coordinates, and deletes them when notifications are turned off.
-2. **Choosable forecast layouts.** A few complete looks for the place page that the user picks between in settings, for example a calm full-screen layout led by the current conditions, and a denser card-based one. Every layout shows the same data from the place source and follows the same principles (§3); only the presentation changes. Not yet grilled: names, how many layouts, and how they fit the layout for larger screens are still open.
+1. **MeteoAlarm warnings across Europe.** Every country in MeteoAlarm gets official warnings from its own weather service through MeteoAlarm, except Finland, Sweden, Norway, Germany and Ireland, which keep their direct feeds. That is the rest of Europe except Russia, Belarus, Albania and Kosovo, plus Israel. Liechtenstein, Monaco, San Marino and Vatican City get the warnings of MeteoSwiss, Météo-France and Italy's service, which issue warnings for them. Estonia moves to the same approach. MeteoAlarm warnings are shown without description or instructions: the sheet shows the level, event, times, area, time of issue and issuing service, with a link to the full warning on www.meteoalarm.org ([ADR 0017](adr/0017-meteoalarm-warnings-from-atom-without-full-text.md)). Areas given as region codes are matched with MeteoAlarm's region shapes, bundled with the app. Sea areas are left out, as for every source.
+2. **Push notifications for warnings** on the user's places, using Web Push. The instance stores the push subscription and rounded coordinates, and deletes them when notifications are turned off.
+3. **Choosable forecast layouts.** A few complete looks for the place page that the user picks between in settings, for example a calm full-screen layout led by the current conditions, and a denser card-based one. Every layout shows the same data from the place source and follows the same principles (§3); only the presentation changes. Not yet grilled: names, how many layouts, and how they fit the layout for larger screens are still open.
 
 ## 8. Later / maybe
 
@@ -105,7 +106,6 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 - "Rain starting soon" notifications
 - Direct official radar sources for Germany (**DWD** WMS) and the US (**NOAA** ImageServer) behind the same radar adapter interface
 - Radar for SMHI and MET Norway (needs an image-processing job)
-- MeteoAlarm warnings for countries other than Estonia (France first, once the licence of MeteoAlarm's area-shape file is confirmed)
 - More sources
 - App Store / Play Store releases (the source logic is designed to be reused)
 - Optional donation link
