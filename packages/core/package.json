@@ -1,6 +1,7 @@
 {
   "name": "@vindy/core",
   "private": true,
+  "sideEffects": false,
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
@@ -25,6 +26,7 @@
     "record:metie-warnings": "node scripts/record-metie-warnings.ts",
     "record:fmi-radar": "node scripts/record-fmi-radar.ts",
     "record:librewxr": "node scripts/record-librewxr.ts",
+    "generate:meteoalarm": "node scripts/generate-meteoalarm.ts",
     "generate:ie-counties": "node scripts/generate-ie-counties.ts"
   }
 }

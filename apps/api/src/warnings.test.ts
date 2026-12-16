@@ -208,6 +208,17 @@ describe("GET /api/warnings: MeteoAlarm", () => {
   const ELVA = { country: "EE", lat: "58.2225", lon: "26.4211" };
   const TALLINN = { country: "EE", lat: "59.437", lon: "24.7536" };
 
+  it("returns Météo-France’s warnings for Montpellier through MeteoAlarm", async () => {
+    const body = readFileSync(new URL("atom-france.xml", meteoalarmDir), "utf8");
+    const { fetch } = upstream(() => new Response(body));
+    const app = createApp({ config, fetch, now: () => new Date("2026-12-16T14:20:00Z") });
+    const response = await app.request(warningsPath({ country: "FR", lat: "43.61", lon: "3.88" }));
+    expect(await response.json()).toMatchObject({
+      source: "meteoalarm-fr",
+      warnings: expect.arrayContaining([expect.objectContaining({ area: "Hérault", event: "Moderate thunderstorm warning" })]),
+    });
+  });
+
   it("returns Keskkonnaagentuur's county warnings for an Estonian place without a description, with one feed fetch for every Estonian place", async () => {
     const { fetch, calls } = upstream(() => new Response(ESTONIA_FEED, { status: 200 }));
     const { now, advance } = clock(ESTONIA_RECORDED_AT);

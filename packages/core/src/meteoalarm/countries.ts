@@ -73,6 +73,8 @@ export const METEOALARM_COUNTRIES: readonly MeteoalarmCountry[] = [
     issuer: { name: "Israel Meteorological Service", url: "https://ims.gov.il/en" },
     isLand: (areaDesc) => !areaDesc.startsWith("Sea - "),
   },
+  { country: "FR", feed: "france", issuer: { name: "Météo-France", url: "https://meteofrance.com/" } },
+  { country: "NL", feed: "netherlands", issuer: { name: "KNMI", url: "https://www.knmi.nl/" } },
 ];
 
 export function meteoalarmWarningsSource({ country, issuer }: MeteoalarmCountry): WarningsSource & { wrapper: Wrapper } {
