@@ -105,6 +105,7 @@ export const CREDITED: readonly Credited[] = [
     credits: [
       { text: "EUMETNET – MeteoAlarm", url: "https://gitlab.com/meteoalarm-pm-group/documents" },
       { text: "CC BY 4.0", url: "https://meteoalarm.org/en/terms-and-conditions" },
+      { text: "© OpenStreetMap contributors", url: OPENSTREETMAP_ATTRIBUTION.url },
     ],
   },
   {

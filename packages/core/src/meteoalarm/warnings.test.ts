@@ -181,10 +181,14 @@ describe("MeteoAlarm warning regions", () => {
     expect(warnings.map((w) => w.area)).toContain("Gard");
   });
 
-  it("keeps Bludenz despite its Austrian AT8 district code", async () => {
-    const body = frenchFeed.replace("NUTS3", "EMMA_ID").replace("FR813", "AT801").replaceAll("Hérault", "Bludenz");
-    const { warnings } = await france.fetchWarnings(feed(body).ctx);
-    expect(warningsAt(warnings, { lat: 47.154, lon: 9.82 }, RECORDED_AT)).toMatchObject([{ area: "Bludenz" }]);
+  it("gives a place in Bludenz its warning despite the Austrian district's AT8 code", async () => {
+    const austria = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-at")!;
+    const body = readFileSync(new URL("atom-austria.xml", dir), "utf8").replace("AT612", "AT801").replaceAll("Liezen", "Bludenz");
+    const { warnings } = await austria.fetchWarnings(feed(body).ctx);
+    const during = new Date("2026-12-14T12:00:00Z");
+    expect(warningsAt(warnings, { lat: 47.154, lon: 9.82 }, during)).toMatchObject([
+      { event: "Snow-Icewarning", level: "yellow", area: "Bludenz" },
+    ]);
   });
 
   it("keeps the Dutch polygon once for land and drops both entries for sea", async () => {

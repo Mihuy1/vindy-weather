@@ -459,6 +459,41 @@ Which sources serve which countries. Facts only; the default source per country 
 - Israel (`israel`) sends inline polygons, with sea areas named "Sea - Center", "Sea - North" and "Sea - South".
 - Polygon-country Atom feed probe (2026-12-16): `united-kingdom` (992 B), `luxembourg` (988 B), `switzerland` (989 B), `andorra` (985 B) and `iceland` (985 B) had 0 entries (no sea areas observed). `slovenia` (3.8 KB) had 1 polygon entry (`Slovenia / North-East`, no sea areas). `latvia` (210 KB, 69–72 entries) sent inline polygons for land municipalities and cities, and geocode-only entries (`EMMA_ID` `LV801`–`LV804`, no polygons) for its four sea areas (`Central Baltic East`, `Gulf of Riga East`, `Gulf of Riga West`, `Southern Gulf of Riga`), which the geocode sea rule already drops. `ukraine` (350 KB, 98 polygon entries across 13 warnings) sent land oblasts, `Carpathians mountain` and `Autonomous Republic of Crimea`, plus two marine polygon warnings (`Wave height warning` and `Wind warning`) for Black Sea areas (`Open sea of Crimean area of Black sea`, `Open sea of Northwestern area of Black sea`, `Eastern/Western/Southern Crimean area`, `Karkinitsky gulf`, `Dniester estuary`, `Danube Delta`, `Zmiinyi Island`), dropped by Ukraine's `isLand` rule. `israel` (185 KB, 72 polygon entries, saved fixture) had 18 `"Sea - …"` entries (dropped by `isLand`) and 54 land entries, 49 of which had already ended (dropped by `warningsAt`).
 
+### MeteoAlarm issuing services (probe, 2026-12-16)
+Each name is the one the service uses for itself in English, checked against its own site and the `senderName` of a CAP warning MeteoAlarm serves for it (or its English site where the feed was empty). Every feed slug below answered HTTP 200 with an Atom feed whose `<id>` names the country.
+
+| Country | Feed slug | Issuing service (link) | Note |
+|---|---|---|---|
+| Austria (AT) | `austria` | GeoSphere Austria (geosphere.at) | `senderName` "GeoSphere Austria" |
+| Belgium (BE) | `belgium` | Royal Meteorological Institute of Belgium (meteo.be) | Site: "Royal Meteorological Institute", short RMI; feed empty |
+| Bosnia and Herzegovina (BA) | `bosnia-herzegovina` | Federal Hydrometeorological Institute and Republic Hydrometeorological Service of Republika Srpska (fhmzbih.gov.ba) | Two services send to one feed: identifiers `2.49.0.0.70.0.BA…` from the Federation's institute, `2.49.0.0.70.1.BA…` from Republika Srpska's service; the entry names both and links the Federation's |
+| Bulgaria (BG) | `bulgaria` | National Institute of Meteorology and Hydrology (meteo.bg) | Feed empty; the English name is **Unverified** on the site, which gave none to the probe |
+| Croatia (HR) | `croatia` | Croatian Meteorological and Hydrological Service (meteo.hr) | Site title "DHMZ - Croatian Meteorological and Hydrological Service" |
+| Cyprus (CY) | `cyprus` | Department of Meteorology (dom.org.cy) | Feed empty; the site names itself Department of Meteorology |
+| Czechia (CZ) | `czechia` | Czech Hydrometeorological Institute (chmi.cz) | Feed empty; the site's English page says CHMI |
+| Denmark (DK) | `denmark` | DMI (dmi.dk) | Feed empty; site title "DMI" |
+| Greece (GR) | `greece` | Hellenic National Meteorological Service (emy.gr) | `senderName` "Hnms Forecaster"; the site's logo reads Hellenic National Meteorological Service |
+| Hungary (HU) | `hungary` | HungaroMet (met.hu) | `senderName` "Hungarian Meteorologial Service"; the site uses HungaroMet |
+| Italy (IT), San Marino (SM), Vatican City (VA) | `italy` | Italian Air Force National Meteorological Service (meteoam.it) | `senderName` "Italian Air Force National Meteorological Service" |
+| Lithuania (LT) | `lithuania` | Lithuanian Hydrometeorological Service (meteo.lt) | `senderName` adds "under the Ministry of Environment" |
+| Malta (MT) | `malta` | Malta International Airport MetOffice (maltairport.com/weather) | Feed empty again; site title "Malta International Airport - MetOffice" |
+| Moldova (MD) | `moldova` | Meteorology and Environmental Monitoring Authority (meteo.md) | The English name its site uses; feed empty |
+| Montenegro (ME) | `montenegro` | Institute of Hydrometeorology and Seismology (meteo.co.me) | `senderName` only in Montenegrin |
+| North Macedonia (MK) | `republic-of-north-macedonia` | National Hydrometeorological Service (uhmr.gov.mk) | `senderName` "National Hydrometeorological Service - Republic of Macedonia" |
+| Poland (PL) | `poland` | Institute of Meteorology and Water Management – National Research Institute (imgw.pl) | English site name; `senderName` "IMGW-PIB, Meteorological Forecast Centre" |
+| Portugal (PT) | `portugal` | IPMA (ipma.pt) | English site: "Portuguese Institute for Sea and Atmosphere", IPMA throughout |
+| Romania (RO) | `romania` | National Meteorological Administration (meteoromania.ro) | Feed empty; the site names itself Administrația Națională de Meteorologie, so the English name is **Unverified** |
+| Serbia (RS) | `serbia` | Republic Hydrometeorological Service of Serbia (hidmet.gov.rs) | `senderName` "RHMS Serbia" |
+| Slovakia (SK) | `slovakia` | Slovak Hydrometeorological Institute (shmu.sk) | `senderName` "Slovak Hydrometeorological Institute" |
+| Spain (ES) | `spain` | AEMET (aemet.es) | `senderName` "AEMET. State Meteorological Agency" |
+| Monaco (MC) | `france` | Météo-France | Covered by Météo-France's Alpes-Maritimes warnings |
+
+- Feeds on 2026-12-16 (bytes, entries): Poland 600 KB, 373; Slovakia 199 KB, 131; Spain 140 KB, 90; Croatia 50 KB, 32; Lithuania 49 KB, 31; Portugal 44 KB, 28; Italy 26 KB, 17; Greece 24 KB, 15; Austria 19 KB, 12; Bosnia and Herzegovina 12 KB, 7; Serbia 12 KB, 7; Hungary 9 KB, 5; Montenegro 6 KB, 3; North Macedonia 4 KB, 2. Belgium, Bulgaria, Cyprus, Czechia, Denmark, Malta, Moldova and Romania had 0 entries. All of them sent region codes only (`EMMA_ID`, plus `NUTS3` for Croatia and North Macedonia and `NUTS2` for Hungary), and every code resolved to the bundled shapes or a sea area.
+- Sea areas seen: Spain's "Costa - …" (`ES845`–`ES850`), Croatia's coastal sea regions (`HR802`–`HR806`) and Lithuania's "South Eastern Baltic, Curonian Lagoon" (`LT801`), all `XX8nn` and dropped. Austria's feed had no `AT801`–`AT804` entry.
+- Saved Atom feeds: Austria (12 Styrian, Upper Austrian, Lower Austrian and Salzburg districts, all ended by the time of recording) and Italy (17 regional entries, including two for Emilia-Romagna, `IT008`).
+- MeteoAlarm's region shapes have none for Monaco or San Marino, and neither lies inside a French or Italian region shape; Vatican City lies inside Lazio. Their OpenStreetMap outlines (relations 1124039, 54624 and 36989, ODbL) are added to Alpes-Maritimes (`FR029`), Emilia-Romagna (`IT008`) and Lazio (`IT012`). San Marino goes with Emilia-Romagna, whose regional civil protection signed a protocol with San Marino on weather and hydrological risk in 2019, according to an Emilia-Romagna regional act (the protocol itself is **Unverified**).
+- Ukraine (`ukraine`, 350 KB, 98 polygon entries): each entry's `cap:areaDesc` lists several areas joined by commas, and its marine warnings list "Danube Delta, Dniester estuary, Eastern Crimean area, Karkinitsky gulf, Open sea of Crimean area of Black sea, Open sea of Northwestern area of Black sea, Southern Crimean area, Western Crimean area, Zmiinyi Island". Ukraine's land rule now names the Danube Delta and Zmiinyi Island too, so a marine warning for only those two areas is dropped as well.
+
 ## Europe audit (probe, 2026-12-12)
 
 Live-probed survey of the 38 European countries not already covered above (Finland, Sweden, Norway, Germany, Estonia, France and Russia are in the sections above).

@@ -82,11 +82,11 @@ describe("GET /api/warnings: query validation", () => {
 });
 
 describe("GET /api/warnings: countries", () => {
-  it.each(["DK"])(
+  it.each(["RU"])(
     "returns no warnings and calls no source for %s, which has no warnings source",
     async (country) => {
       const { fetch, calls } = upstream();
-      const res = await getWarnings({ country, lat: "55.6761", lon: "12.5683" }, fetch);
+      const res = await getWarnings({ country, lat: "55.7558", lon: "37.6173" }, fetch);
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ warnings: [] });
       expect(calls).toEqual([]);
@@ -208,15 +208,49 @@ describe("GET /api/warnings: MeteoAlarm", () => {
   const ELVA = { country: "EE", lat: "58.2225", lon: "26.4211" };
   const TALLINN = { country: "EE", lat: "59.437", lon: "24.7536" };
 
-  it("returns Météo-France’s warnings for Montpellier through MeteoAlarm", async () => {
-    const body = readFileSync(new URL("atom-france.xml", meteoalarmDir), "utf8");
-    const { fetch } = upstream(() => new Response(body));
-    const app = createApp({ config, fetch, now: () => new Date("2026-12-16T14:20:00Z") });
-    const response = await app.request(warningsPath({ country: "FR", lat: "43.61", lon: "3.88" }));
-    expect(await response.json()).toMatchObject({
-      source: "meteoalarm-fr",
-      warnings: expect.arrayContaining([expect.objectContaining({ area: "Hérault", event: "Moderate thunderstorm warning" })]),
+  it("gives a Monaco place Météo-France's Alpes-Maritimes warnings and shares one French feed fetch with Montpellier", async () => {
+    const MONTPELLIER = { country: "FR", lat: "43.61", lon: "3.88" };
+    const MONACO = { country: "MC", lat: "43.7384", lon: "7.4246" };
+    const body = readFileSync(new URL("atom-france.xml", meteoalarmDir), "utf8")
+      .replaceAll("FR825", "FR823")
+      .replaceAll(">Var<", ">Alpes-Maritimes<");
+    const { fetch, calls } = upstream(() => new Response(body));
+    const { now, advance } = clock(new Date("2026-12-16T14:20:00Z"));
+    const app = createApp({ config, fetch, now });
+
+    const montpellier = (await (await app.request(warningsPath(MONTPELLIER))).json()) as WarningsResponse;
+    advance(WARNINGS_MAX_AGE - 1);
+    const monaco = (await (await app.request(warningsPath(MONACO))).json()) as WarningsResponse;
+
+    expect(montpellier).toMatchObject({ source: "meteoalarm-fr" });
+    expect(new Set(montpellier.warnings.map((w) => w.area))).toEqual(new Set(["Hérault"]));
+    expect(monaco).toMatchObject({ source: "meteoalarm-mc" });
+    expect(monaco.warnings.map((w) => [w.event, w.area])).toEqual([
+      ["Moderate thunderstorm warning", "Alpes-Maritimes"],
+      ["Moderate rain-flood warning", "Alpes-Maritimes"],
+    ]);
+    expect(calls).toEqual(["https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-france"]);
+  });
+
+  it("gives a San Marino place the Italian service's Emilia-Romagna warnings", async () => {
+    const body = readFileSync(new URL("atom-italy.xml", meteoalarmDir), "utf8");
+    const recordedAt = new Date(
+      (JSON.parse(readFileSync(new URL("atom-italy.meta.json", meteoalarmDir), "utf8")) as { recordedAt: string }).recordedAt,
+    );
+    const { fetch, calls } = upstream(() => new Response(body));
+    const app = createApp({ config, fetch, now: () => recordedAt });
+
+    const response = await app.request(warningsPath({ country: "SM", lat: "43.9356", lon: "12.4473" }));
+
+    expect(await response.json()).toEqual({
+      source: "meteoalarm-sm",
+      fetchedAt: recordedAt.toISOString(),
+      warnings: [
+        expect.objectContaining({ event: "Yellow Rain Warning", level: "yellow", area: "Emilia e Romagna" }),
+        expect.objectContaining({ event: "Yellow Fog Warning", level: "yellow", area: "Emilia e Romagna" }),
+      ],
     });
+    expect(calls).toEqual(["https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-italy"]);
   });
 
   it("returns Keskkonnaagentuur's county warnings for an Estonian place without a description, with one feed fetch for every Estonian place", async () => {
