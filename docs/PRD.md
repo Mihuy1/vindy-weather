@@ -14,7 +14,7 @@ Meanwhile, many national weather services publish high-quality forecasts as free
 
 ## 2. Product in one sentence
 
-A free, ad-free, simple weather app that installs on iOS, Android and desktop and lets you choose which official weather service your forecast comes from.
+A free, ad-free, simple weather app that installs on iOS, Android and desktop and lets you choose which weather service your forecast comes from.
 
 ## 3. Principles
 
@@ -36,7 +36,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 ## 5. Source policy
 
 - **Official sources are the core of the app.** v1: **FMI** (Finland), **SMHI** (Sweden), **MET Norway**, **NWS** (US), **DWD via Bright Sky** (Germany) and **Met Éireann** (Ireland). Each is the national source for its country. A source reached through a wrapper (Bright Sky passes on DWD's open data) is still official, see ADR 0004.
-- **Aggregators are allowed only for places in a country with no national source.** v1: **Open-Meteo**.
+- **Open-Meteo** is the only aggregator in v1. Users can choose it for any place. It is the default source only in countries with no national source (ADR 0004).
 - **The app labels every source's kind** with a badge, "Official · *Country*" (or "Official · *Country* via *Wrapper*" when the data comes through a wrapper, see ADR 0004) or "Aggregator", wherever a forecast is shown (the place page header) or a source is chosen (the source picker).
 - **Each place has its own place source.** It starts as the default source, which the app picks automatically:
 

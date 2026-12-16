@@ -115,7 +115,7 @@ describe("source picker", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Helsinki" })).toBeTruthy();
     const helsinkiSources = await screen.findByRole("list", { name: "Source" });
     const helsinkiButtons = within(helsinkiSources).getAllByRole("button");
-    expect(helsinkiButtons).toHaveLength(3);
+    expect(helsinkiButtons).toHaveLength(4);
     expect(helsinkiButtons[0]!.textContent).toContain("FMI");
     expect(helsinkiButtons[0]!.textContent).toContain("Official · Finland");
     expect(helsinkiButtons[0]!.textContent).toContain("Default");
@@ -126,8 +126,11 @@ describe("source picker", () => {
     expect(helsinkiButtons[1]!.getAttribute("aria-pressed")).toBe("false");
     expect(helsinkiButtons[2]!.textContent).toContain("MET Norway");
     expect(helsinkiButtons[2]!.textContent).toContain("Official · Norway");
+    expect(helsinkiButtons[3]!.textContent).toContain("Open-Meteo");
+    expect(helsinkiButtons[3]!.textContent).toContain("Aggregator");
+    expect(helsinkiButtons[3]!.textContent).not.toContain("Default");
+    expect(helsinkiButtons[3]!.getAttribute("aria-pressed")).toBe("false");
     expect(helsinkiSources.textContent).not.toContain("NWS");
-    expect(helsinkiSources.textContent).not.toContain("Open-Meteo");
 
     await app.user.click(screen.getByRole("button", { name: "Back" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
@@ -136,14 +139,14 @@ describe("source picker", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Springfield" })).toBeTruthy();
     const springfieldSources = await screen.findByRole("list", { name: "Source" });
     const springfieldButtons = within(springfieldSources).getAllByRole("button");
-    expect(springfieldButtons).toHaveLength(2);
+    expect(springfieldButtons).toHaveLength(3);
     expect(springfieldSources.textContent).toContain("MET Norway");
     expect(springfieldSources.textContent).toContain("Official · Norway");
     expect(springfieldSources.textContent).toContain("NWS");
     expect(springfieldSources.textContent).toContain("Official · United States");
     expect(springfieldSources.textContent).not.toContain("FMI");
     expect(springfieldSources.textContent).not.toContain("SMHI");
-    expect(springfieldSources.textContent).not.toContain("Open-Meteo");
+    expect(springfieldSources.textContent).toContain("Open-Meteo");
     const nwsBtn = within(springfieldSources).getByRole("button", { name: /NWS/ });
     expect(nwsBtn.textContent).toContain("Default");
     expect(nwsBtn.getAttribute("aria-pressed")).toBe("true");
@@ -179,7 +182,7 @@ describe("source picker", () => {
     await openPlaceInSettings(app, /^Helgoland/);
     const sources = await screen.findByRole("list", { name: "Source" });
     const buttons = within(sources).getAllByRole("button");
-    expect(buttons.map((button) => button.querySelector("b")?.textContent)).toEqual(["MET Norway", "DWD"]);
+    expect(buttons.map((button) => button.querySelector("b")?.textContent)).toEqual(["MET Norway", "DWD", "Open-Meteo"]);
     expect(within(buttons[0]!).getByText("Official · Norway")).toBeTruthy();
     expect(within(buttons[1]!).getByText("Official · Germany via Bright Sky")).toBeTruthy();
     expect(buttons[1]!.textContent).toContain("Default");
@@ -202,14 +205,14 @@ describe("source picker", () => {
     await openPlaceInSettings(app, /^Dublin/);
     const sources = await screen.findByRole("list", { name: "Source" });
     const buttons = within(sources).getAllByRole("button");
-    expect(buttons.map((button) => button.querySelector("b")?.textContent)).toEqual(["MET Norway", "Met Éireann"]);
+    expect(buttons.map((button) => button.querySelector("b")?.textContent)).toEqual(["MET Norway", "Met Éireann", "Open-Meteo"]);
     expect(within(buttons[0]!).getByText("Official · Norway")).toBeTruthy();
     expect(within(buttons[1]!).getByText("Official · Ireland")).toBeTruthy();
     expect(buttons[1]!.textContent).toContain("Default");
     expect(buttons[1]!.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("switches the place source and fetches and shows the new source's forecast right away", async () => {
+  it("switches Helsinki to Open-Meteo and fetches and shows the new source's forecast right away", async () => {
     const app = await renderApp({
       stored: storedPlacesState([HELSINKI], HELSINKI.id),
     });
@@ -223,12 +226,12 @@ describe("source picker", () => {
     await openSettings(app);
     await openPlaceInSettings(app, /^Helsinki\s+Finland/);
     const sourcesList = await screen.findByRole("list", { name: "Source" });
-    await app.user.click(within(sourcesList).getByRole("button", { name: /SMHI/ }));
+    await app.user.click(within(sourcesList).getByRole("button", { name: /Open-Meteo/ }));
 
     expect(await screen.findByRole("heading", { level: 1, name: "Helsinki" })).toBeTruthy();
-    expect(await screen.findByText("SMHI · Official · Sweden")).toBeTruthy();
+    expect(await screen.findByText("Open-Meteo · Aggregator")).toBeTruthy();
     const expectedTemp = await expectedTemperature(app, {
-      source: "smhi",
+      source: "openmeteo",
       lat: "60.1695",
       lon: "24.9355",
       tz: "Europe/Helsinki",
@@ -236,17 +239,17 @@ describe("source picker", () => {
     await vi.waitFor(() => {
       expect(screen.getByLabelText("Current temperature").textContent).toBe(expectedTemp);
     });
-    expect(screen.getByRole("link", { name: "SMHI, CC BY 4.0" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toBeTruthy();
     expect(app.apiCallsTo("/api/forecast")).toContainEqual(
-      "/api/forecast?source=smhi&lat=60.1695&lon=24.9355&tz=Europe%2FHelsinki",
+      "/api/forecast?source=openmeteo&lat=60.1695&lon=24.9355&tz=Europe%2FHelsinki",
     );
 
     const saved = (await app.storedPlaces()) as { places: Place[] };
-    expect(saved.places[0]!.source).toBe("smhi");
+    expect(saved.places[0]!.source).toBe("openmeteo");
     expect(window.history.state).toEqual(rootState);
 
     await app.remount();
-    expect(await screen.findByText("SMHI · Official · Sweden")).toBeTruthy();
+    expect(await screen.findByText("Open-Meteo · Aggregator")).toBeTruthy();
   });
 
   it("opens from Change source on an out-of-coverage error and loads the new source's forecast", async () => {

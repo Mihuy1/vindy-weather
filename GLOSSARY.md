@@ -19,7 +19,7 @@ A third-party service that passes on one government weather service's own data w
 _Avoid_: proxy, mirror, unofficial API
 
 **Aggregator**:
-A source that blends weather models from several services, allowed only for places in a country with no national source. The app labels it "Aggregator".
+A source that blends weather models from several services. It is the default source only for places in a country with no national source, and the user can choose it for any place. The app labels it "Aggregator".
 _Avoid_: fallback, third-party source
 
 **National source**:

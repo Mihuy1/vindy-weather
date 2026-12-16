@@ -20,12 +20,10 @@ describe("defaultSource", () => {
 
 describe("coveringSources", () => {
   it.each([
-    ["Finland", "fi", { lat: 60.1699, lon: 24.9384 }, ["fmi", "smhi", "metno"]],
+    ["Finland", "fi", { lat: 60.1699, lon: 24.9384 }, ["fmi", "smhi", "metno", "openmeteo"]],
     ["Estonia", "EE", { lat: 59.437, lon: 24.7536 }, ["fmi", "smhi", "metno", "openmeteo"]],
     ["Svalbard (SJ)", "SJ", { lat: 78.2232, lon: 15.6267 }, ["metno", "openmeteo"]],
-    ["Guam", "GU", { lat: 13.4443, lon: 144.7937 }, ["metno", "nws"]],
-    ["Germany", "DE", { lat: 52.52, lon: 13.405 }, ["metno", "dwd"]],
-    ["Ireland", "IE", { lat: 53.3498, lon: -6.2603 }, ["metno", "metie"]],
+    ["Guam", "GU", { lat: 13.4443, lon: 144.7937 }, ["metno", "nws", "openmeteo"]],
     ["United Kingdom", "GB", { lat: 54.5973, lon: -5.9301 }, ["metno", "openmeteo"]],
     ["Japan", "JP", { lat: 35.6762, lon: 139.6503 }, ["metno", "openmeteo"]],
   ] as const)("offers %s its covering sources, including the default", (_label, country, coordinates, expected) => {
