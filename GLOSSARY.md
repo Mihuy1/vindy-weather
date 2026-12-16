@@ -130,6 +130,10 @@ _Avoid_: day/night variant, night symbol, is-day
 The one condition that stands for a whole day in the daily forecast.
 _Avoid_: daily symbol, day icon, summary condition
 
+**Forecast summary**:
+A short text describing the next 24 hours of a place's forecast, written by Vindy Weather from the place source's own numbers by one fixed rule, the same for every source.
+_Avoid_: narrative, outlook, description, AI summary
+
 **Unit system**:
 Metric or imperial. It decides the units for temperature, precipitation and pressure, and the default wind speed unit.
 _Avoid_: units setting, measurement system

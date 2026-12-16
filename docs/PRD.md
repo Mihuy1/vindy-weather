@@ -23,7 +23,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 3. **Simple.** One job: show the forecast for your places from the source you trust.
 4. **One app everywhere.** A single installable web app (PWA) that works well on iOS, Android and desktop.
 5. **Your choice of source.** The user decides where the forecast comes from.
-6. **Show what the source says.** Fields appear only when the place source provides them. Nothing is estimated or filled in. Calculating from the source's own numbers is fine when the source doesn't provide that value itself: a day's minimum, maximum and total precipitation from its hours, and its daily condition from the hours' conditions by one fixed rule. Estimating a value the source doesn't provide is not.
+6. **Show what the source says.** Fields appear only when the place source provides them. Nothing is estimated or filled in. Calculating from the source's own numbers is fine when the source doesn't provide that value itself: a day's minimum, maximum and total precipitation from its hours, its daily condition from the hours' conditions by one fixed rule, and the forecast summary's wording from the hours by fixed rules. Estimating a value the source doesn't provide is not.
 7. **Open source and self-hostable.** MIT licensed. Runs on your own machine or on Cloudflare.
 8. **$0 to run.** No app store fees, no paid hosting, no paid domain.
 
@@ -93,8 +93,15 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 
 ## 7. Next (planned)
 
-1. **Push notifications for warnings** on the user's places, using Web Push. The instance stores the push subscription and rounded coordinates, and deletes them when notifications are turned off.
-2. **Choosable forecast layouts.** A few complete looks for the place page that the user picks between in settings, for example a calm full-screen layout led by the current conditions, and a denser card-based one. Every layout shows the same data from the place source and follows the same principles (§3); only the presentation changes. Not yet grilled: names, how many layouts, and how they fit the layout for larger screens are still open.
+1. **Forecast summary.** A sentence or two under the current conditions describing the next 24 hours, such as "Snow until around 11 PM, then cloudy overnight. Low −8°.", written by Vindy Weather's own fixed rules from the place source's hourly forecast, the same way for every source (NWS's own text isn't used, and no AI model is involved, [ADR 0018](adr/0018-forecast-summary-from-fixed-rules-for-every-source.md)). English first: in other UI languages it is hidden until they have their wording. Screen layout: [mockups/forecast-summary.html](mockups/forecast-summary.html) (phone) and [mockups/desktop.html](mockups/desktop.html) (larger screens).
+   - **What it says, in order:** precipitation and its timing; otherwise how the sky changes; thunder and fog always; wind only when notable. At most two sentences, then one temperature: today's high from 06:00 to 18:00, tonight's low from 18:00 to 06:00. No amounts or chance figures, since those are on screen already. Always shown, even when nothing changes ("Clear for the next 24 hours. Low −12°.").
+   - **Precipitation follows the icons:** only hours with a precipitation condition count. The chance picks the wording: "slight chance of" under 30%, "chance of" from 30% to 59%, plain from 60% or when the source gives no chance. A stretch of the same type (rain, sleet, snow) is named after its most common condition, ties going to the more severe; a change of type is reported ("Rain turning to snow around 9 PM"). Dry gaps of up to 2 hours are bridged, and two or more of them make it "on and off"; longer gaps split it ("…, again tomorrow afternoon").
+   - **Sky words:** clear and mostly clear are "sunny" in daylight and "clear" otherwise, partly cloudy stays "partly cloudy", mostly cloudy and overcast are "cloudy"; haze, fog, dust and smoke keep their names. Only a change between these groups is reported.
+   - **Times:** a change within about 6 hours gets a clock time rounded to the hour ("around 11 PM", or "around 23:00" by locale); later ones get a day part: morning 06–12, afternoon 12–18, evening 18–24, overnight 00–06 (the same night, without "tomorrow"), then "tomorrow morning" and so on.
+   - **Wind** uses Yr's bands on mean wind: "windy" from 10.8 m/s, "strong winds" from 17.2 m/s, with the highest gust in the user's wind speed unit when the source gives gusts.
+   - **Short forecasts:** it covers the hours that remain, up to 24, and is hidden when fewer than 6 remain (an old cached forecast offline). "For the next 24 hours" is only said when all 24 are there.
+2. **Push notifications for warnings** on the user's places, using Web Push. The instance stores the push subscription and rounded coordinates, and deletes them when notifications are turned off.
+3. **Choosable forecast layouts.** A few complete looks for the place page that the user picks between in settings, for example a calm full-screen layout led by the current conditions, and a denser card-based one. Every layout shows the same data from the place source and follows the same principles (§3); only the presentation changes. Not yet grilled: names, how many layouts, and how they fit the layout for larger screens are still open.
 
 ## 8. Later / maybe
 
@@ -102,6 +109,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 - Home-screen widgets
 - More languages, Norwegian Nynorsk first
 - Observations from the nearest weather station
+- A next-hour summary ("Rain starting in 15 min"), which needs minute-level data that only MET Norway and Open-Meteo give
 - "Rain starting soon" notifications
 - Direct official radar sources for Germany (**DWD** WMS) and the US (**NOAA** ImageServer) behind the same radar adapter interface
 - Radar for SMHI and MET Norway (needs an image-processing job)

@@ -8,6 +8,7 @@ Vindy Weather's own text comes in English, Finnish, Swedish and Norwegian Bokmå
 - **Write for the language, not from the English.** Keys may be worded differently in each language, as long as every language file has the same keys, placeholders and plural forms as English.
 - **Never inflect an interpolated name.** Finnish and Swedish would need case endings or a genitive on `{{source}}` or `{{name}}`, so those strings are reworded instead, for example *Varoitukset: {{source}}* and *Varningar från {{source}}*.
 - **Wind directions** in `wind.directions` are written to follow `wind.from` only: Finnish uses the ablative (*lounaasta*), Swedish the form after *från* (*sydväst*).
+- **The forecast summary is English only for now** ([ADR 0018](adr/0018-forecast-summary-from-fixed-rules-for-every-source.md)) and hidden in the other languages. When a language gets it, its wording follows that country's weather service like everything else here.
 - **Text that a source's terms fix stays as written.** MeteoAlarm's notice is in English in every language, and so are Met Éireann's copyright line and disclaimer and Tailte Éireann's boundary disclaimer, which come from core rather than the language files. SMHI's notice is SMHI's own Swedish sentence in Swedish, and a translation of it in the other languages.
 
 ## Decisions
