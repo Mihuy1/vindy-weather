@@ -1,7 +1,6 @@
 import { SourceUnavailableError } from "../errors.ts";
 import { roundCoordinates } from "../etiquette.ts";
-import { hasNationalSource } from "../policy.ts";
-import type { Coordinates, FetchContext, PlaceRef, SourceAdapter, SourceForecast } from "../types.ts";
+import type { Coordinates, FetchContext, SourceAdapter, SourceForecast } from "../types.ts";
 import { OPEN_METEO_ATTRIBUTION } from "./attribution.ts";
 import { OPEN_METEO_PARAMETERS, parseOpenMeteoForecast } from "./parse.ts";
 
@@ -60,6 +59,6 @@ export const openmeteo: SourceAdapter = {
   id: "openmeteo",
   kind: "aggregator",
   attribution: OPEN_METEO_ATTRIBUTION,
-  covers: (place: PlaceRef) => !hasNationalSource(place.country),
+  covers: () => true,
   fetchForecast: fetchOpenMeteoForecast,
 };

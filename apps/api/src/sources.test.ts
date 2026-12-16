@@ -41,10 +41,10 @@ describe("GET /api/sources: query validation", () => {
 
 describe("GET /api/sources: coverage and default source", () => {
 
-  it("returns DWD via Bright Sky as default for Germany with MET Norway, naming the wrapper", async () => {
+  it("names the wrapper for Germany’s default source and offers MET Norway and Open-Meteo", async () => {
     const body = await getSources({ country: "DE", lat: "52.52", lon: "13.405" });
     expect(body.defaultSource).toBe("dwd");
-    expect(body.sources.map((s) => s.id)).toEqual(["metno", "dwd"]);
+    expect(body.sources.map((s) => s.id)).toEqual(["metno", "dwd", "openmeteo"]);
     expect(body.sources.find((s) => s.id === "dwd")).toEqual({
       id: "dwd",
       name: "DWD",

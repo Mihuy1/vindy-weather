@@ -1,6 +1,6 @@
 # Vindy Weather
 
-A simple, self-hostable weather app. You choose which official weather service your forecast comes from: FMI, SMHI, MET Norway, NWS, DWD (via Bright Sky), Met Éireann, or Open-Meteo for places in a country with no national source.
+A simple, self-hostable weather app. Each place starts with its national source when available (FMI, SMHI, MET Norway, NWS, DWD via Bright Sky or Met Éireann). Everywhere else, it starts with Open-Meteo. You can choose Open-Meteo for any place.
 
 It's one installable web app for iOS, Android and desktop, with a backend you can run on your own machine or on Cloudflare.
 
