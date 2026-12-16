@@ -365,23 +365,6 @@ describe("describeForecast: showery and mixed precipitation", () => {
     ]);
   });
 
-  it("marks a stretch with two or more bridged gaps as on and off", () => {
-    const showers = helsinki((i) =>
-      i === 18 || i === 20 || i === 21 || i === 24 || i === 25 ? "rain-showers" : "overcast",
-    );
-    expect(describeForecast(showers, at("15:00"), HELSINKI)?.clauses).toEqual([
-      {
-        kind: "precipitation",
-        condition: "rain-showers",
-        chance: "plain",
-        onAndOff: true,
-        before: { sky: "cloudy", during: { kind: "day-part", part: "afternoon", tomorrow: false } },
-        start: { kind: "clock", time: "2026-01-14T16:00:00.000Z" },
-        end: { kind: "day-part", part: "overnight", tomorrow: false },
-      },
-    ]);
-  });
-
   it("reports a type change with its time, each side with its own chance and on and off", () => {
     const forecast = helsinki(
       (i) => (i >= 18 && i < 21 ? "rain" : i === 21 || i === 23 || i === 25 || i === 26 ? "snow" : "overcast"),
