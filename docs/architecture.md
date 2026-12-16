@@ -334,7 +334,7 @@ Layout and behaviour follow [mockups/app.html](mockups/app.html) (its icons are 
 ### Accessibility and larger screens
 
 - Every icon has a translated text label (the condition name), and wind arrows say the direction in words ("from southwest"). Text meets WCAG AA contrast in light and dark. Places can be reordered with move up and down buttons as well as by dragging. Everything works with the keyboard.
-- v1 is laid out for phones, and on a wide screen it shows the phone layout centred. To make a larger-screen layout easy later, each screen's parts (place header, current conditions, hourly strip, daily forecast, places list, settings) are self-contained components that size to their container, not to the viewport, using container queries rather than media queries. They don't know which screen holds them, so a desktop layout can put the places list beside the forecast without rewriting them.
+- The app is laid out for phones, with its own layout for larger screens (PRD §6). To make that possible, each screen's parts (place header, current conditions, hourly strip, daily forecast, places list, settings) are self-contained components that size to their container, not to the viewport, using container queries rather than media queries. They don't know which screen holds them, so the larger-screen layout puts the places list beside the forecast without rewriting them.
 
 ### Radar map
 

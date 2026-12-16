@@ -20,7 +20,7 @@ It's one installable web app for iOS, Android and desktop, with a backend you ca
 - How it's built: [docs/architecture.md](docs/architecture.md)
 - Running your own copy: [docs/self-hosting.md](docs/self-hosting.md)
 
-Status: all seven sources give forecasts, and FMI, SMHI, MET Norway, NWS, DWD (via Bright Sky), Met Éireann and Keskkonnaagentuur (Estonia, via MeteoAlarm) give official warnings. The web app comes in English, Finnish, Swedish and Norwegian Bokmål, with a phone layout of swipeable places, a larger-screen layout with place tabs or a place sidebar, a 48-hour chart, expandable days, and a radar map with a radar loop (FMI radar in Finland, LibreWXR elsewhere). Push notifications for warnings come next ([PRD §7](docs/PRD.md)).
+Status: all seven sources give forecasts, and FMI, SMHI, MET Norway, NWS, DWD (via Bright Sky), Met Éireann and Keskkonnaagentuur (Estonia, via MeteoAlarm) give official warnings. The web app comes in English, Finnish, Swedish and Norwegian Bokmål, with a phone layout of swipeable places, a larger-screen layout with place tabs or a place sidebar, a 48-hour chart, expandable days, and a radar map with a radar loop (FMI radar in Finland, LibreWXR elsewhere). Push notifications for warnings and choosable forecast layouts come next ([PRD §7](docs/PRD.md#7-next-planned)).
 
 ## Development
 
