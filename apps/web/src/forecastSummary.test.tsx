@@ -5,7 +5,6 @@ import { FIXTURES, withFmiHour, type Fixture } from "./test/fixtures.ts";
 import { renderApp, type RenderAppOptions } from "./test/harness.tsx";
 
 const HOUR_MS = 60 * 60 * 1000;
-const LARGER = 1024;
 
 const HELSINKI: Place = {
   id: "place-helsinki",
@@ -84,10 +83,9 @@ describe("forecast summary", () => {
     expect(summaryUnder(current)).toMatch(/^Snow until around 23:00\. Low [\u2212-]8\u00b0\.$/);
   });
 
-  it("says when rain starts and stops on a larger screen, with today's high", async () => {
+  it("says when rain starts and stops, with today's high", async () => {
     const { current } = await openPlace(HELSINKI, {
       now: "2026-11-24T08:00:00Z",
-      viewportWidth: LARGER,
       responses: { fmi: RAIN_FROM_NOON },
     });
 
