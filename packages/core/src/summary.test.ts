@@ -111,26 +111,16 @@ describe("describeForecast", () => {
     ]);
   });
 
-  it("names a stretch after its most common condition, giving a tie to the more severe", () => {
+  it("names a stretch after its most common condition across bridged gaps, giving a tie to the more severe", () => {
     const mostly = (i: number): Condition => (i === 10 ? "light-snow" : i > 10 && i < 14 ? "snow" : "overcast");
-    const tie = (i: number): Condition => (i === 10 || i === 11 ? "light-snow" : i === 12 || i === 13 ? "heavy-snow" : "overcast");
+    const tie = (i: number): Condition =>
+      i === 10 || i === 11 ? "light-snow" : i === 14 || i === 15 ? "heavy-snow" : "overcast";
     expect(describeForecast(helsinki(mostly), at("08:00"), HELSINKI)?.clauses[0]).toMatchObject({ condition: "snow" });
-    expect(describeForecast(helsinki(tie), at("08:00"), HELSINKI)?.clauses[0]).toMatchObject({ condition: "heavy-snow" });
-  });
-
-  it("keeps one stretch per precipitation type and at most two clauses", () => {
-    const forecast = helsinki((i) => (i < 10 ? "rain" : i < 12 ? "snow" : i < 14 ? "overcast" : i < 16 ? "rain" : "overcast"));
-    const clauses = describeForecast(forecast, at("08:00"), HELSINKI)?.clauses;
-    expect(clauses).toEqual([
-      { kind: "precipitation", condition: "rain", chance: "plain", end: { kind: "clock", time: "2026-01-14T08:00:00.000Z" } },
-      {
-        kind: "precipitation",
-        condition: "snow",
-        chance: "plain",
-        start: { kind: "clock", time: "2026-01-14T08:00:00.000Z" },
-        end: { kind: "clock", time: "2026-01-14T10:00:00.000Z" },
-      },
-    ]);
+    expect(describeForecast(helsinki(tie), at("08:00"), HELSINKI)?.clauses[0]).toMatchObject({
+      condition: "heavy-snow",
+      start: { kind: "clock", time: "2026-01-14T08:00:00.000Z" },
+      end: { kind: "day-part", part: "afternoon", tomorrow: false },
+    });
   });
 
   it("leaves out the end of precipitation that lasts past the forecast", () => {
@@ -324,5 +314,142 @@ describe("describeForecast sky, fog and wind", () => {
     expect(kinds(oneStretch)).toEqual(["precipitation", "wind"]);
     expect(kinds(twoStretches)).toEqual(["precipitation", "precipitation"]);
     expect(kinds(withFog)).toEqual(["precipitation", "fog"]);
+  });
+});
+
+describe("describeForecast: showery and mixed precipitation", () => {
+  it("bridges a 2-hour dry gap inside one type and splits a 3-hour gap into a second spell", () => {
+    const twoHourGap = helsinki((i) => (i === 8 || i === 9 || i === 12 || i === 13 ? "rain" : "overcast"));
+    const threeHourGap = helsinki((i) => (i === 8 || i === 9 || i === 13 || i === 14 ? "rain" : "overcast"));
+
+    expect(describeForecast(twoHourGap, at("08:00"), HELSINKI)?.clauses).toEqual([
+      {
+        kind: "precipitation",
+        condition: "rain",
+        chance: "plain",
+        end: { kind: "clock", time: "2026-01-14T12:00:00.000Z" },
+        then: { sky: "cloudy" },
+      },
+    ]);
+    expect(describeForecast(threeHourGap, at("08:00"), HELSINKI)?.clauses).toEqual([
+      {
+        kind: "precipitation",
+        condition: "rain",
+        chance: "plain",
+        end: { kind: "clock", time: "2026-01-14T08:00:00.000Z" },
+        again: {
+          start: { kind: "clock", time: "2026-01-14T11:00:00.000Z" },
+          end: { kind: "day-part", part: "afternoon", tomorrow: false },
+        },
+      },
+    ]);
+  });
+
+  it("marks a stretch with two or more bridged gaps as on and off", () => {
+    const showers = helsinki((i) =>
+      i === 18 || i === 20 || i === 21 || i === 24 || i === 25 ? "rain-showers" : "overcast",
+    );
+    expect(describeForecast(showers, at("15:00"), HELSINKI)?.clauses).toEqual([
+      {
+        kind: "precipitation",
+        condition: "rain-showers",
+        chance: "plain",
+        onAndOff: true,
+        before: { sky: "cloudy", during: { kind: "day-part", part: "afternoon", tomorrow: false } },
+        start: { kind: "clock", time: "2026-01-14T16:00:00.000Z" },
+        end: { kind: "day-part", part: "overnight", tomorrow: false },
+      },
+    ]);
+  });
+
+  it("reports a type change with its time", () => {
+    const forecast = helsinki((i) => (i >= 18 && i < 21 ? "rain" : i >= 21 ? "snow" : "overcast"));
+    expect(describeForecast(forecast, at("18:00"), HELSINKI)?.clauses).toEqual([
+      {
+        kind: "precipitation-change",
+        from: "rain",
+        to: "snow",
+        chance: "plain",
+        at: { kind: "clock", time: "2026-01-14T19:00:00.000Z" },
+      },
+    ]);
+  });
+
+  it("always mentions thunder when a rain stretch includes a thundershowers hour", () => {
+    const forecast = helsinki(
+      (i) => (i >= 18 && i < 25 ? "rain" : i === 25 ? "thundershowers" : i === 26 ? "rain" : "overcast"),
+      (i) => ({ precipitationChance: i === 25 ? 45 : 80 }),
+    );
+    expect(describeForecast(forecast, at("15:00"), HELSINKI)?.clauses).toEqual([
+      {
+        kind: "precipitation",
+        condition: "rain",
+        chance: "plain",
+        before: { sky: "cloudy", during: { kind: "day-part", part: "afternoon", tomorrow: false } },
+        start: { kind: "clock", time: "2026-01-14T16:00:00.000Z" },
+        end: { kind: "day-part", part: "overnight", tomorrow: false },
+      },
+      {
+        kind: "thunder",
+        chance: "chance",
+        start: { kind: "day-part", part: "overnight", tomorrow: false },
+        end: { kind: "day-part", part: "overnight", tomorrow: false },
+      },
+    ]);
+  });
+
+  it("drops later precipitation at the two-clause limit while keeping thunder and the temperature", () => {
+    const noThunder = helsinki(
+      (i) => (i >= 8 && i < 10 ? "rain" : i >= 13 && i < 15 ? "sleet" : i >= 19 && i < 21 ? "snow" : "overcast"),
+      (i) => ({ temperature: i === 12 ? 4 : 1 }),
+    );
+    expect(describeForecast(noThunder, at("08:00"), HELSINKI)).toEqual({
+      span: "next-24-hours",
+      clauses: [
+        { kind: "precipitation", condition: "rain", chance: "plain", end: { kind: "clock", time: "2026-01-14T08:00:00.000Z" } },
+        {
+          kind: "precipitation",
+          condition: "sleet",
+          chance: "plain",
+          start: { kind: "clock", time: "2026-01-14T11:00:00.000Z" },
+          end: { kind: "day-part", part: "afternoon", tomorrow: false },
+        },
+      ],
+      temperature: { kind: "high", celsius: 4 },
+    });
+
+    const withThunder = helsinki(
+      (i) =>
+        i >= 8 && i < 10
+          ? "rain"
+          : i >= 13 && i < 15
+            ? "sleet"
+            : i >= 19 && i < 21
+              ? "thundershowers"
+              : "overcast",
+      (i) => ({ temperature: i === 12 ? 4 : 1, precipitationChance: i >= 19 && i < 21 ? 50 : 80 }),
+    );
+    expect(describeForecast(withThunder, at("08:00"), HELSINKI)).toEqual({
+      span: "next-24-hours",
+      clauses: [
+        { kind: "precipitation", condition: "rain", chance: "plain", end: { kind: "clock", time: "2026-01-14T08:00:00.000Z" } },
+        {
+          kind: "precipitation",
+          condition: "thundershowers",
+          chance: "chance",
+          start: { kind: "day-part", part: "evening", tomorrow: false },
+          end: { kind: "day-part", part: "evening", tomorrow: false },
+        },
+      ],
+      temperature: { kind: "high", celsius: 4 },
+    });
+  });
+
+  it("keeps thunder and fog, with thunder joining the precipitation sentence, over wind", () => {
+    const windy = () => ({ windSpeed: 14, windGust: 20, precipitationChance: 80 });
+    const sky = (i: number): Condition =>
+      i === 10 ? "fog" : i >= 12 && i < 14 ? "rain" : i === 15 ? "thundershowers" : i >= 18 && i < 20 ? "snow" : "overcast";
+    const kinds = describeForecast(helsinki(sky, windy), at("08:00"), HELSINKI)?.clauses.map((c) => c.kind);
+    expect(kinds).toEqual(["precipitation", "thunder", "fog"]);
   });
 });

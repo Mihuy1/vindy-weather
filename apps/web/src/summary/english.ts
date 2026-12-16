@@ -9,9 +9,12 @@ import type {
   SummaryFollowingSky,
   SummaryLeadingSky,
   SummaryPrecipitation,
+  SummaryPrecipitationChange,
+  SummaryPrecipitationSpell,
   SummarySky,
   SummarySkyChange,
   SummarySteadySky,
+  SummaryThunder,
   SummaryTime,
   SummaryWind,
   SummaryWindBand,
@@ -68,6 +71,12 @@ const CHANCE_WORDS: Readonly<Record<SummaryChance, string>> = {
   "slight-chance": "slight chance of ",
   chance: "chance of ",
   plain: "",
+};
+
+const WITH_CHANCE_WORDS: Readonly<Record<SummaryChance, string>> = {
+  "slight-chance": "with a slight chance of ",
+  chance: "with a chance of ",
+  plain: "with ",
 };
 
 const DURING: Readonly<Record<SummaryDayPart, readonly [today: string, tomorrow: string]>> = {
@@ -152,8 +161,41 @@ function timed(
   return `${what} ${when(times, description, context)}`;
 }
 
+function againPhrase(
+  again: SummaryPrecipitationSpell,
+  description: SummaryDescription,
+  context: SummaryRenderContext,
+): string {
+  const prefix = again.onAndOff ? "again on and off" : "again";
+  return `${prefix} ${when(again, description, context)}`;
+}
+
 function precipitation(clause: SummaryPrecipitation, description: SummaryDescription, context: SummaryRenderContext) {
-  return timed(`${CHANCE_WORDS[clause.chance]}${CONDITION_NAMES[clause.condition]}`, clause, description, context);
+  const what = `${CHANCE_WORDS[clause.chance]}${CONDITION_NAMES[clause.condition]}${clause.onAndOff ? " on and off" : ""}`;
+  const main = `${what} ${when(clause, description, context)}`;
+  return clause.again ? `${main}, ${againPhrase(clause.again, description, context)}` : main;
+}
+
+function precipitationChange(clause: SummaryPrecipitationChange, context: SummaryRenderContext): string {
+  const clock = (time: Extract<SummaryTime, { kind: "clock" }>) => `around ${context.clockHour(time.time)}`;
+  const from = `${CHANCE_WORDS[clause.chance]}${CONDITION_NAMES[clause.from]}${clause.onAndOff ? " on and off" : ""}`;
+  const start = clause.start
+    ? ` ${clause.start.kind === "clock" ? `from ${clock(clause.start)}` : dayPart(FROM, clause.start)}`
+    : "";
+  const at = clause.at.kind === "clock" ? clock(clause.at) : dayPart(DURING, clause.at);
+  const end =
+    clause.end && !sameDayPart(clause.at, clause.end)
+      ? ` ${clause.end.kind === "clock" ? `until ${clock(clause.end)}` : dayPart(INTO, clause.end)}`
+      : "";
+  return `${from}${start} turning to ${CONDITION_NAMES[clause.to]} ${at}${end}`;
+}
+
+function thunder(clause: SummaryThunder, description: SummaryDescription, context: SummaryRenderContext): string {
+  return `${CHANCE_WORDS[clause.chance]}${CONDITION_NAMES.thundershowers} ${when(clause, description, context)}`;
+}
+
+function thunderWith(clause: SummaryThunder, description: SummaryDescription, context: SummaryRenderContext): string {
+  return `${WITH_CHANCE_WORDS[clause.chance]}${CONDITION_NAMES.thundershowers} ${when(clause, description, context)}`;
 }
 
 function steadySky(clause: SummarySteadySky, description: SummaryDescription): string {
@@ -202,6 +244,10 @@ function clause(item: SummaryClause, description: SummaryDescription, context: S
         precipitation(item, description, context),
         ...(item.then ? [followingSky(item.then)] : []),
       ].join(", ");
+    case "precipitation-change":
+      return precipitationChange(item, context);
+    case "thunder":
+      return thunder(item, description, context);
     case "steady-sky":
       return steadySky(item, description);
     case "sky-change":
@@ -214,7 +260,15 @@ function clause(item: SummaryClause, description: SummaryDescription, context: S
 }
 
 export const renderEnglish: SummaryRenderer = (description, context) => {
-  const sentences = description.clauses.map((item) => `${capitalise(clause(item, description, context))}.`);
+  const sentences: string[] = [];
+  for (const item of description.clauses) {
+    if (item.kind === "thunder" && sentences.length > 0) {
+      const previous = sentences.pop()!;
+      sentences.push(`${previous.slice(0, -1)}, ${thunderWith(item, description, context)}.`);
+    } else {
+      sentences.push(`${capitalise(clause(item, description, context))}.`);
+    }
+  }
   if (description.temperature) {
     const { kind, celsius } = description.temperature;
     sentences.push(`${kind === "high" ? "High" : "Low"} ${context.degrees(celsius)}.`);

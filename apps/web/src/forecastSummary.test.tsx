@@ -32,6 +32,8 @@ const SPRINGFIELD: Place = {
 
 const SNOW = 58;
 const RAIN = 38;
+const RAIN_SHOWERS = 24;
+const THUNDERSHOWERS = 71;
 const OVERCAST = 7;
 
 type FmiValues = Partial<
@@ -70,6 +72,15 @@ const RAIN_FROM_NOON = fmiHours("2026-11-24T05:00:00Z", 4, (hour) => {
 const WINDY_AFTERNOON = fmiHours("2026-11-24T08:00:00Z", 4, (hour) =>
   hour >= 4 && hour < 8 ? { WindSpeedMS: 13, HourlyMaximumGust: hour === 6 ? 19 : 16 } : undefined,
 );
+
+const SHOWERS_WITH_THUNDER = fmiHours("2026-11-24T13:00:00Z", 6, (hour) => {
+  if (hour === 1) return { Temperature: 8 };
+  if (hour === 3 || hour === 5 || hour === 6 || hour === 9 || hour === 10 || hour === 12) {
+    return { SmartSymbol: RAIN_SHOWERS, Precipitation1h: 0.6, PoP: 70 };
+  }
+  if (hour === 11) return { SmartSymbol: THUNDERSHOWERS, Precipitation1h: 2.0, PoP: 50 };
+  return undefined;
+});
 
 async function openPlace(place: Place, options: RenderAppOptions = {}, currentConditions = "Current conditions") {
   const app = await renderApp({
@@ -114,6 +125,17 @@ describe("forecast summary", () => {
     });
 
     expect(summaryUnder(current)).toBe("Cloudy for the next 24 hours. Windy, gusts up to 43 mph. High 39\u00b0.");
+  });
+
+  it("words on-and-off showers and overnight thunder in English", async () => {
+    const { current } = await openPlace(HELSINKI, {
+      now: "2026-11-24T13:00:00Z",
+      responses: { fmi: SHOWERS_WITH_THUNDER },
+    });
+
+    expect(summaryUnder(current)).toBe(
+      "Cloudy this afternoon, rain showers on and off from around 6 PM through the night, with a chance of thundershowers overnight. High 8\u00b0.",
+    );
   });
 
   it("gives an imperial place's temperature in \u00b0F", async () => {

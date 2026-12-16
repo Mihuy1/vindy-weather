@@ -10,6 +10,8 @@ export const SUMMARY_CLOCK_TIME_HOURS = 6;
 export const SUMMARY_SLIGHT_CHANCE_BELOW = 30;
 export const SUMMARY_CHANCE_BELOW = 60;
 export const SUMMARY_MAX_CLAUSES = 2;
+export const SUMMARY_MAX_GAP_HOURS = 2;
+export const SUMMARY_ON_AND_OFF_GAPS = 2;
 export const SUMMARY_MORNING_FROM = 6;
 export const SUMMARY_AFTERNOON_FROM = 12;
 export const SUMMARY_EVENING_FROM = 18;
@@ -30,13 +32,21 @@ export type SummaryChance = "slight-chance" | "chance" | "plain";
 
 export type SummarySky = "sunny" | "clear" | "partly-cloudy" | "cloudy" | "haze" | "fog" | "dust" | "smoke";
 
+export interface SummaryPrecipitationSpell {
+  start: SummaryTime;
+  end?: SummaryTime;
+  onAndOff?: boolean;
+}
+
 export interface SummaryPrecipitation {
   kind: "precipitation";
   condition: Condition;
   chance: SummaryChance;
   start?: SummaryTime;
   end?: SummaryTime;
+  onAndOff?: boolean;
   before?: SummaryLeadingSky;
+  again?: SummaryPrecipitationSpell;
   then?: SummaryFollowingSky;
 }
 
@@ -49,6 +59,24 @@ export interface SummaryLeadingSky {
 export interface SummaryFollowingSky {
   sky: SummarySky;
   during?: SummaryDayPartTime;
+}
+
+export interface SummaryPrecipitationChange {
+  kind: "precipitation-change";
+  from: Condition;
+  to: Condition;
+  chance: SummaryChance;
+  start?: SummaryTime;
+  at: SummaryTime;
+  end?: SummaryTime;
+  onAndOff?: boolean;
+}
+
+export interface SummaryThunder {
+  kind: "thunder";
+  chance: SummaryChance;
+  start?: SummaryTime;
+  end?: SummaryTime;
 }
 
 export interface SummarySteadySky {
@@ -82,7 +110,14 @@ export interface SummaryWind {
   gust?: number;
 }
 
-export type SummaryClause = SummaryPrecipitation | SummarySteadySky | SummarySkyChange | SummaryFog | SummaryWind;
+export type SummaryClause =
+  | SummaryPrecipitation
+  | SummaryPrecipitationChange
+  | SummaryThunder
+  | SummarySteadySky
+  | SummarySkyChange
+  | SummaryFog
+  | SummaryWind;
 
 export interface SummaryTemperature {
   kind: "high" | "low";
@@ -362,46 +397,168 @@ function windClause(hours: readonly Hour[]): SummaryWind | undefined {
   return clause;
 }
 
-function stretches(hours: readonly Hour[]): Hour[][] {
-  const result: Hour[][] = [];
-  let current: Hour[] = [];
+interface Stretch {
+  type: PrecipitationType;
+  hours: Hour[];
+  gaps: number;
+}
+
+function stretches(hours: readonly Hour[]): Stretch[] {
+  const result: Stretch[] = [];
+  let current: Stretch | undefined;
   for (const hour of hours) {
-    const wet = isPrecipitationCondition(hour.point.condition);
-    const previous = current.at(-1);
-    const continues =
-      wet &&
-      previous !== undefined &&
-      precipitationType(previous.point.condition) === precipitationType(hour.point.condition);
-    if (!continues && current.length > 0) {
-      result.push(current);
-      current = [];
+    if (!isPrecipitationCondition(hour.point.condition)) continue;
+    const type = precipitationType(hour.point.condition);
+    if (current && current.type === type) {
+      const gapHours = (hour.ms - current.hours.at(-1)!.ms) / HOUR_MS - 1;
+      if (gapHours <= SUMMARY_MAX_GAP_HOURS) {
+        if (gapHours > 0) current.gaps += 1;
+        current.hours.push(hour);
+        continue;
+      }
     }
-    if (wet) current.push(hour);
+    if (current) result.push(current);
+    current = { type, hours: [hour], gaps: 0 };
   }
-  if (current.length > 0) result.push(current);
+  if (current) result.push(current);
   return result;
 }
 
+function stretchCondition(stretch: Stretch): Condition {
+  return mostCommon(
+    stretch.hours.map((h) => h.point.condition),
+    severity,
+  );
+}
+
 function precipitationClause(
-  stretch: readonly Hour[],
+  stretch: Stretch,
   hours: readonly Hour[],
   nowMs: number,
   today: string,
   timeZone: string,
+  again?: Stretch,
 ): SummaryPrecipitation {
-  const first = stretch[0]!;
-  const last = stretch.at(-1)!;
+  const first = stretch.hours[0]!;
+  const last = stretch.hours.at(-1)!;
   const clause: SummaryPrecipitation = {
     kind: "precipitation",
-    condition: mostCommon(
-      stretch.map((h) => h.point.condition),
-      severity,
-    ),
-    chance: chanceOf(stretch),
+    condition: stretchCondition(stretch),
+    chance: chanceOf(stretch.hours),
+  };
+  if (first.ms > nowMs) clause.start = timeOf(first.ms, first, nowMs, today, timeZone);
+  if (last !== hours.at(-1)) clause.end = timeOf(last.ms + HOUR_MS, last, nowMs, today, timeZone);
+  if (stretch.gaps >= SUMMARY_ON_AND_OFF_GAPS) clause.onAndOff = true;
+  if (again) {
+    const againFirst = again.hours[0]!;
+    const againLast = again.hours.at(-1)!;
+    const spell: SummaryPrecipitationSpell = {
+      start: timeOf(againFirst.ms, againFirst, nowMs, today, timeZone),
+    };
+    if (againLast !== hours.at(-1)) spell.end = timeOf(againLast.ms + HOUR_MS, againLast, nowMs, today, timeZone);
+    if (again.gaps >= SUMMARY_ON_AND_OFF_GAPS) spell.onAndOff = true;
+    clause.again = spell;
+  }
+  return clause;
+}
+
+function precipitationChangeClause(
+  first: Stretch,
+  second: Stretch,
+  hours: readonly Hour[],
+  nowMs: number,
+  today: string,
+  timeZone: string,
+): SummaryPrecipitationChange {
+  const startHour = first.hours[0]!;
+  const turnHour = second.hours[0]!;
+  const endHour = second.hours.at(-1)!;
+  const clause: SummaryPrecipitationChange = {
+    kind: "precipitation-change",
+    from: stretchCondition(first),
+    to: stretchCondition(second),
+    chance: chanceOf([...first.hours, ...second.hours]),
+    at: timeOf(turnHour.ms, turnHour, nowMs, today, timeZone),
+  };
+  if (startHour.ms > nowMs) clause.start = timeOf(startHour.ms, startHour, nowMs, today, timeZone);
+  if (endHour !== hours.at(-1)) clause.end = timeOf(endHour.ms + HOUR_MS, endHour, nowMs, today, timeZone);
+  if (first.gaps >= SUMMARY_ON_AND_OFF_GAPS || second.gaps >= SUMMARY_ON_AND_OFF_GAPS) clause.onAndOff = true;
+  return clause;
+}
+
+function precipitationClauses(
+  wet: readonly Stretch[],
+  hours: readonly Hour[],
+  nowMs: number,
+  today: string,
+  timeZone: string,
+): SummaryClause[] {
+  const clauses: SummaryClause[] = [];
+  for (let i = 0; i < wet.length; ) {
+    const first = wet[i]!;
+    const next = wet[i + 1];
+    if (next && next.type !== first.type && next.hours[0]!.ms - first.hours.at(-1)!.ms <= HOUR_MS) {
+      clauses.push(precipitationChangeClause(first, next, hours, nowMs, today, timeZone));
+      i += 2;
+      continue;
+    }
+    if (
+      next &&
+      next.type === first.type &&
+      (stretchCondition(first) === "thundershowers") === (stretchCondition(next) === "thundershowers")
+    ) {
+      clauses.push(precipitationClause(first, hours, nowMs, today, timeZone, next));
+      i += 2;
+      continue;
+    }
+    clauses.push(precipitationClause(first, hours, nowMs, today, timeZone));
+    i += 1;
+  }
+  return clauses;
+}
+
+function thunderClause(
+  thunderHours: readonly Hour[],
+  hours: readonly Hour[],
+  nowMs: number,
+  today: string,
+  timeZone: string,
+): SummaryThunder {
+  const stretch = stretches(thunderHours)[0]!;
+  const first = stretch.hours[0]!;
+  const last = stretch.hours.at(-1)!;
+  const clause: SummaryThunder = {
+    kind: "thunder",
+    chance: chanceOf(stretch.hours),
   };
   if (first.ms > nowMs) clause.start = timeOf(first.ms, first, nowMs, today, timeZone);
   if (last !== hours.at(-1)) clause.end = timeOf(last.ms + HOUR_MS, last, nowMs, today, timeZone);
   return clause;
+}
+
+function mentionsThunder(clause: SummaryClause): boolean {
+  if (clause.kind === "thunder") return true;
+  if (clause.kind === "precipitation") return clause.condition === "thundershowers";
+  if (clause.kind === "precipitation-change") {
+    return clause.from === "thundershowers" || clause.to === "thundershowers";
+  }
+  return false;
+}
+
+function mustKeep(clause: SummaryClause): boolean {
+  return clause.kind === "thunder" || mentionsThunder(clause) || mentionsFog(clause);
+}
+
+function capClauses(clauses: readonly SummaryClause[]): SummaryClause[] {
+  const kept = new Set<SummaryClause>(clauses.filter((clause) => clause.kind === "thunder"));
+  const sentences = clauses.filter((clause) => clause.kind !== "thunder");
+  const forced = sentences.filter(mustKeep).slice(0, SUMMARY_MAX_CLAUSES);
+  const chosen = new Set<SummaryClause>(forced);
+  for (const clause of sentences) {
+    if (chosen.size >= SUMMARY_MAX_CLAUSES) break;
+    chosen.add(clause);
+  }
+  return clauses.filter((clause) => kept.has(clause) || chosen.has(clause));
 }
 
 function temperatureOf(hours: readonly Hour[], now: { date: string; hour: number }): SummaryTemperature | undefined {
@@ -442,27 +599,37 @@ export function describeForecast(
 
   const nowLocal = local(nowMs, timeZone);
   const wet = stretches(hours);
-  const weather: SummaryClause[] =
-    wet.length > 0
-      ? wet.slice(0, SUMMARY_MAX_CLAUSES).map((stretch) => precipitationClause(stretch, hours, nowMs, nowLocal.date, timeZone))
-      : [skyClause(hours, nowMs, nowLocal.date, timeZone)];
+  const precipitation = precipitationClauses(wet, hours, nowMs, nowLocal.date, timeZone);
+  const weather: SummaryClause[] = wet.length > 0 ? precipitation : [skyClause(hours, nowMs, nowLocal.date, timeZone)];
+  const thunderHours = hours.filter((h) => h.point.condition === "thundershowers");
+  const addsThunder = thunderHours.length > 0 && !weather.some(mentionsThunder);
   const firstStretch = wet[0];
-  const firstPrecipitation = weather[0];
+  const firstPrecipitation = precipitation[0];
   if (firstStretch && firstPrecipitation?.kind === "precipitation" && firstPrecipitation.start) {
-    const wetFrom = firstStretch[0]!;
+    const wetFrom = firstStretch.hours[0]!;
     const before = leadingSky(hours.slice(0, hours.indexOf(wetFrom)), wetFrom, nowLocal.date);
     if (before) firstPrecipitation.before = before;
   }
   const lastStretch = wet.at(-1);
-  const lastPrecipitation = weather.at(-1);
-  if (lastStretch && lastPrecipitation?.kind === "precipitation" && wet.length <= SUMMARY_MAX_CLAUSES) {
-    const then = followingSky(hours.slice(hours.indexOf(lastStretch.at(-1)!) + 1), nowLocal.date);
+  const lastPrecipitation = precipitation.at(-1);
+  if (
+    lastStretch &&
+    lastPrecipitation?.kind === "precipitation" &&
+    !lastPrecipitation.again &&
+    !addsThunder &&
+    precipitation.length <= SUMMARY_MAX_CLAUSES
+  ) {
+    const then = followingSky(hours.slice(hours.indexOf(lastStretch.hours.at(-1)!) + 1), nowLocal.date);
     if (then && then.sky !== lastPrecipitation.before?.sky) lastPrecipitation.then = then;
   }
-  const fog = weather.some(mentionsFog) ? undefined : fogClause(hours, nowMs, nowLocal.date, timeZone);
-  const clauses = fog ? [...weather.slice(0, SUMMARY_MAX_CLAUSES - 1), fog] : weather;
+  if (addsThunder) weather.push(thunderClause(thunderHours, hours, nowMs, nowLocal.date, timeZone));
+  if (!weather.some(mentionsFog)) {
+    const fog = fogClause(hours, nowMs, nowLocal.date, timeZone);
+    if (fog) weather.push(fog);
+  }
   const wind = windClause(hours);
-  if (wind && clauses.length < SUMMARY_MAX_CLAUSES) clauses.push(wind);
+  if (wind) weather.push(wind);
+  const clauses = capClauses(weather);
 
   const description: SummaryDescription = {
     span: coveredMs >= SUMMARY_HOURS * HOUR_MS ? "next-24-hours" : "remaining",
