@@ -29,21 +29,27 @@ interface Feature {
 const { features } = JSON.parse(await download(`MeteoAlarm_Geocodes_${version}.json`)) as { features: Feature[] };
 const csv = await download(`MeteoAlarm_Geocodes-Aliases_${version}.csv`);
 
-function outerRings(geometry: Feature["geometry"]): number[][] {
-  const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
-  return polygons.map(([ring]) => {
-    const metresPerDegree = 111_320 * Math.cos(ring![0]![1] * Math.PI / 180);
-    const flat = encoded(simplify(ring!, ([lon, lat]) => [lon * metresPerDegree, lat * 111_132]));
-    return flat.length >= 6 ? flat : encoded(ring!);
-  }).filter((ring) => ring.length >= 6);
+function ring(points: Point[]): number[] {
+  const metresPerDegree = 111_320 * Math.cos(points[0]![1] * Math.PI / 180);
+  const flat = encoded(simplify(points, ([lon, lat]) => [lon * metresPerDegree, lat * 111_132]));
+  return flat.length >= 6 ? flat : encoded(points);
 }
 
-const regions = new Map<string, number[][]>();
+function polygons(geometry: Feature["geometry"]): number[][][] {
+  const all = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+  return all.flatMap(([outer, ...holes]) => {
+    const exterior = ring(outer!);
+    if (exterior.length < 6) return [];
+    return [[exterior, ...holes.map(ring).filter((hole) => hole.length >= 6)]];
+  });
+}
+
+const regions = new Map<string, number[][][]>();
 for (const { properties: { country, code }, geometry } of features) {
   if (!regionCodeCountries.has(country) || isSea(code)) continue;
-  const rings = outerRings(geometry);
-  if (!rings.length || regions.has(code)) throw new Error(`Invalid or repeated region ${code}`);
-  regions.set(code, rings);
+  const shapes = polygons(geometry);
+  if (!shapes.length || regions.has(code)) throw new Error(`Invalid or repeated region ${code}`);
+  regions.set(code, shapes);
 }
 for (const country of regionCodeCountries) {
   if (![...regions.keys()].some((code) => code.startsWith(country))) {
@@ -56,7 +62,7 @@ for (const [country, { region: code, relation }] of Object.entries(smallStates))
   if (!response.ok) throw new Error(`${country} outline: HTTP ${response.status}`);
   const region = regions.get(code);
   if (!region) throw new Error(`No region ${code} for ${country}`);
-  region.push(...outerRings((await response.json()) as Feature["geometry"]));
+  region.push(...polygons((await response.json()) as Feature["geometry"]));
 }
 
 const aliases = new Map<string, string>();
@@ -72,6 +78,7 @@ function table(name: string, rows: Map<string, string>) {
 }
 
 const source = `${table("ALIASES", aliases)}
-${table("REGIONS", new Map([...regions].map(([code, rings]) => [code, JSON.stringify(rings)])))}`;
+${table("REGIONS", new Map([...regions].map(([code, shapes]) => [code, JSON.stringify(shapes)])))}`;
 await writeFile(new URL("../src/meteoalarm/regions.ts", import.meta.url), source);
-console.log(`${regions.size} regions, ${aliases.size} aliases`);
+const holes = [...regions.values()].flat().reduce((sum, rings) => sum + rings.length - 1, 0);
+console.log(`${regions.size} regions, ${holes} holes, ${aliases.size} aliases`);

@@ -23,17 +23,10 @@ interface Area {
 }
 
 export function parseMeteoalarmWarnings(xml: string, options: MeteoalarmParseOptions = {}): SourceWarning[] {
-  if (!xml.includes("<feed")) throw new Error("MeteoAlarm's response is not an Atom feed");
+  const feed = element(xml, "feed", 0);
+  if (!feed) throw new Error("MeteoAlarm's response is not an Atom feed");
   const areas = new Map<string, Area | "sea">();
-  let from = 0;
-  for (;;) {
-    const start = xml.indexOf("<entry>", from);
-    if (start === -1) break;
-    const end = xml.indexOf("</entry>", start);
-    if (end === -1) throw new Error("MeteoAlarm's feed has an unclosed entry");
-    from = end + "</entry>".length;
-    readEntry(xml.slice(start, end), options, areas);
-  }
+  for (const entry of blocks(xml.slice(feed.start, feed.end), "entry")) readEntry(entry, options, areas);
   return [...areas.values()].flatMap((area) => area === "sea" ? [] : [area.warning]);
 }
 
@@ -48,7 +41,7 @@ function readEntry(entry: string, { isLand, regionPolygons }: MeteoalarmParseOpt
   const key = `${id}\u0000${area}`;
   const kept = areas.get(key);
   if (kept === "sea") return;
-  const inlinePolygons = blocks(entry, "cap:polygon").map(polygon);
+  const inlinePolygons = blocks(entry, "cap:polygon").map((block) => polygon(text(block)));
   const fromPolygon = inlinePolygons.length > 0;
   let polygons: WarningPolygon[] | undefined;
   if (fromPolygon) {
@@ -131,34 +124,54 @@ function time(text: string, tag: string): string {
   return new Date(ms).toISOString();
 }
 
-function blocks(xml: string, tag: string): string[] {
-  const open = `<${tag}>`;
-  const close = `</${tag}>`;
-  const found: string[] = [];
-  let from = 0;
-  for (;;) {
-    const start = xml.indexOf(open, from);
-    if (start === -1) return found;
-    const end = xml.indexOf(close, start + open.length);
-    if (end === -1) throw new Error(`MeteoAlarm's feed has no ${close}`);
-    found.push(xml.slice(start + open.length, end));
-    from = end + close.length;
+const OPENING_TAGS = new Map<string, RegExp>();
+
+function element(xml: string, tag: string, from: number): { start: number; end: number; next: number } | undefined {
+  let opening = OPENING_TAGS.get(tag);
+  if (!opening) {
+    opening = new RegExp(`<${tag}(?=[\\s/>])[^>]*>`, "g");
+    OPENING_TAGS.set(tag, opening);
   }
+  opening.lastIndex = from;
+  const match = opening.exec(xml);
+  if (!match) return undefined;
+  const start = match.index + match[0].length;
+  if (match[0].endsWith("/>")) return { start, end: start, next: start };
+  const close = `</${tag}>`;
+  const end = xml.indexOf(close, start);
+  if (end === -1) throw new Error(`MeteoAlarm's feed has no ${close}`);
+  return { start, end, next: end + close.length };
+}
+
+function blocks(xml: string, tag: string): string[] {
+  const found: string[] = [];
+  for (let at = element(xml, tag, 0); at; at = element(xml, tag, at.next)) found.push(xml.slice(at.start, at.end));
+  return found;
 }
 
 function optional(xml: string, tag: string): string | undefined {
-  const open = `<${tag}>`;
-  const start = xml.indexOf(open);
-  if (start === -1) return undefined;
-  const end = xml.indexOf(`</${tag}>`, start + open.length);
-  if (end === -1) throw new Error(`MeteoAlarm's feed has no </${tag}>`);
-  return decode(xml.slice(start + open.length, end).trim());
+  const at = element(xml, tag, 0);
+  return at && text(xml.slice(at.start, at.end)).trim();
 }
 
 function required(xml: string, tag: string): string {
   const value = optional(xml, tag);
   if (value === undefined || value === "") throw new Error(`MeteoAlarm entry has no ${tag}`);
   return value;
+}
+
+function text(raw: string): string {
+  if (!raw.includes("<![CDATA[")) return decode(raw);
+  let result = "";
+  let from = 0;
+  for (;;) {
+    const start = raw.indexOf("<![CDATA[", from);
+    if (start === -1) return result + decode(raw.slice(from));
+    const end = raw.indexOf("]]>", start);
+    if (end === -1) throw new Error("MeteoAlarm's feed has an unclosed CDATA section");
+    result += decode(raw.slice(from, start)) + raw.slice(start + "<![CDATA[".length, end);
+    from = end + "]]>".length;
+  }
 }
 
 const ENTITIES: Readonly<Record<string, string>> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
