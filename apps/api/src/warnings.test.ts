@@ -228,6 +228,27 @@ describe("GET /api/warnings: MeteoAlarm", () => {
     expect(calls).toEqual(["https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-france"]);
   });
 
+  it("gives a San Marino place the Italian service's Emilia-Romagna warnings", async () => {
+    const body = readFileSync(new URL("atom-italy.xml", meteoalarmDir), "utf8");
+    const recordedAt = new Date(
+      (JSON.parse(readFileSync(new URL("atom-italy.meta.json", meteoalarmDir), "utf8")) as { recordedAt: string }).recordedAt,
+    );
+    const { fetch, calls } = upstream(() => new Response(body));
+    const app = createApp({ config, fetch, now: () => recordedAt });
+
+    const response = await app.request(warningsPath({ country: "SM", lat: "43.9356", lon: "12.4473" }));
+
+    expect(await response.json()).toEqual({
+      source: "meteoalarm-sm",
+      fetchedAt: recordedAt.toISOString(),
+      warnings: [
+        expect.objectContaining({ event: "Yellow Rain Warning", level: "yellow", area: "Emilia e Romagna" }),
+        expect.objectContaining({ event: "Yellow Fog Warning", level: "yellow", area: "Emilia e Romagna" }),
+      ],
+    });
+    expect(calls).toEqual(["https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-italy"]);
+  });
+
   it("returns Keskkonnaagentuur's county warnings for an Estonian place without a description, with one feed fetch for every Estonian place", async () => {
     const { fetch, calls } = upstream(() => new Response(ESTONIA_FEED, { status: 200 }));
     const { now, advance } = clock(ESTONIA_RECORDED_AT);
