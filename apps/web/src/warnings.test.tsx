@@ -97,6 +97,44 @@ const METEOALARM_KARDLA = {
   responses: { openmeteo: FIXTURES.openmeteoKardla },
 } satisfies RenderAppOptions;
 
+const VADUZ: Place = {
+  id: "place-vaduz",
+  name: "Vaduz",
+  region: "Vaduz",
+  country: "LI",
+  countryName: "Liechtenstein",
+  coordinates: { lat: 47.141, lon: 9.5215 },
+  timeZone: "Europe/Vaduz",
+  source: "openmeteo",
+  openMeteoId: "3042030",
+};
+
+const METEOALARM_VADUZ = {
+  now: FIXTURES.openmeteo.meta.recordedAt!,
+  responses: {
+    meteoalarm: {
+      meta: FIXTURES.meteoalarmSwitzerland.meta,
+      body: FIXTURES.meteoalarmSwitzerland.body.replace(
+        "</feed>",
+        `<entry>
+  <title>Orange Wind Warning issued for Switzerland - Rhine Valley</title>
+  <link href="https://meteoalarm.org?polygon=ch-rhine-1,0,0,0"/>
+  <cap:identifier>ch-wind-1</cap:identifier>
+  <cap:event>Wind</cap:event>
+  <cap:status>Actual</cap:status>
+  <cap:message_type>Alert</cap:message_type>
+  <cap:sent>2026-11-24T07:00:00Z</cap:sent>
+  <cap:onset>2026-11-24T07:00:00Z</cap:onset>
+  <cap:expires>2026-11-24T18:00:00Z</cap:expires>
+  <cap:areaDesc>Rhine Valley</cap:areaDesc>
+  <cap:polygon>47.0,9.4 47.3,9.4 47.3,9.7 47.0,9.7 47.0,9.4</cap:polygon>
+</entry>
+</feed>`,
+      ),
+    },
+  },
+} satisfies RenderAppOptions;
+
 const CORK: Place = {
   id: "place-cork",
   name: "Cork",
@@ -413,6 +451,28 @@ describe("warning sheet", () => {
     expect(within(dialog).getByRole("link", { name: "Full warning on MeteoAlarm" }).getAttribute("href")).toBe(
       "https://meteoalarm.org?polygon=9eb98927-167f-47d5-83b5-2b5680adfd6d,0,0,1",
     );
+  });
+
+  it("shows MeteoSwiss's warning for a Liechtenstein place with the Liechtenstein via MeteoAlarm badge and attribution", async () => {
+    const app = await openPlace(VADUZ, METEOALARM_VADUZ);
+
+    const { dialog } = await openStrip(app, "Orange warning: Wind");
+
+    expect(within(dialog).getByText("Official · Liechtenstein via MeteoAlarm")).toBeTruthy();
+    expect(within(dialog).getByText("MeteoSwiss")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Full warning on MeteoAlarm" }).getAttribute("href")).toBe(
+      "https://meteoalarm.org?polygon=ch-rhine-1,0,0,0",
+    );
+
+    await app.user.click(within(dialog).getByRole("button", { name: "Close" }));
+    const footer = screen.getByRole("article", { name: "Vaduz" }).querySelector("footer")!;
+    expect(within(footer).getByRole("link", { name: "MeteoSwiss" }).getAttribute("href")).toBe(
+      "https://www.meteoswiss.admin.ch/",
+    );
+    expect(within(footer).getByRole("link", { name: "MeteoAlarm" }).getAttribute("href")).toBe(
+      "https://www.meteoalarm.org/",
+    );
+    expect(footer.textContent).toContain("Warnings: MeteoSwiss · MeteoAlarm");
   });
 
   it("shows a Met Éireann warning in Met Éireann's own words as plain text, with every county, its copyright line and a link to met.ie/warnings", async () => {

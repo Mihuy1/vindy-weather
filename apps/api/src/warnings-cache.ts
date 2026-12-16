@@ -13,11 +13,15 @@ export function warningsCacheKey(
   coordinates: Coordinates,
   language: UiLanguage = "en",
 ): string {
-  if (adapter.kind === "feed") return `warnings:${adapter.id}`;
+  if (adapter.kind === "feed") return `warnings:${adapter.cacheKey ?? adapter.id}`;
   const rounded = roundCoordinates(coordinates);
   const point = `${rounded.lat.toFixed(4)},${rounded.lon.toFixed(4)}`;
   const lang = adapter.requestLanguage?.(language);
   return lang ? `warnings:${adapter.id}:${lang}:${point}` : `warnings:${adapter.id}:${point}`;
+}
+
+function forSource(result: SourceWarnings, source: WarningsAdapter["id"]): SourceWarnings {
+  return result.source === source ? result : { ...result, source };
 }
 
 function isSourceWarnings(value: unknown): value is SourceWarnings {
@@ -52,15 +56,15 @@ export function createWarningsFetcher(cache: ForecastCache) {
   ): Promise<SourceWarnings> {
     const key = warningsCacheKey(adapter, coordinates, language);
     const pendingBeforeLookup = inFlight.get(key);
-    if (pendingBeforeLookup) return pendingBeforeLookup;
+    if (pendingBeforeLookup) return forSource(await pendingBeforeLookup, adapter.id);
 
     const existing = await cache.get(key);
     if (existing && isSourceWarnings(existing.value) && ctx.now().getTime() < Date.parse(existing.expiresAt)) {
-      return (existing as CacheEntry<SourceWarnings>).value;
+      return forSource((existing as CacheEntry<SourceWarnings>).value, adapter.id);
     }
 
     const pending = inFlight.get(key);
-    if (pending) return pending;
+    if (pending) return forSource(await pending, adapter.id);
 
     const request = fetchAndStore(cache, adapter, coordinates, language, key, ctx);
     inFlight.set(key, request);

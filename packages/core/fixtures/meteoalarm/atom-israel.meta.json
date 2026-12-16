@@ -1,0 +1,11 @@
+{
+  "url": "https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-israel",
+  "status": 200,
+  "headers": {
+    "content-type": "application/atom+xml; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "last-modified": null,
+    "etag": null
+  },
+  "recordedAt": "2026-12-16T14:23:33.089Z"
+}

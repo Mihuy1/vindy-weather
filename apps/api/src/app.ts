@@ -260,7 +260,7 @@ export function createApp({
           if (err instanceof SourceUnavailableError) {
             console.warn(err);
             return c.json(
-              { error: `${source.name} isn't responding`, source: err.source } satisfies ErrorBody,
+              { error: `${source.name} isn't responding`, source: source.id } satisfies ErrorBody,
               502,
             );
           }
