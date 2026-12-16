@@ -1,6 +1,6 @@
 # PRD: Vindy Weather
 
-> Status: **Agreed** (grilling session, 2026-11-23). Change this document before changing scope.
+> Status: **Agreed** (grilling session, 2026-11-23), updated 2026-12-16 to match what is built. Change this document before changing scope.
 
 ## 1. Problem
 
@@ -27,16 +27,16 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 7. **Open source and self-hostable.** MIT licensed. Runs on your own machine or on Cloudflare.
 8. **$0 to run.** No app store fees, no paid hosting, no paid domain.
 
-## 4. Audience and goal for v1
+## 4. Audience and goal
 
-- **v1 is built for the author's own daily use**, but kept ready to go public: every source's terms respected, attribution shown, nothing personal hard-coded.
-- **v1 countries with a national source:** Finland, Sweden, Norway, the US, Germany and Ireland. Places anywhere else work through Open-Meteo. Estonia also gets its own official warnings, through MeteoAlarm.
+- **The app is built for the author's own daily use first**, but kept ready to go public: every source's terms respected, attribution shown, nothing personal hard-coded.
+- **Countries with a national source:** Finland, Sweden, Norway, the US, Germany and Ireland. Places anywhere else work through Open-Meteo. Estonia also gets its own official warnings, through MeteoAlarm.
 - Name: **Vindy Weather**. The code lives in a private GitHub repo until the app goes public.
 
 ## 5. Source policy
 
-- **Official sources are the core of the app.** v1: **FMI** (Finland), **SMHI** (Sweden), **MET Norway**, **NWS** (US), **DWD via Bright Sky** (Germany) and **Met Éireann** (Ireland). Each is the national source for its country. A source reached through a wrapper (Bright Sky passes on DWD's open data) is still official, see ADR 0004.
-- **Open-Meteo** is the only aggregator in v1. Users can choose it for any place. It is the default source only in countries with no national source (ADR 0004).
+- **Official sources are the core of the app.** **FMI** (Finland), **SMHI** (Sweden), **MET Norway**, **NWS** (US), **DWD via Bright Sky** (Germany) and **Met Éireann** (Ireland). Each is the national source for its country. A source reached through a wrapper (Bright Sky passes on DWD's open data) is still official, see ADR 0004.
+- **Open-Meteo** is the only aggregator. Users can choose it for any place. It is the default source only in countries with no national source (ADR 0004).
 - **The app labels every source's kind** with a badge, "Official · *Country*" (or "Official · *Country* via *Wrapper*" when the data comes through a wrapper, see ADR 0004) or "Aggregator", wherever a forecast is shown (the place page header) or a source is chosen (the source picker).
 - **Each place has its own place source.** It starts as the default source, which the app picks automatically:
 
@@ -52,10 +52,9 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 
 - The user can switch a place source to any source that covers the place. Sources that don't cover it are never shown. The default source itself can't be changed.
 - Attribution required by each license is always visible wherever that source's data appears. Data bundled with the app, such as Tailte Éireann's county boundaries, is credited on the Attributions screen with any disclaimer its licence asks for.
-- The app must not look like Yr (MET Norway's terms).
 - Facts about each source: [sources.md](sources.md).
 
-## 6. In scope (v1)
+## 6. Built
 
 **Forecast**
 - Current conditions, meaning the place source's forecast for the current hour (not observations)
@@ -79,25 +78,27 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 - A forecast refreshes when the app or the place is opened, but only after the cached forecast's expiry. Pull-to-refresh is also available. Nothing refreshes in the background.
 - The UI comes in English, Finnish, Swedish and Norwegian Bokmål. The UI language follows the browser's preferred languages, with a Language setting to choose one. Warnings and place names (in search, saved places and the current location) come in the UI language when their source has it, otherwise in English, with each saved place's stored name as the fallback. Wording follows each country's own weather service ([translations.md](translations.md))
 
+**Radar map**
+- A **radar map** with a **radar loop** of about the last hour of observed **radar frames** (no future nowcast). Each place's **radar source** is chosen automatically from its country, independently of the place source ([ADR 0016](adr/0016-hybrid-radar-sources-and-direct-tile-loading.md)):
+  - **FMI** (`Radar:suomi_rr_eureffin` WMS, 5-minute steps) for Finland (`FI`)
+  - **LibreWXR** (10-minute steps, CC BY 4.0) everywhere else
+- The radar map sits as a compact card at the bottom of the place page (below the daily forecast, locked against pan/zoom so it doesn't fight scrolling or swiping, showing the latest frame static with Play/Pause) and expands to a fullscreen radar map with full pan/zoom, autoplay loop, scrubber, re-centre button and a compact Light → Heavy intensity legend. Offline or on error, it shows a quiet unavailable notice rather than stale rain or silent failover.
+
 **Platforms and deployments**
 - An installable web app (PWA): iOS Safari 16.4 or later, plus current Chrome, Edge and Firefox
-- Laid out for phones first. It works on a desktop browser in v1, in the phone layout centred on the page
+- Laid out for phones first, with swipeable places
+- **Layout for larger screens.** From a window about 1024px wide (desktops, laptops, iPad in landscape), the place's forecast sits in one centred column of at most about 1040px, with places reached through **place tabs** across the top (the default) or a **place sidebar**, chosen in settings. All 48 hours fit in one chart, hovering or tapping it shows one hour in full, and clicking a day shows its forecast intervals. Phones keep the swipeable pages. Screen layout: [mockups/desktop.html](mockups/desktop.html).
 - Accessible basics: text labels for icons and wind directions, WCAG AA contrast in light and dark, reordering without dragging, full keyboard use on desktop
 - The self-hosted deployment (Docker Compose) is the main one, with the Cloudflare deployment as a supported alternative
 
-## 7. Next after v1 (planned)
+## 7. Next (planned)
 
-1. **Layout for larger screens.** From a window about 1024px wide (desktops, laptops, iPad in landscape), the place's forecast sits in one centred column of at most about 1040px, with places reached through **place tabs** across the top (the default) or a **place sidebar**, chosen in settings. All 48 hours fit in one chart, hovering or tapping it shows one hour in full, and clicking a day shows its forecast intervals. Phones keep the swipeable pages. Screen layout: [mockups/desktop.html](mockups/desktop.html).
-2. **Push notifications for warnings** on the user's places, using Web Push. The instance stores the push subscription and rounded coordinates, and deletes them when notifications are turned off.
-3. **Radar map** with a **radar loop** of about the last hour of observed **radar frames** (no future nowcast). Each place's **radar source** is chosen automatically from its country, independently of the place source ([ADR 0016](adr/0016-hybrid-radar-sources-and-direct-tile-loading.md)):
-   - **FMI** (`Radar:suomi_rr_eureffin` WMS, 5-minute steps) for Finland (`FI`)
-   - **LibreWXR** (10-minute steps, CC BY 4.0) everywhere else
-
-   The radar map sits as a compact card at the bottom of the place page (below the daily forecast, locked against pan/zoom so it doesn't fight scrolling or swiping, showing the latest frame static with Play/Pause) and expands to a fullscreen radar map with full pan/zoom, autoplay loop, scrubber, re-centre button and a compact Light → Heavy intensity legend. Offline or on error, it shows a quiet unavailable notice rather than stale rain or silent failover.
+1. **Push notifications for warnings** on the user's places, using Web Push. The instance stores the push subscription and rounded coordinates, and deletes them when notifications are turned off.
+2. **Choosable forecast layouts.** A few complete looks for the place page that the user picks between in settings, for example a calm full-screen layout led by the current conditions, and a denser card-based one. Every layout shows the same data from the place source and follows the same principles (§3); only the presentation changes. Not yet grilled: names, how many layouts, and how they fit the layout for larger screens are still open.
 
 ## 8. Later / maybe
 
-- Comparing sources side by side (the data model allows it, but v1 has no UI for it)
+- Comparing sources side by side (the data model allows it, but the app has no UI for it)
 - Home-screen widgets
 - More languages, Norwegian Nynorsk first
 - Observations from the nearest weather station
@@ -118,15 +119,14 @@ Decided **not** to do:
 - User accounts, login, or syncing between devices
 - Analytics or tracking SDKs
 - Estimated, filled-in or blended values when a source lacks a field
-- App Store / Play Store apps and Android install files (APKs) in v1
+- App Store / Play Store apps and Android install files (APKs) for now
 - Unofficial radar without clear open reuse terms (e.g. Iowa State Mesonet tiles) or personal-only free tiers (e.g. RainViewer)
 - Any feature that costs money to run
 - Built-in tunnelling or exposure of an instance (each operator chooses their own, see [self-hosting.md](self-hosting.md))
-- Rate limiting or abuse protection for public instances in v1
-- Looking like Yr/NRK/MET Norway
+- Rate limiting or abuse protection for public instances for now
 
-## 10. Success criteria (v1)
+## 10. Success criteria
 
 - The author uses it every day instead of their current weather app for **two weeks**.
-- Every v1 source returns a valid forecast for its own country.
+- Every source returns a valid forecast for its own country.
 - **$0 spent.**
