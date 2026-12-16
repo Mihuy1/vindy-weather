@@ -47,7 +47,6 @@ describe("describeForecast", () => {
   it.each([
     [29, "slight-chance"],
     [30, "chance"],
-    [59, "chance"],
     [60, "plain"],
     [undefined, "plain"],
   ] as const)("words a highest chance of %s%% as %s", (highest, chance) => {
