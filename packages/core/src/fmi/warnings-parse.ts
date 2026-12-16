@@ -17,7 +17,7 @@ export function parseFmiWarnings(xml: string): SourceWarning[] {
   const warnings: SourceWarning[] = [];
   const cancelled = new Set<string>();
   let from = 0;
-  for (;;) {
+  while (true) {
     const start = xml.indexOf("<alert", from);
     if (start === -1) break;
     const end = xml.indexOf("</alert>", start);
@@ -174,7 +174,7 @@ function blocks(xml: string, tag: string): string[] {
   const close = `</${tag}>`;
   const found: string[] = [];
   let from = 0;
-  for (;;) {
+  while (true) {
     const start = xml.indexOf(open, from);
     if (start === -1) return found;
     const end = xml.indexOf(close, start + open.length);

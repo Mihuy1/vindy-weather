@@ -164,7 +164,7 @@ function text(raw: string): string {
   if (!raw.includes("<![CDATA[")) return decode(raw);
   let result = "";
   let from = 0;
-  for (;;) {
+  while (true) {
     const start = raw.indexOf("<![CDATA[", from);
     if (start === -1) return result + decode(raw.slice(from));
     const end = raw.indexOf("]]>", start);
