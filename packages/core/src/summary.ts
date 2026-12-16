@@ -71,6 +71,7 @@ function formatterFor(timeZone: string): Intl.DateTimeFormat {
       month: "2-digit",
       day: "2-digit",
       hour: "2-digit",
+      minute: "2-digit",
       hourCycle: "h23",
     });
     formatters.set(timeZone, formatter);
@@ -78,10 +79,20 @@ function formatterFor(timeZone: string): Intl.DateTimeFormat {
   return formatter;
 }
 
-function local(ms: number, timeZone: string): { date: string; hour: number } {
+function localParts(ms: number, timeZone: string): Record<string, string> {
   const parts: Record<string, string> = {};
   for (const part of formatterFor(timeZone).formatToParts(new Date(ms))) parts[part.type] = part.value;
+  return parts;
+}
+
+function local(ms: number, timeZone: string): { date: string; hour: number } {
+  const parts = localParts(ms, timeZone);
   return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
+}
+
+function roundToLocalHour(ms: number, timeZone: string): number {
+  const intoHour = Number(localParts(ms, timeZone).minute) * 60 * 1000 + (ms % (60 * 1000));
+  return ms - intoHour + (intoHour >= HOUR_MS / 2 ? HOUR_MS : 0);
 }
 
 function precipitationType(condition: Condition): PrecipitationType {
@@ -139,9 +150,9 @@ function dayPartOf(hour: number): SummaryDayPart {
   return "evening";
 }
 
-function timeOf(changeMs: number, during: Hour, nowMs: number, today: string): SummaryTime {
+function timeOf(changeMs: number, during: Hour, nowMs: number, today: string, timeZone: string): SummaryTime {
   if (changeMs - nowMs <= SUMMARY_CLOCK_TIME_HOURS * HOUR_MS) {
-    return { kind: "clock", time: new Date(Math.round(changeMs / HOUR_MS) * HOUR_MS).toISOString() };
+    return { kind: "clock", time: new Date(roundToLocalHour(changeMs, timeZone)).toISOString() };
   }
   const part = dayPartOf(during.hour);
   return { kind: "day-part", part, tomorrow: part !== "overnight" && during.date > today };
@@ -172,6 +183,7 @@ function precipitationClause(
   hours: readonly Hour[],
   nowMs: number,
   today: string,
+  timeZone: string,
 ): SummaryPrecipitation {
   const first = stretch[0]!;
   const last = stretch.at(-1)!;
@@ -183,8 +195,8 @@ function precipitationClause(
     ),
     chance: chanceOf(stretch),
   };
-  if (first !== hours[0]) clause.start = timeOf(first.ms, first, nowMs, today);
-  if (last !== hours.at(-1)) clause.end = timeOf(last.ms + HOUR_MS, last, nowMs, today);
+  if (first.ms > nowMs) clause.start = timeOf(first.ms, first, nowMs, today, timeZone);
+  if (last !== hours.at(-1)) clause.end = timeOf(last.ms + HOUR_MS, last, nowMs, today, timeZone);
   return clause;
 }
 
@@ -192,7 +204,7 @@ function temperatureOf(hours: readonly Hour[], now: { date: string; hour: number
   const daytime = now.hour >= SUMMARY_MORNING_FROM && now.hour < SUMMARY_HIGH_UNTIL;
   const inPeriod = daytime
     ? hours.filter((h) => h.date === now.date && h.hour < SUMMARY_HIGH_UNTIL)
-    : hours.slice(0, untilMorning(hours));
+    : hours.filter((h) => beforeMorning(h, now));
   const temperatures = inPeriod.flatMap((h) => (h.point.temperature === undefined ? [] : [h.point.temperature]));
   if (temperatures.length === 0) return undefined;
   return daytime
@@ -200,9 +212,13 @@ function temperatureOf(hours: readonly Hour[], now: { date: string; hour: number
     : { kind: "low", celsius: Math.min(...temperatures) };
 }
 
-function untilMorning(hours: readonly Hour[]): number {
-  const index = hours.findIndex((h, i) => i > 0 && h.hour === SUMMARY_MORNING_FROM);
-  return index === -1 ? hours.length : index;
+function beforeMorning(h: Hour, now: { date: string; hour: number }): boolean {
+  const morningDate = now.hour < SUMMARY_MORNING_FROM ? now.date : nextDate(now.date);
+  return h.date < morningDate || (h.date === morningDate && h.hour < SUMMARY_MORNING_FROM);
+}
+
+function nextDate(date: string): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + 24 * HOUR_MS).toISOString().slice(0, 10);
 }
 
 export function describeForecast(
@@ -211,20 +227,20 @@ export function describeForecast(
   timeZone: string,
 ): SummaryDescription | undefined {
   const nowMs = now.getTime();
-  const fromMs = Math.floor(nowMs / HOUR_MS) * HOUR_MS;
-  const toMs = fromMs + SUMMARY_HOURS * HOUR_MS;
+  const toMs = nowMs + SUMMARY_HOURS * HOUR_MS;
   const hours: Hour[] = hourly
     .map((point) => ({ point, ms: Date.parse(point.time) }))
-    .filter(({ ms }) => ms >= fromMs && ms < toMs)
+    .filter(({ ms }) => ms + HOUR_MS > nowMs && ms < toMs)
     .sort((a, b) => a.ms - b.ms)
     .map(({ point, ms }) => ({ point, ms, ...local(ms, timeZone) }));
-  if (hours.length < SUMMARY_MIN_HOURS) return undefined;
+  const coveredMs = hours.length === 0 ? 0 : hours.at(-1)!.ms + HOUR_MS - nowMs;
+  if (coveredMs < SUMMARY_MIN_HOURS * HOUR_MS) return undefined;
 
   const nowLocal = local(nowMs, timeZone);
   const wet = stretches(hours);
   const clauses: SummaryClause[] =
     wet.length > 0
-      ? wet.slice(0, SUMMARY_MAX_CLAUSES).map((stretch) => precipitationClause(stretch, hours, nowMs, nowLocal.date))
+      ? wet.slice(0, SUMMARY_MAX_CLAUSES).map((stretch) => precipitationClause(stretch, hours, nowMs, nowLocal.date, timeZone))
       : [
           {
             kind: "steady-sky",
@@ -236,7 +252,7 @@ export function describeForecast(
         ];
 
   const description: SummaryDescription = {
-    span: hours.length >= SUMMARY_HOURS ? "next-24-hours" : "remaining",
+    span: coveredMs >= SUMMARY_HOURS * HOUR_MS ? "next-24-hours" : "remaining",
     clauses,
   };
   const temperature = temperatureOf(hours, nowLocal);

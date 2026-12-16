@@ -76,12 +76,25 @@ describe("describeForecast", () => {
     });
   });
 
-  it("rounds a change to the nearest hour when the forecast's hours aren't on the hour", () => {
-    const forecast = hours("2026-01-14T06:40:00Z", 24, (i) => ({ condition: i >= 3 && i < 5 ? "rain" : "overcast" }));
-    expect(describeForecast(forecast, new Date("2026-01-14T06:50:00Z"), HELSINKI)?.clauses[0]).toMatchObject({
+  it("rounds a change to the nearest hour of the place's clock when the forecast's hours aren't on it", () => {
+    const rainAt = (i: number) => ({ condition: (i >= 3 && i < 5 ? "rain" : "overcast") as Condition });
+    const offHour = hours("2026-01-14T06:40:00Z", 24, rainAt);
+    const kolkata = hours("2026-01-14T00:30:00Z", 24, rainAt);
+    expect(describeForecast(offHour, new Date("2026-01-14T06:50:00Z"), HELSINKI)?.clauses[0]).toMatchObject({
       start: { kind: "clock", time: "2026-01-14T10:00:00.000Z" },
       end: { kind: "clock", time: "2026-01-14T12:00:00.000Z" },
     });
+    expect(describeForecast(kolkata, new Date("2026-01-14T00:50:00Z"), "Asia/Kolkata")?.clauses[0]).toMatchObject({
+      start: { kind: "clock", time: "2026-01-14T03:30:00.000Z" },
+      end: { kind: "clock", time: "2026-01-14T05:30:00.000Z" },
+    });
+  });
+
+  it("counts the hour under way when the forecast's hours aren't on the hour", () => {
+    const forecast = hours("2026-01-14T06:40:00Z", 24, (i) => ({ condition: i === 0 ? "rain" : "overcast" }));
+    expect(describeForecast(forecast, new Date("2026-01-14T07:30:00Z"), HELSINKI)?.clauses).toEqual([
+      { kind: "precipitation", condition: "rain", chance: "plain", end: { kind: "clock", time: "2026-01-14T08:00:00.000Z" } },
+    ]);
   });
 
   it("names a stretch after its most common condition, giving a tie to the more severe", () => {
@@ -117,9 +130,11 @@ describe("describeForecast", () => {
   });
 
   it("gives today's high until 18:00 and tonight's low from 18:00", () => {
-    const forecast = helsinki(() => "overcast", (i) => ({ temperature: i === 17 ? 5 : i === 18 ? -9 : i === 30 ? -12 : 0 }));
+    const forecast = helsinki(() => "overcast", (i) => ({ temperature: i === 17 ? 5 : i === 18 ? -9 : i === 30 || i === 31 ? -12 : 0 }));
+    const withoutSix = forecast.filter((_, i) => i !== 30);
     expect(describeForecast(forecast, at("17:59"), HELSINKI)?.temperature).toEqual({ kind: "high", celsius: 5 });
     expect(describeForecast(forecast, at("18:00"), HELSINKI)?.temperature).toEqual({ kind: "low", celsius: -9 });
+    expect(describeForecast(withoutSix, at("18:00"), HELSINKI)?.temperature).toEqual({ kind: "low", celsius: -9 });
     expect(describeForecast(forecast, at("05:00"), HELSINKI)?.temperature).toEqual({ kind: "low", celsius: 0 });
   });
 
