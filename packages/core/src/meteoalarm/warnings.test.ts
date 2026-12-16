@@ -10,22 +10,29 @@ const FEED = readFileSync(new URL("atom-estonia.xml", dir), "utf8");
 const META = JSON.parse(readFileSync(new URL("atom-estonia.meta.json", dir), "utf8")) as { recordedAt: string };
 const RECORDED_AT = new Date(META.recordedAt);
 
+const ISRAEL_FEED = readFileSync(new URL("atom-israel.xml", dir), "utf8");
+const ISRAEL_RECORDED_AT = new Date(
+  (JSON.parse(readFileSync(new URL("atom-israel.meta.json", dir), "utf8")) as { recordedAt: string }).recordedAt,
+);
+
 const TALLINN: Coordinates = { lat: 59.437, lon: 24.7536 };
 const HAAPSALU: Coordinates = { lat: 58.9431, lon: 23.5414 };
 const KARDLA: Coordinates = { lat: 58.9978, lon: 22.7492 };
 const ELVA: Coordinates = { lat: 58.2225, lon: 26.4211 };
 const OTEPAA: Coordinates = { lat: 58.0581, lon: 26.4961 };
+const TEL_AVIV: Coordinates = { lat: 32.0853, lon: 34.7818 };
 
 const TARTU_ICE = "2.49.0.0.233.0.20261216082936.10097";
 const HIIU_ICE = "2.49.0.0.233.0.20261216013233.10087";
 
 const estonia = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-ee")!;
+const israel = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-il")!;
 
-function feed(body = FEED) {
+function feed(body = FEED, now = RECORDED_AT) {
   const ctx: FetchContext = {
     fetch: async () => new Response(body, { status: 200, headers: { "Content-Type": "application/atom+xml" } }),
     userAgent: "VindyWeather/0.0 (test@example.com)",
-    now: () => RECORDED_AT,
+    now: () => now,
   };
   return { ctx };
 }
@@ -136,5 +143,22 @@ describe("MeteoAlarm warnings for Estonia", () => {
     for (const ctx of [failedCtx, feed("<html>Maintenance</html>").ctx, feed(purple).ctx]) {
       await expect(estonia.fetchWarnings(ctx)).rejects.toThrow(SourceUnavailableError);
     }
+  });
+});
+
+describe("MeteoAlarm warnings for Israel", () => {
+  it('keeps land warnings, drops "Sea - …" areas and drops entries that have already ended', async () => {
+    const { warnings } = await israel.fetchWarnings(feed(ISRAEL_FEED, ISRAEL_RECORDED_AT).ctx);
+
+    expect(warnings.some((w) => w.area.startsWith("Sea - "))).toBe(false);
+    expect(warnings.some((w) => w.area === "Gush Dan")).toBe(true);
+    expect(warningsAt(warnings, TEL_AVIV, new Date("2026-12-16T10:00:00Z")).map((w) => [w.event, w.level, w.area])).toEqual([
+      ["RAIN-FLOOD", "yellow", "Gush Dan"],
+      ["THUNDERSTORM", "yellow", "Gush Dan"],
+    ]);
+    expect(warningsAt(warnings, TEL_AVIV, ISRAEL_RECORDED_AT).map((w) => [w.event, w.level, w.area])).toEqual([
+      ["RAIN-FLOOD", "yellow", "Gush Dan"],
+    ]);
+    expect(warningsAt(warnings, TEL_AVIV, new Date("2026-12-16T15:00:00Z"))).toEqual([]);
   });
 });

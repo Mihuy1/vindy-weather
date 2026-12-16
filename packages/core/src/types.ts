@@ -177,6 +177,7 @@ export interface SourceWarnings {
 export interface FeedWarningsAdapter {
   id: WarningsSourceId;
   kind: "feed";
+  cacheKey?: string;
   fetchWarnings(ctx: FetchContext): Promise<SourceWarnings>;
 }
 

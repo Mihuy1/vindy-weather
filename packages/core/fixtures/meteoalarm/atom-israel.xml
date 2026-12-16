@@ -1,0 +1,1961 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <link rel="hub" href="https://pubsubhubbub.appspot.com/"/>
+  <link type="application/atom+xml" rel="self" href="https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-israel"/>
+  <link type="text/html" rel="alternate" href="https://meteoalarm.org"/>
+  <rights>Copyright © 2026 MeteoAlarm.Org. Licensed under terms equivalent to CC BY 4.0, with additional requirements for redistributing outlined in our Terms and Conditions.</rights>
+  <generator>MeteoAlarm Producer Server</generator>
+  <logo>https://feeds.meteoalarm.org/images/logo.svg</logo>
+  <author>
+    <name>meteoalarm.org</name>
+    <uri>https://meteoalarm.org</uri>
+    <email>meteoalarm@geosphere.at</email>
+  </author>
+  <id>tag:meteoalarm.org,2021-02-19:IL</id>
+  <title>MeteoAlarm - Alerting Europe for Extreme Weather</title>
+  <updated>2026-12-16T14:05:10.962789Z</updated>
+  <entry>
+    <cap:polygon>31.85243066,34.65992935 31.85211572,34.6597712 31.85181495,34.65962016 31.85176935,34.65959727 31.84933344,34.65849895 31.83030876,34.64992102 31.79766588,34.63020604 31.7959014,34.62914036 31.79336588,34.62760901 31.79244395,34.62705221 31.73082613,34.58983753 31.68417179,34.55826994 31.6838237,34.55800185 31.68273578,34.55716397 31.6802685,34.55526376 31.67941633,34.55460744 31.67832413,34.55376627 31.67590825,34.55190564 31.63863787,34.52320126 31.63827569,34.52292231 31.6370131,34.52194991 31.63679719,34.52178363 31.63527207,34.52060902 31.63339314,34.51916194 31.62983686,34.51642301 31.6263432,34.51373231 31.59622433,34.49053578 31.69907982,34.3216845 31.77712639,34.37759099 31.87460583,34.44409888 31.93965631,34.47905253 31.85243066,34.65992935</cap:polygon>
+    <link title="Sea - South" href="https://meteoalarm.org?polygon=094ce603-9e45-4213-97ba-d9dcc691106c,0,2,0" hreflang="en"/>
+    <cap:areaDesc>Sea - South</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T10:36:14+00:00</cap:sent>
+    <cap:expires>2026-12-16T15:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T10:36:14+00:00</cap:effective>
+    <cap:onset>2026-12-16T11:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216123614.60194</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/094ce603-9e45-4213-97ba-d9dcc691106c"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:36:14Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/094ce603-9e45-4213-97ba-d9dcc691106c?index_info=0&amp;index_area=2&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Sea - South</title>
+    <updated>2026-12-16T10:36:14Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.55460249,34.76002585 32.54809375,34.90175258 32.53573688,34.89822756 32.50204554,34.8886165 32.47824044,34.88593681 32.28422551,34.8334535 32.26910843,34.82936416 32.20089717,34.8046875 32.12913316,34.78386014 32.05717134,34.75379761 32.05289925,34.74650284 32.00780154,34.73129662 31.97016349,34.71860569 31.9181786,34.68869906 31.85243066,34.65992935 31.93965631,34.47905253 32.02198252,34.51996666 32.08814809,34.54895146 32.12439226,34.5601488 32.14785558,34.57171962 32.16796771,34.58507872 32.27089322,34.62010515 32.33006283,34.64022055 32.49870592,34.68436813 32.55744207,34.69793194 32.55460249,34.76002585</cap:polygon>
+    <link title="Sea - Center" href="https://meteoalarm.org?polygon=094ce603-9e45-4213-97ba-d9dcc691106c,0,1,0" hreflang="en"/>
+    <cap:areaDesc>Sea - Center</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T10:36:14+00:00</cap:sent>
+    <cap:expires>2026-12-16T15:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T10:36:14+00:00</cap:effective>
+    <cap:onset>2026-12-16T11:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216123614.60194</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/094ce603-9e45-4213-97ba-d9dcc691106c"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:36:14Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/094ce603-9e45-4213-97ba-d9dcc691106c?index_info=0&amp;index_area=1&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Sea - Center</title>
+    <updated>2026-12-16T10:36:14Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>33.04941234,35.1006572 33.01372234,35.08811183 32.94214905,35.0729703 32.93138607,35.07076649 32.90611044,35.08248171 32.87929741,35.07735869 32.84308658,35.05968276 32.82702152,35.04246966 32.81322873,35.02769122 32.81840925,35.00400312 32.83665464,34.98049926 32.83178786,34.96931443 32.83176348,34.96925838 32.82577412,34.95549363 32.81187675,34.95420449 32.73709171,34.94726736 32.70119638,34.92821211 32.68414496,34.92575638 32.57716885,34.91034977 32.5668912,34.90731078 32.54809375,34.90175258 32.54877191,34.88752452 32.54877191,34.88752444 32.55460249,34.76002585 32.55744207,34.69793194 32.7615851,34.73785616 32.82852533,34.75296884 32.8940272,34.76665077 32.89457282,34.76685088 32.93682268,34.78832736 33.01265064,34.88163955 33.09650468,34.90384654 33.09169738,35.10342556 33.04941234,35.1006572</cap:polygon>
+    <link title="Sea - North" href="https://meteoalarm.org?polygon=094ce603-9e45-4213-97ba-d9dcc691106c,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Sea - North</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T10:36:14+00:00</cap:sent>
+    <cap:expires>2026-12-16T15:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T10:36:14+00:00</cap:effective>
+    <cap:onset>2026-12-16T11:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216123614.60194</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/094ce603-9e45-4213-97ba-d9dcc691106c"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:36:14Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/094ce603-9e45-4213-97ba-d9dcc691106c?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Sea - North</title>
+    <updated>2026-12-16T10:36:14Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>31.85243066,34.65992935 31.85211572,34.6597712 31.85181495,34.65962016 31.85176935,34.65959727 31.84933344,34.65849895 31.83030876,34.64992102 31.79766588,34.63020604 31.7959014,34.62914036 31.79336588,34.62760901 31.79244395,34.62705221 31.73082613,34.58983753 31.68417179,34.55826994 31.6838237,34.55800185 31.68273578,34.55716397 31.6802685,34.55526376 31.67941633,34.55460744 31.67832413,34.55376627 31.67590825,34.55190564 31.63863787,34.52320126 31.63827569,34.52292231 31.6370131,34.52194991 31.63679719,34.52178363 31.63527207,34.52060902 31.63339314,34.51916194 31.62983686,34.51642301 31.6263432,34.51373231 31.59622433,34.49053578 31.69907982,34.3216845 31.77712639,34.37759099 31.87460583,34.44409888 31.93965631,34.47905253 31.85243066,34.65992935</cap:polygon>
+    <link title="Sea - South" href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,15,0" hreflang="en"/>
+    <cap:areaDesc>Sea - South</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=15&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Sea - South</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.55460249,34.76002585 32.54809375,34.90175258 32.53573688,34.89822756 32.50204554,34.8886165 32.47824044,34.88593681 32.28422551,34.8334535 32.26910843,34.82936416 32.20089717,34.8046875 32.12913316,34.78386014 32.05717134,34.75379761 32.05289925,34.74650284 32.00780154,34.73129662 31.97016349,34.71860569 31.9181786,34.68869906 31.85243066,34.65992935 31.93965631,34.47905253 32.02198252,34.51996666 32.08814809,34.54895146 32.12439226,34.5601488 32.14785558,34.57171962 32.16796771,34.58507872 32.27089322,34.62010515 32.33006283,34.64022055 32.49870592,34.68436813 32.55744207,34.69793194 32.55460249,34.76002585</cap:polygon>
+    <link title="Sea - Center" href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,14,0" hreflang="en"/>
+    <cap:areaDesc>Sea - Center</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=14&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Sea - Center</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>33.04941234,35.1006572 33.01372234,35.08811183 32.94214905,35.0729703 32.93138607,35.07076649 32.90611044,35.08248171 32.87929741,35.07735869 32.84308658,35.05968276 32.82702152,35.04246966 32.81322873,35.02769122 32.81840925,35.00400312 32.83665464,34.98049926 32.83178786,34.96931443 32.83176348,34.96925838 32.82577412,34.95549363 32.81187675,34.95420449 32.73709171,34.94726736 32.70119638,34.92821211 32.68414496,34.92575638 32.57716885,34.91034977 32.5668912,34.90731078 32.54809375,34.90175258 32.54877191,34.88752452 32.54877191,34.88752444 32.55460249,34.76002585 32.55744207,34.69793194 32.7615851,34.73785616 32.82852533,34.75296884 32.8940272,34.76665077 32.89457282,34.76685088 32.93682268,34.78832736 33.01265064,34.88163955 33.09650468,34.90384654 33.09169738,35.10342556 33.04941234,35.1006572</cap:polygon>
+    <link title="Sea - North" href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,13,0" hreflang="en"/>
+    <cap:areaDesc>Sea - North</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=13&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Sea - North</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>31.81529818,34.9757627 31.81400294,35.02374904 31.81888141,35.03109433 31.81356136,35.03015626 31.80396386,35.02691614 31.78939425,35.02185922 31.74839787,35.00815704 31.74256891,35.00988244 31.73288858,35.01232596 31.69341524,35.02162425 31.67346288,35.0179028 31.65264124,34.98901946 31.61736064,34.96710045 31.60182948,34.94909528 31.57024378,34.94143305 31.52698512,34.93926985 31.51980988,34.9410278 31.50947566,34.94355971 31.47050852,34.92863556 31.44410981,34.90354113 31.44031758,34.89993626 31.42751816,34.89415155 31.39875407,34.88115158 31.38448511,34.88415617 31.38051427,34.8849923 31.38168584,34.88182344 31.47417511,34.69714827 31.50784614,34.62991666 31.50840012,34.63024275 31.51170279,34.63218684 31.53215706,34.64422703 31.53640517,34.64672763 31.84192421,34.82656828 31.91581342,34.84649137 31.90073277,34.86118533 31.88619242,34.87535286 31.88617725,34.87557277 31.88136718,34.8811424 31.86142873,34.90584937 31.84811864,34.9390038 31.82760068,34.96198391 31.82310099,34.96276432 31.81537623,34.97287122 31.81529818,34.9757627</cap:polygon>
+    <link title="Judean foothills - South" href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,12,0" hreflang="en"/>
+    <cap:areaDesc>Judean foothills - South</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=12&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Judean foothills - South</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>31.82760068,34.96198391 31.84811864,34.9390038 31.86142873,34.90584937 31.88136718,34.8811424 31.88617725,34.87557277 31.88619242,34.87535286 31.90073277,34.86118533 31.91581342,34.84649137 31.92725083,34.85216724 31.93089401,34.85456699 31.93420109,34.85628077 31.93954311,34.86093892 31.99935099,34.9129341 32.05119245,34.9577253 32.05794663,34.96340892 32.0603625,34.96433229 32.06457237,34.96540166 32.06475056,34.99166525 32.02960963,35.00316459 31.97742457,34.99225186 31.95940013,34.97144244 31.92704196,34.99776598 31.92111964,35.01558859 31.90133566,35.02579205 31.87717433,35.02415305 31.85829157,34.95666096 31.82760068,34.96198391</cap:polygon>
+    <link title="Judean foothills - North" href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,11,0" hreflang="en"/>
+    <cap:areaDesc>Judean foothills - North</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=11&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Judean foothills - North</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.0061083,34.7339257 31.91506356,34.84611925 31.91581342,34.84649137 31.84192421,34.82656828 31.53640517,34.64672763 31.53215706,34.64422703 31.51170279,34.63218684 31.50840012,34.63024275 31.50784614,34.62991666 31.5234418,34.61826947 31.5429787,34.60367887 31.54754868,34.5737509 31.54241375,34.56870574 31.54112895,34.5679277 31.55344913,34.55062166 31.59540397,34.49168813 31.59622433,34.49053578 31.6263432,34.51373231 31.62983686,34.51642301 31.63339314,34.51916194 31.63527207,34.52060902 31.63679719,34.52178363 31.6370131,34.52194991 31.63827569,34.52292231 31.63863787,34.52320126 31.67590825,34.55190564 31.67832413,34.55376627 31.67941633,34.55460744 31.6802685,34.55526376 31.68273578,34.55716397 31.6838237,34.55800185 31.68417179,34.55826994 31.73082613,34.58983753 31.79244395,34.62705221 31.79336588,34.62760901 31.7959014,34.62914036 31.79766588,34.63020604 31.8041964,34.63415021 31.83030876,34.64992102 31.84933344,34.65849895 31.85176935,34.65959727 31.85181495,34.65962016 31.85211572,34.6597712 31.85243066,34.65992935 31.9181786,34.68869906 31.97016349,34.71860569 32.00780154,34.73129662 32.0061083,34.7339257</cap:polygon>
+    <link title="Southern Coast" href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,10,0" hreflang="en"/>
+    <cap:areaDesc>Southern Coast</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=10&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Southern Coast</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.2157077,34.99366255 32.19114299,34.95747702 32.1786117,34.95984876 32.14812572,34.98526554 32.11080546,34.99335794 32.07218165,34.98923354 32.06482749,34.99164008 32.06475056,34.99166525 32.06457237,34.96540166 32.0603625,34.96433229 32.05794663,34.96340892 32.05119245,34.9577253 31.99935099,34.9129341 31.93954311,34.86093892 31.93420109,34.85628077 31.93089401,34.85456699 31.92725083,34.85216724 31.91581342,34.84649137 31.91506356,34.84611925 32.0061083,34.7339257 32.00780154,34.73129662 32.05289925,34.74650284 32.05717134,34.75379761 32.12913316,34.78386014 32.20089717,34.8046875 32.26910843,34.82936416 32.28422551,34.8334535 32.28419674,34.83556748 32.28856858,34.91139915 32.28452132,34.92850423 32.21419951,34.95218733 32.2157077,34.99366255</cap:polygon>
+    <link title="Gush Dan" href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,9,0" hreflang="en"/>
+    <cap:areaDesc>Gush Dan</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=9&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Gush Dan</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.4807331,35.121272 32.47721667,35.11562442 32.47345085,35.09240487 32.46233337,35.08210308 32.44168276,35.06357213 32.41039748,35.05993539 32.38890259,35.04742725 32.37658046,35.04859951 32.37654691,35.04860271 32.36314768,35.04987744 32.34374995,35.03768546 32.33860011,35.01919431 32.28172152,35.00777632 32.26993556,35.02699032 32.23337168,35.01968281 32.22525521,35.00772668 32.2157077,34.99366255 32.21419951,34.95218733 32.28452132,34.92850423 32.28856858,34.91139915 32.28419674,34.83556748 32.28422551,34.8334535 32.47824044,34.88593681 32.50204554,34.8886165 32.53573688,34.89822756 32.53480186,34.90121514 32.52902778,34.91152778 32.51671574,34.94289586 32.51541667,34.97486111 32.51708333,34.98819444 32.53541667,35.03319444 32.53689357,35.04492715 32.51236111,35.08486111 32.51090192,35.09264327 32.5099489,35.09412495 32.50994834,35.09412582 32.50506237,35.10172215 32.50104897,35.10582471 32.49208338,35.11270203 32.48152235,35.12080318 32.4807331,35.121272</cap:polygon>
+    <link title="Northern Sharon" href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,8,0" hreflang="en"/>
+    <cap:areaDesc>Northern Sharon</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=8&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Northern Sharon</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.91733399,35.18408666 32.91677947,35.18402026 32.91663521,35.18404649 32.91638685,35.18409164 32.91457307,35.19942966 32.91407055,35.20367907 32.91401071,35.20418513 32.9139629,35.20458943 32.91300845,35.2126606 32.91293005,35.21332356 32.90066852,35.22702763 32.89819388,35.24149475 32.89724209,35.25253545 32.89128654,35.25560346 32.88535895,35.25183136 32.86537148,35.22363474 32.81433204,35.20864414 32.7650772,35.1725953 32.75129918,35.13373423 32.72122557,35.11788684 32.7193258,35.11688575 32.71883936,35.11714852 32.71855156,35.11714581 32.71812607,35.11692782 32.71778055,35.11713855 32.70986908,35.11706406 32.69784808,35.11628851 32.69460897,35.09994576 32.71795925,35.09612481 32.75460295,35.06233646 32.78696362,35.02902401 32.80885466,35.00142226 32.82360732,34.97953122 32.83135866,34.96966588 32.8313602,34.96974742 32.83178786,34.96931443 32.83665464,34.98049926 32.81840925,35.00400312 32.81322873,35.02769122 32.82702152,35.04246966 32.84308658,35.05968276 32.87929741,35.07735869 32.90611044,35.08248171 32.93138607,35.07076649 32.94214905,35.0729703 32.94211341,35.07351068 32.93470438,35.12849179 32.92375886,35.17037031 32.91733399,35.18408666</cap:polygon>
+    <link title="Zevulun Valley" href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,7,0" hreflang="en"/>
+    <cap:areaDesc>Zevulun Valley</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=7&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Zevulun Valley</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.92833499,35.21094494 32.91300845,35.2126606 32.9139629,35.20458943 32.91401071,35.20418513 32.91407055,35.20367907 32.91457307,35.19942966 32.91638685,35.18409164 32.91663521,35.18404649 32.91692203,35.18407829 32.91733399,35.18408666 32.92375886,35.17037031 32.93470438,35.12849179 32.94211341,35.07351068 32.94214905,35.0729703 33.01372234,35.08811183 33.04941234,35.1006572 33.09308137,35.1038512 33.09224614,35.11600835 33.08961961,35.15740482 33.08928546,35.162292 33.08857236,35.16225765 33.08458294,35.16245571 33.0804939,35.16753279 33.07840413,35.18184775 33.07493659,35.19390876 33.06996142,35.2002408 33.06121719,35.20295452 33.0554882,35.19632097 33.05186681,35.19269958 33.02322033,35.18988189 33.01949833,35.18928637 32.99798733,35.19089351 32.98864005,35.19813012 32.97748361,35.20702512 32.96979471,35.20687435 32.95501998,35.20340681 32.95019557,35.2038591 32.92833499,35.21094494</cap:polygon>
+    <link title="Western Galilee Slopes" href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,6,0" hreflang="en"/>
+    <cap:areaDesc>Western Galilee Slopes</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=6&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Western Galilee Slopes</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.63156054,34.95640803 32.59188328,34.94633127 32.57791667,34.92430556 32.56735427,34.91193093 32.5667996,34.90990433 32.5668912,34.90731078 32.57716885,34.91034977 32.68414496,34.92575638 32.70119638,34.92821211 32.73709171,34.94726736 32.81187675,34.95420449 32.81162647,34.95468558 32.79433572,34.97308756 32.7609593,34.97865029 32.63156054,34.95640803</cap:polygon>
+    <link title="Carmel  Coast" href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,5,0" hreflang="en"/>
+    <cap:areaDesc>Carmel  Coast</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=5&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Carmel  Coast</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.5434164,35.21521187 32.52356524,35.19006276 32.4807331,35.121272 32.48152235,35.12080318 32.49208338,35.11270203 32.50104897,35.10582471 32.50506237,35.10172215 32.50994834,35.09412582 32.5099489,35.09412495 32.51090192,35.09264327 32.51236111,35.08486111 32.53689357,35.04492715 32.53541667,35.03319444 32.51708333,34.98819444 32.51541667,34.97486111 32.51671574,34.94289586 32.52902778,34.91152778 32.53480186,34.90121514 32.53573688,34.89822756 32.54809375,34.90175258 32.5668912,34.90731078 32.5667996,34.90990433 32.56735427,34.91193093 32.57791667,34.92430556 32.59188328,34.94633127 32.63156054,34.95640803 32.63213988,35.03403839 32.63904048,35.07802975 32.65611742,35.10968456 32.64752721,35.11373282 32.59993799,35.15799079 32.59806191,35.18144181 32.57830276,35.19192445 32.56631876,35.20028783 32.56344617,35.20039962 32.54472014,35.21498615 32.5434164,35.21521187</cap:polygon>
+    <link title="Plain of Manasseh" href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,4,0" hreflang="en"/>
+    <cap:areaDesc>Plain of Manasseh</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=4&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Plain of Manasseh</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.83135866,34.96966588 32.82360732,34.97953122 32.80885466,35.00142226 32.78696362,35.02902401 32.75460295,35.06233646 32.71795925,35.09612481 32.69460897,35.09994576 32.69178518,35.10040784 32.65688647,35.11111011 32.65611742,35.10968456 32.63904048,35.07802975 32.63213988,35.03403839 32.63156054,34.95640803 32.7609593,34.97865029 32.79433572,34.97308756 32.81162647,34.95468558 32.81187675,34.95420449 32.82577412,34.95549363 32.83176348,34.96925838 32.83135866,34.96966588</cap:polygon>
+    <link title="Carmel Mt." href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,3,0" hreflang="en"/>
+    <cap:areaDesc>Carmel Mt.</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=3&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Carmel Mt.</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.68687125,35.32512994 32.68704537,35.32601093 32.66665146,35.35552843 32.63363643,35.355231 32.62768778,35.3278672 32.6234038,35.31866119 32.61370845,35.2978265 32.58545235,35.29217528 32.53575316,35.33606378 32.52391645,35.34651657 32.51828328,35.34892577 32.51678878,35.34768722 32.50991816,35.29472222 32.52313609,35.25259847 32.55127783,35.22517137 32.54353188,35.21535816 32.5434164,35.21521187 32.54472014,35.21498615 32.56344617,35.20039962 32.56631876,35.20028783 32.57830276,35.19192445 32.59806191,35.18144181 32.59993799,35.15799079 32.64752721,35.11373282 32.65611742,35.10968456 32.65688647,35.11111011 32.69178518,35.10040784 32.69460897,35.09994576 32.69784808,35.11628851 32.70014797,35.12789253 32.69970971,35.12815982 32.69838647,35.12821754 32.72195318,35.16145248 32.72461037,35.16438094 32.73089476,35.17036679 32.73191222,35.17142607 32.73200645,35.17221144 32.73243355,35.17939168 32.739245,35.19802662 32.728841,35.21323752 32.72849054,35.21368751 32.7162434,35.2154097 32.70815727,35.21427068 32.70104556,35.2132069 32.69735118,35.22042376 32.69452453,35.22581169 32.68828031,35.22811056 32.6868294,35.2273418 32.6842935,35.22581783 32.6841317,35.22591244 32.68404687,35.22586749 32.670731,35.2335231 32.67066831,35.23378536 32.67066777,35.23378568 32.6706319,35.23380665 32.66962245,35.23816019 32.66370831,35.26289914 32.66381929,35.26318813 32.66380181,35.26326352 32.68001061,35.30718118 32.68243883,35.31265401 32.68425682,35.31757118 32.68480909,35.3179962 32.68598531,35.3206472 32.68687125,35.32512994</cap:polygon>
+    <link title="Izrael Valley" href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,2,0" hreflang="en"/>
+    <cap:areaDesc>Izrael Valley</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=2&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Izrael Valley</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.93228197,35.37185867 32.91187575,35.3522373 32.91004605,35.33211053 32.88991928,35.3366848 32.88168561,35.354067 32.87528164,35.37053436 32.85881428,35.37327891 32.83777267,35.39249082 32.82313502,35.40712847 32.80666767,35.40621362 32.80758252,35.42176612 32.78928546,35.44097803 32.77830723,35.43548891 32.75909532,35.41444729 32.76001017,35.40346906 32.75543591,35.385172 32.73896855,35.37419377 32.73164973,35.3696195 32.72962505,35.36911333 32.70581294,35.34015265 32.68687125,35.32512994 32.68598531,35.3206472 32.68480909,35.3179962 32.68425682,35.31757118 32.68243883,35.31265401 32.68001061,35.30718118 32.66380181,35.26326352 32.66381929,35.26318813 32.66370831,35.26289914 32.66962245,35.23816019 32.6706319,35.23380665 32.67066777,35.23378568 32.67066831,35.23378536 32.670731,35.2335231 32.68404687,35.22586749 32.6841317,35.22591244 32.6842935,35.22581783 32.6868294,35.2273418 32.68828031,35.22811056 32.69452453,35.22581169 32.69735118,35.22042376 32.70104556,35.2132069 32.70815727,35.21427068 32.7162434,35.2154097 32.72849054,35.21368751 32.728841,35.21323752 32.739245,35.19802662 32.73243355,35.17939168 32.73200645,35.17221144 32.73191222,35.17142607 32.73089476,35.17036679 32.72461037,35.16438094 32.72195318,35.16145248 32.69838647,35.12821754 32.69970971,35.12815982 32.70014797,35.12789253 32.69784808,35.11628851 32.70986908,35.11706406 32.71778055,35.11713855 32.71812607,35.11692782 32.71855156,35.11714581 32.71883936,35.11714852 32.7193258,35.11688575 32.72122557,35.11788684 32.75129918,35.13373423 32.7650772,35.1725953 32.81433204,35.20864414 32.86537148,35.22363474 32.88535895,35.25183136 32.89128654,35.25560346 32.89724209,35.25253545 32.89819388,35.24149475 32.90066852,35.22702763 32.91293005,35.21332356 32.9121515,35.21990722 32.91282712,35.22424862 32.91446175,35.23136344 32.91546747,35.24121511 32.91800325,35.25750968 32.92056134,35.26300744 32.92307466,35.26768614 32.92898157,35.27609921 32.93673678,35.28585618 32.93288074,35.30792456 32.9294558,35.32811633 32.93313529,35.36813153 32.93228197,35.37185867</cap:polygon>
+    <link title="Western Lower Galilee" href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,1,0" hreflang="en"/>
+    <cap:areaDesc>Western Lower Galilee</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=1&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Western Lower Galilee</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>33.06494193,35.42828872 33.05617104,35.41437628 33.03590238,35.4147448 33.02816344,35.39595023 33.02300414,35.38452607 33.00752626,35.3937391 32.99757619,35.4147448 32.97767605,35.41585036 32.97399084,35.42764304 32.96146112,35.42911712 32.9540907,35.37899826 32.94303507,35.3727334 32.93199747,35.37310132 32.93228197,35.37185867 32.93313529,35.36813153 32.9294558,35.32811633 32.93288074,35.30792456 32.93673678,35.28585618 32.92898157,35.27609921 32.92307466,35.26768614 32.92056134,35.26300744 32.91800325,35.25750968 32.91546747,35.24121511 32.91446175,35.23136344 32.91282712,35.22424862 32.9121515,35.21990722 32.91293005,35.21332356 32.91300845,35.2126606 32.92833499,35.21094494 32.95019557,35.2038591 32.95501998,35.20340681 32.96979471,35.20687435 32.97748361,35.20702512 32.98864005,35.19813012 32.99798733,35.19089351 33.01949833,35.18928637 33.02322033,35.18988189 33.05186681,35.19269958 33.0554882,35.19632097 33.06121719,35.20295452 33.06996142,35.2002408 33.07493659,35.19390876 33.07840413,35.18184775 33.0804939,35.16753279 33.08458294,35.16245571 33.08857236,35.16225765 33.08928469,35.16230316 33.08838868,35.17540794 33.0874836,35.190449 33.10352321,35.20909186 33.09253688,35.24105994 33.10617323,35.31795502 33.0875587,35.32280881 33.06404109,35.34452414 33.05356975,35.37668751 33.06494193,35.42828872</cap:polygon>
+    <link title="Western Upper Galilee" href="https://meteoalarm.org?polygon=0133cbb8-0c47-4e97-b0fb-40cb7e2c1237,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Western Upper Galilee</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T06:41:16+00:00</cap:sent>
+    <cap:expires>2026-12-16T11:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T06:41:16+00:00</cap:effective>
+    <cap:onset>2026-12-16T07:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216084116.60191</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T06:41:16Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0133cbb8-0c47-4e97-b0fb-40cb7e2c1237?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Western Upper Galilee</title>
+    <updated>2026-12-16T06:41:16Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>31.85243066,34.65992935 31.85211572,34.6597712 31.85181495,34.65962016 31.85176935,34.65959727 31.84933344,34.65849895 31.83030876,34.64992102 31.79766588,34.63020604 31.7959014,34.62914036 31.79336588,34.62760901 31.79244395,34.62705221 31.73082613,34.58983753 31.68417179,34.55826994 31.6838237,34.55800185 31.68273578,34.55716397 31.6802685,34.55526376 31.67941633,34.55460744 31.67832413,34.55376627 31.67590825,34.55190564 31.63863787,34.52320126 31.63827569,34.52292231 31.6370131,34.52194991 31.63679719,34.52178363 31.63527207,34.52060902 31.63339314,34.51916194 31.62983686,34.51642301 31.6263432,34.51373231 31.59622433,34.49053578 31.69907982,34.3216845 31.77712639,34.37759099 31.87460583,34.44409888 31.93965631,34.47905253 31.85243066,34.65992935</cap:polygon>
+    <link title="Sea - South" href="https://meteoalarm.org?polygon=4335b2cf-5a00-4de3-90af-2520e93efefb,0,14,0" hreflang="en"/>
+    <cap:areaDesc>Sea - South</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T02:33:56+00:00</cap:sent>
+    <cap:expires>2026-12-16T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T02:33:56+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216043356.60188</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T02:33:56Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb?index_info=0&amp;index_area=14&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Sea - South</title>
+    <updated>2026-12-16T02:33:56Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.55460249,34.76002585 32.54809375,34.90175258 32.53573688,34.89822756 32.50204554,34.8886165 32.47824044,34.88593681 32.28422551,34.8334535 32.26910843,34.82936416 32.20089717,34.8046875 32.12913316,34.78386014 32.05717134,34.75379761 32.05289925,34.74650284 32.00780154,34.73129662 31.97016349,34.71860569 31.9181786,34.68869906 31.85243066,34.65992935 31.93965631,34.47905253 32.02198252,34.51996666 32.08814809,34.54895146 32.12439226,34.5601488 32.14785558,34.57171962 32.16796771,34.58507872 32.27089322,34.62010515 32.33006283,34.64022055 32.49870592,34.68436813 32.55744207,34.69793194 32.55460249,34.76002585</cap:polygon>
+    <link title="Sea - Center" href="https://meteoalarm.org?polygon=4335b2cf-5a00-4de3-90af-2520e93efefb,0,13,0" hreflang="en"/>
+    <cap:areaDesc>Sea - Center</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T02:33:56+00:00</cap:sent>
+    <cap:expires>2026-12-16T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T02:33:56+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216043356.60188</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T02:33:56Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb?index_info=0&amp;index_area=13&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Sea - Center</title>
+    <updated>2026-12-16T02:33:56Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>33.04941234,35.1006572 33.01372234,35.08811183 32.94214905,35.0729703 32.93138607,35.07076649 32.90611044,35.08248171 32.87929741,35.07735869 32.84308658,35.05968276 32.82702152,35.04246966 32.81322873,35.02769122 32.81840925,35.00400312 32.83665464,34.98049926 32.83178786,34.96931443 32.83176348,34.96925838 32.82577412,34.95549363 32.81187675,34.95420449 32.73709171,34.94726736 32.70119638,34.92821211 32.68414496,34.92575638 32.57716885,34.91034977 32.5668912,34.90731078 32.54809375,34.90175258 32.54877191,34.88752452 32.54877191,34.88752444 32.55460249,34.76002585 32.55744207,34.69793194 32.7615851,34.73785616 32.82852533,34.75296884 32.8940272,34.76665077 32.89457282,34.76685088 32.93682268,34.78832736 33.01265064,34.88163955 33.09650468,34.90384654 33.09169738,35.10342556 33.04941234,35.1006572</cap:polygon>
+    <link title="Sea - North" href="https://meteoalarm.org?polygon=4335b2cf-5a00-4de3-90af-2520e93efefb,0,12,0" hreflang="en"/>
+    <cap:areaDesc>Sea - North</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T02:33:56+00:00</cap:sent>
+    <cap:expires>2026-12-16T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T02:33:56+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216043356.60188</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T02:33:56Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb?index_info=0&amp;index_area=12&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Sea - North</title>
+    <updated>2026-12-16T02:33:56Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.0061083,34.7339257 31.91506356,34.84611925 31.91581342,34.84649137 31.84192421,34.82656828 31.53640517,34.64672763 31.53215706,34.64422703 31.51170279,34.63218684 31.50840012,34.63024275 31.50784614,34.62991666 31.5234418,34.61826947 31.5429787,34.60367887 31.54754868,34.5737509 31.54241375,34.56870574 31.54112895,34.5679277 31.55344913,34.55062166 31.59540397,34.49168813 31.59622433,34.49053578 31.6263432,34.51373231 31.62983686,34.51642301 31.63339314,34.51916194 31.63527207,34.52060902 31.63679719,34.52178363 31.6370131,34.52194991 31.63827569,34.52292231 31.63863787,34.52320126 31.67590825,34.55190564 31.67832413,34.55376627 31.67941633,34.55460744 31.6802685,34.55526376 31.68273578,34.55716397 31.6838237,34.55800185 31.68417179,34.55826994 31.73082613,34.58983753 31.79244395,34.62705221 31.79336588,34.62760901 31.7959014,34.62914036 31.79766588,34.63020604 31.8041964,34.63415021 31.83030876,34.64992102 31.84933344,34.65849895 31.85176935,34.65959727 31.85181495,34.65962016 31.85211572,34.6597712 31.85243066,34.65992935 31.9181786,34.68869906 31.97016349,34.71860569 32.00780154,34.73129662 32.0061083,34.7339257</cap:polygon>
+    <link title="Southern Coast" href="https://meteoalarm.org?polygon=4335b2cf-5a00-4de3-90af-2520e93efefb,0,11,0" hreflang="en"/>
+    <cap:areaDesc>Southern Coast</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T02:33:56+00:00</cap:sent>
+    <cap:expires>2026-12-16T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T02:33:56+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216043356.60188</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T02:33:56Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb?index_info=0&amp;index_area=11&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Southern Coast</title>
+    <updated>2026-12-16T02:33:56Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.2157077,34.99366255 32.19114299,34.95747702 32.1786117,34.95984876 32.14812572,34.98526554 32.11080546,34.99335794 32.07218165,34.98923354 32.06482749,34.99164008 32.06475056,34.99166525 32.06457237,34.96540166 32.0603625,34.96433229 32.05794663,34.96340892 32.05119245,34.9577253 31.99935099,34.9129341 31.93954311,34.86093892 31.93420109,34.85628077 31.93089401,34.85456699 31.92725083,34.85216724 31.91581342,34.84649137 31.91506356,34.84611925 32.0061083,34.7339257 32.00780154,34.73129662 32.05289925,34.74650284 32.05717134,34.75379761 32.12913316,34.78386014 32.20089717,34.8046875 32.26910843,34.82936416 32.28422551,34.8334535 32.28419674,34.83556748 32.28856858,34.91139915 32.28452132,34.92850423 32.21419951,34.95218733 32.2157077,34.99366255</cap:polygon>
+    <link title="Gush Dan" href="https://meteoalarm.org?polygon=4335b2cf-5a00-4de3-90af-2520e93efefb,0,10,0" hreflang="en"/>
+    <cap:areaDesc>Gush Dan</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T02:33:56+00:00</cap:sent>
+    <cap:expires>2026-12-16T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T02:33:56+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216043356.60188</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T02:33:56Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb?index_info=0&amp;index_area=10&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Gush Dan</title>
+    <updated>2026-12-16T02:33:56Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.4807331,35.121272 32.47721667,35.11562442 32.47345085,35.09240487 32.46233337,35.08210308 32.44168276,35.06357213 32.41039748,35.05993539 32.38890259,35.04742725 32.37658046,35.04859951 32.37654691,35.04860271 32.36314768,35.04987744 32.34374995,35.03768546 32.33860011,35.01919431 32.28172152,35.00777632 32.26993556,35.02699032 32.23337168,35.01968281 32.22525521,35.00772668 32.2157077,34.99366255 32.21419951,34.95218733 32.28452132,34.92850423 32.28856858,34.91139915 32.28419674,34.83556748 32.28422551,34.8334535 32.47824044,34.88593681 32.50204554,34.8886165 32.53573688,34.89822756 32.53480186,34.90121514 32.52902778,34.91152778 32.51671574,34.94289586 32.51541667,34.97486111 32.51708333,34.98819444 32.53541667,35.03319444 32.53689357,35.04492715 32.51236111,35.08486111 32.51090192,35.09264327 32.5099489,35.09412495 32.50994834,35.09412582 32.50506237,35.10172215 32.50104897,35.10582471 32.49208338,35.11270203 32.48152235,35.12080318 32.4807331,35.121272</cap:polygon>
+    <link title="Northern Sharon" href="https://meteoalarm.org?polygon=4335b2cf-5a00-4de3-90af-2520e93efefb,0,9,0" hreflang="en"/>
+    <cap:areaDesc>Northern Sharon</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T02:33:56+00:00</cap:sent>
+    <cap:expires>2026-12-16T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T02:33:56+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216043356.60188</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T02:33:56Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb?index_info=0&amp;index_area=9&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Northern Sharon</title>
+    <updated>2026-12-16T02:33:56Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.91733399,35.18408666 32.91677947,35.18402026 32.91663521,35.18404649 32.91638685,35.18409164 32.91457307,35.19942966 32.91407055,35.20367907 32.91401071,35.20418513 32.9139629,35.20458943 32.91300845,35.2126606 32.91293005,35.21332356 32.90066852,35.22702763 32.89819388,35.24149475 32.89724209,35.25253545 32.89128654,35.25560346 32.88535895,35.25183136 32.86537148,35.22363474 32.81433204,35.20864414 32.7650772,35.1725953 32.75129918,35.13373423 32.72122557,35.11788684 32.7193258,35.11688575 32.71883936,35.11714852 32.71855156,35.11714581 32.71812607,35.11692782 32.71778055,35.11713855 32.70986908,35.11706406 32.69784808,35.11628851 32.69460897,35.09994576 32.71795925,35.09612481 32.75460295,35.06233646 32.78696362,35.02902401 32.80885466,35.00142226 32.82360732,34.97953122 32.83135866,34.96966588 32.8313602,34.96974742 32.83178786,34.96931443 32.83665464,34.98049926 32.81840925,35.00400312 32.81322873,35.02769122 32.82702152,35.04246966 32.84308658,35.05968276 32.87929741,35.07735869 32.90611044,35.08248171 32.93138607,35.07076649 32.94214905,35.0729703 32.94211341,35.07351068 32.93470438,35.12849179 32.92375886,35.17037031 32.91733399,35.18408666</cap:polygon>
+    <link title="Zevulun Valley" href="https://meteoalarm.org?polygon=4335b2cf-5a00-4de3-90af-2520e93efefb,0,8,0" hreflang="en"/>
+    <cap:areaDesc>Zevulun Valley</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T02:33:56+00:00</cap:sent>
+    <cap:expires>2026-12-16T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T02:33:56+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216043356.60188</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T02:33:56Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb?index_info=0&amp;index_area=8&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Zevulun Valley</title>
+    <updated>2026-12-16T02:33:56Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.92833499,35.21094494 32.91300845,35.2126606 32.9139629,35.20458943 32.91401071,35.20418513 32.91407055,35.20367907 32.91457307,35.19942966 32.91638685,35.18409164 32.91663521,35.18404649 32.91692203,35.18407829 32.91733399,35.18408666 32.92375886,35.17037031 32.93470438,35.12849179 32.94211341,35.07351068 32.94214905,35.0729703 33.01372234,35.08811183 33.04941234,35.1006572 33.09308137,35.1038512 33.09224614,35.11600835 33.08961961,35.15740482 33.08928546,35.162292 33.08857236,35.16225765 33.08458294,35.16245571 33.0804939,35.16753279 33.07840413,35.18184775 33.07493659,35.19390876 33.06996142,35.2002408 33.06121719,35.20295452 33.0554882,35.19632097 33.05186681,35.19269958 33.02322033,35.18988189 33.01949833,35.18928637 32.99798733,35.19089351 32.98864005,35.19813012 32.97748361,35.20702512 32.96979471,35.20687435 32.95501998,35.20340681 32.95019557,35.2038591 32.92833499,35.21094494</cap:polygon>
+    <link title="Western Galilee Slopes" href="https://meteoalarm.org?polygon=4335b2cf-5a00-4de3-90af-2520e93efefb,0,7,0" hreflang="en"/>
+    <cap:areaDesc>Western Galilee Slopes</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T02:33:56+00:00</cap:sent>
+    <cap:expires>2026-12-16T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T02:33:56+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216043356.60188</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T02:33:56Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb?index_info=0&amp;index_area=7&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Western Galilee Slopes</title>
+    <updated>2026-12-16T02:33:56Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.63156054,34.95640803 32.59188328,34.94633127 32.57791667,34.92430556 32.56735427,34.91193093 32.5667996,34.90990433 32.5668912,34.90731078 32.57716885,34.91034977 32.68414496,34.92575638 32.70119638,34.92821211 32.73709171,34.94726736 32.81187675,34.95420449 32.81162647,34.95468558 32.79433572,34.97308756 32.7609593,34.97865029 32.63156054,34.95640803</cap:polygon>
+    <link title="Carmel  Coast" href="https://meteoalarm.org?polygon=4335b2cf-5a00-4de3-90af-2520e93efefb,0,6,0" hreflang="en"/>
+    <cap:areaDesc>Carmel  Coast</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T02:33:56+00:00</cap:sent>
+    <cap:expires>2026-12-16T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T02:33:56+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216043356.60188</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T02:33:56Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb?index_info=0&amp;index_area=6&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Carmel  Coast</title>
+    <updated>2026-12-16T02:33:56Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.5434164,35.21521187 32.52356524,35.19006276 32.4807331,35.121272 32.48152235,35.12080318 32.49208338,35.11270203 32.50104897,35.10582471 32.50506237,35.10172215 32.50994834,35.09412582 32.5099489,35.09412495 32.51090192,35.09264327 32.51236111,35.08486111 32.53689357,35.04492715 32.53541667,35.03319444 32.51708333,34.98819444 32.51541667,34.97486111 32.51671574,34.94289586 32.52902778,34.91152778 32.53480186,34.90121514 32.53573688,34.89822756 32.54809375,34.90175258 32.5668912,34.90731078 32.5667996,34.90990433 32.56735427,34.91193093 32.57791667,34.92430556 32.59188328,34.94633127 32.63156054,34.95640803 32.63213988,35.03403839 32.63904048,35.07802975 32.65611742,35.10968456 32.64752721,35.11373282 32.59993799,35.15799079 32.59806191,35.18144181 32.57830276,35.19192445 32.56631876,35.20028783 32.56344617,35.20039962 32.54472014,35.21498615 32.5434164,35.21521187</cap:polygon>
+    <link title="Plain of Manasseh" href="https://meteoalarm.org?polygon=4335b2cf-5a00-4de3-90af-2520e93efefb,0,5,0" hreflang="en"/>
+    <cap:areaDesc>Plain of Manasseh</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T02:33:56+00:00</cap:sent>
+    <cap:expires>2026-12-16T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T02:33:56+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216043356.60188</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T02:33:56Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb?index_info=0&amp;index_area=5&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Plain of Manasseh</title>
+    <updated>2026-12-16T02:33:56Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.83135866,34.96966588 32.82360732,34.97953122 32.80885466,35.00142226 32.78696362,35.02902401 32.75460295,35.06233646 32.71795925,35.09612481 32.69460897,35.09994576 32.69178518,35.10040784 32.65688647,35.11111011 32.65611742,35.10968456 32.63904048,35.07802975 32.63213988,35.03403839 32.63156054,34.95640803 32.7609593,34.97865029 32.79433572,34.97308756 32.81162647,34.95468558 32.81187675,34.95420449 32.82577412,34.95549363 32.83176348,34.96925838 32.83135866,34.96966588</cap:polygon>
+    <link title="Carmel Mt." href="https://meteoalarm.org?polygon=4335b2cf-5a00-4de3-90af-2520e93efefb,0,4,0" hreflang="en"/>
+    <cap:areaDesc>Carmel Mt.</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T02:33:56+00:00</cap:sent>
+    <cap:expires>2026-12-16T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T02:33:56+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216043356.60188</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T02:33:56Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb?index_info=0&amp;index_area=4&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Carmel Mt.</title>
+    <updated>2026-12-16T02:33:56Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.93228197,35.37185867 32.91187575,35.3522373 32.91004605,35.33211053 32.88991928,35.3366848 32.88168561,35.354067 32.87528164,35.37053436 32.85881428,35.37327891 32.83777267,35.39249082 32.82313502,35.40712847 32.80666767,35.40621362 32.80758252,35.42176612 32.78928546,35.44097803 32.77830723,35.43548891 32.75909532,35.41444729 32.76001017,35.40346906 32.75543591,35.385172 32.73896855,35.37419377 32.73164973,35.3696195 32.72962505,35.36911333 32.70581294,35.34015265 32.68687125,35.32512994 32.68598531,35.3206472 32.68480909,35.3179962 32.68425682,35.31757118 32.68243883,35.31265401 32.68001061,35.30718118 32.66380181,35.26326352 32.66381929,35.26318813 32.66370831,35.26289914 32.66962245,35.23816019 32.6706319,35.23380665 32.67066777,35.23378568 32.67066831,35.23378536 32.670731,35.2335231 32.68404687,35.22586749 32.6841317,35.22591244 32.6842935,35.22581783 32.6868294,35.2273418 32.68828031,35.22811056 32.69452453,35.22581169 32.69735118,35.22042376 32.70104556,35.2132069 32.70815727,35.21427068 32.7162434,35.2154097 32.72849054,35.21368751 32.728841,35.21323752 32.739245,35.19802662 32.73243355,35.17939168 32.73200645,35.17221144 32.73191222,35.17142607 32.73089476,35.17036679 32.72461037,35.16438094 32.72195318,35.16145248 32.69838647,35.12821754 32.69970971,35.12815982 32.70014797,35.12789253 32.69784808,35.11628851 32.70986908,35.11706406 32.71778055,35.11713855 32.71812607,35.11692782 32.71855156,35.11714581 32.71883936,35.11714852 32.7193258,35.11688575 32.72122557,35.11788684 32.75129918,35.13373423 32.7650772,35.1725953 32.81433204,35.20864414 32.86537148,35.22363474 32.88535895,35.25183136 32.89128654,35.25560346 32.89724209,35.25253545 32.89819388,35.24149475 32.90066852,35.22702763 32.91293005,35.21332356 32.9121515,35.21990722 32.91282712,35.22424862 32.91446175,35.23136344 32.91546747,35.24121511 32.91800325,35.25750968 32.92056134,35.26300744 32.92307466,35.26768614 32.92898157,35.27609921 32.93673678,35.28585618 32.93288074,35.30792456 32.9294558,35.32811633 32.93313529,35.36813153 32.93228197,35.37185867</cap:polygon>
+    <link title="Western Lower Galilee" href="https://meteoalarm.org?polygon=4335b2cf-5a00-4de3-90af-2520e93efefb,0,3,0" hreflang="en"/>
+    <cap:areaDesc>Western Lower Galilee</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T02:33:56+00:00</cap:sent>
+    <cap:expires>2026-12-16T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T02:33:56+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216043356.60188</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T02:33:56Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb?index_info=0&amp;index_area=3&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Western Lower Galilee</title>
+    <updated>2026-12-16T02:33:56Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.54726161,35.49837871 32.55782086,35.48582177 32.55905146,35.46459397 32.56673864,35.44908232 32.5690523,35.45040519 32.57140576,35.44839614 32.60748364,35.38745377 32.59792299,35.37081117 32.6234038,35.31866119 32.62768778,35.3278672 32.63363643,35.355231 32.66665146,35.35552843 32.68704537,35.32601093 32.68687125,35.32512994 32.70581294,35.34015265 32.72962505,35.36911333 32.73164973,35.3696195 32.73896855,35.37419377 32.75543591,35.385172 32.76001017,35.40346906 32.75909532,35.41444729 32.77830723,35.43548891 32.78928546,35.44097803 32.80758252,35.42176612 32.80666767,35.40621362 32.82313502,35.40712847 32.83777267,35.39249082 32.85881428,35.37327891 32.87528164,35.37053436 32.88168561,35.354067 32.88991928,35.3366848 32.91004605,35.33211053 32.91187575,35.3522373 32.93228197,35.37185867 32.93199747,35.37310132 32.92892635,35.38651546 32.92103677,35.42265149 32.92077454,35.42632631 32.91892719,35.46483903 32.91899511,35.48912538 32.91880127,35.4947082 32.91820907,35.51197265 32.91885263,35.51347589 32.92254827,35.51944436 32.92762681,35.52817177 32.92805452,35.52841371 32.92884299,35.52965194 32.95729314,35.54292308 32.95836412,35.54342687 32.95901935,35.54342059 32.95905149,35.54342028 32.96054789,35.55042439 32.96207408,35.56025729 32.96811079,35.60237954 32.96824007,35.60397487 32.96854834,35.60730195 32.96895357,35.61167539 32.96854779,35.60730186 32.96854778,35.60730181 32.96854673,35.60729047 32.96824674,35.6040572 32.96809108,35.60405114 32.96346893,35.60387099 32.96000176,35.60381678 32.95943889,35.60382814 32.92353562,35.58176954 32.9107454,35.57395507 32.90415616,35.57209999 32.90127507,35.57139168 32.90003195,35.56815006 32.88371993,35.53205411 32.87693776,35.51724444 32.87383799,35.5135707 32.85296801,35.49097595 32.85172132,35.48968235 32.84153273,35.49372367 32.8374434,35.49529586 32.82152047,35.50159388 32.82116297,35.50173865 32.77085917,35.5398098 32.75363537,35.55290263 32.75240573,35.55377581 32.75221431,35.55392069 32.74067871,35.55424526 32.72395429,35.55491476 32.7226894,35.55235552 32.72227566,35.5517369 32.71776453,35.54321533 32.72027963,35.54095699 32.73752062,35.52498398 32.74605341,35.51313187 32.75176411,35.49778434 32.75069336,35.49314439 32.7496226,35.48921828 32.74248421,35.48707677 32.73427507,35.48529217 32.72437392,35.48679235 32.72366996,35.48659436 32.72363912,35.48659164 32.71128977,35.49167947 32.66041313,35.5343958 32.65176844,35.54231629 32.61452982,35.54057526 32.60927132,35.53995288 32.60918877,35.5399483 32.60881451,35.53992757 32.59374507,35.53833018 32.59366299,35.53841772 32.5717129,35.53894034 32.57055164,35.53442152 32.55948715,35.52585546 32.54726161,35.49837871</cap:polygon>
+    <link title="Eastern Lower Galilee" href="https://meteoalarm.org?polygon=4335b2cf-5a00-4de3-90af-2520e93efefb,0,2,0" hreflang="en"/>
+    <cap:areaDesc>Eastern Lower Galilee</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T02:33:56+00:00</cap:sent>
+    <cap:expires>2026-12-16T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T02:33:56+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216043356.60188</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T02:33:56Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb?index_info=0&amp;index_area=2&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Eastern Lower Galilee</title>
+    <updated>2026-12-16T02:33:56Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>33.06494193,35.42828872 33.05617104,35.41437628 33.03590238,35.4147448 33.02816344,35.39595023 33.02300414,35.38452607 33.00752626,35.3937391 32.99757619,35.4147448 32.97767605,35.41585036 32.97399084,35.42764304 32.96146112,35.42911712 32.9540907,35.37899826 32.94303507,35.3727334 32.93199747,35.37310132 32.93228197,35.37185867 32.93313529,35.36813153 32.9294558,35.32811633 32.93288074,35.30792456 32.93673678,35.28585618 32.92898157,35.27609921 32.92307466,35.26768614 32.92056134,35.26300744 32.91800325,35.25750968 32.91546747,35.24121511 32.91446175,35.23136344 32.91282712,35.22424862 32.9121515,35.21990722 32.91293005,35.21332356 32.91300845,35.2126606 32.92833499,35.21094494 32.95019557,35.2038591 32.95501998,35.20340681 32.96979471,35.20687435 32.97748361,35.20702512 32.98864005,35.19813012 32.99798733,35.19089351 33.01949833,35.18928637 33.02322033,35.18988189 33.05186681,35.19269958 33.0554882,35.19632097 33.06121719,35.20295452 33.06996142,35.2002408 33.07493659,35.19390876 33.07840413,35.18184775 33.0804939,35.16753279 33.08458294,35.16245571 33.08857236,35.16225765 33.08928469,35.16230316 33.08838868,35.17540794 33.0874836,35.190449 33.10352321,35.20909186 33.09253688,35.24105994 33.10617323,35.31795502 33.0875587,35.32280881 33.06404109,35.34452414 33.05356975,35.37668751 33.06494193,35.42828872</cap:polygon>
+    <link title="Western Upper Galilee" href="https://meteoalarm.org?polygon=4335b2cf-5a00-4de3-90af-2520e93efefb,0,1,0" hreflang="en"/>
+    <cap:areaDesc>Western Upper Galilee</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T02:33:56+00:00</cap:sent>
+    <cap:expires>2026-12-16T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T02:33:56+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216043356.60188</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T02:33:56Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb?index_info=0&amp;index_area=1&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Western Upper Galilee</title>
+    <updated>2026-12-16T02:33:56Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>33.26516411,35.5955903 33.26240196,35.59125494 33.24496078,35.57912304 33.22941498,35.57004822 33.22939098,35.57005047 33.20467489,35.56328473 33.18546287,35.56229726 33.14591066,35.56304715 33.11744033,35.56358694 33.11095589,35.56359477 33.10771259,35.56359868 33.10283006,35.56376524 33.09200741,35.56590214 33.080586,35.55757403 33.06105063,35.54734235 33.03995831,35.54297813 33.03955827,35.54277978 33.03897016,35.54226654 33.03159572,35.54243552 33.02477712,35.54259176 32.98934494,35.54313011 32.97983139,35.54322124 32.97161512,35.54329994 32.96039118,35.54340745 32.96038781,35.54340748 32.95905149,35.54342028 32.95901935,35.54342059 32.95836412,35.54342687 32.95729314,35.54292308 32.92884299,35.52965194 32.92805452,35.52841371 32.92762681,35.52817177 32.92254827,35.51944436 32.91885263,35.51347589 32.91820907,35.51197265 32.91880127,35.4947082 32.91899511,35.48912538 32.91892719,35.46483903 32.92077454,35.42632631 32.92103677,35.42265149 32.92892635,35.38651546 32.93199747,35.37310132 32.94303507,35.3727334 32.9540907,35.37899826 32.96146112,35.42911712 32.97399084,35.42764304 32.97767605,35.41585036 32.99757619,35.4147448 33.00752626,35.3937391 33.02300414,35.38452607 33.02816344,35.39595023 33.03590238,35.4147448 33.05617104,35.41437628 33.06494193,35.42828872 33.0657577,35.43199031 33.0906486,35.44714747 33.0906486,35.50331477 33.11365123,35.50331477 33.11647779,35.51995701 33.1561605,35.53064179 33.19398875,35.54167371 33.21939464,35.53715922 33.23548197,35.54255553 33.24960704,35.54639239 33.27569957,35.56466125 33.2777595,35.5921673 33.26520563,35.59557901 33.26516411,35.5955903</cap:polygon>
+    <link title="Eastern Upper Galilee" href="https://meteoalarm.org?polygon=4335b2cf-5a00-4de3-90af-2520e93efefb,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Eastern Upper Galilee</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-16T02:33:56+00:00</cap:sent>
+    <cap:expires>2026-12-16T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-16T02:33:56+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216043356.60188</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T02:33:56Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/4335b2cf-5a00-4de3-90af-2520e93efefb?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Eastern Upper Galilee</title>
+    <updated>2026-12-16T02:33:56Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>31.85243066,34.65992935 31.85211572,34.6597712 31.85181495,34.65962016 31.85176935,34.65959727 31.84933344,34.65849895 31.83030876,34.64992102 31.79766588,34.63020604 31.7959014,34.62914036 31.79336588,34.62760901 31.79244395,34.62705221 31.73082613,34.58983753 31.68417179,34.55826994 31.6838237,34.55800185 31.68273578,34.55716397 31.6802685,34.55526376 31.67941633,34.55460744 31.67832413,34.55376627 31.67590825,34.55190564 31.63863787,34.52320126 31.63827569,34.52292231 31.6370131,34.52194991 31.63679719,34.52178363 31.63527207,34.52060902 31.63339314,34.51916194 31.62983686,34.51642301 31.6263432,34.51373231 31.59622433,34.49053578 31.69907982,34.3216845 31.77712639,34.37759099 31.87460583,34.44409888 31.93965631,34.47905253 31.85243066,34.65992935</cap:polygon>
+    <link title="Sea - South" href="https://meteoalarm.org?polygon=18cc5fa8-285b-4569-92e6-8d6137bfa9b3,0,11,0" hreflang="en"/>
+    <cap:areaDesc>Sea - South</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T23:09:32+00:00</cap:sent>
+    <cap:expires>2026-12-16T04:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T23:09:32+00:00</cap:effective>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216010932.60185</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T23:09:32Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3?index_info=0&amp;index_area=11&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Sea - South</title>
+    <updated>2026-12-15T23:09:32Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.55460249,34.76002585 32.54809375,34.90175258 32.53573688,34.89822756 32.50204554,34.8886165 32.47824044,34.88593681 32.28422551,34.8334535 32.26910843,34.82936416 32.20089717,34.8046875 32.12913316,34.78386014 32.05717134,34.75379761 32.05289925,34.74650284 32.00780154,34.73129662 31.97016349,34.71860569 31.9181786,34.68869906 31.85243066,34.65992935 31.93965631,34.47905253 32.02198252,34.51996666 32.08814809,34.54895146 32.12439226,34.5601488 32.14785558,34.57171962 32.16796771,34.58507872 32.27089322,34.62010515 32.33006283,34.64022055 32.49870592,34.68436813 32.55744207,34.69793194 32.55460249,34.76002585</cap:polygon>
+    <link title="Sea - Center" href="https://meteoalarm.org?polygon=18cc5fa8-285b-4569-92e6-8d6137bfa9b3,0,10,0" hreflang="en"/>
+    <cap:areaDesc>Sea - Center</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T23:09:32+00:00</cap:sent>
+    <cap:expires>2026-12-16T04:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T23:09:32+00:00</cap:effective>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216010932.60185</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T23:09:32Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3?index_info=0&amp;index_area=10&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Sea - Center</title>
+    <updated>2026-12-15T23:09:32Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>33.04941234,35.1006572 33.01372234,35.08811183 32.94214905,35.0729703 32.93138607,35.07076649 32.90611044,35.08248171 32.87929741,35.07735869 32.84308658,35.05968276 32.82702152,35.04246966 32.81322873,35.02769122 32.81840925,35.00400312 32.83665464,34.98049926 32.83178786,34.96931443 32.83176348,34.96925838 32.82577412,34.95549363 32.81187675,34.95420449 32.73709171,34.94726736 32.70119638,34.92821211 32.68414496,34.92575638 32.57716885,34.91034977 32.5668912,34.90731078 32.54809375,34.90175258 32.54877191,34.88752452 32.54877191,34.88752444 32.55460249,34.76002585 32.55744207,34.69793194 32.7615851,34.73785616 32.82852533,34.75296884 32.8940272,34.76665077 32.89457282,34.76685088 32.93682268,34.78832736 33.01265064,34.88163955 33.09650468,34.90384654 33.09169738,35.10342556 33.04941234,35.1006572</cap:polygon>
+    <link title="Sea - North" href="https://meteoalarm.org?polygon=18cc5fa8-285b-4569-92e6-8d6137bfa9b3,0,9,0" hreflang="en"/>
+    <cap:areaDesc>Sea - North</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T23:09:32+00:00</cap:sent>
+    <cap:expires>2026-12-16T04:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T23:09:32+00:00</cap:effective>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216010932.60185</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T23:09:32Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3?index_info=0&amp;index_area=9&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Sea - North</title>
+    <updated>2026-12-15T23:09:32Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.91733399,35.18408666 32.91677947,35.18402026 32.91663521,35.18404649 32.91638685,35.18409164 32.91457307,35.19942966 32.91407055,35.20367907 32.91401071,35.20418513 32.9139629,35.20458943 32.91300845,35.2126606 32.91293005,35.21332356 32.90066852,35.22702763 32.89819388,35.24149475 32.89724209,35.25253545 32.89128654,35.25560346 32.88535895,35.25183136 32.86537148,35.22363474 32.81433204,35.20864414 32.7650772,35.1725953 32.75129918,35.13373423 32.72122557,35.11788684 32.7193258,35.11688575 32.71883936,35.11714852 32.71855156,35.11714581 32.71812607,35.11692782 32.71778055,35.11713855 32.70986908,35.11706406 32.69784808,35.11628851 32.69460897,35.09994576 32.71795925,35.09612481 32.75460295,35.06233646 32.78696362,35.02902401 32.80885466,35.00142226 32.82360732,34.97953122 32.83135866,34.96966588 32.8313602,34.96974742 32.83178786,34.96931443 32.83665464,34.98049926 32.81840925,35.00400312 32.81322873,35.02769122 32.82702152,35.04246966 32.84308658,35.05968276 32.87929741,35.07735869 32.90611044,35.08248171 32.93138607,35.07076649 32.94214905,35.0729703 32.94211341,35.07351068 32.93470438,35.12849179 32.92375886,35.17037031 32.91733399,35.18408666</cap:polygon>
+    <link title="Zevulun Valley" href="https://meteoalarm.org?polygon=18cc5fa8-285b-4569-92e6-8d6137bfa9b3,0,8,0" hreflang="en"/>
+    <cap:areaDesc>Zevulun Valley</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T23:09:32+00:00</cap:sent>
+    <cap:expires>2026-12-16T04:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T23:09:32+00:00</cap:effective>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216010932.60185</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T23:09:32Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3?index_info=0&amp;index_area=8&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Zevulun Valley</title>
+    <updated>2026-12-15T23:09:32Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.92833499,35.21094494 32.91300845,35.2126606 32.9139629,35.20458943 32.91401071,35.20418513 32.91407055,35.20367907 32.91457307,35.19942966 32.91638685,35.18409164 32.91663521,35.18404649 32.91692203,35.18407829 32.91733399,35.18408666 32.92375886,35.17037031 32.93470438,35.12849179 32.94211341,35.07351068 32.94214905,35.0729703 33.01372234,35.08811183 33.04941234,35.1006572 33.09308137,35.1038512 33.09224614,35.11600835 33.08961961,35.15740482 33.08928546,35.162292 33.08857236,35.16225765 33.08458294,35.16245571 33.0804939,35.16753279 33.07840413,35.18184775 33.07493659,35.19390876 33.06996142,35.2002408 33.06121719,35.20295452 33.0554882,35.19632097 33.05186681,35.19269958 33.02322033,35.18988189 33.01949833,35.18928637 32.99798733,35.19089351 32.98864005,35.19813012 32.97748361,35.20702512 32.96979471,35.20687435 32.95501998,35.20340681 32.95019557,35.2038591 32.92833499,35.21094494</cap:polygon>
+    <link title="Western Galilee Slopes" href="https://meteoalarm.org?polygon=18cc5fa8-285b-4569-92e6-8d6137bfa9b3,0,7,0" hreflang="en"/>
+    <cap:areaDesc>Western Galilee Slopes</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T23:09:32+00:00</cap:sent>
+    <cap:expires>2026-12-16T04:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T23:09:32+00:00</cap:effective>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216010932.60185</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T23:09:32Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3?index_info=0&amp;index_area=7&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Western Galilee Slopes</title>
+    <updated>2026-12-15T23:09:32Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.63156054,34.95640803 32.59188328,34.94633127 32.57791667,34.92430556 32.56735427,34.91193093 32.5667996,34.90990433 32.5668912,34.90731078 32.57716885,34.91034977 32.68414496,34.92575638 32.70119638,34.92821211 32.73709171,34.94726736 32.81187675,34.95420449 32.81162647,34.95468558 32.79433572,34.97308756 32.7609593,34.97865029 32.63156054,34.95640803</cap:polygon>
+    <link title="Carmel  Coast" href="https://meteoalarm.org?polygon=18cc5fa8-285b-4569-92e6-8d6137bfa9b3,0,6,0" hreflang="en"/>
+    <cap:areaDesc>Carmel  Coast</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T23:09:32+00:00</cap:sent>
+    <cap:expires>2026-12-16T04:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T23:09:32+00:00</cap:effective>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216010932.60185</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T23:09:32Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3?index_info=0&amp;index_area=6&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Carmel  Coast</title>
+    <updated>2026-12-15T23:09:32Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.5434164,35.21521187 32.52356524,35.19006276 32.4807331,35.121272 32.48152235,35.12080318 32.49208338,35.11270203 32.50104897,35.10582471 32.50506237,35.10172215 32.50994834,35.09412582 32.5099489,35.09412495 32.51090192,35.09264327 32.51236111,35.08486111 32.53689357,35.04492715 32.53541667,35.03319444 32.51708333,34.98819444 32.51541667,34.97486111 32.51671574,34.94289586 32.52902778,34.91152778 32.53480186,34.90121514 32.53573688,34.89822756 32.54809375,34.90175258 32.5668912,34.90731078 32.5667996,34.90990433 32.56735427,34.91193093 32.57791667,34.92430556 32.59188328,34.94633127 32.63156054,34.95640803 32.63213988,35.03403839 32.63904048,35.07802975 32.65611742,35.10968456 32.64752721,35.11373282 32.59993799,35.15799079 32.59806191,35.18144181 32.57830276,35.19192445 32.56631876,35.20028783 32.56344617,35.20039962 32.54472014,35.21498615 32.5434164,35.21521187</cap:polygon>
+    <link title="Plain of Manasseh" href="https://meteoalarm.org?polygon=18cc5fa8-285b-4569-92e6-8d6137bfa9b3,0,5,0" hreflang="en"/>
+    <cap:areaDesc>Plain of Manasseh</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T23:09:32+00:00</cap:sent>
+    <cap:expires>2026-12-16T04:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T23:09:32+00:00</cap:effective>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216010932.60185</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T23:09:32Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3?index_info=0&amp;index_area=5&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Plain of Manasseh</title>
+    <updated>2026-12-15T23:09:32Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.83135866,34.96966588 32.82360732,34.97953122 32.80885466,35.00142226 32.78696362,35.02902401 32.75460295,35.06233646 32.71795925,35.09612481 32.69460897,35.09994576 32.69178518,35.10040784 32.65688647,35.11111011 32.65611742,35.10968456 32.63904048,35.07802975 32.63213988,35.03403839 32.63156054,34.95640803 32.7609593,34.97865029 32.79433572,34.97308756 32.81162647,34.95468558 32.81187675,34.95420449 32.82577412,34.95549363 32.83176348,34.96925838 32.83135866,34.96966588</cap:polygon>
+    <link title="Carmel Mt." href="https://meteoalarm.org?polygon=18cc5fa8-285b-4569-92e6-8d6137bfa9b3,0,4,0" hreflang="en"/>
+    <cap:areaDesc>Carmel Mt.</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T23:09:32+00:00</cap:sent>
+    <cap:expires>2026-12-16T04:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T23:09:32+00:00</cap:effective>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216010932.60185</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T23:09:32Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3?index_info=0&amp;index_area=4&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Carmel Mt.</title>
+    <updated>2026-12-15T23:09:32Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.93228197,35.37185867 32.91187575,35.3522373 32.91004605,35.33211053 32.88991928,35.3366848 32.88168561,35.354067 32.87528164,35.37053436 32.85881428,35.37327891 32.83777267,35.39249082 32.82313502,35.40712847 32.80666767,35.40621362 32.80758252,35.42176612 32.78928546,35.44097803 32.77830723,35.43548891 32.75909532,35.41444729 32.76001017,35.40346906 32.75543591,35.385172 32.73896855,35.37419377 32.73164973,35.3696195 32.72962505,35.36911333 32.70581294,35.34015265 32.68687125,35.32512994 32.68598531,35.3206472 32.68480909,35.3179962 32.68425682,35.31757118 32.68243883,35.31265401 32.68001061,35.30718118 32.66380181,35.26326352 32.66381929,35.26318813 32.66370831,35.26289914 32.66962245,35.23816019 32.6706319,35.23380665 32.67066777,35.23378568 32.67066831,35.23378536 32.670731,35.2335231 32.68404687,35.22586749 32.6841317,35.22591244 32.6842935,35.22581783 32.6868294,35.2273418 32.68828031,35.22811056 32.69452453,35.22581169 32.69735118,35.22042376 32.70104556,35.2132069 32.70815727,35.21427068 32.7162434,35.2154097 32.72849054,35.21368751 32.728841,35.21323752 32.739245,35.19802662 32.73243355,35.17939168 32.73200645,35.17221144 32.73191222,35.17142607 32.73089476,35.17036679 32.72461037,35.16438094 32.72195318,35.16145248 32.69838647,35.12821754 32.69970971,35.12815982 32.70014797,35.12789253 32.69784808,35.11628851 32.70986908,35.11706406 32.71778055,35.11713855 32.71812607,35.11692782 32.71855156,35.11714581 32.71883936,35.11714852 32.7193258,35.11688575 32.72122557,35.11788684 32.75129918,35.13373423 32.7650772,35.1725953 32.81433204,35.20864414 32.86537148,35.22363474 32.88535895,35.25183136 32.89128654,35.25560346 32.89724209,35.25253545 32.89819388,35.24149475 32.90066852,35.22702763 32.91293005,35.21332356 32.9121515,35.21990722 32.91282712,35.22424862 32.91446175,35.23136344 32.91546747,35.24121511 32.91800325,35.25750968 32.92056134,35.26300744 32.92307466,35.26768614 32.92898157,35.27609921 32.93673678,35.28585618 32.93288074,35.30792456 32.9294558,35.32811633 32.93313529,35.36813153 32.93228197,35.37185867</cap:polygon>
+    <link title="Western Lower Galilee" href="https://meteoalarm.org?polygon=18cc5fa8-285b-4569-92e6-8d6137bfa9b3,0,3,0" hreflang="en"/>
+    <cap:areaDesc>Western Lower Galilee</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T23:09:32+00:00</cap:sent>
+    <cap:expires>2026-12-16T04:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T23:09:32+00:00</cap:effective>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216010932.60185</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T23:09:32Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3?index_info=0&amp;index_area=3&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Western Lower Galilee</title>
+    <updated>2026-12-15T23:09:32Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.54726161,35.49837871 32.55782086,35.48582177 32.55905146,35.46459397 32.56673864,35.44908232 32.5690523,35.45040519 32.57140576,35.44839614 32.60748364,35.38745377 32.59792299,35.37081117 32.6234038,35.31866119 32.62768778,35.3278672 32.63363643,35.355231 32.66665146,35.35552843 32.68704537,35.32601093 32.68687125,35.32512994 32.70581294,35.34015265 32.72962505,35.36911333 32.73164973,35.3696195 32.73896855,35.37419377 32.75543591,35.385172 32.76001017,35.40346906 32.75909532,35.41444729 32.77830723,35.43548891 32.78928546,35.44097803 32.80758252,35.42176612 32.80666767,35.40621362 32.82313502,35.40712847 32.83777267,35.39249082 32.85881428,35.37327891 32.87528164,35.37053436 32.88168561,35.354067 32.88991928,35.3366848 32.91004605,35.33211053 32.91187575,35.3522373 32.93228197,35.37185867 32.93199747,35.37310132 32.92892635,35.38651546 32.92103677,35.42265149 32.92077454,35.42632631 32.91892719,35.46483903 32.91899511,35.48912538 32.91880127,35.4947082 32.91820907,35.51197265 32.91885263,35.51347589 32.92254827,35.51944436 32.92762681,35.52817177 32.92805452,35.52841371 32.92884299,35.52965194 32.95729314,35.54292308 32.95836412,35.54342687 32.95901935,35.54342059 32.95905149,35.54342028 32.96054789,35.55042439 32.96207408,35.56025729 32.96811079,35.60237954 32.96824007,35.60397487 32.96854834,35.60730195 32.96895357,35.61167539 32.96854779,35.60730186 32.96854778,35.60730181 32.96854673,35.60729047 32.96824674,35.6040572 32.96809108,35.60405114 32.96346893,35.60387099 32.96000176,35.60381678 32.95943889,35.60382814 32.92353562,35.58176954 32.9107454,35.57395507 32.90415616,35.57209999 32.90127507,35.57139168 32.90003195,35.56815006 32.88371993,35.53205411 32.87693776,35.51724444 32.87383799,35.5135707 32.85296801,35.49097595 32.85172132,35.48968235 32.84153273,35.49372367 32.8374434,35.49529586 32.82152047,35.50159388 32.82116297,35.50173865 32.77085917,35.5398098 32.75363537,35.55290263 32.75240573,35.55377581 32.75221431,35.55392069 32.74067871,35.55424526 32.72395429,35.55491476 32.7226894,35.55235552 32.72227566,35.5517369 32.71776453,35.54321533 32.72027963,35.54095699 32.73752062,35.52498398 32.74605341,35.51313187 32.75176411,35.49778434 32.75069336,35.49314439 32.7496226,35.48921828 32.74248421,35.48707677 32.73427507,35.48529217 32.72437392,35.48679235 32.72366996,35.48659436 32.72363912,35.48659164 32.71128977,35.49167947 32.66041313,35.5343958 32.65176844,35.54231629 32.61452982,35.54057526 32.60927132,35.53995288 32.60918877,35.5399483 32.60881451,35.53992757 32.59374507,35.53833018 32.59366299,35.53841772 32.5717129,35.53894034 32.57055164,35.53442152 32.55948715,35.52585546 32.54726161,35.49837871</cap:polygon>
+    <link title="Eastern Lower Galilee" href="https://meteoalarm.org?polygon=18cc5fa8-285b-4569-92e6-8d6137bfa9b3,0,2,0" hreflang="en"/>
+    <cap:areaDesc>Eastern Lower Galilee</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T23:09:32+00:00</cap:sent>
+    <cap:expires>2026-12-16T04:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T23:09:32+00:00</cap:effective>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216010932.60185</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T23:09:32Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3?index_info=0&amp;index_area=2&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Eastern Lower Galilee</title>
+    <updated>2026-12-15T23:09:32Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>33.06494193,35.42828872 33.05617104,35.41437628 33.03590238,35.4147448 33.02816344,35.39595023 33.02300414,35.38452607 33.00752626,35.3937391 32.99757619,35.4147448 32.97767605,35.41585036 32.97399084,35.42764304 32.96146112,35.42911712 32.9540907,35.37899826 32.94303507,35.3727334 32.93199747,35.37310132 32.93228197,35.37185867 32.93313529,35.36813153 32.9294558,35.32811633 32.93288074,35.30792456 32.93673678,35.28585618 32.92898157,35.27609921 32.92307466,35.26768614 32.92056134,35.26300744 32.91800325,35.25750968 32.91546747,35.24121511 32.91446175,35.23136344 32.91282712,35.22424862 32.9121515,35.21990722 32.91293005,35.21332356 32.91300845,35.2126606 32.92833499,35.21094494 32.95019557,35.2038591 32.95501998,35.20340681 32.96979471,35.20687435 32.97748361,35.20702512 32.98864005,35.19813012 32.99798733,35.19089351 33.01949833,35.18928637 33.02322033,35.18988189 33.05186681,35.19269958 33.0554882,35.19632097 33.06121719,35.20295452 33.06996142,35.2002408 33.07493659,35.19390876 33.07840413,35.18184775 33.0804939,35.16753279 33.08458294,35.16245571 33.08857236,35.16225765 33.08928469,35.16230316 33.08838868,35.17540794 33.0874836,35.190449 33.10352321,35.20909186 33.09253688,35.24105994 33.10617323,35.31795502 33.0875587,35.32280881 33.06404109,35.34452414 33.05356975,35.37668751 33.06494193,35.42828872</cap:polygon>
+    <link title="Western Upper Galilee" href="https://meteoalarm.org?polygon=18cc5fa8-285b-4569-92e6-8d6137bfa9b3,0,1,0" hreflang="en"/>
+    <cap:areaDesc>Western Upper Galilee</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T23:09:32+00:00</cap:sent>
+    <cap:expires>2026-12-16T04:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T23:09:32+00:00</cap:effective>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216010932.60185</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T23:09:32Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3?index_info=0&amp;index_area=1&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Western Upper Galilee</title>
+    <updated>2026-12-15T23:09:32Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>33.26516411,35.5955903 33.26240196,35.59125494 33.24496078,35.57912304 33.22941498,35.57004822 33.22939098,35.57005047 33.20467489,35.56328473 33.18546287,35.56229726 33.14591066,35.56304715 33.11744033,35.56358694 33.11095589,35.56359477 33.10771259,35.56359868 33.10283006,35.56376524 33.09200741,35.56590214 33.080586,35.55757403 33.06105063,35.54734235 33.03995831,35.54297813 33.03955827,35.54277978 33.03897016,35.54226654 33.03159572,35.54243552 33.02477712,35.54259176 32.98934494,35.54313011 32.97983139,35.54322124 32.97161512,35.54329994 32.96039118,35.54340745 32.96038781,35.54340748 32.95905149,35.54342028 32.95901935,35.54342059 32.95836412,35.54342687 32.95729314,35.54292308 32.92884299,35.52965194 32.92805452,35.52841371 32.92762681,35.52817177 32.92254827,35.51944436 32.91885263,35.51347589 32.91820907,35.51197265 32.91880127,35.4947082 32.91899511,35.48912538 32.91892719,35.46483903 32.92077454,35.42632631 32.92103677,35.42265149 32.92892635,35.38651546 32.93199747,35.37310132 32.94303507,35.3727334 32.9540907,35.37899826 32.96146112,35.42911712 32.97399084,35.42764304 32.97767605,35.41585036 32.99757619,35.4147448 33.00752626,35.3937391 33.02300414,35.38452607 33.02816344,35.39595023 33.03590238,35.4147448 33.05617104,35.41437628 33.06494193,35.42828872 33.0657577,35.43199031 33.0906486,35.44714747 33.0906486,35.50331477 33.11365123,35.50331477 33.11647779,35.51995701 33.1561605,35.53064179 33.19398875,35.54167371 33.21939464,35.53715922 33.23548197,35.54255553 33.24960704,35.54639239 33.27569957,35.56466125 33.2777595,35.5921673 33.26520563,35.59557901 33.26516411,35.5955903</cap:polygon>
+    <link title="Eastern Upper Galilee" href="https://meteoalarm.org?polygon=18cc5fa8-285b-4569-92e6-8d6137bfa9b3,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Eastern Upper Galilee</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T23:09:32+00:00</cap:sent>
+    <cap:expires>2026-12-16T04:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T23:09:32+00:00</cap:effective>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261216010932.60185</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T23:09:32Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/18cc5fa8-285b-4569-92e6-8d6137bfa9b3?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Eastern Upper Galilee</title>
+    <updated>2026-12-15T23:09:32Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.2157077,34.99366255 32.19114299,34.95747702 32.1786117,34.95984876 32.14812572,34.98526554 32.11080546,34.99335794 32.07218165,34.98923354 32.06482749,34.99164008 32.06475056,34.99166525 32.06457237,34.96540166 32.0603625,34.96433229 32.05794663,34.96340892 32.05119245,34.9577253 31.99935099,34.9129341 31.93954311,34.86093892 31.93420109,34.85628077 31.93089401,34.85456699 31.92725083,34.85216724 31.91581342,34.84649137 31.91506356,34.84611925 32.0061083,34.7339257 32.00780154,34.73129662 32.05289925,34.74650284 32.05717134,34.75379761 32.12913316,34.78386014 32.20089717,34.8046875 32.26910843,34.82936416 32.28422551,34.8334535 32.28419674,34.83556748 32.28856858,34.91139915 32.28452132,34.92850423 32.21419951,34.95218733 32.2157077,34.99366255</cap:polygon>
+    <link title="Gush Dan" href="https://meteoalarm.org?polygon=0d5fe482-a153-402e-82b5-e1f508782566,0,4,0" hreflang="en"/>
+    <cap:areaDesc>Gush Dan</cap:areaDesc>
+    <cap:event>RAIN-FLOOD</cap:event>
+    <cap:sent>2026-12-15T20:06:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T15:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T20:06:30+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Possible</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215220630.60184</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0d5fe482-a153-402e-82b5-e1f508782566"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T20:06:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0d5fe482-a153-402e-82b5-e1f508782566?index_info=0&amp;index_area=4&amp;index_polygon=0</id>
+    <title>Yellow Rain-flood Warning issued for Israel - Gush Dan</title>
+    <updated>2026-12-15T20:06:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.4807331,35.121272 32.47721667,35.11562442 32.47345085,35.09240487 32.46233337,35.08210308 32.44168276,35.06357213 32.41039748,35.05993539 32.38890259,35.04742725 32.37658046,35.04859951 32.37654691,35.04860271 32.36314768,35.04987744 32.34374995,35.03768546 32.33860011,35.01919431 32.28172152,35.00777632 32.26993556,35.02699032 32.23337168,35.01968281 32.22525521,35.00772668 32.2157077,34.99366255 32.21419951,34.95218733 32.28452132,34.92850423 32.28856858,34.91139915 32.28419674,34.83556748 32.28422551,34.8334535 32.47824044,34.88593681 32.50204554,34.8886165 32.53573688,34.89822756 32.53480186,34.90121514 32.52902778,34.91152778 32.51671574,34.94289586 32.51541667,34.97486111 32.51708333,34.98819444 32.53541667,35.03319444 32.53689357,35.04492715 32.51236111,35.08486111 32.51090192,35.09264327 32.5099489,35.09412495 32.50994834,35.09412582 32.50506237,35.10172215 32.50104897,35.10582471 32.49208338,35.11270203 32.48152235,35.12080318 32.4807331,35.121272</cap:polygon>
+    <link title="Northern Sharon" href="https://meteoalarm.org?polygon=0d5fe482-a153-402e-82b5-e1f508782566,0,3,0" hreflang="en"/>
+    <cap:areaDesc>Northern Sharon</cap:areaDesc>
+    <cap:event>RAIN-FLOOD</cap:event>
+    <cap:sent>2026-12-15T20:06:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T15:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T20:06:30+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Possible</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215220630.60184</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0d5fe482-a153-402e-82b5-e1f508782566"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T20:06:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0d5fe482-a153-402e-82b5-e1f508782566?index_info=0&amp;index_area=3&amp;index_polygon=0</id>
+    <title>Yellow Rain-flood Warning issued for Israel - Northern Sharon</title>
+    <updated>2026-12-15T20:06:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.91733399,35.18408666 32.91677947,35.18402026 32.91663521,35.18404649 32.91638685,35.18409164 32.91457307,35.19942966 32.91407055,35.20367907 32.91401071,35.20418513 32.9139629,35.20458943 32.91300845,35.2126606 32.91293005,35.21332356 32.90066852,35.22702763 32.89819388,35.24149475 32.89724209,35.25253545 32.89128654,35.25560346 32.88535895,35.25183136 32.86537148,35.22363474 32.81433204,35.20864414 32.7650772,35.1725953 32.75129918,35.13373423 32.72122557,35.11788684 32.7193258,35.11688575 32.71883936,35.11714852 32.71855156,35.11714581 32.71812607,35.11692782 32.71778055,35.11713855 32.70986908,35.11706406 32.69784808,35.11628851 32.69460897,35.09994576 32.71795925,35.09612481 32.75460295,35.06233646 32.78696362,35.02902401 32.80885466,35.00142226 32.82360732,34.97953122 32.83135866,34.96966588 32.8313602,34.96974742 32.83178786,34.96931443 32.83665464,34.98049926 32.81840925,35.00400312 32.81322873,35.02769122 32.82702152,35.04246966 32.84308658,35.05968276 32.87929741,35.07735869 32.90611044,35.08248171 32.93138607,35.07076649 32.94214905,35.0729703 32.94211341,35.07351068 32.93470438,35.12849179 32.92375886,35.17037031 32.91733399,35.18408666</cap:polygon>
+    <link title="Zevulun Valley" href="https://meteoalarm.org?polygon=0d5fe482-a153-402e-82b5-e1f508782566,0,2,0" hreflang="en"/>
+    <cap:areaDesc>Zevulun Valley</cap:areaDesc>
+    <cap:event>RAIN-FLOOD</cap:event>
+    <cap:sent>2026-12-15T20:06:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T15:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T20:06:30+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Possible</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215220630.60184</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0d5fe482-a153-402e-82b5-e1f508782566"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T20:06:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0d5fe482-a153-402e-82b5-e1f508782566?index_info=0&amp;index_area=2&amp;index_polygon=0</id>
+    <title>Yellow Rain-flood Warning issued for Israel - Zevulun Valley</title>
+    <updated>2026-12-15T20:06:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.92833499,35.21094494 32.91300845,35.2126606 32.9139629,35.20458943 32.91401071,35.20418513 32.91407055,35.20367907 32.91457307,35.19942966 32.91638685,35.18409164 32.91663521,35.18404649 32.91692203,35.18407829 32.91733399,35.18408666 32.92375886,35.17037031 32.93470438,35.12849179 32.94211341,35.07351068 32.94214905,35.0729703 33.01372234,35.08811183 33.04941234,35.1006572 33.09308137,35.1038512 33.09224614,35.11600835 33.08961961,35.15740482 33.08928546,35.162292 33.08857236,35.16225765 33.08458294,35.16245571 33.0804939,35.16753279 33.07840413,35.18184775 33.07493659,35.19390876 33.06996142,35.2002408 33.06121719,35.20295452 33.0554882,35.19632097 33.05186681,35.19269958 33.02322033,35.18988189 33.01949833,35.18928637 32.99798733,35.19089351 32.98864005,35.19813012 32.97748361,35.20702512 32.96979471,35.20687435 32.95501998,35.20340681 32.95019557,35.2038591 32.92833499,35.21094494</cap:polygon>
+    <link title="Western Galilee Slopes" href="https://meteoalarm.org?polygon=0d5fe482-a153-402e-82b5-e1f508782566,0,1,0" hreflang="en"/>
+    <cap:areaDesc>Western Galilee Slopes</cap:areaDesc>
+    <cap:event>RAIN-FLOOD</cap:event>
+    <cap:sent>2026-12-15T20:06:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T15:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T20:06:30+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Possible</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215220630.60184</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0d5fe482-a153-402e-82b5-e1f508782566"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T20:06:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0d5fe482-a153-402e-82b5-e1f508782566?index_info=0&amp;index_area=1&amp;index_polygon=0</id>
+    <title>Yellow Rain-flood Warning issued for Israel - Western Galilee Slopes</title>
+    <updated>2026-12-15T20:06:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.63156054,34.95640803 32.59188328,34.94633127 32.57791667,34.92430556 32.56735427,34.91193093 32.5667996,34.90990433 32.5668912,34.90731078 32.57716885,34.91034977 32.68414496,34.92575638 32.70119638,34.92821211 32.73709171,34.94726736 32.81187675,34.95420449 32.81162647,34.95468558 32.79433572,34.97308756 32.7609593,34.97865029 32.63156054,34.95640803</cap:polygon>
+    <link title="Carmel  Coast" href="https://meteoalarm.org?polygon=0d5fe482-a153-402e-82b5-e1f508782566,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Carmel  Coast</cap:areaDesc>
+    <cap:event>RAIN-FLOOD</cap:event>
+    <cap:sent>2026-12-15T20:06:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T15:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T20:06:30+00:00</cap:effective>
+    <cap:onset>2026-12-16T03:00:00+00:00</cap:onset>
+    <cap:certainty>Possible</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215220630.60184</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0d5fe482-a153-402e-82b5-e1f508782566"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T20:06:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/0d5fe482-a153-402e-82b5-e1f508782566?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Rain-flood Warning issued for Israel - Carmel  Coast</title>
+    <updated>2026-12-15T20:06:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.91733399,35.18408666 32.91677947,35.18402026 32.91663521,35.18404649 32.91638685,35.18409164 32.91457307,35.19942966 32.91407055,35.20367907 32.91401071,35.20418513 32.9139629,35.20458943 32.91300845,35.2126606 32.91293005,35.21332356 32.90066852,35.22702763 32.89819388,35.24149475 32.89724209,35.25253545 32.89128654,35.25560346 32.88535895,35.25183136 32.86537148,35.22363474 32.81433204,35.20864414 32.7650772,35.1725953 32.75129918,35.13373423 32.72122557,35.11788684 32.7193258,35.11688575 32.71883936,35.11714852 32.71855156,35.11714581 32.71812607,35.11692782 32.71778055,35.11713855 32.70986908,35.11706406 32.69784808,35.11628851 32.69460897,35.09994576 32.71795925,35.09612481 32.75460295,35.06233646 32.78696362,35.02902401 32.80885466,35.00142226 32.82360732,34.97953122 32.83135866,34.96966588 32.8313602,34.96974742 32.83178786,34.96931443 32.83665464,34.98049926 32.81840925,35.00400312 32.81322873,35.02769122 32.82702152,35.04246966 32.84308658,35.05968276 32.87929741,35.07735869 32.90611044,35.08248171 32.93138607,35.07076649 32.94214905,35.0729703 32.94211341,35.07351068 32.93470438,35.12849179 32.92375886,35.17037031 32.91733399,35.18408666</cap:polygon>
+    <link title="Zevulun Valley" href="https://meteoalarm.org?polygon=848bad3d-75d1-438f-91a2-c72b2d9e5176,0,12,0" hreflang="en"/>
+    <cap:areaDesc>Zevulun Valley</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T19:36:45+00:00</cap:sent>
+    <cap:expires>2026-12-16T00:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T19:36:45+00:00</cap:effective>
+    <cap:onset>2026-12-15T20:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215213645.60183</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T19:36:45Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176?index_info=0&amp;index_area=12&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Zevulun Valley</title>
+    <updated>2026-12-15T19:36:45Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.92833499,35.21094494 32.91300845,35.2126606 32.9139629,35.20458943 32.91401071,35.20418513 32.91407055,35.20367907 32.91457307,35.19942966 32.91638685,35.18409164 32.91663521,35.18404649 32.91692203,35.18407829 32.91733399,35.18408666 32.92375886,35.17037031 32.93470438,35.12849179 32.94211341,35.07351068 32.94214905,35.0729703 33.01372234,35.08811183 33.04941234,35.1006572 33.09308137,35.1038512 33.09224614,35.11600835 33.08961961,35.15740482 33.08928546,35.162292 33.08857236,35.16225765 33.08458294,35.16245571 33.0804939,35.16753279 33.07840413,35.18184775 33.07493659,35.19390876 33.06996142,35.2002408 33.06121719,35.20295452 33.0554882,35.19632097 33.05186681,35.19269958 33.02322033,35.18988189 33.01949833,35.18928637 32.99798733,35.19089351 32.98864005,35.19813012 32.97748361,35.20702512 32.96979471,35.20687435 32.95501998,35.20340681 32.95019557,35.2038591 32.92833499,35.21094494</cap:polygon>
+    <link title="Western Galilee Slopes" href="https://meteoalarm.org?polygon=848bad3d-75d1-438f-91a2-c72b2d9e5176,0,11,0" hreflang="en"/>
+    <cap:areaDesc>Western Galilee Slopes</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T19:36:45+00:00</cap:sent>
+    <cap:expires>2026-12-16T00:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T19:36:45+00:00</cap:effective>
+    <cap:onset>2026-12-15T20:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215213645.60183</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T19:36:45Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176?index_info=0&amp;index_area=11&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Western Galilee Slopes</title>
+    <updated>2026-12-15T19:36:45Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.63156054,34.95640803 32.59188328,34.94633127 32.57791667,34.92430556 32.56735427,34.91193093 32.5667996,34.90990433 32.5668912,34.90731078 32.57716885,34.91034977 32.68414496,34.92575638 32.70119638,34.92821211 32.73709171,34.94726736 32.81187675,34.95420449 32.81162647,34.95468558 32.79433572,34.97308756 32.7609593,34.97865029 32.63156054,34.95640803</cap:polygon>
+    <link title="Carmel  Coast" href="https://meteoalarm.org?polygon=848bad3d-75d1-438f-91a2-c72b2d9e5176,0,10,0" hreflang="en"/>
+    <cap:areaDesc>Carmel  Coast</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T19:36:45+00:00</cap:sent>
+    <cap:expires>2026-12-16T00:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T19:36:45+00:00</cap:effective>
+    <cap:onset>2026-12-15T20:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215213645.60183</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T19:36:45Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176?index_info=0&amp;index_area=10&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Carmel  Coast</title>
+    <updated>2026-12-15T19:36:45Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.5434164,35.21521187 32.52356524,35.19006276 32.4807331,35.121272 32.48152235,35.12080318 32.49208338,35.11270203 32.50104897,35.10582471 32.50506237,35.10172215 32.50994834,35.09412582 32.5099489,35.09412495 32.51090192,35.09264327 32.51236111,35.08486111 32.53689357,35.04492715 32.53541667,35.03319444 32.51708333,34.98819444 32.51541667,34.97486111 32.51671574,34.94289586 32.52902778,34.91152778 32.53480186,34.90121514 32.53573688,34.89822756 32.54809375,34.90175258 32.5668912,34.90731078 32.5667996,34.90990433 32.56735427,34.91193093 32.57791667,34.92430556 32.59188328,34.94633127 32.63156054,34.95640803 32.63213988,35.03403839 32.63904048,35.07802975 32.65611742,35.10968456 32.64752721,35.11373282 32.59993799,35.15799079 32.59806191,35.18144181 32.57830276,35.19192445 32.56631876,35.20028783 32.56344617,35.20039962 32.54472014,35.21498615 32.5434164,35.21521187</cap:polygon>
+    <link title="Plain of Manasseh" href="https://meteoalarm.org?polygon=848bad3d-75d1-438f-91a2-c72b2d9e5176,0,9,0" hreflang="en"/>
+    <cap:areaDesc>Plain of Manasseh</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T19:36:45+00:00</cap:sent>
+    <cap:expires>2026-12-16T00:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T19:36:45+00:00</cap:effective>
+    <cap:onset>2026-12-15T20:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215213645.60183</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T19:36:45Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176?index_info=0&amp;index_area=9&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Plain of Manasseh</title>
+    <updated>2026-12-15T19:36:45Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.83135866,34.96966588 32.82360732,34.97953122 32.80885466,35.00142226 32.78696362,35.02902401 32.75460295,35.06233646 32.71795925,35.09612481 32.69460897,35.09994576 32.69178518,35.10040784 32.65688647,35.11111011 32.65611742,35.10968456 32.63904048,35.07802975 32.63213988,35.03403839 32.63156054,34.95640803 32.7609593,34.97865029 32.79433572,34.97308756 32.81162647,34.95468558 32.81187675,34.95420449 32.82577412,34.95549363 32.83176348,34.96925838 32.83135866,34.96966588</cap:polygon>
+    <link title="Carmel Mt." href="https://meteoalarm.org?polygon=848bad3d-75d1-438f-91a2-c72b2d9e5176,0,8,0" hreflang="en"/>
+    <cap:areaDesc>Carmel Mt.</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T19:36:45+00:00</cap:sent>
+    <cap:expires>2026-12-16T00:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T19:36:45+00:00</cap:effective>
+    <cap:onset>2026-12-15T20:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215213645.60183</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T19:36:45Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176?index_info=0&amp;index_area=8&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Carmel Mt.</title>
+    <updated>2026-12-15T19:36:45Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.53732218,35.5626838 32.53743196,35.56049771 32.54578592,35.50013359 32.54726161,35.49837871 32.55948715,35.52585546 32.57055164,35.53442152 32.5717129,35.53894034 32.59366299,35.53841772 32.59374507,35.53833018 32.60881451,35.53992757 32.60918877,35.5399483 32.60927132,35.53995288 32.61452982,35.54057526 32.65176844,35.54231629 32.66041313,35.5343958 32.71128977,35.49167947 32.72363912,35.48659164 32.72366996,35.48659436 32.72437392,35.48679235 32.73427507,35.48529217 32.74248421,35.48707677 32.7496226,35.48921828 32.75069336,35.49314439 32.75176411,35.49778434 32.74605341,35.51313187 32.73752062,35.52498398 32.72027963,35.54095699 32.71776453,35.54321533 32.72227566,35.5517369 32.7226894,35.55235552 32.72395429,35.55491476 32.74067871,35.55424526 32.75221431,35.55392069 32.75240573,35.55377581 32.75363537,35.55290263 32.77085917,35.5398098 32.82116297,35.50173865 32.82152047,35.50159388 32.8374434,35.49529586 32.84153273,35.49372367 32.85172132,35.48968235 32.85296801,35.49097595 32.87383799,35.5135707 32.87693776,35.51724444 32.88371993,35.53205411 32.90003195,35.56815006 32.90127507,35.57139168 32.90415616,35.57209999 32.9107454,35.57395507 32.92353562,35.58176954 32.95943889,35.60382814 32.96000176,35.60381678 32.96346893,35.60387099 32.96809108,35.60405114 32.96824674,35.6040572 32.96854673,35.60729047 32.96854778,35.60730181 32.96854779,35.60730186 32.96895357,35.61167539 32.96996704,35.62259859 32.97029328,35.6261148 32.96904268,35.62607783 32.923665,35.62473619 32.89349551,35.61134845 32.86519284,35.64381709 32.84512992,35.65112058 32.78635735,35.63765086 32.77219529,35.64104788 32.73749823,35.63010363 32.70492549,35.59536835 32.67891879,35.62717969 32.66484256,35.59945151 32.65256877,35.606267 32.63690467,35.56277767 32.59579177,35.57780642 32.55103173,35.57533359 32.53970141,35.56296274 32.53732218,35.5626838</cap:polygon>
+    <link title="Kinarot Valley" href="https://meteoalarm.org?polygon=848bad3d-75d1-438f-91a2-c72b2d9e5176,0,7,0" hreflang="en"/>
+    <cap:areaDesc>Kinarot Valley</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T19:36:45+00:00</cap:sent>
+    <cap:expires>2026-12-16T00:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T19:36:45+00:00</cap:effective>
+    <cap:onset>2026-12-15T20:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215213645.60183</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T19:36:45Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176?index_info=0&amp;index_area=7&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Kinarot Valley</title>
+    <updated>2026-12-15T19:36:45Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.68687125,35.32512994 32.68704537,35.32601093 32.66665146,35.35552843 32.63363643,35.355231 32.62768778,35.3278672 32.6234038,35.31866119 32.61370845,35.2978265 32.58545235,35.29217528 32.53575316,35.33606378 32.52391645,35.34651657 32.51828328,35.34892577 32.51678878,35.34768722 32.50991816,35.29472222 32.52313609,35.25259847 32.55127783,35.22517137 32.54353188,35.21535816 32.5434164,35.21521187 32.54472014,35.21498615 32.56344617,35.20039962 32.56631876,35.20028783 32.57830276,35.19192445 32.59806191,35.18144181 32.59993799,35.15799079 32.64752721,35.11373282 32.65611742,35.10968456 32.65688647,35.11111011 32.69178518,35.10040784 32.69460897,35.09994576 32.69784808,35.11628851 32.70014797,35.12789253 32.69970971,35.12815982 32.69838647,35.12821754 32.72195318,35.16145248 32.72461037,35.16438094 32.73089476,35.17036679 32.73191222,35.17142607 32.73200645,35.17221144 32.73243355,35.17939168 32.739245,35.19802662 32.728841,35.21323752 32.72849054,35.21368751 32.7162434,35.2154097 32.70815727,35.21427068 32.70104556,35.2132069 32.69735118,35.22042376 32.69452453,35.22581169 32.68828031,35.22811056 32.6868294,35.2273418 32.6842935,35.22581783 32.6841317,35.22591244 32.68404687,35.22586749 32.670731,35.2335231 32.67066831,35.23378536 32.67066777,35.23378568 32.6706319,35.23380665 32.66962245,35.23816019 32.66370831,35.26289914 32.66381929,35.26318813 32.66380181,35.26326352 32.68001061,35.30718118 32.68243883,35.31265401 32.68425682,35.31757118 32.68480909,35.3179962 32.68598531,35.3206472 32.68687125,35.32512994</cap:polygon>
+    <link title="Izrael Valley" href="https://meteoalarm.org?polygon=848bad3d-75d1-438f-91a2-c72b2d9e5176,0,6,0" hreflang="en"/>
+    <cap:areaDesc>Izrael Valley</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T19:36:45+00:00</cap:sent>
+    <cap:expires>2026-12-16T00:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T19:36:45+00:00</cap:effective>
+    <cap:onset>2026-12-15T20:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215213645.60183</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T19:36:45Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176?index_info=0&amp;index_area=6&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Izrael Valley</title>
+    <updated>2026-12-15T19:36:45Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>33.27511772,35.65604295 33.27736219,35.65039262 33.27740557,35.65028343 33.27943368,35.64517835 33.28006797,35.64315942 33.27874956,35.63976205 33.27801534,35.63764748 33.27796464,35.63750146 33.27287537,35.62284857 33.27265598,35.62240545 33.27226866,35.62229914 33.27191133,35.62199273 33.27140786,35.62107053 33.27106926,35.62071741 33.27087218,35.62058073 33.27068025,35.6204476 33.27025011,35.62034074 33.26890824,35.62087945 33.26828444,35.62112986 33.26678846,35.62173039 33.26673436,35.62175211 33.26588338,35.62078203 33.26553911,35.62044401 33.26517628,35.62037466 33.26504525,35.62034961 33.26421262,35.62012549 33.26259685,35.61987336 33.25937584,35.61975868 33.25625108,35.61984366 33.25399977,35.6199098 33.25156471,35.61999317 33.24931136,35.61999341 33.24848367,35.61997791 33.24803717,35.62004604 33.24761005,35.62021537 33.2472085,35.62048808 33.24598391,35.621205 33.24485564,35.62210527 33.24408942,35.62274086 33.24301029,35.62376555 33.24259892,35.62377465 33.24225946,35.62368318 33.24224931,35.62368044 33.2424445,35.62345003 33.24275585,35.62335897 33.24302862,35.62317519 33.24314744,35.622528 33.24353996,35.62141939 33.24377664,35.62040258 33.24397321,35.61975573 33.24416915,35.61929396 33.24432732,35.61908676 33.24450249,35.6188573 33.24476521,35.61830481 33.24502596,35.61767016 33.24528124,35.61681618 33.24641791,35.61626677 33.24852896,35.6122535 33.2492366,35.61107667 33.24952589,35.60997216 33.25010261,35.60884582 33.25030122,35.60754908 33.25040905,35.60724609 33.25050764,35.60696909 33.2506651,35.60636826 33.25105748,35.60525948 33.25168461,35.60368904 33.25215649,35.60202531 33.25278315,35.60059363 33.25331449,35.59974897 33.25364229,35.59922787 33.25440194,35.59831248 33.25539198,35.59742209 33.25621123,35.59707533 33.25720069,35.59659541 33.25739297,35.59650215 33.25825346,35.59594548 33.25901952,35.59531525 33.2598308,35.59463391 33.26068378,35.59377551 33.26103827,35.59321436 33.26161067,35.59216254 33.26240196,35.59125494 33.24496078,35.57912304 33.22939098,35.57005047 33.20467489,35.56328473 33.18546287,35.56229726 33.14591066,35.56304715 33.11744033,35.56358694 33.11095589,35.56359477 33.10771259,35.56359868 33.10283006,35.56376524 33.09200741,35.56590214 33.080586,35.55757403 33.06105063,35.54734234 33.03995831,35.54297813 33.03955827,35.54277978 33.03897016,35.54226654 33.03159572,35.54243552 33.02477712,35.54259176 32.98934494,35.54313011 32.97983139,35.54322124 32.97161512,35.54329994 32.96039118,35.54340745 32.96038781,35.54340748 32.95905149,35.54342028 32.96054789,35.55042439 32.96207408,35.56025729 32.96811079,35.60237954 32.96824007,35.60397487 32.96854834,35.60730195 32.96895357,35.61167539 32.96996704,35.62259859 32.97074855,35.63102166 32.97107719,35.63419406 32.97382714,35.63439079 32.97422664,35.63441937 32.98002772,35.63532205 33.02033805,35.6413762 33.03320825,35.64358711 33.03326993,35.64360681 33.03554796,35.64396128 33.10954698,35.66796815 33.11692786,35.67032545 33.12499539,35.67363399 33.12505153,35.67351758 33.13998621,35.67964457 33.16128763,35.69144117 33.25003841,35.68962083 33.25827128,35.68123637 33.27989591,35.66543229 33.27819294,35.6623169 33.27609409,35.66111834 33.27601077,35.66107076 33.27595671,35.66103988 33.27405902,35.65870784 33.27511772,35.65604295</cap:polygon>
+    <link title="Hula Valley" href="https://meteoalarm.org?polygon=848bad3d-75d1-438f-91a2-c72b2d9e5176,0,5,0" hreflang="en"/>
+    <cap:areaDesc>Hula Valley</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T19:36:45+00:00</cap:sent>
+    <cap:expires>2026-12-16T00:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T19:36:45+00:00</cap:effective>
+    <cap:onset>2026-12-15T20:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215213645.60183</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T19:36:45Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176?index_info=0&amp;index_area=5&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Hula Valley</title>
+    <updated>2026-12-15T19:36:45Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.54726161,35.49837871 32.54578592,35.50013359 32.53743196,35.56049771 32.53732218,35.5626838 32.50268511,35.55862304 32.4577331,35.56812264 32.42910767,35.5563769 32.39190097,35.5536776 32.38834358,35.55575637 32.39117264,35.53739842 32.39627833,35.5031753 32.41335864,35.47894791 32.41053837,35.44375193 32.41618688,35.43935742 32.41775064,35.4393932 32.43378764,35.43976022 32.45503695,35.44061657 32.46976167,35.43468442 32.47342129,35.43268913 32.51781004,35.42030859 32.5448528,35.36275605 32.53575316,35.33606378 32.58545235,35.29217528 32.61370845,35.2978265 32.6234038,35.31866119 32.59792299,35.37081117 32.60748364,35.38745377 32.57140576,35.44839614 32.5690523,35.45040519 32.56673864,35.44908232 32.55905146,35.46459397 32.55782086,35.48582177 32.54726161,35.49837871</cap:polygon>
+    <link title="Bet Shean Valley" href="https://meteoalarm.org?polygon=848bad3d-75d1-438f-91a2-c72b2d9e5176,0,4,0" hreflang="en"/>
+    <cap:areaDesc>Bet Shean Valley</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T19:36:45+00:00</cap:sent>
+    <cap:expires>2026-12-16T00:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T19:36:45+00:00</cap:effective>
+    <cap:onset>2026-12-15T20:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215213645.60183</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T19:36:45Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176?index_info=0&amp;index_area=4&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Bet Shean Valley</title>
+    <updated>2026-12-15T19:36:45Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.93228197,35.37185867 32.91187575,35.3522373 32.91004605,35.33211053 32.88991928,35.3366848 32.88168561,35.354067 32.87528164,35.37053436 32.85881428,35.37327891 32.83777267,35.39249082 32.82313502,35.40712847 32.80666767,35.40621362 32.80758252,35.42176612 32.78928546,35.44097803 32.77830723,35.43548891 32.75909532,35.41444729 32.76001017,35.40346906 32.75543591,35.385172 32.73896855,35.37419377 32.73164973,35.3696195 32.72962505,35.36911333 32.70581294,35.34015265 32.68687125,35.32512994 32.68598531,35.3206472 32.68480909,35.3179962 32.68425682,35.31757118 32.68243883,35.31265401 32.68001061,35.30718118 32.66380181,35.26326352 32.66381929,35.26318813 32.66370831,35.26289914 32.66962245,35.23816019 32.6706319,35.23380665 32.67066777,35.23378568 32.67066831,35.23378536 32.670731,35.2335231 32.68404687,35.22586749 32.6841317,35.22591244 32.6842935,35.22581783 32.6868294,35.2273418 32.68828031,35.22811056 32.69452453,35.22581169 32.69735118,35.22042376 32.70104556,35.2132069 32.70815727,35.21427068 32.7162434,35.2154097 32.72849054,35.21368751 32.728841,35.21323752 32.739245,35.19802662 32.73243355,35.17939168 32.73200645,35.17221144 32.73191222,35.17142607 32.73089476,35.17036679 32.72461037,35.16438094 32.72195318,35.16145248 32.69838647,35.12821754 32.69970971,35.12815982 32.70014797,35.12789253 32.69784808,35.11628851 32.70986908,35.11706406 32.71778055,35.11713855 32.71812607,35.11692782 32.71855156,35.11714581 32.71883936,35.11714852 32.7193258,35.11688575 32.72122557,35.11788684 32.75129918,35.13373423 32.7650772,35.1725953 32.81433204,35.20864414 32.86537148,35.22363474 32.88535895,35.25183136 32.89128654,35.25560346 32.89724209,35.25253545 32.89819388,35.24149475 32.90066852,35.22702763 32.91293005,35.21332356 32.9121515,35.21990722 32.91282712,35.22424862 32.91446175,35.23136344 32.91546747,35.24121511 32.91800325,35.25750968 32.92056134,35.26300744 32.92307466,35.26768614 32.92898157,35.27609921 32.93673678,35.28585618 32.93288074,35.30792456 32.9294558,35.32811633 32.93313529,35.36813153 32.93228197,35.37185867</cap:polygon>
+    <link title="Western Lower Galilee" href="https://meteoalarm.org?polygon=848bad3d-75d1-438f-91a2-c72b2d9e5176,0,3,0" hreflang="en"/>
+    <cap:areaDesc>Western Lower Galilee</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T19:36:45+00:00</cap:sent>
+    <cap:expires>2026-12-16T00:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T19:36:45+00:00</cap:effective>
+    <cap:onset>2026-12-15T20:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215213645.60183</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T19:36:45Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176?index_info=0&amp;index_area=3&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Western Lower Galilee</title>
+    <updated>2026-12-15T19:36:45Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.54726161,35.49837871 32.55782086,35.48582177 32.55905146,35.46459397 32.56673864,35.44908232 32.5690523,35.45040519 32.57140576,35.44839614 32.60748364,35.38745377 32.59792299,35.37081117 32.6234038,35.31866119 32.62768778,35.3278672 32.63363643,35.355231 32.66665146,35.35552843 32.68704537,35.32601093 32.68687125,35.32512994 32.70581294,35.34015265 32.72962505,35.36911333 32.73164973,35.3696195 32.73896855,35.37419377 32.75543591,35.385172 32.76001017,35.40346906 32.75909532,35.41444729 32.77830723,35.43548891 32.78928546,35.44097803 32.80758252,35.42176612 32.80666767,35.40621362 32.82313502,35.40712847 32.83777267,35.39249082 32.85881428,35.37327891 32.87528164,35.37053436 32.88168561,35.354067 32.88991928,35.3366848 32.91004605,35.33211053 32.91187575,35.3522373 32.93228197,35.37185867 32.93199747,35.37310132 32.92892635,35.38651546 32.92103677,35.42265149 32.92077454,35.42632631 32.91892719,35.46483903 32.91899511,35.48912538 32.91880127,35.4947082 32.91820907,35.51197265 32.91885263,35.51347589 32.92254827,35.51944436 32.92762681,35.52817177 32.92805452,35.52841371 32.92884299,35.52965194 32.95729314,35.54292308 32.95836412,35.54342687 32.95901935,35.54342059 32.95905149,35.54342028 32.96054789,35.55042439 32.96207408,35.56025729 32.96811079,35.60237954 32.96824007,35.60397487 32.96854834,35.60730195 32.96895357,35.61167539 32.96854779,35.60730186 32.96854778,35.60730181 32.96854673,35.60729047 32.96824674,35.6040572 32.96809108,35.60405114 32.96346893,35.60387099 32.96000176,35.60381678 32.95943889,35.60382814 32.92353562,35.58176954 32.9107454,35.57395507 32.90415616,35.57209999 32.90127507,35.57139168 32.90003195,35.56815006 32.88371993,35.53205411 32.87693776,35.51724444 32.87383799,35.5135707 32.85296801,35.49097595 32.85172132,35.48968235 32.84153273,35.49372367 32.8374434,35.49529586 32.82152047,35.50159388 32.82116297,35.50173865 32.77085917,35.5398098 32.75363537,35.55290263 32.75240573,35.55377581 32.75221431,35.55392069 32.74067871,35.55424526 32.72395429,35.55491476 32.7226894,35.55235552 32.72227566,35.5517369 32.71776453,35.54321533 32.72027963,35.54095699 32.73752062,35.52498398 32.74605341,35.51313187 32.75176411,35.49778434 32.75069336,35.49314439 32.7496226,35.48921828 32.74248421,35.48707677 32.73427507,35.48529217 32.72437392,35.48679235 32.72366996,35.48659436 32.72363912,35.48659164 32.71128977,35.49167947 32.66041313,35.5343958 32.65176844,35.54231629 32.61452982,35.54057526 32.60927132,35.53995288 32.60918877,35.5399483 32.60881451,35.53992757 32.59374507,35.53833018 32.59366299,35.53841772 32.5717129,35.53894034 32.57055164,35.53442152 32.55948715,35.52585546 32.54726161,35.49837871</cap:polygon>
+    <link title="Eastern Lower Galilee" href="https://meteoalarm.org?polygon=848bad3d-75d1-438f-91a2-c72b2d9e5176,0,2,0" hreflang="en"/>
+    <cap:areaDesc>Eastern Lower Galilee</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T19:36:45+00:00</cap:sent>
+    <cap:expires>2026-12-16T00:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T19:36:45+00:00</cap:effective>
+    <cap:onset>2026-12-15T20:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215213645.60183</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T19:36:45Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176?index_info=0&amp;index_area=2&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Eastern Lower Galilee</title>
+    <updated>2026-12-15T19:36:45Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>33.06494193,35.42828872 33.05617104,35.41437628 33.03590238,35.4147448 33.02816344,35.39595023 33.02300414,35.38452607 33.00752626,35.3937391 32.99757619,35.4147448 32.97767605,35.41585036 32.97399084,35.42764304 32.96146112,35.42911712 32.9540907,35.37899826 32.94303507,35.3727334 32.93199747,35.37310132 32.93228197,35.37185867 32.93313529,35.36813153 32.9294558,35.32811633 32.93288074,35.30792456 32.93673678,35.28585618 32.92898157,35.27609921 32.92307466,35.26768614 32.92056134,35.26300744 32.91800325,35.25750968 32.91546747,35.24121511 32.91446175,35.23136344 32.91282712,35.22424862 32.9121515,35.21990722 32.91293005,35.21332356 32.91300845,35.2126606 32.92833499,35.21094494 32.95019557,35.2038591 32.95501998,35.20340681 32.96979471,35.20687435 32.97748361,35.20702512 32.98864005,35.19813012 32.99798733,35.19089351 33.01949833,35.18928637 33.02322033,35.18988189 33.05186681,35.19269958 33.0554882,35.19632097 33.06121719,35.20295452 33.06996142,35.2002408 33.07493659,35.19390876 33.07840413,35.18184775 33.0804939,35.16753279 33.08458294,35.16245571 33.08857236,35.16225765 33.08928469,35.16230316 33.08838868,35.17540794 33.0874836,35.190449 33.10352321,35.20909186 33.09253688,35.24105994 33.10617323,35.31795502 33.0875587,35.32280881 33.06404109,35.34452414 33.05356975,35.37668751 33.06494193,35.42828872</cap:polygon>
+    <link title="Western Upper Galilee" href="https://meteoalarm.org?polygon=848bad3d-75d1-438f-91a2-c72b2d9e5176,0,1,0" hreflang="en"/>
+    <cap:areaDesc>Western Upper Galilee</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T19:36:45+00:00</cap:sent>
+    <cap:expires>2026-12-16T00:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T19:36:45+00:00</cap:effective>
+    <cap:onset>2026-12-15T20:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215213645.60183</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T19:36:45Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176?index_info=0&amp;index_area=1&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Western Upper Galilee</title>
+    <updated>2026-12-15T19:36:45Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>33.26516411,35.5955903 33.26240196,35.59125494 33.24496078,35.57912304 33.22941498,35.57004822 33.22939098,35.57005047 33.20467489,35.56328473 33.18546287,35.56229726 33.14591066,35.56304715 33.11744033,35.56358694 33.11095589,35.56359477 33.10771259,35.56359868 33.10283006,35.56376524 33.09200741,35.56590214 33.080586,35.55757403 33.06105063,35.54734235 33.03995831,35.54297813 33.03955827,35.54277978 33.03897016,35.54226654 33.03159572,35.54243552 33.02477712,35.54259176 32.98934494,35.54313011 32.97983139,35.54322124 32.97161512,35.54329994 32.96039118,35.54340745 32.96038781,35.54340748 32.95905149,35.54342028 32.95901935,35.54342059 32.95836412,35.54342687 32.95729314,35.54292308 32.92884299,35.52965194 32.92805452,35.52841371 32.92762681,35.52817177 32.92254827,35.51944436 32.91885263,35.51347589 32.91820907,35.51197265 32.91880127,35.4947082 32.91899511,35.48912538 32.91892719,35.46483903 32.92077454,35.42632631 32.92103677,35.42265149 32.92892635,35.38651546 32.93199747,35.37310132 32.94303507,35.3727334 32.9540907,35.37899826 32.96146112,35.42911712 32.97399084,35.42764304 32.97767605,35.41585036 32.99757619,35.4147448 33.00752626,35.3937391 33.02300414,35.38452607 33.02816344,35.39595023 33.03590238,35.4147448 33.05617104,35.41437628 33.06494193,35.42828872 33.0657577,35.43199031 33.0906486,35.44714747 33.0906486,35.50331477 33.11365123,35.50331477 33.11647779,35.51995701 33.1561605,35.53064179 33.19398875,35.54167371 33.21939464,35.53715922 33.23548197,35.54255553 33.24960704,35.54639239 33.27569957,35.56466125 33.2777595,35.5921673 33.26520563,35.59557901 33.26516411,35.5955903</cap:polygon>
+    <link title="Eastern Upper Galilee" href="https://meteoalarm.org?polygon=848bad3d-75d1-438f-91a2-c72b2d9e5176,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Eastern Upper Galilee</cap:areaDesc>
+    <cap:event>THUNDERSTORM</cap:event>
+    <cap:sent>2026-12-15T19:36:45+00:00</cap:sent>
+    <cap:expires>2026-12-16T00:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T19:36:45+00:00</cap:effective>
+    <cap:onset>2026-12-15T20:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215213645.60183</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T19:36:45Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/848bad3d-75d1-438f-91a2-c72b2d9e5176?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Thunderstorm Warning issued for Israel - Eastern Upper Galilee</title>
+    <updated>2026-12-15T19:36:45Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>31.85243066,34.65992935 31.85211572,34.6597712 31.85181495,34.65962016 31.85176935,34.65959727 31.84933344,34.65849895 31.83030876,34.64992102 31.79766588,34.63020604 31.7959014,34.62914036 31.79336588,34.62760901 31.79244395,34.62705221 31.73082613,34.58983753 31.68417179,34.55826994 31.6838237,34.55800185 31.68273578,34.55716397 31.6802685,34.55526376 31.67941633,34.55460744 31.67832413,34.55376627 31.67590825,34.55190564 31.63863787,34.52320126 31.63827569,34.52292231 31.6370131,34.52194991 31.63679719,34.52178363 31.63527207,34.52060902 31.63339314,34.51916194 31.62983686,34.51642301 31.6263432,34.51373231 31.59622433,34.49053578 31.69907982,34.3216845 31.77712639,34.37759099 31.87460583,34.44409888 31.93965631,34.47905253 31.85243066,34.65992935</cap:polygon>
+    <link title="Sea - South" href="https://meteoalarm.org?polygon=95172d03-455d-4364-b68c-d87df590df5d,0,2,0" hreflang="en"/>
+    <cap:areaDesc>Sea - South</cap:areaDesc>
+    <cap:event>COASTAL EVENT</cap:event>
+    <cap:sent>2026-12-15T07:45:10+00:00</cap:sent>
+    <cap:expires>2026-12-15T20:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T07:45:10+00:00</cap:effective>
+    <cap:onset>2026-12-15T08:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215094510.60176</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/95172d03-455d-4364-b68c-d87df590df5d"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T07:45:10Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/95172d03-455d-4364-b68c-d87df590df5d?index_info=0&amp;index_area=2&amp;index_polygon=0</id>
+    <title>Yellow Coastalevent Warning issued for Israel - Sea - South</title>
+    <updated>2026-12-15T07:45:10Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.55460249,34.76002585 32.54809375,34.90175258 32.53573688,34.89822756 32.50204554,34.8886165 32.47824044,34.88593681 32.28422551,34.8334535 32.26910843,34.82936416 32.20089717,34.8046875 32.12913316,34.78386014 32.05717134,34.75379761 32.05289925,34.74650284 32.00780154,34.73129662 31.97016349,34.71860569 31.9181786,34.68869906 31.85243066,34.65992935 31.93965631,34.47905253 32.02198252,34.51996666 32.08814809,34.54895146 32.12439226,34.5601488 32.14785558,34.57171962 32.16796771,34.58507872 32.27089322,34.62010515 32.33006283,34.64022055 32.49870592,34.68436813 32.55744207,34.69793194 32.55460249,34.76002585</cap:polygon>
+    <link title="Sea - Center" href="https://meteoalarm.org?polygon=95172d03-455d-4364-b68c-d87df590df5d,0,1,0" hreflang="en"/>
+    <cap:areaDesc>Sea - Center</cap:areaDesc>
+    <cap:event>COASTAL EVENT</cap:event>
+    <cap:sent>2026-12-15T07:45:10+00:00</cap:sent>
+    <cap:expires>2026-12-15T20:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T07:45:10+00:00</cap:effective>
+    <cap:onset>2026-12-15T08:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215094510.60176</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/95172d03-455d-4364-b68c-d87df590df5d"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T07:45:10Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/95172d03-455d-4364-b68c-d87df590df5d?index_info=0&amp;index_area=1&amp;index_polygon=0</id>
+    <title>Yellow Coastalevent Warning issued for Israel - Sea - Center</title>
+    <updated>2026-12-15T07:45:10Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>33.04941234,35.1006572 33.01372234,35.08811183 32.94214905,35.0729703 32.93138607,35.07076649 32.90611044,35.08248171 32.87929741,35.07735869 32.84308658,35.05968276 32.82702152,35.04246966 32.81322873,35.02769122 32.81840925,35.00400312 32.83665464,34.98049926 32.83178786,34.96931443 32.83176348,34.96925838 32.82577412,34.95549363 32.81187675,34.95420449 32.73709171,34.94726736 32.70119638,34.92821211 32.68414496,34.92575638 32.57716885,34.91034977 32.5668912,34.90731078 32.54809375,34.90175258 32.54877191,34.88752452 32.54877191,34.88752444 32.55460249,34.76002585 32.55744207,34.69793194 32.7615851,34.73785616 32.82852533,34.75296884 32.8940272,34.76665077 32.89457282,34.76685088 32.93682268,34.78832736 33.01265064,34.88163955 33.09650468,34.90384654 33.09169738,35.10342556 33.04941234,35.1006572</cap:polygon>
+    <link title="Sea - North" href="https://meteoalarm.org?polygon=95172d03-455d-4364-b68c-d87df590df5d,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Sea - North</cap:areaDesc>
+    <cap:event>COASTAL EVENT</cap:event>
+    <cap:sent>2026-12-15T07:45:10+00:00</cap:sent>
+    <cap:expires>2026-12-15T20:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T07:45:10+00:00</cap:effective>
+    <cap:onset>2026-12-15T08:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215094510.60176</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/95172d03-455d-4364-b68c-d87df590df5d"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T07:45:10Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/95172d03-455d-4364-b68c-d87df590df5d?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Coastalevent Warning issued for Israel - Sea - North</title>
+    <updated>2026-12-15T07:45:10Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.68687125,35.32512994 32.68704537,35.32601093 32.66665146,35.35552843 32.63363643,35.355231 32.62768778,35.3278672 32.6234038,35.31866119 32.61370845,35.2978265 32.58545235,35.29217528 32.53575316,35.33606378 32.52391645,35.34651657 32.51828328,35.34892577 32.51678878,35.34768722 32.50991816,35.29472222 32.52313609,35.25259847 32.55127783,35.22517137 32.54353188,35.21535816 32.5434164,35.21521187 32.54472014,35.21498615 32.56344617,35.20039962 32.56631876,35.20028783 32.57830276,35.19192445 32.59806191,35.18144181 32.59993799,35.15799079 32.64752721,35.11373282 32.65611742,35.10968456 32.65688647,35.11111011 32.69178518,35.10040784 32.69460897,35.09994576 32.69784808,35.11628851 32.70014797,35.12789253 32.69970971,35.12815982 32.69838647,35.12821754 32.72195318,35.16145248 32.72461037,35.16438094 32.73089476,35.17036679 32.73191222,35.17142607 32.73200645,35.17221144 32.73243355,35.17939168 32.739245,35.19802662 32.728841,35.21323752 32.72849054,35.21368751 32.7162434,35.2154097 32.70815727,35.21427068 32.70104556,35.2132069 32.69735118,35.22042376 32.69452453,35.22581169 32.68828031,35.22811056 32.6868294,35.2273418 32.6842935,35.22581783 32.6841317,35.22591244 32.68404687,35.22586749 32.670731,35.2335231 32.67066831,35.23378536 32.67066777,35.23378568 32.6706319,35.23380665 32.66962245,35.23816019 32.66370831,35.26289914 32.66381929,35.26318813 32.66380181,35.26326352 32.68001061,35.30718118 32.68243883,35.31265401 32.68425682,35.31757118 32.68480909,35.3179962 32.68598531,35.3206472 32.68687125,35.32512994</cap:polygon>
+    <link title="Izrael Valley" href="https://meteoalarm.org?polygon=ca32ef2c-c75b-48e0-92b1-6937548de5ea,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Izrael Valley</cap:areaDesc>
+    <cap:event>FOG</cap:event>
+    <cap:sent>2026-12-15T03:39:24+00:00</cap:sent>
+    <cap:expires>2026-12-15T08:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-15T03:39:24+00:00</cap:effective>
+    <cap:onset>2026-12-15T04:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Severe</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215053924.60171</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/ca32ef2c-c75b-48e0-92b1-6937548de5ea"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T03:39:24Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/ca32ef2c-c75b-48e0-92b1-6937548de5ea?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Orange Fog Warning issued for Israel - Izrael Valley</title>
+    <updated>2026-12-15T03:39:24Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.68687125,35.32512994 32.68704537,35.32601093 32.66665146,35.35552843 32.63363643,35.355231 32.62768778,35.3278672 32.6234038,35.31866119 32.61370845,35.2978265 32.58545235,35.29217528 32.53575316,35.33606378 32.52391645,35.34651657 32.51828328,35.34892577 32.51678878,35.34768722 32.50991816,35.29472222 32.52313609,35.25259847 32.55127783,35.22517137 32.54353188,35.21535816 32.5434164,35.21521187 32.54472014,35.21498615 32.56344617,35.20039962 32.56631876,35.20028783 32.57830276,35.19192445 32.59806191,35.18144181 32.59993799,35.15799079 32.64752721,35.11373282 32.65611742,35.10968456 32.65688647,35.11111011 32.69178518,35.10040784 32.69460897,35.09994576 32.69784808,35.11628851 32.70014797,35.12789253 32.69970971,35.12815982 32.69838647,35.12821754 32.72195318,35.16145248 32.72461037,35.16438094 32.73089476,35.17036679 32.73191222,35.17142607 32.73200645,35.17221144 32.73243355,35.17939168 32.739245,35.19802662 32.728841,35.21323752 32.72849054,35.21368751 32.7162434,35.2154097 32.70815727,35.21427068 32.70104556,35.2132069 32.69735118,35.22042376 32.69452453,35.22581169 32.68828031,35.22811056 32.6868294,35.2273418 32.6842935,35.22581783 32.6841317,35.22591244 32.68404687,35.22586749 32.670731,35.2335231 32.67066831,35.23378536 32.67066777,35.23378568 32.6706319,35.23380665 32.66962245,35.23816019 32.66370831,35.26289914 32.66381929,35.26318813 32.66380181,35.26326352 32.68001061,35.30718118 32.68243883,35.31265401 32.68425682,35.31757118 32.68480909,35.3179962 32.68598531,35.3206472 32.68687125,35.32512994</cap:polygon>
+    <link title="Izrael Valley" href="https://meteoalarm.org?polygon=62bf7d83-0e9c-455b-adc4-41b4d3854445,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Izrael Valley</cap:areaDesc>
+    <cap:event>FOG</cap:event>
+    <cap:sent>2026-12-14T23:39:49+00:00</cap:sent>
+    <cap:expires>2026-12-15T04:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T23:39:49+00:00</cap:effective>
+    <cap:onset>2026-12-15T00:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Minor</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261215013949.60168</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/62bf7d83-0e9c-455b-adc4-41b4d3854445"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T23:39:49Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/62bf7d83-0e9c-455b-adc4-41b4d3854445?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Fog Warning issued for Israel - Izrael Valley</title>
+    <updated>2026-12-14T23:39:49Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>31.85243066,34.65992935 31.85211572,34.6597712 31.85181495,34.65962016 31.85176935,34.65959727 31.84933344,34.65849895 31.83030876,34.64992102 31.79766588,34.63020604 31.7959014,34.62914036 31.79336588,34.62760901 31.79244395,34.62705221 31.73082613,34.58983753 31.68417179,34.55826994 31.6838237,34.55800185 31.68273578,34.55716397 31.6802685,34.55526376 31.67941633,34.55460744 31.67832413,34.55376627 31.67590825,34.55190564 31.63863787,34.52320126 31.63827569,34.52292231 31.6370131,34.52194991 31.63679719,34.52178363 31.63527207,34.52060902 31.63339314,34.51916194 31.62983686,34.51642301 31.6263432,34.51373231 31.59622433,34.49053578 31.69907982,34.3216845 31.77712639,34.37759099 31.87460583,34.44409888 31.93965631,34.47905253 31.85243066,34.65992935</cap:polygon>
+    <link title="Sea - South" href="https://meteoalarm.org?polygon=6bb689ad-22e2-43a7-ab12-dcde6dc1de78,0,2,0" hreflang="en"/>
+    <cap:areaDesc>Sea - South</cap:areaDesc>
+    <cap:event>COASTAL EVENT</cap:event>
+    <cap:sent>2026-12-14T19:41:38+00:00</cap:sent>
+    <cap:expires>2026-12-15T08:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T19:41:38+00:00</cap:effective>
+    <cap:onset>2026-12-14T20:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Severe</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261214214138.60165</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/6bb689ad-22e2-43a7-ab12-dcde6dc1de78"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T19:41:38Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/6bb689ad-22e2-43a7-ab12-dcde6dc1de78?index_info=0&amp;index_area=2&amp;index_polygon=0</id>
+    <title>Orange Coastalevent Warning issued for Israel - Sea - South</title>
+    <updated>2026-12-14T19:41:38Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>32.55460249,34.76002585 32.54809375,34.90175258 32.53573688,34.89822756 32.50204554,34.8886165 32.47824044,34.88593681 32.28422551,34.8334535 32.26910843,34.82936416 32.20089717,34.8046875 32.12913316,34.78386014 32.05717134,34.75379761 32.05289925,34.74650284 32.00780154,34.73129662 31.97016349,34.71860569 31.9181786,34.68869906 31.85243066,34.65992935 31.93965631,34.47905253 32.02198252,34.51996666 32.08814809,34.54895146 32.12439226,34.5601488 32.14785558,34.57171962 32.16796771,34.58507872 32.27089322,34.62010515 32.33006283,34.64022055 32.49870592,34.68436813 32.55744207,34.69793194 32.55460249,34.76002585</cap:polygon>
+    <link title="Sea - Center" href="https://meteoalarm.org?polygon=6bb689ad-22e2-43a7-ab12-dcde6dc1de78,0,1,0" hreflang="en"/>
+    <cap:areaDesc>Sea - Center</cap:areaDesc>
+    <cap:event>COASTAL EVENT</cap:event>
+    <cap:sent>2026-12-14T19:41:38+00:00</cap:sent>
+    <cap:expires>2026-12-15T08:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T19:41:38+00:00</cap:effective>
+    <cap:onset>2026-12-14T20:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Severe</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261214214138.60165</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/6bb689ad-22e2-43a7-ab12-dcde6dc1de78"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T19:41:38Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/6bb689ad-22e2-43a7-ab12-dcde6dc1de78?index_info=0&amp;index_area=1&amp;index_polygon=0</id>
+    <title>Orange Coastalevent Warning issued for Israel - Sea - Center</title>
+    <updated>2026-12-14T19:41:38Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>33.04941234,35.1006572 33.01372234,35.08811183 32.94214905,35.0729703 32.93138607,35.07076649 32.90611044,35.08248171 32.87929741,35.07735869 32.84308658,35.05968276 32.82702152,35.04246966 32.81322873,35.02769122 32.81840925,35.00400312 32.83665464,34.98049926 32.83178786,34.96931443 32.83176348,34.96925838 32.82577412,34.95549363 32.81187675,34.95420449 32.73709171,34.94726736 32.70119638,34.92821211 32.68414496,34.92575638 32.57716885,34.91034977 32.5668912,34.90731078 32.54809375,34.90175258 32.54877191,34.88752452 32.54877191,34.88752444 32.55460249,34.76002585 32.55744207,34.69793194 32.7615851,34.73785616 32.82852533,34.75296884 32.8940272,34.76665077 32.89457282,34.76685088 32.93682268,34.78832736 33.01265064,34.88163955 33.09650468,34.90384654 33.09169738,35.10342556 33.04941234,35.1006572</cap:polygon>
+    <link title="Sea - North" href="https://meteoalarm.org?polygon=6bb689ad-22e2-43a7-ab12-dcde6dc1de78,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Sea - North</cap:areaDesc>
+    <cap:event>COASTAL EVENT</cap:event>
+    <cap:sent>2026-12-14T19:41:38+00:00</cap:sent>
+    <cap:expires>2026-12-15T08:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T19:41:38+00:00</cap:effective>
+    <cap:onset>2026-12-14T20:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Severe</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.376.0.261214214138.60165</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/6bb689ad-22e2-43a7-ab12-dcde6dc1de78"/>
+    <link title="Israel" rel="related" href="https://meteoalarm.org?region=IL" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T19:41:38Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-israel/6bb689ad-22e2-43a7-ab12-dcde6dc1de78?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Orange Coastalevent Warning issued for Israel - Sea - North</title>
+    <updated>2026-12-14T19:41:38Z</updated>
+  </entry>
+</feed>

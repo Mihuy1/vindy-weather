@@ -77,6 +77,7 @@ export const FIXTURES = {
     "brightsky-warnings/severe.oberstaufen.json",
   ),
   meteoalarm: fixture("meteoalarm/atom-estonia.meta.json", "meteoalarm/atom-estonia.xml"),
+  meteoalarmSwitzerland: fixture("meteoalarm/atom-switzerland.meta.json", "meteoalarm/atom-switzerland.xml"),
   metie: fixture("metie/dublin.json", "metie/dublin.xml"),
   fmiRadar: fixture("fmi-radar/capabilities.meta.json", "fmi-radar/capabilities.xml"),
   librewxr: fixture("librewxr/weather-maps.meta.json", "librewxr/weather-maps.json"),

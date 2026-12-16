@@ -48,7 +48,12 @@ async function fetchMeteoalarmWarnings(
 
 function meteoalarmWarnings(country: MeteoalarmCountry): FeedWarningsAdapter {
   const { id } = meteoalarmWarningsSource(country);
-  return { id, kind: "feed", fetchWarnings: (ctx) => fetchMeteoalarmWarnings(country, id, ctx) };
+  return {
+    id,
+    kind: "feed",
+    cacheKey: `meteoalarm:${country.feed}`,
+    fetchWarnings: (ctx) => fetchMeteoalarmWarnings(country, id, ctx),
+  };
 }
 
 export const METEOALARM_WARNINGS: readonly FeedWarningsAdapter[] = METEOALARM_COUNTRIES.map(meteoalarmWarnings);

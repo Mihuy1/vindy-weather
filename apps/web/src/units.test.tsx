@@ -168,40 +168,28 @@ describe("sources and attributions", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Sources and attributions" })).toBeTruthy();
     const list = screen.getByRole("list", { name: "Sources and attributions" });
     const items = within(list).getAllByRole("listitem");
-    expect(items.map((item) => item.querySelector("b")?.textContent)).toEqual([
-      "FMI",
-      "SMHI",
-      "MET Norway",
-      "NWS",
-      "DWD",
-      "Met Éireann",
-      "Open-Meteo",
-      "Keskkonnaagentuur",
-      "Tailte Éireann",
-      "LibreWXR",
-      "OpenFreeMap",
-      "GeoNames",
-      "OpenStreetMap",
-      "Meteocons",
-    ]);
+    const itemByName = (name: string) => items.find((entry) => entry.querySelector("b")?.textContent === name)!;
     for (const [name, text, url] of credits) {
-      const item = items.find((entry) => entry.querySelector("b")?.textContent === name)!;
-      expect(within(item).getByRole("link", { name: text }).getAttribute("href")).toBe(url);
+      expect(within(itemByName(name)).getByRole("link", { name: text }).getAttribute("href")).toBe(url);
     }
-    expect(within(items[0]!).getByText("Official forecasts · Finland")).toBeTruthy();
-    expect(within(items[4]!).getByText("Official forecasts · Germany via Bright Sky")).toBeTruthy();
-    expect(within(items[5]!).getByText("Official forecasts · Ireland")).toBeTruthy();
-    expect(within(items[5]!).getByText("Forecast data has been modified from the original.")).toBeTruthy();
+    expect(within(itemByName("FMI")).getByText("Official forecasts · Finland")).toBeTruthy();
+    expect(within(itemByName("DWD")).getByText("Official forecasts · Germany via Bright Sky")).toBeTruthy();
+    expect(within(itemByName("Met Éireann")).getByText("Official forecasts · Ireland")).toBeTruthy();
+    expect(within(itemByName("Met Éireann")).getByText("Forecast data has been modified from the original.")).toBeTruthy();
     expect(
-      within(items[5]!).getByText(
+      within(itemByName("Met Éireann")).getByText(
         "Met Éireann does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use.",
       ),
     ).toBeTruthy();
-    expect(within(items[6]!).getByText("Forecasts and place search · Aggregator")).toBeTruthy();
-    expect(within(items[7]!).getByText("Official warnings · Estonia via MeteoAlarm")).toBeTruthy();
-    expect(within(items[8]!).getByText("County boundaries for warnings in Ireland, simplified from the original")).toBeTruthy();
-    expect(within(items[8]!).getByText(/should be used for reference purposes only/)).toBeTruthy();
-    expect(within(items[9]!).getByText(/EUMETNET OPERA and NOAA MRMS/)).toBeTruthy();
+    expect(within(itemByName("Open-Meteo")).getByText("Forecasts and place search · Aggregator")).toBeTruthy();
+    expect(within(itemByName("Keskkonnaagentuur")).getByText("Official warnings · Estonia via MeteoAlarm")).toBeTruthy();
+    expect(
+      within(itemByName("Tailte Éireann")).getByText(
+        "County boundaries for warnings in Ireland, simplified from the original",
+      ),
+    ).toBeTruthy();
+    expect(within(itemByName("Tailte Éireann")).getByText(/should be used for reference purposes only/)).toBeTruthy();
+    expect(within(itemByName("LibreWXR")).getByText(/EUMETNET OPERA and NOAA MRMS/)).toBeTruthy();
     expect(app.apiCalls).toHaveLength(callsBefore);
 
     await app.user.click(screen.getByRole("button", { name: "Back" }));

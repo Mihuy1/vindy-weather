@@ -42,8 +42,9 @@ describe("warningsSource", () => {
     ["DE", "dwd"],
     ["IE", "metie"],
     ["ee", "meteoalarm-ee"],
+    ["GB", "meteoalarm-gb"],
+    ["LI", "meteoalarm-li"],
     ["DK", undefined],
-    ["GB", undefined],
   ] as const)("picks the warnings source for %s: %s", (country, id) => {
     expect(warningsSource(country)?.id).toBe(id);
   });
