@@ -260,6 +260,7 @@
       "geonames": "GeoNames",
       "openstreetmap": "OpenStreetMap",
       "meteocons": "Meteocons",
+      "meteoalarmRegions": "EUMETNET – MeteoAlarm",
       "tailte": "Tailte Éireann",
       "librewxr": "LibreWXR",
       "openfreemap": "OpenFreeMap"
@@ -273,6 +274,7 @@
       "placeSearch": "Stedsnavn i søk",
       "currentLocation": "Navn for posisjonen din",
       "weatherIcons": "Værikoner",
+      "warningRegions": "Grenser for varslingsområder, forenklet fra originalen",
       "irishCountyBoundaries": "Fylkesgrenser for farevarsler i Irland, forenklet fra originalen",
       "radarComposite": "Nedbørsradar utenfor Finland, satt sammen fra offisielle radarnettverk som EUMETNET OPERA og NOAA MRMS",
       "mapTiles": "Bakgrunnskart for nedbørsradaren"

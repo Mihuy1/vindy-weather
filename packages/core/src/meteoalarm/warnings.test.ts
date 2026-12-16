@@ -162,3 +162,36 @@ describe("MeteoAlarm warnings for Israel", () => {
     expect(warningsAt(warnings, TEL_AVIV, new Date("2026-12-16T15:00:00Z"))).toEqual([]);
   });
 });
+
+describe("MeteoAlarm warning regions", () => {
+  const france = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-fr")!;
+  const frenchFeed = readFileSync(new URL("atom-france.xml", dir), "utf8");
+
+  it("matches NUTS3 areas on opposite sides of the Vidourle in Lunel and Gallargues-le-Montueux", async () => {
+    const { warnings } = await france.fetchWarnings(feed(frenchFeed).ctx);
+    const areas = (place: Coordinates) =>
+      warningsAt(warnings, place, RECORDED_AT).filter((w) => w.event === "Moderate thunderstorm warning").map((w) => w.area);
+    expect(areas({ lat: 43.677, lon: 4.135 })).toEqual(["Hérault"]);
+    expect(areas({ lat: 43.72, lon: 4.173 })).toEqual(["Gard"]);
+  });
+
+  it("skips an unknown region without losing the other areas", async () => {
+    const { warnings } = await france.fetchWarnings(feed(frenchFeed.replaceAll("FR813", "FR999")).ctx);
+    expect(warnings.map((w) => w.area)).not.toContain("Hérault");
+    expect(warnings.map((w) => w.area)).toContain("Gard");
+  });
+
+  it("keeps Bludenz despite its Austrian AT8 district code", async () => {
+    const body = frenchFeed.replace("NUTS3", "EMMA_ID").replace("FR813", "AT801").replaceAll("Hérault", "Bludenz");
+    const { warnings } = await france.fetchWarnings(feed(body).ctx);
+    expect(warningsAt(warnings, { lat: 47.154, lon: 9.82 }, RECORDED_AT)).toMatchObject([{ area: "Bludenz" }]);
+  });
+
+  it("keeps the Dutch polygon once for land and drops both entries for sea", async () => {
+    const netherlands = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-nl")!;
+    const body = readFileSync(new URL("atom-netherlands.xml", dir), "utf8").replaceAll("NL810", "NL007");
+    const { warnings } = await netherlands.fetchWarnings(feed(body).ctx);
+    expect(warnings).toMatchObject([{ area: "IJsselmeer", web: expect.stringContaining("?polygon=") }]);
+    expect(warnings[0]!.polygons).toHaveLength(1);
+  });
+});

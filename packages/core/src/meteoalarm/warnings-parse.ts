@@ -14,7 +14,7 @@ export interface MeteoalarmGeocode {
 
 export interface MeteoalarmParseOptions {
   isLand?: ((areaDesc: string) => boolean) | undefined;
-  regionPolygons?: ((geocodes: readonly MeteoalarmGeocode[]) => WarningPolygon[] | undefined) | undefined;
+  regionPolygons?: ((geocodes: readonly MeteoalarmGeocode[]) => WarningPolygon[] | "sea" | undefined) | undefined;
 }
 
 interface Area {
@@ -24,7 +24,7 @@ interface Area {
 
 export function parseMeteoalarmWarnings(xml: string, options: MeteoalarmParseOptions = {}): SourceWarning[] {
   if (!xml.includes("<feed")) throw new Error("MeteoAlarm's response is not an Atom feed");
-  const areas = new Map<string, Area>();
+  const areas = new Map<string, Area | "sea">();
   let from = 0;
   for (;;) {
     const start = xml.indexOf("<entry>", from);
@@ -34,16 +34,20 @@ export function parseMeteoalarmWarnings(xml: string, options: MeteoalarmParseOpt
     from = end + "</entry>".length;
     readEntry(xml.slice(start, end), options, areas);
   }
-  return [...areas.values()].map(({ warning }) => warning);
+  return [...areas.values()].flatMap((area) => area === "sea" ? [] : [area.warning]);
 }
 
-function readEntry(entry: string, { isLand, regionPolygons }: MeteoalarmParseOptions, areas: Map<string, Area>): void {
+function readEntry(entry: string, { isLand, regionPolygons }: MeteoalarmParseOptions, areas: Map<string, Area | "sea">): void {
   if (required(entry, "cap:status") !== "Actual") return;
   if (required(entry, "cap:message_type") === "Cancel") return;
   const warningLevel = level(required(entry, "title"));
   if (warningLevel === null) return;
 
   const area = required(entry, "cap:areaDesc");
+  const id = required(entry, "cap:identifier");
+  const key = `${id}\u0000${area}`;
+  const kept = areas.get(key);
+  if (kept === "sea") return;
   const inlinePolygons = blocks(entry, "cap:polygon").map(polygon);
   const fromPolygon = inlinePolygons.length > 0;
   let polygons: WarningPolygon[] | undefined;
@@ -53,13 +57,15 @@ function readEntry(entry: string, { isLand, regionPolygons }: MeteoalarmParseOpt
   } else {
     const geocodes = blocks(entry, "cap:geocode").map(geocode);
     if (geocodes.length === 0) throw new Error(`MeteoAlarm entry for ${area} has neither a polygon nor a geocode`);
-    polygons = regionPolygons?.(geocodes);
+    const resolved = regionPolygons?.(geocodes);
+    if (resolved === "sea") {
+      areas.set(key, "sea");
+      return;
+    }
+    polygons = resolved;
     if (polygons === undefined || polygons.length === 0) return;
   }
 
-  const id = required(entry, "cap:identifier");
-  const key = `${id}\u0000${area}`;
-  const kept = areas.get(key);
   if (kept) {
     if (kept.fromPolygon && !fromPolygon) return;
     if (kept.fromPolygon === fromPolygon) {

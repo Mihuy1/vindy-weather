@@ -4,6 +4,7 @@ import { parseBrightSkyForecast } from "./dwd/parse.ts";
 import { parseFmiForecast } from "./fmi/parse.ts";
 import { parseFmiRadar } from "./fmi/radar-parse.ts";
 import { parseFmiWarnings } from "./fmi/warnings-parse.ts";
+import { regionPolygons } from "./meteoalarm/region-polygons.ts";
 import { METEOALARM_COUNTRIES } from "./meteoalarm/countries.ts";
 import { parseMeteoalarmWarnings } from "./meteoalarm/warnings-parse.ts";
 import { parseMetieForecast } from "./metie/parse.ts";
@@ -21,6 +22,7 @@ const helsinki = fixture("fmi/helsinki.xml");
 const fmiRadarCapabilities = fixture("fmi-radar/capabilities.xml");
 const fmiWarningsFeed = fixture("fmi-warnings/feed.xml");
 const estonia = METEOALARM_COUNTRIES.find((entry) => entry.country === "EE")!;
+const franceFeed = fixture("meteoalarm/atom-france.xml");
 const meteoalarmEstoniaFeed = fixture(`meteoalarm/atom-${estonia.feed}.xml`);
 const metieNationwideFeed = fixture("metie-warnings/nationwide.json");
 const dublin = fixture("metie/dublin.xml");
@@ -86,6 +88,9 @@ describe("warnings parsers", () => {
 
   test("MeteoAlarm", async ({ bench }) => {
     const now = new Date("2026-12-16T14:12:46Z");
+    await bench("France Atom feed, with warningsAt for Montpellier", () => {
+      warningsAt(parseMeteoalarmWarnings(franceFeed, { regionPolygons }), { lat: 43.61, lon: 3.88 }, now);
+    }).run();
     await bench("Estonia Atom feed, with warningsAt for Tartu", () => {
       warningsAt(parseMeteoalarmWarnings(meteoalarmEstoniaFeed, estonia), { lat: 58.378, lon: 26.729 }, now);
     }).run();

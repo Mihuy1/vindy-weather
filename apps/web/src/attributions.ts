@@ -29,6 +29,7 @@ export type ServiceUse =
   | "placeSearch"
   | "currentLocation"
   | "weatherIcons"
+  | "warningRegions"
   | "irishCountyBoundaries"
   | "radarComposite"
   | "mapTiles";
@@ -41,7 +42,7 @@ interface Credits {
 export type Credited =
   | ({ kind: "source"; id: SourceId } & Credits)
   | ({ kind: "warnings" } & WarningsSource & Credits)
-  | ({ kind: "service"; id: "geonames" | "openstreetmap" | "meteocons" | "tailte" | "librewxr" | "openfreemap"; use: ServiceUse } & Credits);
+  | ({ kind: "service"; id: "geonames" | "openstreetmap" | "meteocons" | "meteoalarmRegions" | "tailte" | "librewxr" | "openfreemap"; use: ServiceUse } & Credits);
 
 export const GEONAMES_ATTRIBUTION: Attribution = {
   text: "GeoNames, CC BY 4.0",
@@ -97,6 +98,15 @@ export const CREDITED: readonly Credited[] = [
       ],
     }),
   ),
+  {
+    kind: "service",
+    id: "meteoalarmRegions",
+    use: "warningRegions",
+    credits: [
+      { text: "EUMETNET – MeteoAlarm", url: "https://gitlab.com/meteoalarm-pm-group/documents" },
+      { text: "CC BY 4.0", url: "https://meteoalarm.org/en/terms-and-conditions" },
+    ],
+  },
   {
     kind: "service",
     id: "tailte",

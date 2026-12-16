@@ -1,3 +1,4 @@
+import { regionPolygons } from "./region-polygons.ts";
 import { SourceUnavailableError } from "../errors.ts";
 import type { FeedWarningsAdapter, FetchContext, SourceWarning, SourceWarnings, WarningsSourceId } from "../types.ts";
 import { warningsExpiry } from "../warnings.ts";
@@ -34,7 +35,7 @@ async function fetchMeteoalarmWarnings(
 
   let warnings: SourceWarning[];
   try {
-    warnings = parseMeteoalarmWarnings(body, { isLand });
+    warnings = parseMeteoalarmWarnings(body, { isLand, regionPolygons });
   } catch (cause) {
     throw new SourceUnavailableError(source, "MeteoAlarm's warnings couldn't be parsed", { cause });
   }

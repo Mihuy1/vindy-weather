@@ -260,6 +260,7 @@
       "geonames": "GeoNames",
       "openstreetmap": "OpenStreetMap",
       "meteocons": "Meteocons",
+      "meteoalarmRegions": "EUMETNET – MeteoAlarm",
       "tailte": "Tailte Éireann",
       "librewxr": "LibreWXR",
       "openfreemap": "OpenFreeMap"
@@ -273,6 +274,7 @@
       "placeSearch": "Paikannimet haussa",
       "currentLocation": "Nykyisen sijainnin nimet",
       "weatherIcons": "Sääkuvakkeet",
+      "warningRegions": "Varoitusalueiden rajat, yksinkertaistettu alkuperäisestä",
       "irishCountyBoundaries": "Irlannin kreivikuntien rajat varoituksiin, alkuperäisestä yksinkertaistettuina",
       "radarComposite": "Sadetutka Suomen ulkopuolella, koottu virallisista tutkaverkoista, kuten EUMETNET OPERA ja NOAA MRMS",
       "mapTiles": "Sadetutkan taustakartta"

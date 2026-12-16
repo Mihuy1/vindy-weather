@@ -1,12 +1,11 @@
+import { encoded, SCALE, simplify } from "./boundaries.ts";
 import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 const TAILTE_EIREANN_COUNTIES_URL =
   "https://services-eu1.arcgis.com/FH5XCsx8rYXqnjF5/arcgis/rest/services/Counties___OSi_National_Statutory_Boundaries___Generalised_20m/FeatureServer/0/query?where=1%3D1&outFields=ENGLISH&outSR=4326&geometryPrecision=6&f=geojson";
 
-const TOLERANCE_METRES = 100;
 const MIN_ISLAND_KM2 = 0.1;
-const SCALE = 10_000;
 
 const FIPS: Readonly<Record<string, [code: string, name: string]>> = {
   CARLOW: ["EI01", "Carlow"],
@@ -60,55 +59,6 @@ function areaKm2(ring: Position[]): number {
   return Math.abs(sum) / 2 / 1e6;
 }
 
-function simplify(ring: Position[]): Position[] {
-  const points = ring.map(toMetres);
-  const keep = new Uint8Array(points.length);
-  keep[0] = 1;
-  keep[points.length - 1] = 1;
-  const stack: [number, number][] = [[0, points.length - 1]];
-  while (stack.length > 0) {
-    const [first, last] = stack.pop()!;
-    const [ax, ay] = points[first]!;
-    const [bx, by] = points[last]!;
-    const dx = bx - ax;
-    const dy = by - ay;
-    const length = Math.hypot(dx, dy);
-    let farthest = -1;
-    let farthestDistance = TOLERANCE_METRES;
-    for (let i = first + 1; i < last; i++) {
-      const [px, py] = points[i]!;
-      const distance =
-        length === 0 ? Math.hypot(px - ax, py - ay) : Math.abs(dy * px - dx * py + bx * ay - by * ax) / length;
-      if (distance > farthestDistance) {
-        farthest = i;
-        farthestDistance = distance;
-      }
-    }
-    if (farthest !== -1) {
-      keep[farthest] = 1;
-      stack.push([first, farthest], [farthest, last]);
-    }
-  }
-  return ring.filter((_, i) => keep[i] === 1);
-}
-
-function encoded(ring: Position[]): number[] {
-  const flat: number[] = [];
-  let lastLat = 0;
-  let lastLon = 0;
-  for (const [lon, lat] of ring) {
-    const intLat = Math.round(lat * SCALE);
-    const intLon = Math.round(lon * SCALE);
-    if (flat.length > 0 && intLat === lastLat && intLon === lastLon) continue;
-    flat.push(intLat - lastLat, intLon - lastLon);
-    lastLat = intLat;
-    lastLon = intLon;
-  }
-  const [firstLat, firstLon] = flat;
-  if (flat.length > 2 && lastLat === firstLat && lastLon === firstLon) flat.splice(-2, 2);
-  return flat;
-}
-
 const response = await fetch(TAILTE_EIREANN_COUNTIES_URL);
 if (!response.ok) throw new Error(`Tailte Éireann answered with HTTP ${response.status}`);
 const { features } = (await response.json()) as { features: Feature[] };
@@ -127,7 +77,7 @@ const counties = features
         const area = areaKm2(ring);
         return area === largest || area >= MIN_ISLAND_KM2;
       })
-      .map((ring) => encoded(simplify(ring)))
+      .map((ring) => encoded(simplify(ring, toMetres)))
       .filter((flat) => flat.length >= 6);
     return { code: entry[0], name: entry[1], polygons };
   })
