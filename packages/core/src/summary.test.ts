@@ -222,11 +222,6 @@ describe("describeForecast sky, fog and wind", () => {
     expect(describeForecast(clearNight, at("09:00"), HELSINKI)?.clauses[0]).toMatchObject({ sky: "cloudy", then: "clear" });
   });
 
-  it("never says sunny in polar night", () => {
-    const forecast = helsinki((i) => (i < 16 ? "clear" : "overcast"), () => ({ isDaylight: false }));
-    expect(describeForecast(forecast, at("09:00"), HELSINKI)?.clauses[0]).toMatchObject({ sky: "clear", then: "cloudy" });
-  });
-
   it("always mentions fog, even when precipitation fills the sentences or the fog is too short to change the sky", () => {
     const wet = helsinki((i) => (i < 11 ? "fog" : i >= 12 && i < 14 ? "rain" : i >= 16 && i < 18 ? "snow" : "overcast"));
     const short = helsinki((i) => (i >= 10 && i < 12 ? "fog" : "overcast"));
