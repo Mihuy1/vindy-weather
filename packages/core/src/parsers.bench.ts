@@ -21,9 +21,9 @@ const fixture = (path: string) => readFileSync(new URL(`../fixtures/${path}`, im
 const helsinki = fixture("fmi/helsinki.xml");
 const fmiRadarCapabilities = fixture("fmi-radar/capabilities.xml");
 const fmiWarningsFeed = fixture("fmi-warnings/feed.xml");
-const estonia = METEOALARM_COUNTRIES.find((entry) => entry.country === "EE")!;
+const israel = METEOALARM_COUNTRIES.find((entry) => entry.country === "IL")!;
 const franceFeed = fixture("meteoalarm/atom-france.xml");
-const meteoalarmEstoniaFeed = fixture(`meteoalarm/atom-${estonia.feed}.xml`);
+const israelFeed = fixture(`meteoalarm/atom-${israel.feed}.xml`);
 const metieNationwideFeed = fixture("metie-warnings/nationwide.json");
 const dublin = fixture("metie/dublin.xml");
 const kiruna = fixture("smhi/kiruna.body.txt");
@@ -91,8 +91,8 @@ describe("warnings parsers", () => {
     await bench("France Atom feed, with warningsAt for Montpellier", () => {
       warningsAt(parseMeteoalarmWarnings(franceFeed, { regionPolygons }), { lat: 43.61, lon: 3.88 }, now);
     }).run();
-    await bench("Estonia Atom feed, with warningsAt for Tartu", () => {
-      warningsAt(parseMeteoalarmWarnings(meteoalarmEstoniaFeed, estonia), { lat: 58.378, lon: 26.729 }, now);
+    await bench("Israel Atom feed, with warningsAt for Tel Aviv", () => {
+      warningsAt(parseMeteoalarmWarnings(israelFeed, israel), { lat: 32.0853, lon: 34.7818 }, now);
     }).run();
   });
 

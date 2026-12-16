@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <link rel="hub" href="https://pubsubhubbub.appspot.com/"/>
+  <link type="application/atom+xml" rel="self" href="https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-austria"/>
+  <link type="text/html" rel="alternate" href="https://meteoalarm.org"/>
+  <rights>Copyright © 2026 MeteoAlarm.Org. Licensed under terms equivalent to CC BY 4.0, with additional requirements for redistributing outlined in our Terms and Conditions.</rights>
+  <generator>MeteoAlarm Producer Server</generator>
+  <logo>https://feeds.meteoalarm.org/images/logo.svg</logo>
+  <author>
+    <name>meteoalarm.org</name>
+    <uri>https://meteoalarm.org</uri>
+    <email>meteoalarm@geosphere.at</email>
+  </author>
+  <id>tag:meteoalarm.org,2021-02-19:AT</id>
+  <title>MeteoAlarm - Alerting Europe for Extreme Weather</title>
+  <updated>2026-12-16T14:35:29.516098Z</updated>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>AT612</value>
+    </cap:geocode>
+    <link title="Liezen" href="https://meteoalarm.org?geocode=EMMA_ID:AT612" hreflang="en"/>
+    <cap:areaDesc>Liezen</cap:areaDesc>
+    <cap:event>Snow-Icewarning</cap:event>
+    <cap:sent>2026-12-14T08:45:03+00:00</cap:sent>
+    <cap:expires>2026-12-15T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T08:45:03+00:00</cap:effective>
+    <cap:onset>2026-12-13T15:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.40.0.AT.20261214094503.4893_2_612</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/3923bf77-f566-4335-b6a6-862665f5a108"/>
+    <link title="Austria" rel="related" href="https://meteoalarm.org?region=AT" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T08:45:03Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/3923bf77-f566-4335-b6a6-862665f5a108?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Snow-ice Warning issued for Austria - Liezen</title>
+    <updated>2026-12-14T08:45:03Z</updated>
+  </entry>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>AT621</value>
+    </cap:geocode>
+    <link title="Bruck-Mürzzuschlag" href="https://meteoalarm.org?geocode=EMMA_ID:AT621" hreflang="en"/>
+    <cap:areaDesc>Bruck-Mürzzuschlag</cap:areaDesc>
+    <cap:event>Snow-Icewarning</cap:event>
+    <cap:sent>2026-12-14T08:45:03+00:00</cap:sent>
+    <cap:expires>2026-12-15T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T08:45:03+00:00</cap:effective>
+    <cap:onset>2026-12-13T15:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.40.0.AT.20261214094503.4893_2_621</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/99cf9dad-2321-4a1f-8bdf-bd1fa950442f"/>
+    <link title="Austria" rel="related" href="https://meteoalarm.org?region=AT" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T08:45:03Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/99cf9dad-2321-4a1f-8bdf-bd1fa950442f?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Snow-ice Warning issued for Austria - Bruck-Mürzzuschlag</title>
+    <updated>2026-12-14T08:45:03Z</updated>
+  </entry>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>AT504</value>
+    </cap:geocode>
+    <link title="Sankt Johann im Pongau" href="https://meteoalarm.org?geocode=EMMA_ID:AT504" hreflang="en"/>
+    <cap:areaDesc>Sankt Johann im Pongau</cap:areaDesc>
+    <cap:event>Snow-Icewarning</cap:event>
+    <cap:sent>2026-12-14T08:45:03+00:00</cap:sent>
+    <cap:expires>2026-12-15T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T08:45:03+00:00</cap:effective>
+    <cap:onset>2026-12-13T15:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.40.0.AT.20261214094503.4893_2_504</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/a02ad535-0595-4d15-af45-201e555c444a"/>
+    <link title="Austria" rel="related" href="https://meteoalarm.org?region=AT" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T08:45:03Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/a02ad535-0595-4d15-af45-201e555c444a?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Snow-ice Warning issued for Austria - Sankt Johann im Pongau</title>
+    <updated>2026-12-14T08:45:03Z</updated>
+  </entry>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>AT611</value>
+    </cap:geocode>
+    <link title="Leoben" href="https://meteoalarm.org?geocode=EMMA_ID:AT611" hreflang="en"/>
+    <cap:areaDesc>Leoben</cap:areaDesc>
+    <cap:event>Snow-Icewarning</cap:event>
+    <cap:sent>2026-12-14T08:45:03+00:00</cap:sent>
+    <cap:expires>2026-12-15T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T08:45:03+00:00</cap:effective>
+    <cap:onset>2026-12-13T15:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.40.0.AT.20261214094503.4893_2_611</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/7e259497-95e0-48be-bf6d-f44b813f22b9"/>
+    <link title="Austria" rel="related" href="https://meteoalarm.org?region=AT" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T08:45:03Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/7e259497-95e0-48be-bf6d-f44b813f22b9?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Snow-ice Warning issued for Austria - Leoben</title>
+    <updated>2026-12-14T08:45:03Z</updated>
+  </entry>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>AT415</value>
+    </cap:geocode>
+    <link title="Steyr-Land" href="https://meteoalarm.org?geocode=EMMA_ID:AT415" hreflang="en"/>
+    <cap:areaDesc>Steyr-Land</cap:areaDesc>
+    <cap:event>Snow-Icewarning</cap:event>
+    <cap:sent>2026-12-14T08:45:02+00:00</cap:sent>
+    <cap:expires>2026-12-15T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T08:45:02+00:00</cap:effective>
+    <cap:onset>2026-12-13T15:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.40.0.AT.20261214094502.4893_2_415</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/0c38f9b2-e60f-494e-b13e-fb55f04ffaf1"/>
+    <link title="Austria" rel="related" href="https://meteoalarm.org?region=AT" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T08:45:02Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/0c38f9b2-e60f-494e-b13e-fb55f04ffaf1?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Snow-ice Warning issued for Austria - Steyr-Land</title>
+    <updated>2026-12-14T08:45:02Z</updated>
+  </entry>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>AT502</value>
+    </cap:geocode>
+    <link title="Hallein" href="https://meteoalarm.org?geocode=EMMA_ID:AT502" hreflang="en"/>
+    <cap:areaDesc>Hallein</cap:areaDesc>
+    <cap:event>Snow-Icewarning</cap:event>
+    <cap:sent>2026-12-14T08:45:03+00:00</cap:sent>
+    <cap:expires>2026-12-15T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T08:45:03+00:00</cap:effective>
+    <cap:onset>2026-12-13T15:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.40.0.AT.20261214094503.4893_2_502</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/1e9f3056-aa55-4633-90b1-45f1b348b243"/>
+    <link title="Austria" rel="related" href="https://meteoalarm.org?region=AT" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T08:45:03Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/1e9f3056-aa55-4633-90b1-45f1b348b243?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Snow-ice Warning issued for Austria - Hallein</title>
+    <updated>2026-12-14T08:45:03Z</updated>
+  </entry>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>AT409</value>
+    </cap:geocode>
+    <link title="Kirchdorf an der Krems" href="https://meteoalarm.org?geocode=EMMA_ID:AT409" hreflang="en"/>
+    <cap:areaDesc>Kirchdorf an der Krems</cap:areaDesc>
+    <cap:event>Snow-Icewarning</cap:event>
+    <cap:sent>2026-12-14T08:45:02+00:00</cap:sent>
+    <cap:expires>2026-12-15T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T08:45:02+00:00</cap:effective>
+    <cap:onset>2026-12-13T15:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.40.0.AT.20261214094502.4893_2_409</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/d341b420-0fad-4ec1-87fc-9ef7651718ed"/>
+    <link title="Austria" rel="related" href="https://meteoalarm.org?region=AT" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T08:45:02Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/d341b420-0fad-4ec1-87fc-9ef7651718ed?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Snow-ice Warning issued for Austria - Kirchdorf an der Krems</title>
+    <updated>2026-12-14T08:45:02Z</updated>
+  </entry>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>AT407</value>
+    </cap:geocode>
+    <link title="Gmunden" href="https://meteoalarm.org?geocode=EMMA_ID:AT407" hreflang="en"/>
+    <cap:areaDesc>Gmunden</cap:areaDesc>
+    <cap:event>Snow-Icewarning</cap:event>
+    <cap:sent>2026-12-14T08:45:02+00:00</cap:sent>
+    <cap:expires>2026-12-15T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T08:45:02+00:00</cap:effective>
+    <cap:onset>2026-12-13T15:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.40.0.AT.20261214094502.4893_2_407</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/f44e42c3-877e-4c4b-9c12-453c611c5349"/>
+    <link title="Austria" rel="related" href="https://meteoalarm.org?region=AT" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T08:45:02Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/f44e42c3-877e-4c4b-9c12-453c611c5349?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Snow-ice Warning issued for Austria - Gmunden</title>
+    <updated>2026-12-14T08:45:02Z</updated>
+  </entry>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>AT320</value>
+    </cap:geocode>
+    <link title="Scheibbs" href="https://meteoalarm.org?geocode=EMMA_ID:AT320" hreflang="en"/>
+    <cap:areaDesc>Scheibbs</cap:areaDesc>
+    <cap:event>Snow-Icewarning</cap:event>
+    <cap:sent>2026-12-14T08:45:02+00:00</cap:sent>
+    <cap:expires>2026-12-15T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T08:45:02+00:00</cap:effective>
+    <cap:onset>2026-12-13T15:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.40.0.AT.20261214094502.4893_2_320</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/ccdcc7d3-c8cb-4891-812b-416dc9a10388"/>
+    <link title="Austria" rel="related" href="https://meteoalarm.org?region=AT" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T08:45:02Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/ccdcc7d3-c8cb-4891-812b-416dc9a10388?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Snow-ice Warning issued for Austria - Scheibbs</title>
+    <updated>2026-12-14T08:45:02Z</updated>
+  </entry>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>AT318</value>
+    </cap:geocode>
+    <link title="Neunkirchen" href="https://meteoalarm.org?geocode=EMMA_ID:AT318" hreflang="en"/>
+    <cap:areaDesc>Neunkirchen</cap:areaDesc>
+    <cap:event>Snow-Icewarning</cap:event>
+    <cap:sent>2026-12-14T08:45:02+00:00</cap:sent>
+    <cap:expires>2026-12-15T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T08:45:02+00:00</cap:effective>
+    <cap:onset>2026-12-13T15:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.40.0.AT.20261214094502.4893_2_318</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/e32e9d47-170c-4643-a2d3-a7b9cf6ca6ec"/>
+    <link title="Austria" rel="related" href="https://meteoalarm.org?region=AT" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T08:45:02Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/e32e9d47-170c-4643-a2d3-a7b9cf6ca6ec?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Snow-ice Warning issued for Austria - Neunkirchen</title>
+    <updated>2026-12-14T08:45:02Z</updated>
+  </entry>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>AT314</value>
+    </cap:geocode>
+    <link title="Lilienfeld" href="https://meteoalarm.org?geocode=EMMA_ID:AT314" hreflang="en"/>
+    <cap:areaDesc>Lilienfeld</cap:areaDesc>
+    <cap:event>Snow-Icewarning</cap:event>
+    <cap:sent>2026-12-14T08:45:02+00:00</cap:sent>
+    <cap:expires>2026-12-15T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T08:45:02+00:00</cap:effective>
+    <cap:onset>2026-12-13T15:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.40.0.AT.20261214094502.4893_2_314</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/699e5f44-3f86-4865-98ad-350d171844c5"/>
+    <link title="Austria" rel="related" href="https://meteoalarm.org?region=AT" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T08:45:02Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/699e5f44-3f86-4865-98ad-350d171844c5?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Snow-ice Warning issued for Austria - Lilienfeld</title>
+    <updated>2026-12-14T08:45:02Z</updated>
+  </entry>
+  <entry>
+    <cap:geocode>
+      <valueName>EMMA_ID</valueName>
+      <value>AT305</value>
+    </cap:geocode>
+    <link title="Amstetten" href="https://meteoalarm.org?geocode=EMMA_ID:AT305" hreflang="en"/>
+    <cap:areaDesc>Amstetten</cap:areaDesc>
+    <cap:event>Snow-Icewarning</cap:event>
+    <cap:sent>2026-12-14T08:45:01+00:00</cap:sent>
+    <cap:expires>2026-12-15T07:00:00+00:00</cap:expires>
+    <cap:effective>2026-12-14T08:45:02+00:00</cap:effective>
+    <cap:onset>2026-12-13T15:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.40.0.AT.20261214094501.4893_2_305</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/8e14b7ec-e4d5-459a-9cd8-1b4a97e252b1"/>
+    <link title="Austria" rel="related" href="https://meteoalarm.org?region=AT" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T08:45:01Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-austria/8e14b7ec-e4d5-459a-9cd8-1b4a97e252b1?index_info=1&amp;index_area=0&amp;index_geocode=0</id>
+    <title>Yellow Snow-ice Warning issued for Austria - Amstetten</title>
+    <updated>2026-12-14T08:45:01Z</updated>
+  </entry>
+</feed>

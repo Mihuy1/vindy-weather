@@ -18,10 +18,6 @@ const ESTONIA_FEED = readFileSync(new URL("atom-estonia.xml", meteoalarmDir), "u
 const ESTONIA_RECORDED_AT = new Date(
   (JSON.parse(readFileSync(new URL("atom-estonia.meta.json", meteoalarmDir), "utf8")) as { recordedAt: string }).recordedAt,
 );
-const SWITZERLAND_FEED = readFileSync(new URL("atom-switzerland.xml", meteoalarmDir), "utf8");
-const SWITZERLAND_RECORDED_AT = new Date(
-  (JSON.parse(readFileSync(new URL("atom-switzerland.meta.json", meteoalarmDir), "utf8")) as { recordedAt: string }).recordedAt,
-);
 
 const metieDir = new URL("../../../packages/core/fixtures/metie-warnings/", import.meta.url);
 const CORK_KERRY_FEED = readFileSync(new URL("cork-kerry.json", metieDir), "utf8");
@@ -82,11 +78,11 @@ describe("GET /api/warnings: query validation", () => {
 });
 
 describe("GET /api/warnings: countries", () => {
-  it.each(["DK"])(
+  it.each(["RU"])(
     "returns no warnings and calls no source for %s, which has no warnings source",
     async (country) => {
       const { fetch, calls } = upstream();
-      const res = await getWarnings({ country, lat: "55.6761", lon: "12.5683" }, fetch);
+      const res = await getWarnings({ country, lat: "55.7558", lon: "37.6173" }, fetch);
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ warnings: [] });
       expect(calls).toEqual([]);
@@ -208,15 +204,49 @@ describe("GET /api/warnings: MeteoAlarm", () => {
   const ELVA = { country: "EE", lat: "58.2225", lon: "26.4211" };
   const TALLINN = { country: "EE", lat: "59.437", lon: "24.7536" };
 
-  it("returns Météo-France’s warnings for Montpellier through MeteoAlarm", async () => {
-    const body = readFileSync(new URL("atom-france.xml", meteoalarmDir), "utf8");
-    const { fetch } = upstream(() => new Response(body));
-    const app = createApp({ config, fetch, now: () => new Date("2026-12-16T14:20:00Z") });
-    const response = await app.request(warningsPath({ country: "FR", lat: "43.61", lon: "3.88" }));
-    expect(await response.json()).toMatchObject({
-      source: "meteoalarm-fr",
-      warnings: expect.arrayContaining([expect.objectContaining({ area: "Hérault", event: "Moderate thunderstorm warning" })]),
+  it("gives a Monaco place Météo-France's Alpes-Maritimes warnings and shares one French feed fetch with Montpellier", async () => {
+    const MONTPELLIER = { country: "FR", lat: "43.61", lon: "3.88" };
+    const MONACO = { country: "MC", lat: "43.7384", lon: "7.4246" };
+    const body = readFileSync(new URL("atom-france.xml", meteoalarmDir), "utf8")
+      .replaceAll("FR825", "FR823")
+      .replaceAll(">Var<", ">Alpes-Maritimes<");
+    const { fetch, calls } = upstream(() => new Response(body));
+    const { now, advance } = clock(new Date("2026-12-16T14:20:00Z"));
+    const app = createApp({ config, fetch, now });
+
+    const montpellier = (await (await app.request(warningsPath(MONTPELLIER))).json()) as WarningsResponse;
+    advance(WARNINGS_MAX_AGE - 1);
+    const monaco = (await (await app.request(warningsPath(MONACO))).json()) as WarningsResponse;
+
+    expect(montpellier).toMatchObject({ source: "meteoalarm-fr" });
+    expect(new Set(montpellier.warnings.map((w) => w.area))).toEqual(new Set(["Hérault"]));
+    expect(monaco).toMatchObject({ source: "meteoalarm-mc" });
+    expect(monaco.warnings.map((w) => [w.event, w.area])).toEqual([
+      ["Moderate thunderstorm warning", "Alpes-Maritimes"],
+      ["Moderate rain-flood warning", "Alpes-Maritimes"],
+    ]);
+    expect(calls).toEqual(["https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-france"]);
+  });
+
+  it("gives a San Marino place the Italian service's Emilia-Romagna warnings", async () => {
+    const body = readFileSync(new URL("atom-italy.xml", meteoalarmDir), "utf8");
+    const recordedAt = new Date(
+      (JSON.parse(readFileSync(new URL("atom-italy.meta.json", meteoalarmDir), "utf8")) as { recordedAt: string }).recordedAt,
+    );
+    const { fetch, calls } = upstream(() => new Response(body));
+    const app = createApp({ config, fetch, now: () => recordedAt });
+
+    const response = await app.request(warningsPath({ country: "SM", lat: "43.9356", lon: "12.4473" }));
+
+    expect(await response.json()).toEqual({
+      source: "meteoalarm-sm",
+      fetchedAt: recordedAt.toISOString(),
+      warnings: [
+        expect.objectContaining({ event: "Yellow Rain Warning", level: "yellow", area: "Emilia e Romagna" }),
+        expect.objectContaining({ event: "Yellow Fog Warning", level: "yellow", area: "Emilia e Romagna" }),
+      ],
     });
+    expect(calls).toEqual(["https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-italy"]);
   });
 
   it("returns Keskkonnaagentuur's county warnings for an Estonian place without a description, with one feed fetch for every Estonian place", async () => {
@@ -256,60 +286,6 @@ describe("GET /api/warnings: MeteoAlarm", () => {
     } satisfies WarningsResponse);
     expect(tallinn.warnings.map((w) => [w.event, w.area])).toEqual([["Fog Level 1", "Harju county"]]);
     expect(calls).toEqual(["https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-estonia"]);
-  });
-
-  it("gives a Liechtenstein place MeteoSwiss's warnings and shares one Swiss feed fetch with a Swiss place", async () => {
-    const ZURICH = { country: "CH", lat: "47.3769", lon: "8.5417" };
-    const VADUZ = { country: "LI", lat: "47.141", lon: "9.5215" };
-    const swissFeed = SWITZERLAND_FEED.replace(
-      "</feed>",
-      `<entry>
-  <title>Orange Wind Warning issued for Switzerland - Zurich</title>
-  <link href="https://meteoalarm.org?polygon=ch-zurich-1,0,0,0"/>
-  <cap:identifier>ch-wind-1</cap:identifier>
-  <cap:event>Wind</cap:event>
-  <cap:status>Actual</cap:status>
-  <cap:message_type>Alert</cap:message_type>
-  <cap:sent>2026-12-16T12:00:00Z</cap:sent>
-  <cap:onset>2026-12-16T13:00:00Z</cap:onset>
-  <cap:expires>2026-12-16T20:00:00Z</cap:expires>
-  <cap:areaDesc>Zurich</cap:areaDesc>
-  <cap:polygon>47.2,8.3 47.6,8.3 47.6,8.8 47.2,8.8 47.2,8.3</cap:polygon>
-</entry>
-<entry>
-  <title>Yellow Snow-ice Warning issued for Switzerland - Rhine Valley</title>
-  <link href="https://meteoalarm.org?polygon=ch-rhine-1,0,0,0"/>
-  <cap:identifier>ch-snow-1</cap:identifier>
-  <cap:event>Snow</cap:event>
-  <cap:status>Actual</cap:status>
-  <cap:message_type>Alert</cap:message_type>
-  <cap:sent>2026-12-16T12:00:00Z</cap:sent>
-  <cap:onset>2026-12-16T13:00:00Z</cap:onset>
-  <cap:expires>2026-12-16T20:00:00Z</cap:expires>
-  <cap:areaDesc>Rhine Valley</cap:areaDesc>
-  <cap:polygon>47.0,9.4 47.3,9.4 47.3,9.7 47.0,9.7 47.0,9.4</cap:polygon>
-</entry>
-</feed>`,
-    );
-    const { fetch, calls } = upstream(() => new Response(swissFeed, { status: 200 }));
-    const { now, advance } = clock(SWITZERLAND_RECORDED_AT);
-    const app = createApp({ config, fetch, now });
-
-    const zurich = (await (await app.request(warningsPath(ZURICH))).json()) as WarningsResponse;
-    advance(WARNINGS_MAX_AGE - 1);
-    const vaduz = (await (await app.request(warningsPath(VADUZ))).json()) as WarningsResponse;
-
-    expect(zurich).toEqual({
-      source: "meteoalarm-ch",
-      fetchedAt: SWITZERLAND_RECORDED_AT.toISOString(),
-      warnings: [expect.objectContaining({ id: "ch-wind-1", event: "Wind", level: "orange", area: "Zurich" })],
-    });
-    expect(vaduz).toEqual({
-      source: "meteoalarm-li",
-      fetchedAt: SWITZERLAND_RECORDED_AT.toISOString(),
-      warnings: [expect.objectContaining({ id: "ch-snow-1", event: "Snow", level: "yellow", area: "Rhine Valley" })],
-    });
-    expect(calls).toEqual(["https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-switzerland"]);
   });
 });
 

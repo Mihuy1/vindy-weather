@@ -96,6 +96,8 @@ describe("MeteoAlarm warnings for Estonia", () => {
 
   it("gives a place the warnings of the county it is in, across all of the county's polygons, until they end, and none from a sea area around it", async () => {
     expect(await warningsFor(FEED, TALLINN)).toEqual([["Fog Level 1", "yellow", "Harju county"]]);
+    const reworded = FEED.replaceAll("<entry>", '<entry xml:lang="en">').replaceAll(">Harju county<", "><![CDATA[Harju county]]><");
+    expect(await warningsFor(reworded, TALLINN)).toEqual([["Fog Level 1", "yellow", "Harju county"]]);
     expect(await warningsFor(FEED, HAAPSALU)).toEqual([["Fog Level 1", "yellow", "Lääne county"]]);
     expect(await warningsFor(FEED, ELVA)).toEqual([
       ["Glazed ice Level 1", "yellow", "Tartu county"],
@@ -134,13 +136,14 @@ describe("MeteoAlarm warnings for Estonia", () => {
     }
   });
 
-  it("throws SourceUnavailableError on an HTTP error, a garbled response or a title with an unknown colour", async () => {
+  it("throws SourceUnavailableError on an HTTP error, a garbled or cut-off response or a title with an unknown colour", async () => {
     const failedCtx: FetchContext = {
       ...feed().ctx,
       fetch: async () => new Response("Not Acceptable", { status: 406 }),
     };
     const purple = edited(TARTU_ICE, "Tartu county", (entry) => entry.replace("<title>Yellow ", "<title>Purple "));
-    for (const ctx of [failedCtx, feed("<html>Maintenance</html>").ctx, feed(purple).ctx]) {
+    const cutOff = FEED.slice(0, FEED.indexOf("</entry>") + "</entry>".length);
+    for (const ctx of [failedCtx, feed("<html>Maintenance</html>").ctx, feed(cutOff).ctx, feed(purple).ctx]) {
       await expect(estonia.fetchWarnings(ctx)).rejects.toThrow(SourceUnavailableError);
     }
   });
@@ -181,16 +184,30 @@ describe("MeteoAlarm warning regions", () => {
     expect(warnings.map((w) => w.area)).toContain("Gard");
   });
 
-  it("keeps Bludenz despite its Austrian AT8 district code", async () => {
-    const body = frenchFeed.replace("NUTS3", "EMMA_ID").replace("FR813", "AT801").replaceAll("Hérault", "Bludenz");
-    const { warnings } = await france.fetchWarnings(feed(body).ctx);
-    expect(warningsAt(warnings, { lat: 47.154, lon: 9.82 }, RECORDED_AT)).toMatchObject([{ area: "Bludenz" }]);
+  it("gives a place in Bludenz its warning despite the Austrian district's AT8 code", async () => {
+    const austria = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-at")!;
+    const body = readFileSync(new URL("atom-austria.xml", dir), "utf8").replace("AT612", "AT801").replaceAll("Liezen", "Bludenz");
+    const { warnings } = await austria.fetchWarnings(feed(body).ctx);
+    const during = new Date("2026-12-14T12:00:00Z");
+    expect(warningsAt(warnings, { lat: 47.154, lon: 9.82 }, during)).toMatchObject([
+      { event: "Snow-Icewarning", level: "yellow", area: "Bludenz" },
+    ]);
+  });
+
+  it("gives a Graz-Umgebung warning to Seiersberg but not to central Graz, which the district surrounds", async () => {
+    const austria = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-at")!;
+    const body = readFileSync(new URL("atom-austria.xml", dir), "utf8").replace("AT612", "AT606").replaceAll("Liezen", "Graz-Umgebung");
+    const { warnings } = await austria.fetchWarnings(feed(body).ctx);
+    const during = new Date("2026-12-14T12:00:00Z");
+    expect(warningsAt(warnings, { lat: 47.0, lon: 15.41 }, during)).toMatchObject([{ area: "Graz-Umgebung" }]);
+    expect(warningsAt(warnings, { lat: 47.07, lon: 15.44 }, during)).toEqual([]);
   });
 
   it("keeps the Dutch polygon once for land and drops both entries for sea", async () => {
     const netherlands = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-nl")!;
-    const body = readFileSync(new URL("atom-netherlands.xml", dir), "utf8").replaceAll("NL810", "NL007");
-    const { warnings } = await netherlands.fetchWarnings(feed(body).ctx);
+    const saved = readFileSync(new URL("atom-netherlands.xml", dir), "utf8");
+    expect((await netherlands.fetchWarnings(feed(saved).ctx)).warnings.map((w) => w.area)).not.toContain("IJsselmeer");
+    const { warnings } = await netherlands.fetchWarnings(feed(saved.replaceAll("NL810", "NL007")).ctx);
     expect(warnings).toMatchObject([{ area: "IJsselmeer", web: expect.stringContaining("?polygon=") }]);
     expect(warnings[0]!.polygons).toHaveLength(1);
   });

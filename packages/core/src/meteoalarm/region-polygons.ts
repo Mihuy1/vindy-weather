@@ -7,16 +7,26 @@ declare const console: { warn(message: string, detail: unknown): void };
 
 const decoded = new Map<string, WarningPolygon[]>();
 
-function polygon(deltas: number[]): WarningPolygon {
-  const points: WarningPolygon = [];
+function points(deltas: number[]): WarningPolygon {
+  const ring: WarningPolygon = [];
   let lat = 0;
   let lon = 0;
   for (let i = 0; i < deltas.length; i += 2) {
     lat += deltas[i]!;
     lon += deltas[i + 1]!;
-    points.push([lat / 10_000, lon / 10_000]);
+    ring.push([lat / 10_000, lon / 10_000]);
   }
-  return points;
+  return ring;
+}
+
+function outlineBridgedToHoles([exterior, ...holes]: number[][]): WarningPolygon {
+  const outline = points(exterior!);
+  const start = outline[0]!;
+  for (const hole of holes) {
+    const inner = points(hole);
+    outline.push(start, ...inner, inner[0]!);
+  }
+  return outline;
 }
 
 export function regionPolygons(geocodes: readonly MeteoalarmGeocode[]): WarningPolygon[] | "sea" | undefined {
@@ -28,7 +38,7 @@ export function regionPolygons(geocodes: readonly MeteoalarmGeocode[]): WarningP
     if (!encoded) continue;
     let polygons = decoded.get(code);
     if (!polygons) {
-      polygons = (JSON.parse(encoded) as number[][]).map(polygon);
+      polygons = (JSON.parse(encoded) as number[][][]).map(outlineBridgedToHoles);
       decoded.set(code, polygons);
     }
     return [...polygons];

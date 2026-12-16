@@ -26,7 +26,7 @@ function layerTimeDimension(xml: string): string {
   if (nameStart === -1) throw new Error(`FMI capabilities have no ${FMI_RADAR_LAYER} layer`);
   const layerEnd = xml.indexOf("</Layer>", nameStart);
   let searchFrom = nameStart;
-  for (;;) {
+  while (true) {
     const tagStart = xml.indexOf("<Dimension", searchFrom);
     if (tagStart === -1 || (layerEnd !== -1 && tagStart > layerEnd)) {
       throw new Error(`FMI ${FMI_RADAR_LAYER} layer has no time dimension`);
