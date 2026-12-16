@@ -107,7 +107,7 @@ A reading measured at a weather station, as opposed to a forecast.
 _Avoid_: current conditions
 
 **Warning**:
-An official notice about dangerous weather from the government weather service of the place's country, even when that service isn't the country's national source.
+An official notice about dangerous weather from the government weather service of the place's country, or, for a country without one, from the neighbouring country's service that issues warnings for it (MeteoSwiss for Liechtenstein, for example). It comes from that service even when the service isn't the country's national source.
 _Avoid_: alert, advisory, notice
 
 **Warning level**:

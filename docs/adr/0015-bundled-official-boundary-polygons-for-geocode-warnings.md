@@ -6,7 +6,7 @@ For a geocode-only feed where an official open-licensed boundary dataset exists,
 
 ## Considered Options
 
-- **Use MeteoAlarm's feed and region file instead of the direct feed:** MeteoAlarm's per-country JSON is undocumented (intermittent HTTP 500s) and adds MeteoAlarm's wrapper badge and delay notice, whereas Met Éireann publishes a documented direct JSON feed that already excludes marine warnings and advisories. MeteoAlarm stays for countries whose weather service publishes no warnings Vindy can read directly.
+- **Use MeteoAlarm's feed and region file instead of the direct feed:** MeteoAlarm's per-country JSON is undocumented (intermittent HTTP 500s) and adds MeteoAlarm's wrapper badge and delay notice, whereas Met Éireann publishes a documented direct JSON feed that already excludes marine warnings and advisories. MeteoAlarm is used for countries without a direct feed, or where a direct feed adds nothing over MeteoAlarm; [ADR 0017](0017-meteoalarm-warnings-from-atom-without-full-text.md) bundles MeteoAlarm's own region shapes the same way for those countries.
 - **Match warnings by region name from geocoding:** avoids bundling shapes, but Open-Meteo's geocoding returns Irish provinces ("Leinster") rather than counties, and Nominatim's naming varies by place.
 - **Use Eurostat GISCO NUTS boundaries:** public downloads are restricted to non-commercial use under EuroGeographics IP, and NUTS does not cover FIPS or `EMMA_ID` codes.
 
