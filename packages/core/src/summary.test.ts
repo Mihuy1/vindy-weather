@@ -140,6 +140,11 @@ describe("describeForecast", () => {
       condition: "rain",
       chance: "plain",
       start: { kind: "day-part", part: "evening", tomorrow: false },
+      before: {
+        sky: "cloudy",
+        during: { kind: "day-part", part: "morning", tomorrow: false },
+        through: { kind: "day-part", part: "afternoon", tomorrow: false },
+      },
     });
   });
 
@@ -195,18 +200,54 @@ describe("describeForecast sky, fog and wind", () => {
     expect(describeForecast(cloudy, at("08:00"), HELSINKI)?.clauses).toEqual([{ kind: "steady-sky", sky: "cloudy" }]);
   });
 
-  it("reports a sky lasting 3 hours but not one lasting 2", () => {
+  it("reports a sky lasting 3 hours but not one lasting 2, giving the most common sky when none lasts 3", () => {
     const twoHours = helsinki((i) => (i >= 12 && i < 14 ? "clear" : "overcast"));
     const threeHours = helsinki((i) => (i >= 12 && i < 15 ? "clear" : "overcast"));
+    const flickering = helsinki((i) => (i === 8 ? "fog" : i % 2 === 1 ? "clear" : "overcast"));
     expect(describeForecast(twoHours, at("08:00"), HELSINKI)?.clauses).toEqual([{ kind: "steady-sky", sky: "cloudy" }]);
     expect(describeForecast(threeHours, at("08:00"), HELSINKI)?.clauses[0]).toMatchObject({ kind: "sky-change", then: "clear" });
+    expect(describeForecast(flickering, at("08:00"), HELSINKI)?.clauses).toEqual([
+      { kind: "steady-sky", sky: "clear" },
+      { kind: "fog", end: { kind: "clock", time: "2026-01-14T07:00:00.000Z" } },
+    ]);
   });
 
-  it("gives the sky after a precipitation stretch, with the day part it mostly falls in", () => {
+  it("gives the sky after a precipitation stretch, with the day part it mostly falls in, once it lasts 3 hours", () => {
     const forecast = helsinki((i) => (i < 23 ? "snow" : i < 31 ? "overcast" : "clear"), winterDaylight);
+    const twoDryHours = helsinki((i) => (i < 42 ? "snow" : "overcast"));
     expect(describeForecast(forecast, at("19:20"), HELSINKI)?.clauses[0]).toMatchObject({
       end: { kind: "clock", time: "2026-01-14T21:00:00.000Z" },
       then: { sky: "cloudy", during: { kind: "day-part", part: "overnight", tomorrow: false } },
+    });
+    expect(describeForecast(twoDryHours, at("19:20"), HELSINKI)?.clauses).toEqual([
+      { kind: "precipitation", condition: "snow", chance: "plain", end: { kind: "day-part", part: "afternoon", tomorrow: true } },
+    ]);
+  });
+
+  it("leads with the sky before precipitation that starts later, named by its one or two day parts", () => {
+    const rainAtNoon = helsinki((i) => (i >= 12 && i < 20 ? "rain" : "overcast"));
+    const rainOvernight = helsinki((i) => (i >= 26 && i < 30 ? "rain" : "overcast"));
+    expect(describeForecast(rainAtNoon, at("07:00"), HELSINKI)?.clauses).toEqual([
+      {
+        kind: "precipitation",
+        condition: "rain",
+        chance: "plain",
+        before: { sky: "cloudy", during: { kind: "day-part", part: "morning", tomorrow: false } },
+        start: { kind: "clock", time: "2026-01-14T10:00:00.000Z" },
+        end: { kind: "day-part", part: "evening", tomorrow: false },
+      },
+    ]);
+    expect(describeForecast(rainOvernight, at("14:00"), HELSINKI)?.clauses[0]).toEqual({
+      kind: "precipitation",
+      condition: "rain",
+      chance: "plain",
+      before: {
+        sky: "cloudy",
+        during: { kind: "day-part", part: "afternoon", tomorrow: false },
+        through: { kind: "day-part", part: "evening", tomorrow: false },
+      },
+      start: { kind: "day-part", part: "overnight", tomorrow: false },
+      end: { kind: "day-part", part: "overnight", tomorrow: false },
     });
   });
 
@@ -223,17 +264,32 @@ describe("describeForecast sky, fog and wind", () => {
   });
 
   it("always mentions fog, even when precipitation fills the sentences or the fog is too short to change the sky", () => {
-    const wet = helsinki((i) => (i < 11 ? "fog" : i >= 12 && i < 14 ? "rain" : i >= 16 && i < 18 ? "snow" : "overcast"));
+    const wet = helsinki((i) => (i < 10 ? "fog" : i >= 13 && i < 15 ? "rain" : i >= 17 && i < 19 ? "snow" : "overcast"));
     const short = helsinki((i) => (i >= 10 && i < 12 ? "fog" : "overcast"));
     const wetClauses = describeForecast(wet, at("08:00"), HELSINKI)?.clauses;
     expect(wetClauses?.map((c) => c.kind)).toEqual(["precipitation", "fog"]);
-    expect(wetClauses?.[1]).toEqual({ kind: "fog", end: { kind: "clock", time: "2026-01-14T09:00:00.000Z" } });
+    expect(wetClauses?.[1]).toEqual({ kind: "fog", end: { kind: "clock", time: "2026-01-14T08:00:00.000Z" } });
     expect(describeForecast(short, at("08:00"), HELSINKI)?.clauses).toEqual([
       { kind: "steady-sky", sky: "cloudy" },
       {
         kind: "fog",
         start: { kind: "clock", time: "2026-01-14T08:00:00.000Z" },
         end: { kind: "clock", time: "2026-01-14T10:00:00.000Z" },
+      },
+    ]);
+  });
+
+  it("keeps fog spells apart, giving the first and when it comes again", () => {
+    const morningAndEvening = helsinki((i) => (i === 8 || i === 20 ? "fog" : "overcast"));
+    expect(describeForecast(morningAndEvening, at("08:00"), HELSINKI)?.clauses).toEqual([
+      { kind: "steady-sky", sky: "cloudy" },
+      {
+        kind: "fog",
+        end: { kind: "clock", time: "2026-01-14T07:00:00.000Z" },
+        again: {
+          start: { kind: "day-part", part: "evening", tomorrow: false },
+          end: { kind: "day-part", part: "evening", tomorrow: false },
+        },
       },
     ]);
   });
@@ -263,7 +319,7 @@ describe("describeForecast sky, fog and wind", () => {
     const windy = () => ({ windSpeed: 14, windGust: 20 });
     const oneStretch = helsinki(between(12, 14, "rain"), windy);
     const twoStretches = helsinki((i) => (i >= 12 && i < 14 ? "rain" : i >= 16 && i < 18 ? "snow" : "overcast"), windy);
-    const withFog = helsinki((i) => (i < 10 ? "fog" : i >= 12 && i < 14 ? "rain" : "overcast"), windy);
+    const withFog = helsinki((i) => (i < 10 ? "fog" : i >= 13 && i < 15 ? "rain" : "overcast"), windy);
     const kinds = (forecast: HourlyPoint[]) => describeForecast(forecast, at("08:00"), HELSINKI)?.clauses.map((c) => c.kind);
     expect(kinds(oneStretch)).toEqual(["precipitation", "wind"]);
     expect(kinds(twoStretches)).toEqual(["precipitation", "precipitation"]);

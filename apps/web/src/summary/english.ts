@@ -7,6 +7,7 @@ import type {
   SummaryDescription,
   SummaryFog,
   SummaryFollowingSky,
+  SummaryLeadingSky,
   SummaryPrecipitation,
   SummarySky,
   SummarySkyChange,
@@ -76,6 +77,13 @@ const DURING: Readonly<Record<SummaryDayPart, readonly [today: string, tomorrow:
   overnight: ["overnight", "overnight"],
 };
 
+const AND_DURING: Readonly<Record<SummaryDayPart, string>> = {
+  morning: "morning",
+  afternoon: "afternoon",
+  evening: "evening",
+  overnight: "overnight",
+};
+
 const FROM: Readonly<Record<SummaryDayPart, readonly [today: string, tomorrow: string]>> = {
   morning: ["from this morning", "from tomorrow morning"],
   afternoon: ["from this afternoon", "from tomorrow afternoon"],
@@ -118,22 +126,30 @@ function rest(description: SummaryDescription): string {
   return description.span === "next-24-hours" ? "for the next 24 hours" : "for now";
 }
 
-function timed(
-  what: string,
+function when(
   { start, end }: { start?: SummaryTime; end?: SummaryTime },
   description: SummaryDescription,
   context: SummaryRenderContext,
-) {
+): string {
   const clock = (time: Extract<SummaryTime, { kind: "clock" }>) => `around ${context.clockHour(time.time)}`;
 
-  if (!start && !end) return `${what} ${rest(description)}`;
-  if (!start) return `${what} ${end!.kind === "clock" ? `until ${clock(end!)}` : dayPart(INTO, end!)}`;
-  if (end && sameDayPart(start, end)) return `${what} ${dayPart(DURING, start as Extract<SummaryTime, { kind: "day-part" }>)}`;
+  if (!start && !end) return rest(description);
+  if (!start) return end!.kind === "clock" ? `until ${clock(end!)}` : dayPart(INTO, end!);
+  if (end && sameDayPart(start, end)) return dayPart(DURING, start as SummaryDayPartTime);
 
   const from = start.kind === "clock" ? `from ${clock(start)}` : dayPart(FROM, start);
-  if (!end) return `${what} ${from}`;
+  if (!end) return from;
   const to = end.kind === "clock" ? `until ${clock(end)}` : dayPart(INTO, end);
-  return `${what} ${from} ${to}`;
+  return `${from} ${to}`;
+}
+
+function timed(
+  what: string,
+  times: { start?: SummaryTime; end?: SummaryTime },
+  description: SummaryDescription,
+  context: SummaryRenderContext,
+): string {
+  return `${what} ${when(times, description, context)}`;
 }
 
 function precipitation(clause: SummaryPrecipitation, description: SummaryDescription, context: SummaryRenderContext) {
@@ -142,6 +158,13 @@ function precipitation(clause: SummaryPrecipitation, description: SummaryDescrip
 
 function steadySky(clause: SummarySteadySky, description: SummaryDescription): string {
   return `${SKY_NAMES[clause.sky]} ${rest(description)}`;
+}
+
+function leadingSky({ sky, during, through }: SummaryLeadingSky): string {
+  if (!during) return SKY_NAMES[sky];
+  if (!through) return `${SKY_NAMES[sky]} ${dayPart(DURING, during)}`;
+  const second = through.tomorrow === during.tomorrow ? AND_DURING[through.part] : dayPart(DURING, through);
+  return `${SKY_NAMES[sky]} ${dayPart(DURING, during)} and ${second}`;
 }
 
 function followingSky(then: SummaryFollowingSky): string {
@@ -162,7 +185,8 @@ function skyChange(clause: SummarySkyChange, context: SummaryRenderContext): str
 }
 
 function fog(clause: SummaryFog, description: SummaryDescription, context: SummaryRenderContext): string {
-  return timed("fog", clause, description, context);
+  const first = timed("fog", clause, description, context);
+  return clause.again ? `${first} and again ${when(clause.again, description, context)}` : first;
 }
 
 function wind(clause: SummaryWind, context: SummaryRenderContext): string {
@@ -173,9 +197,11 @@ function wind(clause: SummaryWind, context: SummaryRenderContext): string {
 function clause(item: SummaryClause, description: SummaryDescription, context: SummaryRenderContext): string {
   switch (item.kind) {
     case "precipitation":
-      return item.then
-        ? `${precipitation(item, description, context)}, ${followingSky(item.then)}`
-        : precipitation(item, description, context);
+      return [
+        ...(item.before ? [leadingSky(item.before)] : []),
+        precipitation(item, description, context),
+        ...(item.then ? [followingSky(item.then)] : []),
+      ].join(", ");
     case "steady-sky":
       return steadySky(item, description);
     case "sky-change":

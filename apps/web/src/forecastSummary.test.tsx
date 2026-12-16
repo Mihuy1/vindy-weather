@@ -62,9 +62,9 @@ const SNOW_THIS_EVENING = fmiHours("2026-11-24T18:00:00Z", -5, (hour) => {
   return hour === 8 ? { Temperature: -8 } : undefined;
 });
 
-const RAIN_FROM_NOON = fmiHours("2026-11-24T08:00:00Z", 4, (hour) => {
-  if (hour < 2 || hour >= 10) return undefined;
-  return { SmartSymbol: RAIN, Precipitation1h: 1.2, PoP: 80, ...(hour === 5 ? { Temperature: 7 } : {}) };
+const RAIN_FROM_NOON = fmiHours("2026-11-24T05:00:00Z", 4, (hour) => {
+  if (hour < 5 || hour >= 13) return undefined;
+  return { SmartSymbol: RAIN, Precipitation1h: 1.2, PoP: 80, ...(hour === 8 ? { Temperature: 7 } : {}) };
 });
 
 const WINDY_AFTERNOON = fmiHours("2026-11-24T08:00:00Z", 4, (hour) =>
@@ -97,13 +97,13 @@ describe("forecast summary", () => {
     expect(summaryUnder(current)).toMatch(/^Snow until around 23:00, then cloudy\. Low [\u2212-]8\u00b0\.$/);
   });
 
-  it("says when rain starts and stops, with today's high", async () => {
+  it("leads with the sky before rain that starts later and says when the rain starts and stops, with today's high", async () => {
     const { current } = await openPlace(HELSINKI, {
-      now: "2026-11-24T08:00:00Z",
+      now: "2026-11-24T05:00:00Z",
       responses: { fmi: RAIN_FROM_NOON },
     });
 
-    expect(summaryUnder(current)).toBe("Rain from around 12 PM into the evening, then cloudy. High 7\u00b0.");
+    expect(summaryUnder(current)).toBe("Cloudy this morning, rain from around 12 PM into the evening. High 7\u00b0.");
   });
 
   it("gives a windy day's top gust in the user's wind speed unit", async () => {
