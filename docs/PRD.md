@@ -52,7 +52,6 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 
 - The user can switch a place source to any source that covers the place. Sources that don't cover it are never shown. The default source itself can't be changed.
 - Attribution required by each license is always visible wherever that source's data appears. Data bundled with the app, such as Tailte Éireann's county boundaries, is credited on the Attributions screen with any disclaimer its licence asks for.
-- The app must not look like Yr (MET Norway's terms).
 - Facts about each source: [sources.md](sources.md).
 
 ## 6. Built
@@ -125,7 +124,6 @@ Decided **not** to do:
 - Any feature that costs money to run
 - Built-in tunnelling or exposure of an instance (each operator chooses their own, see [self-hosting.md](self-hosting.md))
 - Rate limiting or abuse protection for public instances for now
-- Looking like Yr/NRK/MET Norway
 
 ## 10. Success criteria
 
