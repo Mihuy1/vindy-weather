@@ -113,6 +113,7 @@
     "issued": "Annettu {{time}} · tarkistettu {{ago}}",
     "issuedJustChecked": "Annettu {{time}} · tarkistettu juuri nyt",
     "sourceLink": "Varoitukset: {{source}}",
+    "meteoalarmLink": "Koko varoitus MeteoAlarm-sivustolla",
     "smhiNotice": "Ajat voivat poiketa smhi.se-sivuston tiedoista. Reaaliaikaiset varoitukset löydät osoitteesta smhi.se.",
     "dwdSourceNote": "Lähde: Deutscher Wetterdienst",
     "meteoalarmNotice": "Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to <site>www.meteoalarm.org</site>.",

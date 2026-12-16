@@ -17,12 +17,12 @@ export function warningInLanguage(warning: SourceWarning, language: UiLanguage =
     const { translations: _translations, ...rest } = warning;
     return rest;
   }
-  const { translations: _translations, instruction: _instruction, ...rest } = warning;
+  const { translations: _translations, description: _description, instruction: _instruction, ...rest } = warning;
   return {
     ...rest,
     event: translated.event,
     area: translated.area,
-    description: translated.description,
+    ...(translated.description !== undefined ? { description: translated.description } : {}),
     ...(translated.instruction ? { instruction: translated.instruction } : {}),
     web: translated.web,
   };

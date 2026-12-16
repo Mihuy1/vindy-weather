@@ -14,9 +14,9 @@ const smhiDir = new URL("../../../packages/core/fixtures/smhi-warnings/", import
 const SMHI_FEED = readFileSync(new URL("edited.json", smhiDir), "utf8");
 
 const meteoalarmDir = new URL("../../../packages/core/fixtures/meteoalarm/", import.meta.url);
-const ESTONIA_FEED = readFileSync(new URL("feeds-estonia.json", meteoalarmDir), "utf8");
+const ESTONIA_FEED = readFileSync(new URL("atom-estonia.xml", meteoalarmDir), "utf8");
 const ESTONIA_RECORDED_AT = new Date(
-  (JSON.parse(readFileSync(new URL("feeds-estonia.meta.json", meteoalarmDir), "utf8")) as { recordedAt: string }).recordedAt,
+  (JSON.parse(readFileSync(new URL("atom-estonia.meta.json", meteoalarmDir), "utf8")) as { recordedAt: string }).recordedAt,
 );
 
 const metieDir = new URL("../../../packages/core/fixtures/metie-warnings/", import.meta.url);
@@ -201,25 +201,46 @@ describe("GET /api/warnings: SMHI", () => {
 });
 
 describe("GET /api/warnings: MeteoAlarm", () => {
-  const KARDLA = { country: "EE", lat: "58.9978", lon: "22.7492" };
+  const ELVA = { country: "EE", lat: "58.2225", lon: "26.4211" };
   const TALLINN = { country: "EE", lat: "59.437", lon: "24.7536" };
 
-  it("returns Keskkonnaagentuur's county warnings for an Estonian place, with one feed fetch for every Estonian place", async () => {
+  it("returns Keskkonnaagentuur's county warnings for an Estonian place without a description, with one feed fetch for every Estonian place", async () => {
     const { fetch, calls } = upstream(() => new Response(ESTONIA_FEED, { status: 200 }));
     const { now, advance } = clock(ESTONIA_RECORDED_AT);
     const app = createApp({ config, fetch, now });
 
-    const kardla = (await (await app.request(warningsPath(KARDLA))).json()) as WarningsResponse;
+    const elva = (await (await app.request(warningsPath({ ...ELVA, lang: "fi" }))).json()) as WarningsResponse;
     advance(WARNINGS_MAX_AGE - 1);
     const tallinn = (await (await app.request(warningsPath(TALLINN))).json()) as WarningsResponse;
 
-    expect(kardla).toMatchObject({ source: "meteoalarm-ee", fetchedAt: ESTONIA_RECORDED_AT.toISOString() });
-    expect(kardla.warnings.map((w) => [w.event, w.level, w.area, w.issued])).toEqual([
-      ["Snow Level 1", "yellow", "Hiiu county", "2026-12-12T04:16:47.000Z"],
-      ["Snowstorm Level 1", "yellow", "Hiiu county", "2026-12-12T04:16:47.000Z"],
-    ]);
-    expect(tallinn.warnings).toEqual([]);
-    expect(calls).toEqual(["https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia"]);
+    expect(elva).toEqual({
+      source: "meteoalarm-ee",
+      fetchedAt: ESTONIA_RECORDED_AT.toISOString(),
+      warnings: [
+        {
+          id: "2.49.0.0.233.0.20261216082936.10097",
+          event: "Glazed ice Level 1",
+          level: "yellow",
+          onset: "2026-12-16T08:00:00.000Z",
+          ends: "2026-12-16T20:00:00.000Z",
+          issued: "2026-12-16T08:29:36.000Z",
+          area: "Tartu county",
+          web: "https://meteoalarm.org?polygon=2ca67339-3445-4bb2-8838-9138815e0bd2,0,1,1",
+        },
+        {
+          id: "2.49.0.0.233.0.20261216101028.10148",
+          event: "Fog Level 1",
+          level: "yellow",
+          onset: "2026-12-16T17:00:00.000Z",
+          ends: "2026-12-17T08:00:00.000Z",
+          issued: "2026-12-16T10:10:28.000Z",
+          area: "Tartu county",
+          web: "https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,0,1",
+        },
+      ],
+    } satisfies WarningsResponse);
+    expect(tallinn.warnings.map((w) => [w.event, w.area])).toEqual([["Fog Level 1", "Harju county"]]);
+    expect(calls).toEqual(["https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-estonia"]);
   });
 });
 

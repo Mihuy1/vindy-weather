@@ -1,0 +1,1603 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <link rel="hub" href="https://pubsubhubbub.appspot.com/"/>
+  <link type="application/atom+xml" rel="self" href="https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-estonia"/>
+  <link type="text/html" rel="alternate" href="https://meteoalarm.org"/>
+  <rights>Copyright © 2026 MeteoAlarm.Org. Licensed under terms equivalent to CC BY 4.0, with additional requirements for redistributing outlined in our Terms and Conditions.</rights>
+  <generator>MeteoAlarm Producer Server</generator>
+  <logo>https://feeds.meteoalarm.org/images/logo.svg</logo>
+  <author>
+    <name>meteoalarm.org</name>
+    <uri>https://meteoalarm.org</uri>
+    <email>meteoalarm@geosphere.at</email>
+  </author>
+  <id>tag:meteoalarm.org,2021-02-19:EE</id>
+  <title>MeteoAlarm - Alerting Europe for Extreme Weather</title>
+  <updated>2026-12-16T14:05:37.271948Z</updated>
+  <entry>
+    <cap:polygon>59.0548,26.0264 59.0673,25.9133 59.1561,26.0109 59.1860,26.0064 59.1901,25.9387 59.2034,25.9410 59.1937,25.8766 59.2119,25.8414 59.1997,25.7954 59.2288,25.7625 59.2140,25.6963 59.2014,25.7059 59.2016,25.6455 59.2249,25.6395 59.2630,25.5364 59.2744,25.5820 59.2548,25.6409 59.2748,25.6551 59.2976,25.7732 59.2886,25.8885 59.2713,25.9136 59.2782,25.9551 59.3660,25.9282 59.4058,25.8837 59.4284,25.8967 59.4440,25.8450 59.5384,25.7941 59.5790,25.8737 59.6254,25.8668 59.6166,25.9112 59.5853,25.9101 59.5778,25.9491 59.5874,25.9767 59.6361,25.9634 59.6122,25.9992 59.6286,26.0586 59.5851,26.0999 59.5867,26.2655 59.5116,26.5070 59.5287,26.5830 59.5547,26.5909 59.5468,26.6478 59.4359,26.9611 59.3922,26.8935 59.3921,26.8191 59.4184,26.7601 59.4107,26.7283 59.3849,26.7562 59.3590,26.7023 59.3442,26.8189 59.2934,26.7419 59.2411,26.7592 59.2637,26.8460 59.2308,26.8444 59.2071,26.9309 59.1647,26.9528 59.1361,26.9327 59.1466,26.8992 59.1232,26.8174 59.0346,26.8217 58.9787,26.7833 58.9329,26.5567 58.9440,26.4890 58.8881,26.4502 58.8769,26.4119 58.8809,26.3657 58.9213,26.3384 58.8893,26.1576 58.9870,26.1386 59.0548,26.0264</cap:polygon>
+    <link title="Lääne-Viru county" href="https://meteoalarm.org?polygon=5fa127ad-450a-4063-9517-b48458279dfc,0,1,0" hreflang="en"/>
+    <cap:areaDesc>Lääne-Viru county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T10:58:55+00:00</cap:sent>
+    <cap:expires>2026-12-16T14:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T08:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216105855.10093</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/5fa127ad-450a-4063-9517-b48458279dfc"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:58:55Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/5fa127ad-450a-4063-9517-b48458279dfc?index_info=0&amp;index_area=1&amp;index_polygon=0</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Lääne-Viru county</title>
+    <updated>2026-12-16T10:58:55Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.0959,26.0577 58.1228,26.0599 58.0987,25.9265 58.1335,25.9076 58.1475,25.8499 58.1297,25.8632 58.1198,25.8301 58.1007,25.8578 58.0709,25.7434 58.0234,25.6911 58.0283,25.6093 57.9985,25.6328 57.9442,25.5804 57.9044,25.6790 57.9242,25.7375 57.8649,25.8203 57.8651,25.8761 57.8470,25.8881 57.8590,25.9986 57.8484,26.0565 57.7719,26.0204 57.7510,26.1362 57.7150,26.2057 57.6876,26.1792 57.6581,26.2396 57.5978,26.2737 57.5794,26.3279 57.5755,26.4681 57.5920,26.4889 57.5953,26.4517 57.6268,26.4996 57.6516,26.4434 57.6963,26.5067 57.7406,26.4516 57.7551,26.4967 57.8045,26.4150 57.8530,26.4391 57.8758,26.3709 57.9011,26.4157 57.9419,26.4136 57.9388,26.4862 57.9550,26.4987 57.9630,26.5788 58.0385,26.5942 58.0662,26.5700 58.1252,26.6247 58.1644,26.5490 58.1633,26.4938 58.1442,26.4138 58.1132,26.3993 58.1066,26.3342 58.0841,26.3389 58.0965,26.2909 58.0686,26.2455 58.0495,26.1279 58.0277,26.1119 58.0642,26.0536 58.0959,26.0577</cap:polygon>
+    <link title="Valga county" href="https://meteoalarm.org?polygon=5fa127ad-450a-4063-9517-b48458279dfc,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Valga county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T10:58:55+00:00</cap:sent>
+    <cap:expires>2026-12-16T14:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T08:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216105855.10093</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/5fa127ad-450a-4063-9517-b48458279dfc"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:58:55Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/5fa127ad-450a-4063-9517-b48458279dfc?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Valga county</title>
+    <updated>2026-12-16T10:58:55Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.9834,22.8726 58.9858,22.8864 58.9909,23.0513 58.9936,23.1455 58.9583,23.1693 58.9722,23.1887 58.9625,23.2202 58.9844,23.2205 58.9734,23.2857 58.9707,23.3247 58.9852,23.3295 58.9738,23.3740 59.0005,23.3761 59.0018,23.4268 59.0019,23.4267 59.0019,23.4271 58.9621,23.5470 59.0068,23.5747 59.0066,23.6153 58.9956,23.6495 58.9765,23.6646 58.9607,23.6570 58.9756,23.5860 58.9591,23.5973 58.9457,23.5599 58.9396,23.5293 58.9427,23.4252 58.9088,23.4161 58.9023,23.4542 58.8879,23.4408 58.8101,23.5359 58.8023,23.5120 58.8016,23.4918 58.7915,23.4519 58.7639,23.4450 58.7886,23.7257 58.7508,23.8024 58.7388,23.7812 58.7364,23.7555 58.7469,23.6585 58.7299,23.6631 58.7262,23.5918 58.7384,23.5244 58.7099,23.5773 58.7076,23.5142 58.6893,23.4894 58.5939,23.5399 58.5638,23.5035 58.5526,23.5519 58.5823,23.5817 58.5442,23.5760 58.5119,23.6544 58.5265,23.6862 58.4516,23.6838 58.4523,23.3232 58.4846,23.2895 58.5090,23.1558 58.5386,23.1267 58.5691,23.1660 58.5214,23.2351 58.5490,23.2588 58.5316,23.3056 58.5539,23.3230 58.5076,23.3656 58.5510,23.4060 58.6104,23.3451 58.6455,23.3531 58.6843,23.1954 58.6729,23.1412 58.6258,23.1442 58.6188,23.0663 58.5865,23.0849 58.5749,23.1599 58.5503,23.1381 58.6265,22.8748 58.6221,22.7878 58.5737,22.7508 58.6006,22.6927 58.5793,22.6395 58.6380,22.5614 58.6388,22.5601 58.6876,22.5601 58.6980,22.6669 58.8062,22.7331 58.8164,22.7581 58.8362,22.8647 58.8209,22.9161 58.8434,22.9181 58.8491,22.9644 58.8367,22.9991 58.8469,23.0201 58.8243,23.0252 58.8381,23.0690 58.9157,23.0029 58.9424,22.9415 58.9823,22.9422 58.9834,22.8726</cap:polygon>
+    <link title="Moonsund" href="https://meteoalarm.org?polygon=2075336e-91c5-47a8-8046-a431f620b920,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Moonsund</cap:areaDesc>
+    <cap:event>Wind Level 1</cap:event>
+    <cap:sent>2026-12-16T10:50:36+00:00</cap:sent>
+    <cap:expires>2026-12-17T10:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-17T05:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216105036.9987</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/2075336e-91c5-47a8-8046-a431f620b920"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:50:36Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/2075336e-91c5-47a8-8046-a431f620b920?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Wind Warning issued for Estonia - Moonsund</title>
+    <updated>2026-12-16T10:50:36Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.6124,25.9985 59.8155,26.0055 59.9000,26.1533 59.9377,26.4354 59.8222,26.6289 59.6624,26.8167 59.6185,27.0534 59.6524,27.3853 59.4746,28.0412 59.4066,27.9340 59.3950,27.8132 59.4176,27.7389 59.4144,27.5944 59.4464,27.3783 59.4359,26.9611 59.5464,26.6248 59.5116,26.5070 59.5823,26.2726 59.5851,26.0999 59.6183,26.0517 59.6124,25.9985</cap:polygon>
+    <link title="Eastern Gulf of Finland" href="https://meteoalarm.org?polygon=05f8f1c3-1a9f-478a-a3b7-c18763091c94,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Eastern Gulf of Finland</cap:areaDesc>
+    <cap:event>Wind Level 1</cap:event>
+    <cap:sent>2026-12-16T10:50:36+00:00</cap:sent>
+    <cap:expires>2026-12-17T15:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-17T08:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216105036.10152</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/05f8f1c3-1a9f-478a-a3b7-c18763091c94"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:50:36Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/05f8f1c3-1a9f-478a-a3b7-c18763091c94?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Wind Warning issued for Estonia - Eastern Gulf of Finland</title>
+    <updated>2026-12-16T10:50:36Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.4507,23.6798 58.4328,23.6834 58.4319,23.6830 58.3377,23.7509 58.3566,23.7695 58.3388,23.8272 58.3604,23.8362 58.3136,23.9026 58.3310,23.9118 58.3276,23.9500 58.2961,24.0021 58.3204,24.0113 58.2279,24.1185 58.2705,24.1725 58.2777,24.2686 58.3808,24.3105 58.3860,24.4389 58.3425,24.5704 58.2982,24.5834 58.2464,24.4687 58.1745,24.4529 58.1318,24.4832 58.1051,24.4570 58.0764,24.4817 57.8776,24.3561 57.9172,24.2611 57.8992,24.2095 57.8992,23.6011 57.7829,23.6485 57.6695,23.5823 57.5938,23.4060 57.5864,23.1808 57.7022,22.9992 57.9408,22.7075 57.9274,22.5836 57.7792,22.1433 57.7682,22.0594 57.7682,22.0594 57.9142,22.0429 57.9817,22.2009 58.0111,22.1845 58.0904,22.2492 58.1732,22.2555 58.2043,22.3008 58.2159,22.4252 58.2476,22.4749 58.2130,22.5081 58.2534,22.5426 58.2204,22.5475 58.2367,22.5869 58.2226,22.5981 58.2550,22.6214 58.2473,22.6546 58.2170,22.6449 58.2364,22.6624 58.2162,22.6956 58.2214,22.7489 58.2748,22.7042 58.2587,22.8221 58.2967,22.8438 58.3173,22.8568 58.2969,22.8906 58.3188,22.9269 58.3498,22.9711 58.3847,22.9527 58.3592,23.0069 58.3580,23.0399 58.3919,23.0458 58.3785,23.0886 58.4207,23.0645 58.4194,23.1285 58.4770,23.1579 58.4314,23.2162 58.4350,23.2578 58.4584,23.2244 58.4540,23.2968 58.4522,23.3230 58.4507,23.6798</cap:polygon>
+    <link title="Northern Gulf of Riga" href="https://meteoalarm.org?polygon=a56877f4-cb7f-4419-bbb9-b6fa1dc318a8,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Northern Gulf of Riga</cap:areaDesc>
+    <cap:event>Wind Level 1</cap:event>
+    <cap:sent>2026-12-16T10:50:36+00:00</cap:sent>
+    <cap:expires>2026-12-17T14:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-17T04:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216105036.9988</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/a56877f4-cb7f-4419-bbb9-b6fa1dc318a8"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:50:36Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/a56877f4-cb7f-4419-bbb9-b6fa1dc318a8?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Wind Warning issued for Estonia - Northern Gulf of Riga</title>
+    <updated>2026-12-16T10:50:36Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.4507,23.6798 58.4328,23.6834 58.4319,23.6830 58.3377,23.7509 58.3566,23.7695 58.3388,23.8272 58.3604,23.8362 58.3136,23.9026 58.3310,23.9118 58.3276,23.9500 58.2961,24.0021 58.3204,24.0113 58.2279,24.1185 58.2705,24.1725 58.2777,24.2686 58.3808,24.3105 58.3860,24.4389 58.3425,24.5704 58.2982,24.5834 58.2464,24.4687 58.1745,24.4529 58.1318,24.4832 58.1051,24.4570 58.0764,24.4817 57.8776,24.3561 57.9172,24.2611 57.8992,24.2095 57.8992,23.6011 57.7829,23.6485 57.6695,23.5823 57.5938,23.4060 57.5864,23.1808 57.7022,22.9992 57.9408,22.7075 57.9274,22.5836 57.7792,22.1433 57.7682,22.0594 57.7682,22.0594 57.9142,22.0429 57.9817,22.2009 58.0111,22.1845 58.0904,22.2492 58.1732,22.2555 58.2043,22.3008 58.2159,22.4252 58.2476,22.4749 58.2130,22.5081 58.2534,22.5426 58.2204,22.5475 58.2367,22.5869 58.2226,22.5981 58.2550,22.6214 58.2473,22.6546 58.2170,22.6449 58.2364,22.6624 58.2162,22.6956 58.2214,22.7489 58.2748,22.7042 58.2587,22.8221 58.2967,22.8438 58.3173,22.8568 58.2969,22.8906 58.3188,22.9269 58.3498,22.9711 58.3847,22.9527 58.3592,23.0069 58.3580,23.0399 58.3919,23.0458 58.3785,23.0886 58.4207,23.0645 58.4194,23.1285 58.4770,23.1579 58.4314,23.2162 58.4350,23.2578 58.4584,23.2244 58.4540,23.2968 58.4522,23.3230 58.4507,23.6798</cap:polygon>
+    <link title="Northern Gulf of Riga" href="https://meteoalarm.org?polygon=ac63a374-be07-427c-ad24-840f6edee786,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Northern Gulf of Riga</cap:areaDesc>
+    <cap:event>Wind Level 1</cap:event>
+    <cap:sent>2026-12-16T10:50:36+00:00</cap:sent>
+    <cap:expires>2026-12-16T20:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T14:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216105036.9990</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/ac63a374-be07-427c-ad24-840f6edee786"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:50:36Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/ac63a374-be07-427c-ad24-840f6edee786?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Wind Warning issued for Estonia - Northern Gulf of Riga</title>
+    <updated>2026-12-16T10:50:36Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.6124,25.9985 59.8155,26.0055 59.9000,26.1533 59.9377,26.4354 59.8222,26.6289 59.6624,26.8167 59.6185,27.0534 59.6524,27.3853 59.4746,28.0412 59.4066,27.9340 59.3950,27.8132 59.4176,27.7389 59.4144,27.5944 59.4464,27.3783 59.4359,26.9611 59.5464,26.6248 59.5116,26.5070 59.5823,26.2726 59.5851,26.0999 59.6183,26.0517 59.6124,25.9985</cap:polygon>
+    <link title="Eastern Gulf of Finland" href="https://meteoalarm.org?polygon=0fe7c976-a79b-42ff-8300-089665019e17,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Eastern Gulf of Finland</cap:areaDesc>
+    <cap:event>Wind Level 1</cap:event>
+    <cap:sent>2026-12-16T10:50:36+00:00</cap:sent>
+    <cap:expires>2026-12-16T22:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T18:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216105036.10151</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/0fe7c976-a79b-42ff-8300-089665019e17"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:50:36Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/0fe7c976-a79b-42ff-8300-089665019e17?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Wind Warning issued for Estonia - Eastern Gulf of Finland</title>
+    <updated>2026-12-16T10:50:36Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.9909,23.0513 58.9858,22.8864 58.9834,22.8726 58.9981,22.8504 59.3382,22.8386 59.4833,23.1917 59.4817,23.5217 59.7033,24.4817 59.8267,25.5783 59.8155,26.0055 59.6124,25.9985 59.6361,25.9634 59.5874,25.9767 59.5781,25.9311 59.6166,25.9112 59.6254,25.8668 59.5733,25.8692 59.5686,25.7859 59.6208,25.7848 59.6712,25.6948 59.6542,25.6705 59.5798,25.7076 59.5645,25.6581 59.6143,25.5693 59.6152,25.5250 59.6476,25.4971 59.6038,25.4932 59.5475,25.5534 59.5228,25.5399 59.5187,25.4643 59.4894,25.4144 59.4977,25.3187 59.5287,25.2699 59.5024,25.2122 59.5406,25.1339 59.5027,25.1773 59.4768,25.1507 59.5063,25.0862 59.4944,24.9329 59.5486,24.8866 59.5719,24.7962 59.5289,24.7935 59.4871,24.8376 59.4442,24.7865 59.4484,24.7467 59.4554,24.7006 59.4731,24.7287 59.4858,24.7079 59.4655,24.6905 59.4694,24.6459 59.4491,24.6834 59.4289,24.6643 59.4619,24.5743 59.4376,24.5419 59.4697,24.4602 59.4733,24.3597 59.4260,24.3425 59.3942,24.2330 59.3974,24.1790 59.3769,24.2320 59.3445,24.2408 59.3889,24.0371 59.3541,24.0368 59.3091,24.1167 59.2706,24.0915 59.2912,24.0326 59.2699,23.8834 59.2894,23.8233 59.2737,23.7315 59.2515,23.7449 59.2301,23.7091 59.2476,23.6604 59.2145,23.5588 59.2293,23.5076 59.1906,23.4849 59.0902,23.5418 59.0777,23.4346 59.0287,23.4496 59.0256,23.4042 59.0019,23.4271 59.0019,23.4271 59.0019,23.4267 59.0018,23.4268 59.0005,23.3761 59.0360,23.3309 59.0188,23.2685 59.0532,23.1892 59.0277,23.1169 58.9936,23.1455 58.9909,23.0513</cap:polygon>
+    <link title="Western Gulf of Finland" href="https://meteoalarm.org?polygon=b049d512-362e-4834-a562-6760301a6ee1,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Western Gulf of Finland</cap:areaDesc>
+    <cap:event>Wind Level 1</cap:event>
+    <cap:sent>2026-12-16T10:50:36+00:00</cap:sent>
+    <cap:expires>2026-12-17T12:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-17T04:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216105036.10150</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/b049d512-362e-4834-a562-6760301a6ee1"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:50:36Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/b049d512-362e-4834-a562-6760301a6ee1?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Wind Warning issued for Estonia - Western Gulf of Finland</title>
+    <updated>2026-12-16T10:50:36Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.9909,23.0513 58.9858,22.8864 58.9834,22.8726 58.9981,22.8504 59.3382,22.8386 59.4833,23.1917 59.4817,23.5217 59.7033,24.4817 59.8267,25.5783 59.8155,26.0055 59.6124,25.9985 59.6361,25.9634 59.5874,25.9767 59.5781,25.9311 59.6166,25.9112 59.6254,25.8668 59.5733,25.8692 59.5686,25.7859 59.6208,25.7848 59.6712,25.6948 59.6542,25.6705 59.5798,25.7076 59.5645,25.6581 59.6143,25.5693 59.6152,25.5250 59.6476,25.4971 59.6038,25.4932 59.5475,25.5534 59.5228,25.5399 59.5187,25.4643 59.4894,25.4144 59.4977,25.3187 59.5287,25.2699 59.5024,25.2122 59.5406,25.1339 59.5027,25.1773 59.4768,25.1507 59.5063,25.0862 59.4944,24.9329 59.5486,24.8866 59.5719,24.7962 59.5289,24.7935 59.4871,24.8376 59.4442,24.7865 59.4484,24.7467 59.4554,24.7006 59.4731,24.7287 59.4858,24.7079 59.4655,24.6905 59.4694,24.6459 59.4491,24.6834 59.4289,24.6643 59.4619,24.5743 59.4376,24.5419 59.4697,24.4602 59.4733,24.3597 59.4260,24.3425 59.3942,24.2330 59.3974,24.1790 59.3769,24.2320 59.3445,24.2408 59.3889,24.0371 59.3541,24.0368 59.3091,24.1167 59.2706,24.0915 59.2912,24.0326 59.2699,23.8834 59.2894,23.8233 59.2737,23.7315 59.2515,23.7449 59.2301,23.7091 59.2476,23.6604 59.2145,23.5588 59.2293,23.5076 59.1906,23.4849 59.0902,23.5418 59.0777,23.4346 59.0287,23.4496 59.0256,23.4042 59.0019,23.4271 59.0019,23.4271 59.0019,23.4267 59.0018,23.4268 59.0005,23.3761 59.0360,23.3309 59.0188,23.2685 59.0532,23.1892 59.0277,23.1169 58.9936,23.1455 58.9909,23.0513</cap:polygon>
+    <link title="Western Gulf of Finland" href="https://meteoalarm.org?polygon=a051f704-aa4e-45fb-ab35-cf69b6cc84ea,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Western Gulf of Finland</cap:areaDesc>
+    <cap:event>Wind Level 1</cap:event>
+    <cap:sent>2026-12-16T10:50:36+00:00</cap:sent>
+    <cap:expires>2026-12-16T19:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T13:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216105036.10149</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/a051f704-aa4e-45fb-ab35-cf69b6cc84ea"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:50:36Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/a051f704-aa4e-45fb-ab35-cf69b6cc84ea?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Wind Warning issued for Estonia - Western Gulf of Finland</title>
+    <updated>2026-12-16T10:50:36Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.7293,25.0644 58.7607,25.0449 58.7870,25.0743 58.8085,25.0461 58.8310,25.0865 58.8470,25.0624 58.8534,25.0900 58.9198,25.0790 58.9407,25.1456 58.9025,25.2431 58.9216,25.3033 58.9783,25.2875 58.9945,25.3340 59.0362,25.2009 59.0842,25.2024 59.1041,25.0601 59.1418,25.0137 59.1554,24.9248 59.2274,24.9108 59.2216,24.7935 59.1965,24.7900 59.2233,24.7216 59.2116,24.7147 59.2191,24.6458 59.1885,24.5969 59.1915,24.5682 59.1413,24.5780 59.1354,24.5401 59.0942,24.5714 59.0922,24.3545 59.0572,24.3719 59.0546,24.3255 59.0015,24.2969 59.0247,24.2730 59.0167,24.2290 59.0344,24.2005 59.0258,24.1511 58.9687,24.0708 58.8429,24.1926 58.8307,24.1358 58.8047,24.1237 58.7884,24.1657 58.7524,24.0760 58.7546,24.1523 58.7373,24.1672 58.6997,24.1312 58.6751,24.1859 58.6842,24.2341 58.6555,24.3845 58.7388,24.5385 58.7217,24.5808 58.7045,24.5675 58.7247,24.6581 58.7503,24.6904 58.7318,24.8018 58.7570,24.8625 58.7330,24.9193 58.6613,24.9313 58.7100,24.9910 58.7110,25.0501 58.7293,25.0644</cap:polygon>
+    <link title="Rapla county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,12,0" hreflang="en"/>
+    <cap:areaDesc>Rapla county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=12&amp;index_polygon=0</id>
+    <title>Yellow Fog Warning issued for Estonia - Rapla county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.0346,26.8217 58.9787,26.7833 58.9329,26.5567 58.9440,26.4890 58.8881,26.4502 58.8769,26.4119 58.8809,26.3657 58.9213,26.3384 58.9210,26.3122 58.8986,26.2688 58.8778,26.1274 58.8364,26.1262 58.8175,25.9738 58.7660,25.9695 58.7512,25.9294 58.7729,25.8801 58.7155,25.7959 58.6521,25.7687 58.6298,25.7984 58.6049,25.7594 58.5886,25.9572 58.5559,25.9670 58.5563,26.0218 58.5224,26.0239 58.4709,26.1444 58.4992,26.1672 58.4877,26.2222 58.5355,26.3411 58.5072,26.4024 58.5401,26.4358 58.5794,26.3854 58.6091,26.4210 58.5867,26.4628 58.6020,26.4748 58.5823,26.5829 58.6032,26.6366 58.5920,26.6662 58.6221,26.6486 58.6489,26.7277 58.6301,26.8917 58.6811,26.9276 58.6833,26.9640 58.7465,26.9126 58.7697,26.9517 58.7614,27.0567 58.8040,26.9535 58.8907,26.9677 58.9723,27.1436 59.0100,27.0893 59.0162,26.9740 59.0708,26.9184 59.0346,26.8217</cap:polygon>
+    <link title="Jõgeva county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,11,0" hreflang="en"/>
+    <cap:areaDesc>Jõgeva county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=11&amp;index_polygon=0</id>
+    <title>Yellow Fog Warning issued for Estonia - Jõgeva county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.8340,23.4399 58.8151,23.4764 58.8125,23.4509 58.8340,23.4399</cap:polygon>
+    <link title="Lääne county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,10,2" hreflang="en"/>
+    <cap:areaDesc>Lääne county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=10&amp;index_polygon=2</id>
+    <title>Yellow Fog Warning issued for Estonia - Lääne county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.2376,23.7308 59.2063,23.7326 59.2066,23.7826 59.1741,23.7832 59.1753,23.8330 59.1296,23.9105 59.1350,24.0501 59.1152,24.1217 59.0878,24.1050 59.0549,24.1666 59.0396,24.1367 59.0243,24.1666 58.9687,24.0708 58.8429,24.1926 58.8307,24.1358 58.8047,24.1237 58.7884,24.1657 58.7608,24.0599 58.7365,24.0746 58.7159,24.0262 58.7512,23.9631 58.7735,23.8662 58.7687,23.7512 58.7886,23.7257 58.7639,23.4450 58.7915,23.4519 58.8016,23.4918 58.8217,23.4802 58.8023,23.5120 58.8101,23.5359 58.8879,23.4408 58.9023,23.4542 58.9059,23.4185 58.9427,23.4252 58.9396,23.5293 58.9632,23.5178 58.9457,23.5599 58.9591,23.5973 58.9756,23.5860 58.9607,23.6570 58.9718,23.6642 59.0066,23.6153 58.9785,23.6251 59.0068,23.5747 58.9621,23.5470 58.9825,23.5070 58.9777,23.4704 59.0256,23.4042 59.0287,23.4496 59.0777,23.4346 59.0902,23.5418 59.2098,23.4914 59.2293,23.5076 59.2145,23.5588 59.2476,23.6604 59.2294,23.6936 59.2376,23.7308</cap:polygon>
+    <link title="Lääne county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,10,1" hreflang="en"/>
+    <cap:areaDesc>Lääne county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=10&amp;index_polygon=1</id>
+    <title>Yellow Fog Warning issued for Estonia - Lääne county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.9731,23.2585 58.9844,23.2204 58.9625,23.2202 58.9722,23.1887 58.9599,23.1656 58.9831,23.1694 59.0117,23.1192 59.0398,23.1290 59.0532,23.1892 59.0188,23.2687 59.0359,23.3309 58.9923,23.3877 58.9742,23.3750 58.9852,23.3295 58.9707,23.3247 58.9736,23.2859 58.9542,23.3050 58.9731,23.2585</cap:polygon>
+    <link title="Lääne county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,10,0" hreflang="en"/>
+    <cap:areaDesc>Lääne county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=10&amp;index_polygon=0</id>
+    <title>Yellow Fog Warning issued for Estonia - Lääne county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.2327,27.8930 58.9914,27.7378 59.0073,27.4415 58.9723,27.1436 59.0100,27.0893 59.0162,26.9740 59.0708,26.9184 59.0393,26.8073 59.1232,26.8174 59.1466,26.8992 59.1361,26.9327 59.1813,26.9483 59.2138,26.9188 59.2308,26.8444 59.2637,26.8460 59.2395,26.7612 59.2934,26.7419 59.3442,26.8189 59.3590,26.7023 59.3849,26.7562 59.4107,26.7283 59.4184,26.7601 59.3921,26.8191 59.3922,26.8935 59.4359,26.9611 59.4464,27.3783 59.4144,27.5944 59.4230,27.7431 59.3975,27.7753 59.4016,27.9138 59.4702,28.0398 59.3706,28.2089 59.3385,28.1282 59.3018,28.1196 59.2873,27.9889 59.2327,27.8930</cap:polygon>
+    <link title="Ida-Viru county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,9,0" hreflang="en"/>
+    <cap:areaDesc>Ida-Viru county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=9&amp;index_polygon=0</id>
+    <title>Yellow Fog Warning issued for Estonia - Ida-Viru county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.6791,25.7338 58.6831,25.7703 58.7729,25.8801 58.7512,25.9294 58.7660,25.9695 58.8175,25.9738 58.8393,26.1333 58.8633,26.1164 58.8851,26.1616 58.9505,26.1633 59.0450,26.0488 59.0673,25.9133 59.1561,26.0109 59.1860,26.0064 59.1901,25.9387 59.2034,25.9410 59.1937,25.8766 59.2119,25.8414 59.1997,25.7954 59.2288,25.7625 59.2140,25.6963 59.2014,25.7059 59.2016,25.6455 59.2249,25.6395 59.2683,25.4704 59.2127,25.5318 59.1428,25.4499 59.1132,25.4439 59.1001,25.4871 59.0681,25.4599 59.0929,25.4158 59.0812,25.3932 59.0194,25.3976 58.9783,25.2875 58.9216,25.3033 58.9025,25.2431 58.9416,25.1185 58.9198,25.0790 58.8534,25.0900 58.8470,25.0624 58.8310,25.0865 58.8148,25.0477 58.7870,25.0743 58.7575,25.0445 58.7249,25.0786 58.7226,25.2504 58.7071,25.3065 58.6282,25.2471 58.6065,25.3540 58.6071,25.4601 58.6791,25.7338</cap:polygon>
+    <link title="Järva county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,8,0" hreflang="en"/>
+    <cap:areaDesc>Järva county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=8&amp;index_polygon=0</id>
+    <title>Yellow Fog Warning issued for Estonia - Järva county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.1010,27.5546 58.1038,27.5294 58.1886,27.4811 58.2379,27.4775 58.2904,27.4127 58.3061,27.4322 58.3539,27.4050 58.3655,27.4383 58.4080,27.2967 58.3893,27.2849 58.3752,27.3297 58.3273,27.3653 58.2515,27.3450 58.2403,27.3115 58.2683,27.1414 58.2481,27.1265 58.2453,27.0861 58.2631,27.0462 58.2289,27.0247 58.2252,26.9835 58.2424,26.9594 58.2269,26.9195 58.2486,26.9024 58.1797,26.8246 58.1660,26.7380 58.1912,26.7332 58.1829,26.6588 58.1471,26.6736 58.1187,26.6093 58.0662,26.5700 58.0385,26.5942 57.9558,26.5681 57.9283,26.6248 57.9419,26.7114 57.9156,26.8104 57.9176,26.8981 57.9404,26.9708 57.9158,26.9881 57.9064,27.0870 57.9351,27.0541 57.9572,27.1160 57.9238,27.1598 57.8975,27.2964 57.9166,27.3000 57.9107,27.3730 57.9598,27.3875 57.9685,27.4532 58.0247,27.4552 58.0277,27.4966 58.0480,27.4841 58.1010,27.5546</cap:polygon>
+    <link title="Põlva county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,7,0" hreflang="en"/>
+    <cap:areaDesc>Põlva county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=7&amp;index_polygon=0</id>
+    <title>Yellow Fog Warning issued for Estonia - Põlva county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.1566,24.0019 58.1415,24.0230 58.0955,23.9716 58.1495,23.9636 58.1566,24.0019</cap:polygon>
+    <link title="Pärnu county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,6,1" hreflang="en"/>
+    <cap:areaDesc>Pärnu county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=6&amp;index_polygon=1</id>
+    <title>Yellow Fog Warning issued for Estonia - Pärnu county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.3478,23.8535 58.3596,23.8330 58.3380,23.8166 58.3566,23.7695 58.3334,23.7617 58.3492,23.7382 58.4293,23.6754 58.5265,23.6862 58.5119,23.6544 58.5442,23.5760 58.5823,23.5817 58.5526,23.5519 58.5671,23.5008 58.5939,23.5399 58.6893,23.4894 58.7076,23.5142 58.7099,23.5773 58.7384,23.5244 58.7262,23.5918 58.7299,23.6631 58.7485,23.6786 58.7391,23.7888 58.7508,23.8024 58.7687,23.7512 58.7735,23.8662 58.7159,24.0262 58.7365,24.0746 58.7621,24.0784 58.7454,24.0941 58.7546,24.1523 58.7373,24.1672 58.6997,24.1312 58.6751,24.1859 58.6842,24.2341 58.6555,24.3845 58.7388,24.5385 58.7217,24.5808 58.7045,24.5675 58.7063,24.5942 58.7503,24.6904 58.7325,24.7700 58.7570,24.8625 58.7434,24.9021 58.6613,24.9313 58.7100,24.9910 58.7110,25.0501 58.7293,25.0644 58.7071,25.3065 58.6328,25.2587 58.6190,25.2141 58.5727,25.2466 58.5687,25.1934 58.5359,25.1755 58.4844,25.0109 58.3431,24.9719 58.3228,24.9805 58.3190,25.1398 58.2856,25.1759 58.2775,25.2630 58.2004,25.2534 58.1944,25.1581 58.1485,25.1449 58.1701,25.1162 58.1147,25.1281 58.1209,25.0577 58.1031,25.0644 58.0916,25.0247 58.0402,25.0463 58.0178,25.0204 57.9719,24.8323 57.9905,24.8083 57.9820,24.7421 57.9649,24.7435 57.9464,24.6921 57.9591,24.6444 57.9435,24.6167 57.9621,24.5851 57.9250,24.4623 57.8801,24.4599 57.8645,24.4113 57.8759,24.3536 58.0764,24.4817 58.1051,24.4570 58.1318,24.4832 58.1745,24.4529 58.2464,24.4687 58.2982,24.5834 58.3425,24.5704 58.3860,24.4389 58.3808,24.3105 58.2758,24.2703 58.2705,24.1725 58.2279,24.1185 58.3204,24.0113 58.2961,24.0021 58.3276,23.9500 58.3310,23.9118 58.3136,23.9026 58.3478,23.8535</cap:polygon>
+    <link title="Pärnu county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,6,0" hreflang="en"/>
+    <cap:areaDesc>Pärnu county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=6&amp;index_polygon=0</id>
+    <title>Yellow Fog Warning issued for Estonia - Pärnu county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.6282,25.2471 58.6086,25.2123 58.5727,25.2466 58.5687,25.1934 58.5359,25.1755 58.4844,25.0109 58.3431,24.9719 58.3228,24.9805 58.3190,25.1398 58.2856,25.1759 58.2775,25.2630 58.2004,25.2534 58.1944,25.1581 58.1542,25.1518 58.1484,25.1337 58.1744,25.1246 58.1492,25.1058 58.1147,25.1281 58.1209,25.0577 58.1031,25.0644 58.0736,25.0146 58.0402,25.0463 58.0778,25.1058 58.0856,25.1994 58.0156,25.2303 57.9896,25.2828 58.0343,25.3037 58.0601,25.2649 58.0815,25.2957 58.0314,25.3639 58.0171,25.4486 58.0052,25.4668 57.9959,25.4430 57.9748,25.4859 57.9802,25.5196 57.9604,25.5570 57.9740,25.5747 57.9559,25.5920 57.9985,25.6328 58.0283,25.6093 58.0234,25.6911 58.0709,25.7434 58.1007,25.8578 58.1198,25.8301 58.1297,25.8632 58.1475,25.8499 58.1335,25.9076 58.0987,25.9265 58.1228,26.0599 58.1776,26.0442 58.1925,26.0020 58.3223,25.9121 58.3484,25.9642 58.4037,25.9864 58.4069,26.0608 58.3814,26.1283 58.4129,26.1911 58.4702,26.1520 58.5224,26.0239 58.5563,26.0218 58.5559,25.9670 58.5886,25.9572 58.6049,25.7594 58.6298,25.7984 58.6521,25.7687 58.6897,25.7784 58.6701,25.6612 58.6525,25.6499 58.6216,25.5314 58.6335,25.5146 58.6071,25.4601 58.6065,25.3540 58.6282,25.2471</cap:polygon>
+    <link title="Viljandi county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,5,0" hreflang="en"/>
+    <cap:areaDesc>Viljandi county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=5&amp;index_polygon=0</id>
+    <title>Yellow Fog Warning issued for Estonia - Viljandi county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.6280,24.9876 59.6467,24.9682 59.6120,25.0409 59.6080,24.9854 59.6280,24.9876</cap:polygon>
+    <link title="Harju county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,4,4" hreflang="en"/>
+    <cap:areaDesc>Harju county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=4&amp;index_polygon=4</id>
+    <title>Yellow Fog Warning issued for Estonia - Harju county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.6063,24.5100 59.5386,24.5586 59.5692,24.4754 59.6063,24.5100</cap:polygon>
+    <link title="Harju county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,4,3" hreflang="en"/>
+    <cap:areaDesc>Harju county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=4&amp;index_polygon=3</id>
+    <title>Yellow Fog Warning issued for Estonia - Harju county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.3626,23.9569 59.3486,23.9978 59.3136,24.0079 59.3461,23.9307 59.3626,23.9569</cap:polygon>
+    <link title="Harju county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,4,2" hreflang="en"/>
+    <cap:areaDesc>Harju county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=4&amp;index_polygon=2</id>
+    <title>Yellow Fog Warning issued for Estonia - Harju county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.3035,23.9299 59.3492,23.8622 59.3396,23.9470 59.3407,23.9122 59.3224,23.9461 59.3035,23.9299</cap:polygon>
+    <link title="Harju county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,4,1" hreflang="en"/>
+    <cap:areaDesc>Harju county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=4&amp;index_polygon=1</id>
+    <title>Yellow Fog Warning issued for Estonia - Harju county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.2194,24.6649 59.1915,24.5682 59.1413,24.5780 59.1354,24.5401 59.0942,24.5714 59.0922,24.3545 59.0572,24.3719 59.0546,24.3255 59.0001,24.2918 59.0247,24.2730 59.0167,24.2290 59.0344,24.2005 59.0205,24.1708 59.0396,24.1367 59.0549,24.1666 59.0878,24.1050 59.1152,24.1217 59.1350,24.0501 59.1296,23.9105 59.1753,23.8330 59.1741,23.7832 59.2066,23.7826 59.2063,23.7326 59.2737,23.7315 59.2894,23.8233 59.2707,23.9442 59.2912,24.0326 59.2706,24.0915 59.3091,24.1167 59.3541,24.0368 59.3889,24.0371 59.3445,24.2408 59.3687,24.2401 59.3974,24.1790 59.3942,24.2330 59.4260,24.3425 59.4733,24.3597 59.4697,24.4602 59.4376,24.5419 59.4619,24.5743 59.4289,24.6643 59.4491,24.6834 59.4694,24.6459 59.4655,24.6905 59.4858,24.7079 59.4731,24.7287 59.4554,24.7006 59.4434,24.7903 59.4871,24.8376 59.5289,24.7935 59.5719,24.7962 59.5486,24.8866 59.5001,24.9152 59.4900,24.9656 59.5084,24.9960 59.5063,25.0862 59.4768,25.1507 59.5027,25.1773 59.5414,25.1456 59.5024,25.2122 59.5287,25.2699 59.4977,25.3187 59.4908,25.4337 59.5162,25.4582 59.5184,25.5230 59.5413,25.5553 59.6038,25.4932 59.6476,25.4971 59.6152,25.5250 59.6143,25.5693 59.5637,25.6708 59.6017,25.7133 59.6605,25.6776 59.6694,25.7107 59.6394,25.7669 59.5724,25.7762 59.5560,25.8420 59.5244,25.7991 59.4440,25.8450 59.4284,25.8967 59.4058,25.8837 59.3660,25.9282 59.2782,25.9551 59.2713,25.9136 59.2886,25.8885 59.2976,25.7732 59.2748,25.6551 59.2548,25.6409 59.2744,25.5820 59.2683,25.4704 59.2127,25.5318 59.1428,25.4499 59.1132,25.4439 59.1001,25.4871 59.0681,25.4599 59.0929,25.4158 59.0812,25.3932 59.0282,25.4048 59.0071,25.3754 58.9974,25.2936 59.0233,25.2697 59.0362,25.2009 59.0842,25.2024 59.1041,25.0601 59.1418,25.0137 59.1554,24.9248 59.2274,24.9108 59.2216,24.7935 59.1965,24.7900 59.2227,24.7250 59.2194,24.6649</cap:polygon>
+    <link title="Harju county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,4,0" hreflang="en"/>
+    <cap:areaDesc>Harju county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=4&amp;index_polygon=0</id>
+    <title>Yellow Fog Warning issued for Estonia - Harju county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.0548,26.0264 59.0673,25.9133 59.1561,26.0109 59.1860,26.0064 59.1901,25.9387 59.2034,25.9410 59.1937,25.8766 59.2119,25.8414 59.1997,25.7954 59.2288,25.7625 59.2140,25.6963 59.2014,25.7059 59.2016,25.6455 59.2249,25.6395 59.2630,25.5364 59.2744,25.5820 59.2548,25.6409 59.2748,25.6551 59.2976,25.7732 59.2886,25.8885 59.2713,25.9136 59.2782,25.9551 59.3660,25.9282 59.4058,25.8837 59.4284,25.8967 59.4440,25.8450 59.5384,25.7941 59.5790,25.8737 59.6254,25.8668 59.6166,25.9112 59.5853,25.9101 59.5778,25.9491 59.5874,25.9767 59.6361,25.9634 59.6122,25.9992 59.6286,26.0586 59.5851,26.0999 59.5867,26.2655 59.5116,26.5070 59.5287,26.5830 59.5547,26.5909 59.5468,26.6478 59.4359,26.9611 59.3922,26.8935 59.3921,26.8191 59.4184,26.7601 59.4107,26.7283 59.3849,26.7562 59.3590,26.7023 59.3442,26.8189 59.2934,26.7419 59.2411,26.7592 59.2637,26.8460 59.2308,26.8444 59.2071,26.9309 59.1647,26.9528 59.1361,26.9327 59.1466,26.8992 59.1232,26.8174 59.0346,26.8217 58.9787,26.7833 58.9329,26.5567 58.9440,26.4890 58.8881,26.4502 58.8769,26.4119 58.8809,26.3657 58.9213,26.3384 58.8893,26.1576 58.9870,26.1386 59.0548,26.0264</cap:polygon>
+    <link title="Lääne-Viru county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,3,0" hreflang="en"/>
+    <cap:areaDesc>Lääne-Viru county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=3&amp;index_polygon=0</id>
+    <title>Yellow Fog Warning issued for Estonia - Lääne-Viru county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.0959,26.0577 58.1228,26.0599 58.0987,25.9265 58.1335,25.9076 58.1475,25.8499 58.1297,25.8632 58.1198,25.8301 58.1007,25.8578 58.0709,25.7434 58.0234,25.6911 58.0283,25.6093 57.9985,25.6328 57.9442,25.5804 57.9044,25.6790 57.9242,25.7375 57.8649,25.8203 57.8651,25.8761 57.8470,25.8881 57.8590,25.9986 57.8484,26.0565 57.7719,26.0204 57.7510,26.1362 57.7150,26.2057 57.6876,26.1792 57.6581,26.2396 57.5978,26.2737 57.5794,26.3279 57.5755,26.4681 57.5920,26.4889 57.5953,26.4517 57.6268,26.4996 57.6516,26.4434 57.6963,26.5067 57.7406,26.4516 57.7551,26.4967 57.8045,26.4150 57.8530,26.4391 57.8758,26.3709 57.9011,26.4157 57.9419,26.4136 57.9388,26.4862 57.9550,26.4987 57.9630,26.5788 58.0385,26.5942 58.0662,26.5700 58.1252,26.6247 58.1644,26.5490 58.1633,26.4938 58.1442,26.4138 58.1132,26.3993 58.1066,26.3342 58.0841,26.3389 58.0965,26.2909 58.0686,26.2455 58.0495,26.1279 58.0277,26.1119 58.0642,26.0536 58.0959,26.0577</cap:polygon>
+    <link title="Valga county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,2,0" hreflang="en"/>
+    <cap:areaDesc>Valga county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=2&amp;index_polygon=0</id>
+    <title>Yellow Fog Warning issued for Estonia - Valga county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>57.8406,27.6207 57.8353,27.6867 57.8485,27.7083 57.8277,27.7409 57.8335,27.7763 57.8906,27.8190 57.9075,27.6949 57.9200,27.7182 57.9237,27.6789 57.9553,27.6564 57.9600,27.6845 57.9986,27.6975 58.0161,27.6573 57.9792,27.6143 57.9509,27.6271 58.0310,27.5852 58.0778,27.6075 58.1009,27.5668 58.0480,27.4841 58.0277,27.4966 58.0247,27.4552 57.9685,27.4532 57.9598,27.3875 57.9107,27.3730 57.9166,27.3000 57.8975,27.2964 57.9238,27.1598 57.9572,27.1160 57.9351,27.0541 57.9064,27.0870 57.9158,26.9881 57.9404,26.9708 57.9176,26.8981 57.9156,26.8104 57.9419,26.7114 57.9283,26.6248 57.9568,26.5617 57.9419,26.4136 57.9011,26.4157 57.8758,26.3709 57.8530,26.4391 57.8045,26.4150 57.7551,26.4967 57.7360,26.4521 57.6963,26.5067 57.6516,26.4434 57.6268,26.4996 57.5953,26.4517 57.5920,26.4889 57.5755,26.4681 57.5245,26.4999 57.5139,26.5574 57.5399,26.5849 57.5093,26.6166 57.5667,26.6759 57.5693,26.7308 57.5877,26.7378 57.5600,26.7766 57.5806,26.7785 57.5920,26.8617 57.6159,26.8645 57.6333,26.9263 57.6028,26.9456 57.6045,27.0314 57.5852,27.0336 57.5657,27.1021 57.5508,27.2580 57.5177,27.3506 57.5800,27.3175 57.6126,27.4048 57.6859,27.3893 57.7174,27.4470 57.7094,27.5256 57.7333,27.5455 57.7889,27.4943 57.7942,27.5362 57.8337,27.5498 57.8406,27.6207</cap:polygon>
+    <link title="Võru county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,1,0" hreflang="en"/>
+    <cap:areaDesc>Võru county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=1&amp;index_polygon=0</id>
+    <title>Yellow Fog Warning issued for Estonia - Võru county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.3607,27.4935 58.3805,27.4628 58.3883,27.5218 58.3648,27.5305 58.3607,27.4935</cap:polygon>
+    <link title="Tartu county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,0,1" hreflang="en"/>
+    <cap:areaDesc>Tartu county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=0&amp;index_polygon=1</id>
+    <title>Yellow Fog Warning issued for Estonia - Tartu county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.4065,27.2523 58.3752,27.3297 58.3273,27.3653 58.2515,27.3450 58.2403,27.3115 58.2683,27.1414 58.2481,27.1265 58.2453,27.0861 58.2631,27.0462 58.2383,27.0426 58.2252,26.9835 58.2424,26.9594 58.2269,26.9195 58.2486,26.9024 58.1797,26.8246 58.1660,26.7380 58.1912,26.7332 58.1829,26.6588 58.1264,26.6577 58.1254,26.6029 58.1644,26.5490 58.1633,26.4938 58.1442,26.4138 58.1132,26.3993 58.1066,26.3342 58.0841,26.3389 58.0965,26.2909 58.0686,26.2455 58.0495,26.1279 58.0287,26.1289 58.0642,26.0536 58.0913,26.0519 58.1173,26.0990 58.1668,26.0780 58.2441,26.1425 58.3490,26.1638 58.3807,26.1293 58.4129,26.1911 58.4946,26.1570 58.4877,26.2222 58.5355,26.3411 58.5072,26.4024 58.5401,26.4358 58.5794,26.3854 58.6091,26.4210 58.5867,26.4628 58.6020,26.4748 58.5823,26.5829 58.6032,26.6366 58.5920,26.6662 58.6221,26.6486 58.6489,26.7277 58.6301,26.8917 58.6811,26.9276 58.6833,26.9640 58.7436,26.9100 58.7697,26.9517 58.7614,27.0567 58.6932,27.1579 58.5133,27.2433 58.4065,27.2523</cap:polygon>
+    <link title="Tartu county" href="https://meteoalarm.org?polygon=c9511e55-6b67-45ac-8220-4797a135ae23,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Tartu county</cap:areaDesc>
+    <cap:event>Fog Level 1</cap:event>
+    <cap:sent>2026-12-16T10:10:28+00:00</cap:sent>
+    <cap:expires>2026-12-17T08:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T17:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T10:10:28Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c9511e55-6b67-45ac-8220-4797a135ae23?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Fog Warning issued for Estonia - Tartu county</title>
+    <updated>2026-12-16T10:10:28Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>57.9142,22.0429 57.7682,22.0594 57.7682,22.0594 57.7494,21.9161 57.7867,21.7167 57.8950,21.6133 58.2890,21.3870 58.5666,21.4320 58.6411,21.5044 58.6883,21.6067 58.8317,21.6967 58.9183,21.6517 59.0567,21.8500 59.2450,22.3083 59.2917,22.5195 59.2917,22.7333 59.3382,22.8386 58.9981,22.8504 59.0057,22.7178 59.0729,22.6963 59.0933,22.5830 59.0314,22.5713 59.0278,22.4793 58.9993,22.4943 58.9937,22.4365 58.9624,22.4713 58.9686,22.4133 58.9374,22.3956 58.9413,22.0431 58.9213,22.0488 58.9071,22.1354 58.8817,22.1735 58.8902,22.3961 58.8408,22.4551 58.8106,22.4580 58.8068,22.4336 58.7719,22.4795 58.7512,22.4621 58.7326,22.5031 58.7157,22.4663 58.6876,22.5601 58.6388,22.5601 58.6380,22.5614 58.6404,22.5364 58.5808,22.4730 58.5703,22.2874 58.5297,22.2824 58.5398,22.3016 58.5200,22.3152 58.4858,22.2849 58.4898,22.2444 58.5356,22.2394 58.5462,22.2038 58.5135,22.2007 58.4820,22.1183 58.4171,22.1057 58.4190,22.0773 58.5056,22.0086 58.5169,21.9172 58.4890,21.9230 58.4789,21.8943 58.5015,21.8380 58.4821,21.8340 58.4690,21.9032 58.4048,21.9527 58.3658,22.0228 58.3684,21.9799 58.3361,21.9841 58.3566,21.9369 58.3080,21.9454 58.3530,21.8614 58.3074,21.9091 58.2962,21.8955 58.3103,21.8345 58.2799,21.8310 58.2239,21.9973 58.2492,22.0015 58.1773,22.0636 58.1590,22.2084 58.1397,22.2239 58.0658,22.1677 58.0879,22.1042 57.9827,22.0197 57.9769,21.9789 57.9469,21.9827 57.9142,22.0429</cap:polygon>
+    <link title="Northern Baltic Sea" href="https://meteoalarm.org?polygon=8c877a75-39d3-4a5d-8b80-9f7422e42bb7,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Northern Baltic Sea</cap:areaDesc>
+    <cap:event>Wind Level 1</cap:event>
+    <cap:sent>2026-12-16T09:42:52+00:00</cap:sent>
+    <cap:expires>2026-12-17T12:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-17T02:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216094252.10138</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/8c877a75-39d3-4a5d-8b80-9f7422e42bb7"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T09:42:52Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/8c877a75-39d3-4a5d-8b80-9f7422e42bb7?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Wind Warning issued for Estonia - Northern Baltic Sea</title>
+    <updated>2026-12-16T09:42:52Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>57.9142,22.0429 57.7682,22.0594 57.7682,22.0594 57.7494,21.9161 57.7867,21.7167 57.8950,21.6133 58.2890,21.3870 58.5666,21.4320 58.6411,21.5044 58.6883,21.6067 58.8317,21.6967 58.9183,21.6517 59.0567,21.8500 59.2450,22.3083 59.2917,22.5195 59.2917,22.7333 59.3382,22.8386 58.9981,22.8504 59.0057,22.7178 59.0729,22.6963 59.0933,22.5830 59.0314,22.5713 59.0278,22.4793 58.9993,22.4943 58.9937,22.4365 58.9624,22.4713 58.9686,22.4133 58.9374,22.3956 58.9413,22.0431 58.9213,22.0488 58.9071,22.1354 58.8817,22.1735 58.8902,22.3961 58.8408,22.4551 58.8106,22.4580 58.8068,22.4336 58.7719,22.4795 58.7512,22.4621 58.7326,22.5031 58.7157,22.4663 58.6876,22.5601 58.6388,22.5601 58.6380,22.5614 58.6404,22.5364 58.5808,22.4730 58.5703,22.2874 58.5297,22.2824 58.5398,22.3016 58.5200,22.3152 58.4858,22.2849 58.4898,22.2444 58.5356,22.2394 58.5462,22.2038 58.5135,22.2007 58.4820,22.1183 58.4171,22.1057 58.4190,22.0773 58.5056,22.0086 58.5169,21.9172 58.4890,21.9230 58.4789,21.8943 58.5015,21.8380 58.4821,21.8340 58.4690,21.9032 58.4048,21.9527 58.3658,22.0228 58.3684,21.9799 58.3361,21.9841 58.3566,21.9369 58.3080,21.9454 58.3530,21.8614 58.3074,21.9091 58.2962,21.8955 58.3103,21.8345 58.2799,21.8310 58.2239,21.9973 58.2492,22.0015 58.1773,22.0636 58.1590,22.2084 58.1397,22.2239 58.0658,22.1677 58.0879,22.1042 57.9827,22.0197 57.9769,21.9789 57.9469,21.9827 57.9142,22.0429</cap:polygon>
+    <link title="Northern Baltic Sea" href="https://meteoalarm.org?polygon=3f6a403e-515a-491c-baf3-c56d614425bb,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Northern Baltic Sea</cap:areaDesc>
+    <cap:event>Wind Level 1</cap:event>
+    <cap:sent>2026-12-16T09:42:52+00:00</cap:sent>
+    <cap:expires>2026-12-17T02:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T12:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216094252.10137</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/3f6a403e-515a-491c-baf3-c56d614425bb"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T09:42:52Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/3f6a403e-515a-491c-baf3-c56d614425bb?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Wind Warning issued for Estonia - Northern Baltic Sea</title>
+    <updated>2026-12-16T09:42:52Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.1010,27.5546 58.1038,27.5294 58.1886,27.4811 58.2379,27.4775 58.2904,27.4127 58.3061,27.4322 58.3539,27.4050 58.3655,27.4383 58.4080,27.2967 58.3893,27.2849 58.3752,27.3297 58.3273,27.3653 58.2515,27.3450 58.2403,27.3115 58.2683,27.1414 58.2481,27.1265 58.2453,27.0861 58.2631,27.0462 58.2289,27.0247 58.2252,26.9835 58.2424,26.9594 58.2269,26.9195 58.2486,26.9024 58.1797,26.8246 58.1660,26.7380 58.1912,26.7332 58.1829,26.6588 58.1471,26.6736 58.1187,26.6093 58.0662,26.5700 58.0385,26.5942 57.9558,26.5681 57.9283,26.6248 57.9419,26.7114 57.9156,26.8104 57.9176,26.8981 57.9404,26.9708 57.9158,26.9881 57.9064,27.0870 57.9351,27.0541 57.9572,27.1160 57.9238,27.1598 57.8975,27.2964 57.9166,27.3000 57.9107,27.3730 57.9598,27.3875 57.9685,27.4532 58.0247,27.4552 58.0277,27.4966 58.0480,27.4841 58.1010,27.5546</cap:polygon>
+    <link title="Põlva county" href="https://meteoalarm.org?polygon=2ca67339-3445-4bb2-8838-9138815e0bd2,0,4,0" hreflang="en"/>
+    <cap:areaDesc>Põlva county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T08:29:36+00:00</cap:sent>
+    <cap:expires>2026-12-16T20:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T08:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216082936.10097</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/2ca67339-3445-4bb2-8838-9138815e0bd2"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T08:29:36Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/2ca67339-3445-4bb2-8838-9138815e0bd2?index_info=0&amp;index_area=4&amp;index_polygon=0</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Põlva county</title>
+    <updated>2026-12-16T08:29:36Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.0346,26.8217 58.9787,26.7833 58.9329,26.5567 58.9440,26.4890 58.8881,26.4502 58.8769,26.4119 58.8809,26.3657 58.9213,26.3384 58.9210,26.3122 58.8986,26.2688 58.8778,26.1274 58.8364,26.1262 58.8175,25.9738 58.7660,25.9695 58.7512,25.9294 58.7729,25.8801 58.7155,25.7959 58.6521,25.7687 58.6298,25.7984 58.6049,25.7594 58.5886,25.9572 58.5559,25.9670 58.5563,26.0218 58.5224,26.0239 58.4709,26.1444 58.4992,26.1672 58.4877,26.2222 58.5355,26.3411 58.5072,26.4024 58.5401,26.4358 58.5794,26.3854 58.6091,26.4210 58.5867,26.4628 58.6020,26.4748 58.5823,26.5829 58.6032,26.6366 58.5920,26.6662 58.6221,26.6486 58.6489,26.7277 58.6301,26.8917 58.6811,26.9276 58.6833,26.9640 58.7465,26.9126 58.7697,26.9517 58.7614,27.0567 58.8040,26.9535 58.8907,26.9677 58.9723,27.1436 59.0100,27.0893 59.0162,26.9740 59.0708,26.9184 59.0346,26.8217</cap:polygon>
+    <link title="Jõgeva county" href="https://meteoalarm.org?polygon=2ca67339-3445-4bb2-8838-9138815e0bd2,0,3,0" hreflang="en"/>
+    <cap:areaDesc>Jõgeva county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T08:29:36+00:00</cap:sent>
+    <cap:expires>2026-12-16T20:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T08:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216082936.10097</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/2ca67339-3445-4bb2-8838-9138815e0bd2"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T08:29:36Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/2ca67339-3445-4bb2-8838-9138815e0bd2?index_info=0&amp;index_area=3&amp;index_polygon=0</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Jõgeva county</title>
+    <updated>2026-12-16T08:29:36Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>57.8406,27.6207 57.8353,27.6867 57.8485,27.7083 57.8277,27.7409 57.8335,27.7763 57.8906,27.8190 57.9075,27.6949 57.9200,27.7182 57.9237,27.6789 57.9553,27.6564 57.9600,27.6845 57.9986,27.6975 58.0161,27.6573 57.9792,27.6143 57.9509,27.6271 58.0310,27.5852 58.0778,27.6075 58.1009,27.5668 58.0480,27.4841 58.0277,27.4966 58.0247,27.4552 57.9685,27.4532 57.9598,27.3875 57.9107,27.3730 57.9166,27.3000 57.8975,27.2964 57.9238,27.1598 57.9572,27.1160 57.9351,27.0541 57.9064,27.0870 57.9158,26.9881 57.9404,26.9708 57.9176,26.8981 57.9156,26.8104 57.9419,26.7114 57.9283,26.6248 57.9568,26.5617 57.9419,26.4136 57.9011,26.4157 57.8758,26.3709 57.8530,26.4391 57.8045,26.4150 57.7551,26.4967 57.7360,26.4521 57.6963,26.5067 57.6516,26.4434 57.6268,26.4996 57.5953,26.4517 57.5920,26.4889 57.5755,26.4681 57.5245,26.4999 57.5139,26.5574 57.5399,26.5849 57.5093,26.6166 57.5667,26.6759 57.5693,26.7308 57.5877,26.7378 57.5600,26.7766 57.5806,26.7785 57.5920,26.8617 57.6159,26.8645 57.6333,26.9263 57.6028,26.9456 57.6045,27.0314 57.5852,27.0336 57.5657,27.1021 57.5508,27.2580 57.5177,27.3506 57.5800,27.3175 57.6126,27.4048 57.6859,27.3893 57.7174,27.4470 57.7094,27.5256 57.7333,27.5455 57.7889,27.4943 57.7942,27.5362 57.8337,27.5498 57.8406,27.6207</cap:polygon>
+    <link title="Võru county" href="https://meteoalarm.org?polygon=2ca67339-3445-4bb2-8838-9138815e0bd2,0,2,0" hreflang="en"/>
+    <cap:areaDesc>Võru county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T08:29:36+00:00</cap:sent>
+    <cap:expires>2026-12-16T20:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T08:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216082936.10097</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/2ca67339-3445-4bb2-8838-9138815e0bd2"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T08:29:36Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/2ca67339-3445-4bb2-8838-9138815e0bd2?index_info=0&amp;index_area=2&amp;index_polygon=0</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Võru county</title>
+    <updated>2026-12-16T08:29:36Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.3607,27.4935 58.3805,27.4628 58.3883,27.5218 58.3648,27.5305 58.3607,27.4935</cap:polygon>
+    <link title="Tartu county" href="https://meteoalarm.org?polygon=2ca67339-3445-4bb2-8838-9138815e0bd2,0,1,1" hreflang="en"/>
+    <cap:areaDesc>Tartu county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T08:29:36+00:00</cap:sent>
+    <cap:expires>2026-12-16T20:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T08:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216082936.10097</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/2ca67339-3445-4bb2-8838-9138815e0bd2"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T08:29:36Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/2ca67339-3445-4bb2-8838-9138815e0bd2?index_info=0&amp;index_area=1&amp;index_polygon=1</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Tartu county</title>
+    <updated>2026-12-16T08:29:36Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.4065,27.2523 58.3752,27.3297 58.3273,27.3653 58.2515,27.3450 58.2403,27.3115 58.2683,27.1414 58.2481,27.1265 58.2453,27.0861 58.2631,27.0462 58.2383,27.0426 58.2252,26.9835 58.2424,26.9594 58.2269,26.9195 58.2486,26.9024 58.1797,26.8246 58.1660,26.7380 58.1912,26.7332 58.1829,26.6588 58.1264,26.6577 58.1254,26.6029 58.1644,26.5490 58.1633,26.4938 58.1442,26.4138 58.1132,26.3993 58.1066,26.3342 58.0841,26.3389 58.0965,26.2909 58.0686,26.2455 58.0495,26.1279 58.0287,26.1289 58.0642,26.0536 58.0913,26.0519 58.1173,26.0990 58.1668,26.0780 58.2441,26.1425 58.3490,26.1638 58.3807,26.1293 58.4129,26.1911 58.4946,26.1570 58.4877,26.2222 58.5355,26.3411 58.5072,26.4024 58.5401,26.4358 58.5794,26.3854 58.6091,26.4210 58.5867,26.4628 58.6020,26.4748 58.5823,26.5829 58.6032,26.6366 58.5920,26.6662 58.6221,26.6486 58.6489,26.7277 58.6301,26.8917 58.6811,26.9276 58.6833,26.9640 58.7436,26.9100 58.7697,26.9517 58.7614,27.0567 58.6932,27.1579 58.5133,27.2433 58.4065,27.2523</cap:polygon>
+    <link title="Tartu county" href="https://meteoalarm.org?polygon=2ca67339-3445-4bb2-8838-9138815e0bd2,0,1,0" hreflang="en"/>
+    <cap:areaDesc>Tartu county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T08:29:36+00:00</cap:sent>
+    <cap:expires>2026-12-16T20:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T08:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216082936.10097</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/2ca67339-3445-4bb2-8838-9138815e0bd2"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T08:29:36Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/2ca67339-3445-4bb2-8838-9138815e0bd2?index_info=0&amp;index_area=1&amp;index_polygon=0</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Tartu county</title>
+    <updated>2026-12-16T08:29:36Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.2327,27.8930 58.9914,27.7378 59.0073,27.4415 58.9723,27.1436 59.0100,27.0893 59.0162,26.9740 59.0708,26.9184 59.0393,26.8073 59.1232,26.8174 59.1466,26.8992 59.1361,26.9327 59.1813,26.9483 59.2138,26.9188 59.2308,26.8444 59.2637,26.8460 59.2395,26.7612 59.2934,26.7419 59.3442,26.8189 59.3590,26.7023 59.3849,26.7562 59.4107,26.7283 59.4184,26.7601 59.3921,26.8191 59.3922,26.8935 59.4359,26.9611 59.4464,27.3783 59.4144,27.5944 59.4230,27.7431 59.3975,27.7753 59.4016,27.9138 59.4702,28.0398 59.3706,28.2089 59.3385,28.1282 59.3018,28.1196 59.2873,27.9889 59.2327,27.8930</cap:polygon>
+    <link title="Ida-Viru county" href="https://meteoalarm.org?polygon=2ca67339-3445-4bb2-8838-9138815e0bd2,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Ida-Viru county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T08:29:36+00:00</cap:sent>
+    <cap:expires>2026-12-16T20:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T08:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216082936.10097</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/2ca67339-3445-4bb2-8838-9138815e0bd2"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T08:29:36Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/2ca67339-3445-4bb2-8838-9138815e0bd2?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Ida-Viru county</title>
+    <updated>2026-12-16T08:29:36Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>57.9578,27.6280 58.0310,27.5852 58.0778,27.6075 58.1038,27.5294 58.2331,27.4769 58.2904,27.4127 58.3061,27.4322 58.3539,27.4050 58.3655,27.4383 58.4080,27.2967 58.3912,27.2960 58.3982,27.2582 58.5133,27.2433 58.6867,27.1631 58.7424,27.0957 58.7814,26.9780 58.8256,26.9459 58.8907,26.9677 58.9311,27.0274 58.9805,27.1780 59.0041,27.3728 59.0077,27.6192 58.9816,27.7371 58.7873,27.3570 58.3662,27.5532 58.3037,27.4868 58.2244,27.4913 58.0999,27.6360 58.0541,27.6065 58.0010,27.6438 57.9578,27.6280</cap:polygon>
+    <link title="Lake Peipus" href="https://meteoalarm.org?polygon=c2e899c0-746d-4ea6-a449-f8ec787e8932,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Lake Peipus</cap:areaDesc>
+    <cap:event>Wind Level 1</cap:event>
+    <cap:sent>2026-12-16T03:40:39+00:00</cap:sent>
+    <cap:expires>2026-12-17T15:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T18:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216034039.9996</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c2e899c0-746d-4ea6-a449-f8ec787e8932"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T03:40:39Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/c2e899c0-746d-4ea6-a449-f8ec787e8932?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Wind Warning issued for Estonia - Lake Peipus</title>
+    <updated>2026-12-16T03:40:39Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>57.8250,23.2323 57.7798,23.2717 57.7875,23.2156 57.8250,23.2323</cap:polygon>
+    <link title="Saare county" href="https://meteoalarm.org?polygon=9eb98927-167f-47d5-83b5-2b5680adfd6d,0,1,3" hreflang="en"/>
+    <cap:areaDesc>Saare county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:33+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013233.10087</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/9eb98927-167f-47d5-83b5-2b5680adfd6d"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:33Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/9eb98927-167f-47d5-83b5-2b5680adfd6d?index_info=0&amp;index_area=1&amp;index_polygon=3</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Saare county</title>
+    <updated>2026-12-16T01:32:33Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.3951,21.8778 58.3816,21.9195 58.3662,21.8300 58.3859,21.8081 58.3843,21.8803 58.3951,21.8778</cap:polygon>
+    <link title="Saare county" href="https://meteoalarm.org?polygon=9eb98927-167f-47d5-83b5-2b5680adfd6d,0,1,2" hreflang="en"/>
+    <cap:areaDesc>Saare county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:33+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013233.10087</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/9eb98927-167f-47d5-83b5-2b5680adfd6d"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:33Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/9eb98927-167f-47d5-83b5-2b5680adfd6d?index_info=0&amp;index_area=1&amp;index_polygon=2</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Saare county</title>
+    <updated>2026-12-16T01:32:33Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.1775,22.5026 58.1501,22.5379 58.1211,22.5030 58.1385,22.4775 58.1775,22.5026</cap:polygon>
+    <link title="Saare county" href="https://meteoalarm.org?polygon=9eb98927-167f-47d5-83b5-2b5680adfd6d,0,1,1" hreflang="en"/>
+    <cap:areaDesc>Saare county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:33+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013233.10087</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/9eb98927-167f-47d5-83b5-2b5680adfd6d"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:33Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/9eb98927-167f-47d5-83b5-2b5680adfd6d?index_info=0&amp;index_area=1&amp;index_polygon=1</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Saare county</title>
+    <updated>2026-12-16T01:32:33Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.5588,23.1503 58.5749,23.1599 58.5865,23.0849 58.6188,23.0663 58.6258,23.1442 58.6805,23.1538 58.6455,23.3531 58.6104,23.3451 58.5510,23.4060 58.5286,23.3666 58.5087,23.3866 58.5090,23.3527 58.5326,23.3638 58.5539,23.3230 58.5316,23.3056 58.5490,23.2588 58.5214,23.2351 58.5691,23.1660 58.5386,23.1267 58.5090,23.1558 58.4833,23.2917 58.4534,23.3286 58.4258,23.3099 58.4540,23.2968 58.4589,23.2369 58.4510,23.2209 58.4339,23.2604 58.4314,23.2162 58.4770,23.1579 58.4194,23.1285 58.4207,23.0645 58.3785,23.0886 58.3919,23.0458 58.3580,23.0399 58.3592,23.0069 58.3847,22.9527 58.3498,22.9711 58.3353,22.9315 58.3026,22.9270 58.2969,22.8906 58.3173,22.8568 58.2587,22.8221 58.2748,22.7042 58.2297,22.7465 58.2144,22.7321 58.2133,22.6900 58.2364,22.6624 58.2170,22.6449 58.2473,22.6546 58.2550,22.6214 58.2226,22.5981 58.2367,22.5869 58.2204,22.5475 58.2534,22.5426 58.2130,22.5081 58.2476,22.4749 58.2159,22.4252 58.2043,22.3008 58.1732,22.2555 58.0904,22.2492 58.0111,22.1845 57.9817,22.2009 57.9054,22.0518 57.9160,22.0182 57.9769,21.9789 57.9827,22.0197 58.0879,22.1042 58.0658,22.1677 58.1397,22.2239 58.1590,22.2084 58.1773,22.0636 58.2492,22.0015 58.2239,21.9973 58.2799,21.8310 58.3103,21.8345 58.2962,21.8955 58.3074,21.9091 58.3530,21.8614 58.3080,21.9454 58.3566,21.9369 58.3361,21.9841 58.3684,21.9799 58.3658,22.0228 58.4048,21.9527 58.4690,21.9032 58.4821,21.8340 58.5015,21.8380 58.4789,21.8943 58.4890,21.9230 58.5169,21.9172 58.5056,22.0086 58.4190,22.0773 58.4171,22.1057 58.4820,22.1183 58.5135,22.2007 58.5462,22.2038 58.5356,22.2394 58.4898,22.2444 58.4882,22.2941 58.5200,22.3152 58.5398,22.3016 58.5297,22.2824 58.5703,22.2874 58.5808,22.4730 58.6421,22.5422 58.5793,22.6395 58.6006,22.6927 58.5737,22.7508 58.6221,22.7878 58.6265,22.8748 58.6141,22.9569 58.5610,23.0739 58.5588,23.1503</cap:polygon>
+    <link title="Saare county" href="https://meteoalarm.org?polygon=9eb98927-167f-47d5-83b5-2b5680adfd6d,0,1,0" hreflang="en"/>
+    <cap:areaDesc>Saare county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:33+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013233.10087</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/9eb98927-167f-47d5-83b5-2b5680adfd6d"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:33Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/9eb98927-167f-47d5-83b5-2b5680adfd6d?index_info=0&amp;index_area=1&amp;index_polygon=0</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Saare county</title>
+    <updated>2026-12-16T01:32:33Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.9339,23.0010 58.9210,23.0389 58.8984,23.0316 58.9339,23.0010</cap:polygon>
+    <link title="Hiiu county" href="https://meteoalarm.org?polygon=9eb98927-167f-47d5-83b5-2b5680adfd6d,0,0,1" hreflang="en"/>
+    <cap:areaDesc>Hiiu county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:33+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013233.10087</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/9eb98927-167f-47d5-83b5-2b5680adfd6d"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:33Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/9eb98927-167f-47d5-83b5-2b5680adfd6d?index_info=0&amp;index_area=0&amp;index_polygon=1</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Hiiu county</title>
+    <updated>2026-12-16T01:32:33Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.9662,22.4678 58.9937,22.4365 58.9993,22.4943 59.0304,22.4747 59.0192,22.5318 59.0324,22.5314 59.0314,22.5713 59.0933,22.5829 59.0867,22.6575 59.0670,22.7028 59.0081,22.7085 59.0028,22.8430 58.9744,22.9040 58.9823,22.9422 58.9424,22.9415 58.9157,23.0029 58.8368,23.0686 58.8243,23.0252 58.8469,23.0201 58.8367,22.9991 58.8491,22.9644 58.8259,22.9576 58.8434,22.9181 58.8209,22.9161 58.8362,22.8647 58.8198,22.7685 58.8004,22.7511 58.7895,22.7851 58.8217,22.8256 58.8121,22.8536 58.8277,22.8841 58.7901,22.8833 58.7548,22.7875 58.7766,22.8135 58.7720,22.7873 58.8062,22.7332 58.6980,22.6669 58.6907,22.5214 58.7229,22.4616 58.7326,22.5031 58.7512,22.4621 58.7719,22.4795 58.8068,22.4336 58.8106,22.4580 58.8408,22.4551 58.8901,22.3963 58.8817,22.1735 58.9274,22.0388 58.9461,22.0792 58.9338,22.2057 58.9489,22.3108 58.9348,22.3832 58.9686,22.4133 58.9662,22.4678</cap:polygon>
+    <link title="Hiiu county" href="https://meteoalarm.org?polygon=9eb98927-167f-47d5-83b5-2b5680adfd6d,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Hiiu county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:33+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013233.10087</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/9eb98927-167f-47d5-83b5-2b5680adfd6d"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:33Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/9eb98927-167f-47d5-83b5-2b5680adfd6d?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Hiiu county</title>
+    <updated>2026-12-16T01:32:33Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.7293,25.0644 58.7607,25.0449 58.7870,25.0743 58.8085,25.0461 58.8310,25.0865 58.8470,25.0624 58.8534,25.0900 58.9198,25.0790 58.9407,25.1456 58.9025,25.2431 58.9216,25.3033 58.9783,25.2875 58.9945,25.3340 59.0362,25.2009 59.0842,25.2024 59.1041,25.0601 59.1418,25.0137 59.1554,24.9248 59.2274,24.9108 59.2216,24.7935 59.1965,24.7900 59.2233,24.7216 59.2116,24.7147 59.2191,24.6458 59.1885,24.5969 59.1915,24.5682 59.1413,24.5780 59.1354,24.5401 59.0942,24.5714 59.0922,24.3545 59.0572,24.3719 59.0546,24.3255 59.0015,24.2969 59.0247,24.2730 59.0167,24.2290 59.0344,24.2005 59.0258,24.1511 58.9687,24.0708 58.8429,24.1926 58.8307,24.1358 58.8047,24.1237 58.7884,24.1657 58.7524,24.0760 58.7546,24.1523 58.7373,24.1672 58.6997,24.1312 58.6751,24.1859 58.6842,24.2341 58.6555,24.3845 58.7388,24.5385 58.7217,24.5808 58.7045,24.5675 58.7247,24.6581 58.7503,24.6904 58.7318,24.8018 58.7570,24.8625 58.7330,24.9193 58.6613,24.9313 58.7100,24.9910 58.7110,25.0501 58.7293,25.0644</cap:polygon>
+    <link title="Rapla county" href="https://meteoalarm.org?polygon=7ca462f3-c5ca-4903-8240-1dcf9f220efd,0,3,0" hreflang="en"/>
+    <cap:areaDesc>Rapla county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013230.10089</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd?index_info=0&amp;index_area=3&amp;index_polygon=0</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Rapla county</title>
+    <updated>2026-12-16T01:32:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.1566,24.0019 58.1415,24.0230 58.0955,23.9716 58.1495,23.9636 58.1566,24.0019</cap:polygon>
+    <link title="Pärnu county" href="https://meteoalarm.org?polygon=7ca462f3-c5ca-4903-8240-1dcf9f220efd,0,2,1" hreflang="en"/>
+    <cap:areaDesc>Pärnu county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013230.10089</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd?index_info=0&amp;index_area=2&amp;index_polygon=1</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Pärnu county</title>
+    <updated>2026-12-16T01:32:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.3478,23.8535 58.3596,23.8330 58.3380,23.8166 58.3566,23.7695 58.3334,23.7617 58.3492,23.7382 58.4293,23.6754 58.5265,23.6862 58.5119,23.6544 58.5442,23.5760 58.5823,23.5817 58.5526,23.5519 58.5671,23.5008 58.5939,23.5399 58.6893,23.4894 58.7076,23.5142 58.7099,23.5773 58.7384,23.5244 58.7262,23.5918 58.7299,23.6631 58.7485,23.6786 58.7391,23.7888 58.7508,23.8024 58.7687,23.7512 58.7735,23.8662 58.7159,24.0262 58.7365,24.0746 58.7621,24.0784 58.7454,24.0941 58.7546,24.1523 58.7373,24.1672 58.6997,24.1312 58.6751,24.1859 58.6842,24.2341 58.6555,24.3845 58.7388,24.5385 58.7217,24.5808 58.7045,24.5675 58.7063,24.5942 58.7503,24.6904 58.7325,24.7700 58.7570,24.8625 58.7434,24.9021 58.6613,24.9313 58.7100,24.9910 58.7110,25.0501 58.7293,25.0644 58.7071,25.3065 58.6328,25.2587 58.6190,25.2141 58.5727,25.2466 58.5687,25.1934 58.5359,25.1755 58.4844,25.0109 58.3431,24.9719 58.3228,24.9805 58.3190,25.1398 58.2856,25.1759 58.2775,25.2630 58.2004,25.2534 58.1944,25.1581 58.1485,25.1449 58.1701,25.1162 58.1147,25.1281 58.1209,25.0577 58.1031,25.0644 58.0916,25.0247 58.0402,25.0463 58.0178,25.0204 57.9719,24.8323 57.9905,24.8083 57.9820,24.7421 57.9649,24.7435 57.9464,24.6921 57.9591,24.6444 57.9435,24.6167 57.9621,24.5851 57.9250,24.4623 57.8801,24.4599 57.8645,24.4113 57.8759,24.3536 58.0764,24.4817 58.1051,24.4570 58.1318,24.4832 58.1745,24.4529 58.2464,24.4687 58.2982,24.5834 58.3425,24.5704 58.3860,24.4389 58.3808,24.3105 58.2758,24.2703 58.2705,24.1725 58.2279,24.1185 58.3204,24.0113 58.2961,24.0021 58.3276,23.9500 58.3310,23.9118 58.3136,23.9026 58.3478,23.8535</cap:polygon>
+    <link title="Pärnu county" href="https://meteoalarm.org?polygon=7ca462f3-c5ca-4903-8240-1dcf9f220efd,0,2,0" hreflang="en"/>
+    <cap:areaDesc>Pärnu county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013230.10089</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd?index_info=0&amp;index_area=2&amp;index_polygon=0</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Pärnu county</title>
+    <updated>2026-12-16T01:32:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.8340,23.4399 58.8151,23.4764 58.8125,23.4509 58.8340,23.4399</cap:polygon>
+    <link title="Lääne county" href="https://meteoalarm.org?polygon=7ca462f3-c5ca-4903-8240-1dcf9f220efd,0,1,2" hreflang="en"/>
+    <cap:areaDesc>Lääne county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013230.10089</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd?index_info=0&amp;index_area=1&amp;index_polygon=2</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Lääne county</title>
+    <updated>2026-12-16T01:32:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.2376,23.7308 59.2063,23.7326 59.2066,23.7826 59.1741,23.7832 59.1753,23.8330 59.1296,23.9105 59.1350,24.0501 59.1152,24.1217 59.0878,24.1050 59.0549,24.1666 59.0396,24.1367 59.0243,24.1666 58.9687,24.0708 58.8429,24.1926 58.8307,24.1358 58.8047,24.1237 58.7884,24.1657 58.7608,24.0599 58.7365,24.0746 58.7159,24.0262 58.7512,23.9631 58.7735,23.8662 58.7687,23.7512 58.7886,23.7257 58.7639,23.4450 58.7915,23.4519 58.8016,23.4918 58.8217,23.4802 58.8023,23.5120 58.8101,23.5359 58.8879,23.4408 58.9023,23.4542 58.9059,23.4185 58.9427,23.4252 58.9396,23.5293 58.9632,23.5178 58.9457,23.5599 58.9591,23.5973 58.9756,23.5860 58.9607,23.6570 58.9718,23.6642 59.0066,23.6153 58.9785,23.6251 59.0068,23.5747 58.9621,23.5470 58.9825,23.5070 58.9777,23.4704 59.0256,23.4042 59.0287,23.4496 59.0777,23.4346 59.0902,23.5418 59.2098,23.4914 59.2293,23.5076 59.2145,23.5588 59.2476,23.6604 59.2294,23.6936 59.2376,23.7308</cap:polygon>
+    <link title="Lääne county" href="https://meteoalarm.org?polygon=7ca462f3-c5ca-4903-8240-1dcf9f220efd,0,1,1" hreflang="en"/>
+    <cap:areaDesc>Lääne county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013230.10089</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd?index_info=0&amp;index_area=1&amp;index_polygon=1</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Lääne county</title>
+    <updated>2026-12-16T01:32:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.9731,23.2585 58.9844,23.2204 58.9625,23.2202 58.9722,23.1887 58.9599,23.1656 58.9831,23.1694 59.0117,23.1192 59.0398,23.1290 59.0532,23.1892 59.0188,23.2687 59.0359,23.3309 58.9923,23.3877 58.9742,23.3750 58.9852,23.3295 58.9707,23.3247 58.9736,23.2859 58.9542,23.3050 58.9731,23.2585</cap:polygon>
+    <link title="Lääne county" href="https://meteoalarm.org?polygon=7ca462f3-c5ca-4903-8240-1dcf9f220efd,0,1,0" hreflang="en"/>
+    <cap:areaDesc>Lääne county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013230.10089</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd?index_info=0&amp;index_area=1&amp;index_polygon=0</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Lääne county</title>
+    <updated>2026-12-16T01:32:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.6280,24.9876 59.6467,24.9682 59.6120,25.0409 59.6080,24.9854 59.6280,24.9876</cap:polygon>
+    <link title="Harju county" href="https://meteoalarm.org?polygon=7ca462f3-c5ca-4903-8240-1dcf9f220efd,0,0,4" hreflang="en"/>
+    <cap:areaDesc>Harju county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013230.10089</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd?index_info=0&amp;index_area=0&amp;index_polygon=4</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Harju county</title>
+    <updated>2026-12-16T01:32:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.6063,24.5100 59.5386,24.5586 59.5692,24.4754 59.6063,24.5100</cap:polygon>
+    <link title="Harju county" href="https://meteoalarm.org?polygon=7ca462f3-c5ca-4903-8240-1dcf9f220efd,0,0,3" hreflang="en"/>
+    <cap:areaDesc>Harju county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013230.10089</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd?index_info=0&amp;index_area=0&amp;index_polygon=3</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Harju county</title>
+    <updated>2026-12-16T01:32:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.3626,23.9569 59.3486,23.9978 59.3136,24.0079 59.3461,23.9307 59.3626,23.9569</cap:polygon>
+    <link title="Harju county" href="https://meteoalarm.org?polygon=7ca462f3-c5ca-4903-8240-1dcf9f220efd,0,0,2" hreflang="en"/>
+    <cap:areaDesc>Harju county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013230.10089</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd?index_info=0&amp;index_area=0&amp;index_polygon=2</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Harju county</title>
+    <updated>2026-12-16T01:32:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.3035,23.9299 59.3492,23.8622 59.3396,23.9470 59.3407,23.9122 59.3224,23.9461 59.3035,23.9299</cap:polygon>
+    <link title="Harju county" href="https://meteoalarm.org?polygon=7ca462f3-c5ca-4903-8240-1dcf9f220efd,0,0,1" hreflang="en"/>
+    <cap:areaDesc>Harju county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013230.10089</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd?index_info=0&amp;index_area=0&amp;index_polygon=1</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Harju county</title>
+    <updated>2026-12-16T01:32:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.2194,24.6649 59.1915,24.5682 59.1413,24.5780 59.1354,24.5401 59.0942,24.5714 59.0922,24.3545 59.0572,24.3719 59.0546,24.3255 59.0001,24.2918 59.0247,24.2730 59.0167,24.2290 59.0344,24.2005 59.0205,24.1708 59.0396,24.1367 59.0549,24.1666 59.0878,24.1050 59.1152,24.1217 59.1350,24.0501 59.1296,23.9105 59.1753,23.8330 59.1741,23.7832 59.2066,23.7826 59.2063,23.7326 59.2737,23.7315 59.2894,23.8233 59.2707,23.9442 59.2912,24.0326 59.2706,24.0915 59.3091,24.1167 59.3541,24.0368 59.3889,24.0371 59.3445,24.2408 59.3687,24.2401 59.3974,24.1790 59.3942,24.2330 59.4260,24.3425 59.4733,24.3597 59.4697,24.4602 59.4376,24.5419 59.4619,24.5743 59.4289,24.6643 59.4491,24.6834 59.4694,24.6459 59.4655,24.6905 59.4858,24.7079 59.4731,24.7287 59.4554,24.7006 59.4434,24.7903 59.4871,24.8376 59.5289,24.7935 59.5719,24.7962 59.5486,24.8866 59.5001,24.9152 59.4900,24.9656 59.5084,24.9960 59.5063,25.0862 59.4768,25.1507 59.5027,25.1773 59.5414,25.1456 59.5024,25.2122 59.5287,25.2699 59.4977,25.3187 59.4908,25.4337 59.5162,25.4582 59.5184,25.5230 59.5413,25.5553 59.6038,25.4932 59.6476,25.4971 59.6152,25.5250 59.6143,25.5693 59.5637,25.6708 59.6017,25.7133 59.6605,25.6776 59.6694,25.7107 59.6394,25.7669 59.5724,25.7762 59.5560,25.8420 59.5244,25.7991 59.4440,25.8450 59.4284,25.8967 59.4058,25.8837 59.3660,25.9282 59.2782,25.9551 59.2713,25.9136 59.2886,25.8885 59.2976,25.7732 59.2748,25.6551 59.2548,25.6409 59.2744,25.5820 59.2683,25.4704 59.2127,25.5318 59.1428,25.4499 59.1132,25.4439 59.1001,25.4871 59.0681,25.4599 59.0929,25.4158 59.0812,25.3932 59.0282,25.4048 59.0071,25.3754 58.9974,25.2936 59.0233,25.2697 59.0362,25.2009 59.0842,25.2024 59.1041,25.0601 59.1418,25.0137 59.1554,24.9248 59.2274,24.9108 59.2216,24.7935 59.1965,24.7900 59.2227,24.7250 59.2194,24.6649</cap:polygon>
+    <link title="Harju county" href="https://meteoalarm.org?polygon=7ca462f3-c5ca-4903-8240-1dcf9f220efd,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Harju county</cap:areaDesc>
+    <cap:event>Glazed ice Level 1</cap:event>
+    <cap:sent>2026-12-16T01:32:30+00:00</cap:sent>
+    <cap:expires>2026-12-16T06:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-16T00:00:00+00:00</cap:onset>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261216013230.10089</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-16T01:32:30Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/7ca462f3-c5ca-4903-8240-1dcf9f220efd?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Snow-ice Warning issued for Estonia - Harju county</title>
+    <updated>2026-12-16T01:32:30Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.4540,24.7467 59.4540,24.7865 59.4387,24.7865 59.4387,24.7467 59.4540,24.7467</cap:polygon>
+    <link title="Port of Tallinn" href="https://meteoalarm.org?polygon=fcf082df-52d0-43ab-acd9-a6bbc6f16e1f,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Port of Tallinn</cap:areaDesc>
+    <cap:event>Wind Level 1</cap:event>
+    <cap:sent>2026-12-15T03:35:33+00:00</cap:sent>
+    <cap:expires>2026-12-16T00:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-15T16:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Update</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261215033533.10064</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/fcf082df-52d0-43ab-acd9-a6bbc6f16e1f"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-15T03:35:33Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/fcf082df-52d0-43ab-acd9-a6bbc6f16e1f?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Wind Warning issued for Estonia - Port of Tallinn</title>
+    <updated>2026-12-15T03:35:33Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.9834,22.8726 58.9858,22.8864 58.9909,23.0513 58.9936,23.1455 58.9583,23.1693 58.9722,23.1887 58.9625,23.2202 58.9844,23.2205 58.9734,23.2857 58.9707,23.3247 58.9852,23.3295 58.9738,23.3740 59.0005,23.3761 59.0018,23.4268 59.0019,23.4267 59.0019,23.4271 58.9621,23.5470 59.0068,23.5747 59.0066,23.6153 58.9956,23.6495 58.9765,23.6646 58.9607,23.6570 58.9756,23.5860 58.9591,23.5973 58.9457,23.5599 58.9396,23.5293 58.9427,23.4252 58.9088,23.4161 58.9023,23.4542 58.8879,23.4408 58.8101,23.5359 58.8023,23.5120 58.8016,23.4918 58.7915,23.4519 58.7639,23.4450 58.7886,23.7257 58.7508,23.8024 58.7388,23.7812 58.7364,23.7555 58.7469,23.6585 58.7299,23.6631 58.7262,23.5918 58.7384,23.5244 58.7099,23.5773 58.7076,23.5142 58.6893,23.4894 58.5939,23.5399 58.5638,23.5035 58.5526,23.5519 58.5823,23.5817 58.5442,23.5760 58.5119,23.6544 58.5265,23.6862 58.4516,23.6838 58.4523,23.3232 58.4846,23.2895 58.5090,23.1558 58.5386,23.1267 58.5691,23.1660 58.5214,23.2351 58.5490,23.2588 58.5316,23.3056 58.5539,23.3230 58.5076,23.3656 58.5510,23.4060 58.6104,23.3451 58.6455,23.3531 58.6843,23.1954 58.6729,23.1412 58.6258,23.1442 58.6188,23.0663 58.5865,23.0849 58.5749,23.1599 58.5503,23.1381 58.6265,22.8748 58.6221,22.7878 58.5737,22.7508 58.6006,22.6927 58.5793,22.6395 58.6380,22.5614 58.6388,22.5601 58.6876,22.5601 58.6980,22.6669 58.8062,22.7331 58.8164,22.7581 58.8362,22.8647 58.8209,22.9161 58.8434,22.9181 58.8491,22.9644 58.8367,22.9991 58.8469,23.0201 58.8243,23.0252 58.8381,23.0690 58.9157,23.0029 58.9424,22.9415 58.9823,22.9422 58.9834,22.8726</cap:polygon>
+    <link title="Moonsund" href="https://meteoalarm.org?polygon=100157d0-9b37-4c93-83ec-19471c9196f7,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Moonsund</cap:areaDesc>
+    <cap:event>Wind Level 1</cap:event>
+    <cap:sent>2026-12-14T14:19:40+00:00</cap:sent>
+    <cap:expires>2026-12-15T23:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-15T13:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261214141940.10062</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/100157d0-9b37-4c93-83ec-19471c9196f7"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T14:19:40Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/100157d0-9b37-4c93-83ec-19471c9196f7?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Wind Warning issued for Estonia - Moonsund</title>
+    <updated>2026-12-14T14:19:40Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.4507,23.6798 58.4328,23.6834 58.4319,23.6830 58.3377,23.7509 58.3566,23.7695 58.3388,23.8272 58.3604,23.8362 58.3136,23.9026 58.3310,23.9118 58.3276,23.9500 58.2961,24.0021 58.3204,24.0113 58.2279,24.1185 58.2705,24.1725 58.2777,24.2686 58.3808,24.3105 58.3860,24.4389 58.3425,24.5704 58.2982,24.5834 58.2464,24.4687 58.1745,24.4529 58.1318,24.4832 58.1051,24.4570 58.0764,24.4817 57.8776,24.3561 57.9172,24.2611 57.8992,24.2095 57.8992,23.6011 57.7829,23.6485 57.6695,23.5823 57.5938,23.4060 57.5864,23.1808 57.7022,22.9992 57.9408,22.7075 57.9274,22.5836 57.7792,22.1433 57.7682,22.0594 57.7682,22.0594 57.9142,22.0429 57.9817,22.2009 58.0111,22.1845 58.0904,22.2492 58.1732,22.2555 58.2043,22.3008 58.2159,22.4252 58.2476,22.4749 58.2130,22.5081 58.2534,22.5426 58.2204,22.5475 58.2367,22.5869 58.2226,22.5981 58.2550,22.6214 58.2473,22.6546 58.2170,22.6449 58.2364,22.6624 58.2162,22.6956 58.2214,22.7489 58.2748,22.7042 58.2587,22.8221 58.2967,22.8438 58.3173,22.8568 58.2969,22.8906 58.3188,22.9269 58.3498,22.9711 58.3847,22.9527 58.3592,23.0069 58.3580,23.0399 58.3919,23.0458 58.3785,23.0886 58.4207,23.0645 58.4194,23.1285 58.4770,23.1579 58.4314,23.2162 58.4350,23.2578 58.4584,23.2244 58.4540,23.2968 58.4522,23.3230 58.4507,23.6798</cap:polygon>
+    <link title="Northern Gulf of Riga" href="https://meteoalarm.org?polygon=18649ae4-4289-4336-95ca-e0c983dfbaeb,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Northern Gulf of Riga</cap:areaDesc>
+    <cap:event>Wind Level 1</cap:event>
+    <cap:sent>2026-12-14T14:19:40+00:00</cap:sent>
+    <cap:expires>2026-12-15T23:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-15T13:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261214141940.10061</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/18649ae4-4289-4336-95ca-e0c983dfbaeb"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T14:19:40Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/18649ae4-4289-4336-95ca-e0c983dfbaeb?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Wind Warning issued for Estonia - Northern Gulf of Riga</title>
+    <updated>2026-12-14T14:19:40Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>58.9909,23.0513 58.9858,22.8864 58.9834,22.8726 58.9981,22.8504 59.3382,22.8386 59.4833,23.1917 59.4817,23.5217 59.7033,24.4817 59.8267,25.5783 59.8155,26.0055 59.6124,25.9985 59.6361,25.9634 59.5874,25.9767 59.5781,25.9311 59.6166,25.9112 59.6254,25.8668 59.5733,25.8692 59.5686,25.7859 59.6208,25.7848 59.6712,25.6948 59.6542,25.6705 59.5798,25.7076 59.5645,25.6581 59.6143,25.5693 59.6152,25.5250 59.6476,25.4971 59.6038,25.4932 59.5475,25.5534 59.5228,25.5399 59.5187,25.4643 59.4894,25.4144 59.4977,25.3187 59.5287,25.2699 59.5024,25.2122 59.5406,25.1339 59.5027,25.1773 59.4768,25.1507 59.5063,25.0862 59.4944,24.9329 59.5486,24.8866 59.5719,24.7962 59.5289,24.7935 59.4871,24.8376 59.4442,24.7865 59.4484,24.7467 59.4554,24.7006 59.4731,24.7287 59.4858,24.7079 59.4655,24.6905 59.4694,24.6459 59.4491,24.6834 59.4289,24.6643 59.4619,24.5743 59.4376,24.5419 59.4697,24.4602 59.4733,24.3597 59.4260,24.3425 59.3942,24.2330 59.3974,24.1790 59.3769,24.2320 59.3445,24.2408 59.3889,24.0371 59.3541,24.0368 59.3091,24.1167 59.2706,24.0915 59.2912,24.0326 59.2699,23.8834 59.2894,23.8233 59.2737,23.7315 59.2515,23.7449 59.2301,23.7091 59.2476,23.6604 59.2145,23.5588 59.2293,23.5076 59.1906,23.4849 59.0902,23.5418 59.0777,23.4346 59.0287,23.4496 59.0256,23.4042 59.0019,23.4271 59.0019,23.4271 59.0019,23.4267 59.0018,23.4268 59.0005,23.3761 59.0360,23.3309 59.0188,23.2685 59.0532,23.1892 59.0277,23.1169 58.9936,23.1455 58.9909,23.0513</cap:polygon>
+    <link title="Western Gulf of Finland" href="https://meteoalarm.org?polygon=d606ab14-58e8-4dff-bdf7-ed5667bcc086,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Western Gulf of Finland</cap:areaDesc>
+    <cap:event>Wind Level 1</cap:event>
+    <cap:sent>2026-12-14T13:00:20+00:00</cap:sent>
+    <cap:expires>2026-12-15T23:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-15T13:00:00+00:00</cap:onset>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261214130020.10059</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/d606ab14-58e8-4dff-bdf7-ed5667bcc086"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-14T13:00:20Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/d606ab14-58e8-4dff-bdf7-ed5667bcc086?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Wind Warning issued for Estonia - Western Gulf of Finland</title>
+    <updated>2026-12-14T13:00:20Z</updated>
+  </entry>
+  <entry>
+    <cap:polygon>59.6124,25.9985 59.8155,26.0055 59.9000,26.1533 59.9377,26.4354 59.8222,26.6289 59.6624,26.8167 59.6185,27.0534 59.6524,27.3853 59.4746,28.0412 59.4066,27.9340 59.3950,27.8132 59.4176,27.7389 59.4144,27.5944 59.4464,27.3783 59.4359,26.9611 59.5464,26.6248 59.5116,26.5070 59.5823,26.2726 59.5851,26.0999 59.6183,26.0517 59.6124,25.9985</cap:polygon>
+    <link title="Eastern Gulf of Finland" href="https://meteoalarm.org?polygon=5aeee250-33d4-4588-9628-10fd0505713b,0,0,0" hreflang="en"/>
+    <cap:areaDesc>Eastern Gulf of Finland</cap:areaDesc>
+    <cap:event>Wind Level 1</cap:event>
+    <cap:sent>2026-12-12T12:31:43+00:00</cap:sent>
+    <cap:expires>2026-12-17T21:00:00+00:00</cap:expires>
+    <cap:onset>2026-12-17T12:00:00+00:00</cap:onset>
+    <cap:certainty>Possible</cap:certainty>
+    <cap:severity>Moderate</cap:severity>
+    <cap:urgency>Future</cap:urgency>
+    <cap:scope>Public</cap:scope>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:status>Actual</cap:status>
+    <cap:identifier>2.49.0.0.233.0.20261212123143.9955</cap:identifier>
+    <link type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/5aeee250-33d4-4588-9628-10fd0505713b"/>
+    <link title="Estonia" rel="related" href="https://meteoalarm.org?region=EE" hreflang="en"/>
+    <author>
+      <name>meteoalarm.org</name>
+      <uri>https://meteoalarm.org</uri>
+    </author>
+    <published>2026-12-12T12:31:43Z</published>
+    <id>https://feeds.meteoalarm.org/api/v1/warnings/feeds-estonia/5aeee250-33d4-4588-9628-10fd0505713b?index_info=0&amp;index_area=0&amp;index_polygon=0</id>
+    <title>Yellow Wind Warning issued for Estonia - Eastern Gulf of Finland</title>
+    <updated>2026-12-12T12:31:43Z</updated>
+  </entry>
+</feed>

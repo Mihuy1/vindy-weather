@@ -21,7 +21,7 @@ const helsinki = fixture("fmi/helsinki.xml");
 const fmiRadarCapabilities = fixture("fmi-radar/capabilities.xml");
 const fmiWarningsFeed = fixture("fmi-warnings/feed.xml");
 const estonia = METEOALARM_COUNTRIES.find((entry) => entry.country === "EE")!;
-const meteoalarmEstoniaFeed = fixture(`meteoalarm/${estonia.feed}.json`);
+const meteoalarmEstoniaFeed = fixture(`meteoalarm/atom-${estonia.feed}.xml`);
 const metieNationwideFeed = fixture("metie-warnings/nationwide.json");
 const dublin = fixture("metie/dublin.xml");
 const kiruna = fixture("smhi/kiruna.body.txt");
@@ -85,8 +85,9 @@ describe("warnings parsers", () => {
   });
 
   test("MeteoAlarm", async ({ bench }) => {
-    await bench("Estonia feed", () => {
-      parseMeteoalarmWarnings(meteoalarmEstoniaFeed, estonia.isLand);
+    const now = new Date("2026-12-16T14:12:46Z");
+    await bench("Estonia Atom feed, with warningsAt for Tartu", () => {
+      warningsAt(parseMeteoalarmWarnings(meteoalarmEstoniaFeed, estonia), { lat: 58.378, lon: 26.729 }, now);
     }).run();
   });
 
