@@ -32,7 +32,9 @@ const SPRINGFIELD: Place = {
 
 const SNOW = 58;
 const RAIN = 38;
+const THUNDERSHOWERS = 71;
 const OVERCAST = 7;
+const FOG = 9;
 
 type FmiValues = Partial<
   Record<"SmartSymbol" | "Precipitation1h" | "PoP" | "Temperature" | "WindSpeedMS" | "HourlyMaximumGust", number>
@@ -71,6 +73,25 @@ const WINDY_AFTERNOON = fmiHours("2026-11-24T08:00:00Z", 4, (hour) =>
   hour >= 4 && hour < 8 ? { WindSpeedMS: 13, HourlyMaximumGust: hour === 6 ? 19 : 16 } : undefined,
 );
 
+const THUNDERSHOWERS_ON_AND_OFF = fmiHours("2026-11-24T13:00:00Z", 6, (hour) => {
+  if (hour === 1) return { Temperature: 8 };
+  if (hour === 3 || hour === 5 || hour === 6 || hour === 9 || hour === 10) {
+    return { SmartSymbol: THUNDERSHOWERS, Precipitation1h: 1.4, PoP: 50 };
+  }
+  return undefined;
+});
+
+const FOG_THIS_MORNING_AND_EVENING = fmiHours("2026-11-24T05:00:00Z", 4, (hour) =>
+  hour < 5 || hour === 14 || hour === 15 ? { SmartSymbol: FOG } : undefined,
+);
+
+const RAIN_TODAY_AND_LATE_TONIGHT = fmiHours("2026-11-25T01:00:00Z", 4, (hour) => {
+  if (hour === 2) return { Temperature: 2 };
+  if (hour >= 4 && hour <= 16) return { SmartSymbol: RAIN, Precipitation1h: 1.2, PoP: 80 };
+  if (hour === 21 || hour === 22) return { SmartSymbol: RAIN, Precipitation1h: 0.4, PoP: 40 };
+  return undefined;
+});
+
 async function openPlace(place: Place, options: RenderAppOptions = {}, currentConditions = "Current conditions") {
   const app = await renderApp({
     timeZone: place.timeZone,
@@ -106,6 +127,17 @@ describe("forecast summary", () => {
     expect(summaryUnder(current)).toBe("Cloudy this morning, rain from around 12 PM into the evening. High 7\u00b0.");
   });
 
+  it("calls the night under way overnight and the next night late tonight", async () => {
+    const { current } = await openPlace(HELSINKI, {
+      now: "2026-11-25T01:30:00Z",
+      responses: { fmi: RAIN_TODAY_AND_LATE_TONIGHT },
+    });
+
+    expect(summaryUnder(current)).toBe(
+      "Cloudy overnight, rain from around 7 AM into the evening. Chance of rain late tonight. Low 2\u00b0.",
+    );
+  });
+
   it("gives a windy day's top gust in the user's wind speed unit", async () => {
     const { current } = await openPlace(HELSINKI, {
       now: "2026-11-24T08:00:00Z",
@@ -114,6 +146,26 @@ describe("forecast summary", () => {
     });
 
     expect(summaryUnder(current)).toBe("Cloudy for the next 24 hours. Windy, gusts up to 43 mph. High 39\u00b0.");
+  });
+
+  it("words on-and-off thundershowers after a leading sky as a chance of them", async () => {
+    const { current } = await openPlace(HELSINKI, {
+      now: "2026-11-24T13:00:00Z",
+      responses: { fmi: THUNDERSHOWERS_ON_AND_OFF },
+    });
+
+    expect(summaryUnder(current)).toBe(
+      "Cloudy this afternoon, with a chance of thundershowers on and off from around 6 PM through the night. High 8\u00b0.",
+    );
+  });
+
+  it("still gives a later fog spell, as again, after a foggy sky", async () => {
+    const { current } = await openPlace(HELSINKI, {
+      now: "2026-11-24T05:00:00Z",
+      responses: { fmi: FOG_THIS_MORNING_AND_EVENING },
+    });
+
+    expect(summaryUnder(current)).toBe("Foggy this morning, cloudy from around 12 PM. Fog again this evening. High 4\u00b0.");
   });
 
   it("gives an imperial place's temperature in \u00b0F", async () => {
