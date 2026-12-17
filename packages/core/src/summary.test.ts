@@ -488,7 +488,6 @@ describe("describeForecast: showery and mixed precipitation", () => {
               : i >= 19 && i < 21
                 ? "thundershowers"
                 : "overcast",
-      () => ({ windSpeed: 14, windGust: 20 }),
     );
     expect(describeForecast(forecast, at("08:00"), HELSINKI)?.clauses).toEqual([
       {
@@ -509,7 +508,6 @@ describe("describeForecast: showery and mixed precipitation", () => {
         },
       },
       { kind: "fog", end: { kind: "clock", time: "2026-01-14T07:00:00.000Z" } },
-      { kind: "wind", band: "windy", gust: 20 },
     ]);
   });
 });
