@@ -653,7 +653,7 @@ export function describeForecast(
   const nowLocal = local(nowMs, timeZone);
   const clauses = weatherClauses({ hours, nowMs, today: nowLocal.date, timeZone });
   const wind = windClause(hours);
-  if (wind && clauses.length < SUMMARY_MAX_CLAUSES) clauses.push(wind);
+  if (wind) clauses.push(wind);
 
   const description: SummaryDescription = {
     span: coveredMs >= SUMMARY_HOURS * HOUR_MS ? "next-24-hours" : "remaining",

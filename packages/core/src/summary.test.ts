@@ -305,15 +305,13 @@ describe("describeForecast sky, fog and wind", () => {
     expect(describeForecast(noGusts, at("08:00"), HELSINKI)?.clauses[1]).toEqual({ kind: "wind", band: "windy" });
   });
 
-  it("adds notable wind only while there's room for a second sentence", () => {
-    const windy = () => ({ windSpeed: 14, windGust: 20 });
-    const oneStretch = helsinki(between(12, 14, "rain"), windy);
-    const twoStretches = helsinki((i) => (i >= 12 && i < 14 ? "rain" : i >= 16 && i < 18 ? "snow" : "overcast"), windy);
-    const withFog = helsinki((i) => (i < 10 ? "fog" : i >= 13 && i < 15 ? "rain" : "overcast"), windy);
-    const kinds = (forecast: HourlyPoint[]) => describeForecast(forecast, at("08:00"), HELSINKI)?.clauses.map((c) => c.kind);
-    expect(kinds(oneStretch)).toEqual(["precipitation", "wind"]);
-    expect(kinds(twoStretches)).toEqual(["precipitation", "precipitation"]);
-    expect(kinds(withFog)).toEqual(["precipitation", "fog"]);
+  it("says notable wind after the weather sentences even when two of them fill the cap", () => {
+    const twoStretches = helsinki(
+      (i) => (i >= 12 && i < 14 ? "rain" : i >= 16 && i < 18 ? "snow" : "overcast"),
+      () => ({ windSpeed: 14, windGust: 20 }),
+    );
+    const kinds = describeForecast(twoStretches, at("08:00"), HELSINKI)?.clauses.map((c) => c.kind);
+    expect(kinds).toEqual(["precipitation", "precipitation", "wind"]);
   });
 });
 
@@ -492,6 +490,7 @@ describe("describeForecast: showery and mixed precipitation", () => {
         },
       },
       { kind: "fog", end: { kind: "clock", time: "2026-01-14T07:00:00.000Z" } },
+      { kind: "wind", band: "windy", gust: 20 },
     ]);
   });
 });
