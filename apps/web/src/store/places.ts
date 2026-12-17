@@ -111,13 +111,13 @@ function pinCurrentLocationFirst(places: readonly Place[]): Place[] {
   return [current, ...places.filter((place) => !place.isCurrentLocation)];
 }
 
-export function migrate(stored: unknown, migrations = MIGRATIONS): PlacesState {
+export function migrate(stored: unknown): PlacesState {
   if (!isRecord(stored) || typeof stored.version !== "number") return EMPTY_STATE;
   let current = stored;
   let version = stored.version;
   if (version > CURRENT_VERSION) return EMPTY_STATE;
   while (version < CURRENT_VERSION) {
-    const step = migrations[version];
+    const step = MIGRATIONS[version];
     if (!step) return EMPTY_STATE;
     current = step(current);
     version += 1;

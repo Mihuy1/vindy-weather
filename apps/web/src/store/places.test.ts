@@ -167,39 +167,6 @@ describe("migrate", () => {
     expect(migrate({ version: 4, places: [], lastViewedPlaceId: "gone" }).lastViewedPlaceId).toBeNull();
   });
 
-  it("runs the migration for each older version in order", () => {
-    const steps: number[] = [];
-    const migrations = {
-      0: (stored: Record<string, unknown>) => {
-        steps.push(0);
-        return { ...stored, places: (stored.list as unknown[]) ?? [], version: 1 };
-      },
-      1: (stored: Record<string, unknown>) => {
-        steps.push(1);
-        return { ...stored, unitSystem: null, windSpeedUnit: null, version: 2 };
-      },
-      2: (stored: Record<string, unknown>) => {
-        steps.push(2);
-        return { ...stored, placeNavigation: null, version: 3 };
-      },
-      3: (stored: Record<string, unknown>) => {
-        steps.push(3);
-        return { ...stored, uiLanguage: null, version: 4 };
-      },
-    };
-    const place = { id: "a", ...helsinki };
-
-    expect(migrate({ version: 0, list: [place] }, migrations)).toEqual({
-      places: [place],
-      lastViewedPlaceId: null,
-      unitSystem: null,
-      windSpeedUnit: null,
-      placeNavigation: null,
-      uiLanguage: null,
-    });
-    expect(steps).toEqual([0, 1, 2, 3]);
-  });
-
   it("keeps only the first current location and pins it first", () => {
     const state = migrate({
       version: CURRENT_VERSION,

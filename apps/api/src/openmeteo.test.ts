@@ -124,11 +124,14 @@ describe("GET /api/forecast: Open-Meteo forecast", () => {
     });
   });
 
-  it("sets daylight from is_day", async () => {
-    const berlin = await forecastJson(getForecast(placeQuery("berlin")));
-    expect(berlin.hourly.some((h) => h.isDaylight === true)).toBe(true);
-    expect(berlin.hourly.some((h) => h.isDaylight === false)).toBe(true);
-
+  it("takes daylight from is_day, even where it disagrees with the sun", async () => {
+    const fetch = editedBerlin((data) => {
+      data.hourly.is_day![25] = 0;
+      data.hourly.is_day![37] = 1;
+    });
+    const body = await forecastJson(getForecast(placeQuery("berlin"), fetch));
+    expect(body.hourly[0]).toMatchObject({ time: "2026-11-24T07:00:00.000Z", isDaylight: false });
+    expect(body.hourly[12]).toMatchObject({ time: "2026-11-24T19:00:00.000Z", isDaylight: true });
   });
 
   it("drops trailing hours with null values", async () => {
