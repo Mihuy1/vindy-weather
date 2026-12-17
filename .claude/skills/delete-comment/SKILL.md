@@ -6,8 +6,6 @@ disable-model-invocation: true
 
 # Delete Comment
 
-Use this skill whenever comments need to be removed from this repository or when `pnpm lint` reports `vindy/no-comments` violations or remaining entries in `eslint/comment-ratchet.json`.
-
 ## Comment Categories and Required Actions
 
 Classify every comment into exactly one of these four categories and take the matching action:

@@ -35,20 +35,19 @@ describe("MET Norway source symbols", () => {
 
 describe("MET Norway precipitation range", () => {
   it("reads the precipitation range from the 6-hour block when there is no 1-hour block", () => {
-    const tromso = readFileSync(new URL("../../fixtures/metno/tromso.json", import.meta.url), "utf8");
-    type Block = { details?: Record<string, number> };
-    const timeseries = (
-      JSON.parse(tromso) as { properties: { timeseries: { time: string; data: { next_1_hours?: Block; next_6_hours?: Block } }[] } }
-    ).properties.timeseries;
+    type Block = { details: Record<string, number> };
+    const doc = JSON.parse(readFileSync(new URL("../../fixtures/metno/tromso.json", import.meta.url), "utf8")) as {
+      properties: { timeseries: { time: string; data: { next_1_hours?: Block; next_6_hours?: Block } }[] };
+    };
+    const entry = doc.properties.timeseries.find((e) => !e.data.next_1_hours && e.data.next_6_hours)!;
+    Object.assign(entry.data.next_6_hours!.details, {
+      precipitation_amount: 0.9,
+      precipitation_amount_min: 0.3,
+      precipitation_amount_max: 1.8,
+    });
     const times = { fetchedAt: new Date(), expiresAt: new Date() };
-    const forecast = parseMetnoForecast(tromso, { lat: 69.6492, lon: 18.9553 }, times);
-    const sixHour = forecast.intervals.filter((interval) => interval.durationHours === 6);
-    expect(sixHour.length).toBeGreaterThan(0);
-    for (const interval of sixHour) {
-      const entry = timeseries.find((e) => new Date(e.time).toISOString() === interval.time)!;
-      expect(entry.data.next_1_hours).toBeUndefined();
-      expect(interval.precipitationMin).toBe(entry.data.next_6_hours!.details!.precipitation_amount_min);
-      expect(interval.precipitationMax).toBe(entry.data.next_6_hours!.details!.precipitation_amount_max);
-    }
+    const forecast = parseMetnoForecast(JSON.stringify(doc), { lat: 69.6492, lon: 18.9553 }, times);
+    const interval = forecast.intervals.find((i) => i.time === new Date(entry.time).toISOString());
+    expect(interval).toMatchObject({ durationHours: 6, precipitation: 0.9, precipitationMin: 0.3, precipitationMax: 1.8 });
   });
 });

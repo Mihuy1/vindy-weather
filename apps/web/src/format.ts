@@ -78,6 +78,7 @@ export interface Formatter {
   percent(value: number): string;
   hour(isoTime: string, timeZone: string): string;
   time(isoTime: string, timeZone: string): string;
+  clockHour(isoTime: string, timeZone: string): string;
   day(isoDateOrTime: string, timeZone: string): string;
   weekday(isoTime: string, timeZone: string): string;
   timeZoneName(timeZone: string): string;
@@ -437,6 +438,12 @@ export function formatTime(isoTime: string, timeZone: string, locale: string): s
   return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone }).format(new Date(isoTime));
 }
 
+export function formatClockHour(isoTime: string, timeZone: string, locale: string): string {
+  const { hourCycle } = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions();
+  const twelveHour = hourCycle === "h11" || hourCycle === "h12";
+  return twelveHour ? formatHour(isoTime, timeZone, locale) : formatTime(isoTime, timeZone, locale);
+}
+
 export function formatDay(isoDateOrTime: string, timeZone: string, locale: string): string {
   if (DATE_ONLY_PATTERN.test(isoDateOrTime)) {
     return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", timeZone: "UTC" }).format(
@@ -513,6 +520,7 @@ export function createFormatter({
     percent: (value) => formatPercent(value, locale),
     hour: (isoTime, timeZone) => formatHour(isoTime, timeZone, locale),
     time: (isoTime, timeZone) => formatTime(isoTime, timeZone, locale),
+    clockHour: (isoTime, timeZone) => formatClockHour(isoTime, timeZone, locale),
     day: (isoDateOrTime, timeZone) => formatDay(isoDateOrTime, timeZone, locale),
     weekday: (isoTime, timeZone) => formatWeekday(isoTime, timeZone, locale),
     timeZoneName: (timeZone) => formatTimeZoneName(timeZone),

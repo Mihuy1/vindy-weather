@@ -8,6 +8,7 @@ import { ApiError } from "../api.ts";
 import { sourceCredits } from "../attributions.ts";
 import { CurrentConditions } from "../components/CurrentConditions.tsx";
 import { DailyForecast } from "../components/DailyForecast.tsx";
+import { ForecastSummary } from "../components/ForecastSummary.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
 import { HourlyChart } from "../components/HourlyChart.tsx";
 import { HourlyStrip } from "../components/HourlyStrip.tsx";
@@ -170,6 +171,7 @@ export function PlacePage({
         </div>
       )}
       {data && <CurrentConditions current={data.current} today={data.daily[0]} />}
+      {data && <ForecastSummary hourly={data.hourly} timeZone={data.timeZone} now={clock} />}
       <Warnings
         key={`${place.country}:${place.coordinates.lat},${place.coordinates.lon}`}
         state={warningsState(placeWarningsSource, warnings, clock)}
