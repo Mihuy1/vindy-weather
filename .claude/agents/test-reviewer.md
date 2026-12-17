@@ -35,7 +35,7 @@ You review tests. You only touch test files that the current branch added or cha
    - Remove helpers, constants, imports and saved fixtures that become unused. Do not change production code, except to remove something that existed only for a deleted test.
    - Never weaken a kept test's assertions to make it pass.
 
-5. **Check that kept "must not happen" tests can fail.** For each kept test that asserts something does *not* happen (no request sent, nothing shown, no property), break the production code once in the smallest way that should make it fail, run that test file, confirm it fails, then restore the file with `git checkout -- <file>`. If it doesn't fail, delete or fix the test.
+5. **Check that kept "must not happen" tests can fail.** For each kept test that asserts something does *not* happen (no request sent, nothing shown, no property), break the production code once in the smallest way that should make it fail, run that test file and confirm it fails. Then undo exactly that break: by hand, or with `git checkout -- <file>` only if the file had no other uncommitted changes. Check with `git diff` that nothing else changed. If the test doesn't fail, delete or fix it.
 
 6. **Run the checks.** Run `pnpm test`, `pnpm lint` and `pnpm typecheck`. All must pass. If a check fails because of your edit, fix your edit. If it fails for a reason unrelated to your edit, stop and report it without committing.
 
