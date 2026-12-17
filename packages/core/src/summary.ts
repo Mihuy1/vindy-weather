@@ -173,7 +173,12 @@ function localParts(ms: number, timeZone: string): Record<string, string> {
   return parts;
 }
 
-function local(ms: number, timeZone: string): { date: string; hour: number } {
+interface LocalTime {
+  date: string;
+  hour: number;
+}
+
+function local(ms: number, timeZone: string): LocalTime {
   const parts = localParts(ms, timeZone);
   return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
 }
@@ -245,20 +250,20 @@ function dayPartOf(hour: number): SummaryDayPart {
   return "evening";
 }
 
-function timeOf(changeMs: number, during: Hour, nowMs: number, today: string, timeZone: string): SummaryTime {
+function timeOf(changeMs: number, during: Hour, nowMs: number, today: LocalTime, timeZone: string): SummaryTime {
   if (changeMs - nowMs <= SUMMARY_CLOCK_TIME_HOURS * HOUR_MS) {
     return { kind: "clock", time: new Date(roundToLocalHour(changeMs, timeZone)).toISOString() };
   }
-  const part = dayPartOf(during.hour);
-  return { kind: "day-part", part, tomorrow: part !== "overnight" && during.date > today };
+  return dayPartTimeOf(during, today);
 }
 
-function dayPartTimeOf(hour: Hour, today: string): SummaryDayPartTime {
+function dayPartTimeOf(hour: Hour, today: LocalTime): SummaryDayPartTime {
   const part = dayPartOf(hour.hour);
-  return { kind: "day-part", part, tomorrow: part !== "overnight" && hour.date > today };
+  const nightUnderWay = dayPartOf(today.hour) === "overnight";
+  return { kind: "day-part", part, tomorrow: hour.date > today.date && (part !== "overnight" || nightUnderWay) };
 }
 
-function mostlyDuring(hours: readonly Hour[], today: string): SummaryDayPartTime | undefined {
+function mostlyDuring(hours: readonly Hour[], today: LocalTime): SummaryDayPartTime | undefined {
   const counts = new Map<string, { time: SummaryDayPartTime; count: number }>();
   for (const hour of hours) {
     const time = dayPartTimeOf(hour, today);
@@ -309,7 +314,7 @@ function skyName(run: SkyRun): SummarySky {
   return daylight * 2 > run.hours.length ? "sunny" : "clear";
 }
 
-function skyClause(hours: readonly Hour[], nowMs: number, today: string, timeZone: string): SummarySteadySky | SummarySkyChange {
+function skyClause(hours: readonly Hour[], nowMs: number, today: LocalTime, timeZone: string): SummarySteadySky | SummarySkyChange {
   const [first, second] = skyRuns(hours) as [SkyRun, SkyRun | undefined];
   if (!second) return { kind: "steady-sky", sky: skyName(first) };
   const clause: SummarySkyChange = {
@@ -325,7 +330,7 @@ function skyClause(hours: readonly Hour[], nowMs: number, today: string, timeZon
   return clause;
 }
 
-function followingSky(after: readonly Hour[], today: string): SummaryFollowingSky | undefined {
+function followingSky(after: readonly Hour[], today: LocalTime): SummaryFollowingSky | undefined {
   const run = skyRuns(after)[0];
   if (!run || run.hours.length < SUMMARY_SKY_MIN_HOURS) return undefined;
   const following: SummaryFollowingSky = { sky: skyName(run) };
@@ -334,7 +339,7 @@ function followingSky(after: readonly Hour[], today: string): SummaryFollowingSk
   return following;
 }
 
-function leadingSky(before: readonly Hour[], wetFrom: Hour, today: string): SummaryLeadingSky | undefined {
+function leadingSky(before: readonly Hour[], wetFrom: Hour, today: LocalTime): SummaryLeadingSky | undefined {
   const runs = skyRuns(before);
   const run = runs[0];
   if (runs.length !== 1 || !run || run.hours.length < SUMMARY_SKY_MIN_HOURS) return undefined;
@@ -403,7 +408,7 @@ interface Stretch {
 interface Context {
   hours: readonly Hour[];
   nowMs: number;
-  today: string;
+  today: LocalTime;
   timeZone: string;
 }
 
@@ -645,7 +650,7 @@ export function describeForecast(
   if (coveredMs < SUMMARY_MIN_HOURS * HOUR_MS) return undefined;
 
   const nowLocal = local(nowMs, timeZone);
-  const clauses = weatherClauses({ hours, nowMs, today: nowLocal.date, timeZone });
+  const clauses = weatherClauses({ hours, nowMs, today: nowLocal, timeZone });
   const wind = windClause(hours);
   if (wind) clauses.push(wind);
 

@@ -85,6 +85,13 @@ const FOG_THIS_MORNING_AND_EVENING = fmiHours("2026-11-24T05:00:00Z", 4, (hour) 
   hour < 5 || hour === 14 || hour === 15 ? { SmartSymbol: FOG } : undefined,
 );
 
+const RAIN_TODAY_AND_LATE_TONIGHT = fmiHours("2026-11-25T01:00:00Z", 4, (hour) => {
+  if (hour === 2) return { Temperature: 2 };
+  if (hour >= 4 && hour <= 16) return { SmartSymbol: RAIN, Precipitation1h: 1.2, PoP: 80 };
+  if (hour === 21 || hour === 22) return { SmartSymbol: RAIN, Precipitation1h: 0.4, PoP: 40 };
+  return undefined;
+});
+
 async function openPlace(place: Place, options: RenderAppOptions = {}, currentConditions = "Current conditions") {
   const app = await renderApp({
     timeZone: place.timeZone,
@@ -118,6 +125,17 @@ describe("forecast summary", () => {
     });
 
     expect(summaryUnder(current)).toBe("Cloudy this morning, rain from around 12 PM into the evening. High 7\u00b0.");
+  });
+
+  it("calls the night under way overnight and the next night late tonight", async () => {
+    const { current } = await openPlace(HELSINKI, {
+      now: "2026-11-25T01:30:00Z",
+      responses: { fmi: RAIN_TODAY_AND_LATE_TONIGHT },
+    });
+
+    expect(summaryUnder(current)).toBe(
+      "Cloudy overnight, rain from around 7 AM into the evening. Chance of rain late tonight. Low 2\u00b0.",
+    );
   });
 
   it("gives a windy day's top gust in the user's wind speed unit", async () => {

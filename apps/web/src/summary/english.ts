@@ -90,7 +90,7 @@ const DURING: Readonly<Record<SummaryDayPart, readonly [today: string, tomorrow:
   morning: ["this morning", "tomorrow morning"],
   afternoon: ["this afternoon", "tomorrow afternoon"],
   evening: ["this evening", "tomorrow evening"],
-  overnight: ["overnight", "overnight"],
+  overnight: ["overnight", "late tonight"],
 };
 
 const AND_DURING: Readonly<Record<SummaryDayPart, string>> = {
