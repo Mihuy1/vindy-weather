@@ -230,7 +230,7 @@ function skyChange(clause: SummarySkyChange, context: SummaryRenderContext): str
 }
 
 function fog(clause: SummaryFog, description: SummaryDescription, context: SummaryRenderContext): string {
-  const first = `fog ${when(clause, description, context)}`;
+  const first = `fog ${clause.afterFoggySky ? "again " : ""}${when(clause, description, context)}`;
   return clause.again ? `${first} and again ${when(clause.again, description, context)}` : first;
 }
 

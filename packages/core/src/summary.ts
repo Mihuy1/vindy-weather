@@ -109,6 +109,7 @@ export interface SummaryFogSpell {
 export interface SummaryFog extends SummaryFogSpell {
   kind: "fog";
   again?: SummaryFogSpell;
+  afterFoggySky?: true;
 }
 
 export type SummaryWindBand = "windy" | "strong-winds";
@@ -365,33 +366,21 @@ function fogSpells(hours: readonly Hour[]): Hour[][] {
   return spells;
 }
 
-function fogClause(hours: readonly Hour[], nowMs: number, today: string, timeZone: string): SummaryFog | undefined {
-  const spells = fogSpells(hours);
-  const first = spells[0];
+function fogClause(spells: readonly Hour[][], told: readonly Hour[], ctx: Context): SummaryFog | undefined {
+  const untold = spells.filter((spell) => !spell.some((hour) => told.includes(hour)));
+  const first = untold[0];
   if (!first) return undefined;
-  const spell = (from: Hour, to: Hour): SummaryFogSpell => {
-    const times: SummaryFogSpell = {};
-    if (from.ms > nowMs) times.start = timeOf(from.ms, from, nowMs, today, timeZone);
-    if (to !== hours.at(-1)) times.end = timeOf(to.ms + HOUR_MS, to, nowMs, today, timeZone);
-    return times;
-  };
+  const spell = (from: Hour, to: Hour) => timed<SummaryFogSpell>({}, from, to, ctx);
+  const last = untold.at(-1)!.at(-1)!;
+  if (first !== spells[0]) return { kind: "fog", ...spell(first[0]!, last), afterFoggySky: true };
   const clause: SummaryFog = { kind: "fog", ...spell(first[0]!, first.at(-1)!) };
-  const second = spells[1];
-  if (second) clause.again = spell(second[0]!, spells.at(-1)!.at(-1)!);
+  const second = untold[1];
+  if (second) clause.again = spell(second[0]!, last);
   return clause;
 }
 
-function mentionsFog(clause: SummaryClause): boolean {
-  switch (clause.kind) {
-    case "precipitation":
-      return clause.before?.sky === "fog" || clause.then?.sky === "fog";
-    case "steady-sky":
-      return clause.sky === "fog";
-    case "sky-change":
-      return clause.sky === "fog" || clause.then === "fog";
-    default:
-      return clause.kind === "fog";
-  }
+function foggyRuns(runs: readonly SkyRun[]): Hour[] {
+  return runs.flatMap((run) => (run.group === "fog" ? run.hours : []));
 }
 
 function windClause(hours: readonly Hour[]): SummaryWind | undefined {
@@ -576,7 +565,7 @@ function keptUnits(all: readonly Unit[], room: number): Unit[] {
   return kept;
 }
 
-function precipitationClauses(wet: readonly Stretch[], room: number, ctx: Context): SummaryClause[] {
+function precipitationClauses(wet: readonly Stretch[], room: number, ctx: Context): { clauses: SummaryClause[]; foggy: Hour[] } {
   const kept = keptUnits(units(wet), room);
   const clauses = kept.map((unit) => {
     const clause = unit.build(ctx);
@@ -584,34 +573,39 @@ function precipitationClauses(wet: readonly Stretch[], room: number, ctx: Contex
     if (thunder) clause.thunder = thunder;
     return clause;
   });
+  const foggy: Hour[] = [];
   const first = clauses[0];
   const wetFrom = wet[0]!.hours[0]!;
   if (first?.kind === "precipitation" && first.start && kept[0]!.stretches[0] === wet[0]) {
-    const before = leadingSky(ctx.hours.slice(0, ctx.hours.indexOf(wetFrom)), wetFrom, ctx.today);
+    const dry = ctx.hours.slice(0, ctx.hours.indexOf(wetFrom));
+    const before = leadingSky(dry, wetFrom, ctx.today);
     if (before) first.before = before;
+    if (before?.sky === "fog") foggy.push(...dry);
   }
   const last = clauses.at(-1);
   const lastStretch = wet.at(-1)!;
   if (last?.kind === "precipitation" && !last.again && !last.thunder && kept.at(-1)!.stretches.includes(lastStretch)) {
-    const then = followingSky(ctx.hours.slice(ctx.hours.indexOf(lastStretch.hours.at(-1)!) + 1), ctx.today);
+    const after = ctx.hours.slice(ctx.hours.indexOf(lastStretch.hours.at(-1)!) + 1);
+    const then = followingSky(after, ctx.today);
     if (then && then.sky !== last.before?.sky) last.then = then;
+    if (last.then?.sky === "fog") foggy.push(...foggyRuns(skyRuns(after).slice(0, 1)));
   }
-  return clauses;
+  return { clauses, foggy };
 }
 
 function weatherClauses(ctx: Context): SummaryClause[] {
   const wet = stretches(ctx.hours);
-  const fog = () => fogClause(ctx.hours, ctx.nowMs, ctx.today, ctx.timeZone);
+  const spells = fogSpells(ctx.hours);
   if (wet.length === 0) {
     const sky = skyClause(ctx.hours, ctx.nowMs, ctx.today, ctx.timeZone);
-    const separateFog = mentionsFog(sky) ? undefined : fog();
-    return separateFog ? [sky, separateFog] : [sky];
+    const fog = fogClause(spells, foggyRuns(skyRuns(ctx.hours).slice(0, 2)), ctx);
+    return fog ? [sky, fog] : [sky];
   }
   const full = precipitationClauses(wet, SUMMARY_MAX_CLAUSES, ctx);
-  const separateFog = full.some(mentionsFog) ? undefined : fog();
-  if (!separateFog) return full;
+  if (!fogClause(spells, full.foggy, ctx)) return full.clauses;
   const fewer = precipitationClauses(wet, SUMMARY_MAX_CLAUSES - 1, ctx);
-  return fewer.some(mentionsFog) ? fewer : [...fewer, separateFog];
+  const fog = fogClause(spells, fewer.foggy, ctx);
+  return fog ? [...fewer.clauses, fog] : fewer.clauses;
 }
 
 function temperatureOf(hours: readonly Hour[], now: { date: string; hour: number }): SummaryTemperature | undefined {

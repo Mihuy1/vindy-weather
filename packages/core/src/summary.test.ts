@@ -284,6 +284,25 @@ describe("describeForecast sky, fog and wind", () => {
     ]);
   });
 
+  it("gives only the fog spells the sky leaves out, as again when the sky already named fog", () => {
+    const foggyBeforeRain = helsinki((i) => (i < 12 ? "fog" : i < 15 ? "rain" : i === 25 ? "fog" : "overcast"));
+    const foggyLater = helsinki((i) => (i === 9 || i >= 18 ? "fog" : "overcast"));
+    expect(describeForecast(foggyBeforeRain, at("08:00"), HELSINKI)?.clauses[1]).toEqual({
+      kind: "fog",
+      start: { kind: "day-part", part: "overnight", tomorrow: false },
+      end: { kind: "day-part", part: "overnight", tomorrow: false },
+      afterFoggySky: true,
+    });
+    expect(describeForecast(foggyLater, at("08:00"), HELSINKI)?.clauses).toEqual([
+      expect.objectContaining({ kind: "sky-change", sky: "cloudy", then: "fog" }),
+      {
+        kind: "fog",
+        start: { kind: "clock", time: "2026-01-14T07:00:00.000Z" },
+        end: { kind: "clock", time: "2026-01-14T08:00:00.000Z" },
+      },
+    ]);
+  });
+
   it.each([
     [10.7, undefined],
     [10.8, "windy"],

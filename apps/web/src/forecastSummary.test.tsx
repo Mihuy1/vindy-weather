@@ -34,6 +34,7 @@ const SNOW = 58;
 const RAIN = 38;
 const THUNDERSHOWERS = 71;
 const OVERCAST = 7;
+const FOG = 9;
 
 type FmiValues = Partial<
   Record<"SmartSymbol" | "Precipitation1h" | "PoP" | "Temperature" | "WindSpeedMS" | "HourlyMaximumGust", number>
@@ -79,6 +80,10 @@ const THUNDERSHOWERS_ON_AND_OFF = fmiHours("2026-11-24T13:00:00Z", 6, (hour) => 
   }
   return undefined;
 });
+
+const FOG_THIS_MORNING_AND_EVENING = fmiHours("2026-11-24T05:00:00Z", 4, (hour) =>
+  hour < 5 || hour === 14 || hour === 15 ? { SmartSymbol: FOG } : undefined,
+);
 
 async function openPlace(place: Place, options: RenderAppOptions = {}, currentConditions = "Current conditions") {
   const app = await renderApp({
@@ -134,6 +139,15 @@ describe("forecast summary", () => {
     expect(summaryUnder(current)).toBe(
       "Cloudy this afternoon, with a chance of thundershowers on and off from around 6 PM through the night. High 8\u00b0.",
     );
+  });
+
+  it("still gives a later fog spell, as again, after a foggy sky", async () => {
+    const { current } = await openPlace(HELSINKI, {
+      now: "2026-11-24T05:00:00Z",
+      responses: { fmi: FOG_THIS_MORNING_AND_EVENING },
+    });
+
+    expect(summaryUnder(current)).toBe("Foggy this morning, cloudy from around 12 PM. Fog again this evening. High 4\u00b0.");
   });
 
   it("gives an imperial place's temperature in \u00b0F", async () => {
