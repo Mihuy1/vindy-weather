@@ -149,15 +149,16 @@ describe("48-hour chart", () => {
     expect(readout(region).textContent).toBe("");
   });
 
-  it("labels the heavier precipitation peak rather than a lighter adjacent hour", async () => {
+  it("prioritizes the precipitation peak and keeps adjacent labels with enough vertical space", async () => {
     let fmi = fmiFixture();
     fmi = withFmiHour(fmi, "2026-11-24T13:00:00Z", { Precipitation1h: 2.3, PoP: 80 });
     fmi = withFmiHour(fmi, "2026-11-24T14:00:00Z", { Precipitation1h: 5.1, PoP: 90 });
     fmi = withFmiHour(fmi, "2026-11-24T15:00:00Z", { Precipitation1h: 14.7, PoP: 95 });
+    fmi = withFmiHour(fmi, "2026-11-24T16:00:00Z", { Precipitation1h: 0.5, PoP: 80 });
     const { chart } = await openChart({ responses: { fmi } });
 
     const labels = [...chart.querySelectorAll(".chart-bar-label")].map((node) => node.textContent);
-    expect(labels).toEqual(["0,6", "2,3", "14,7"]);
+    expect(labels).toEqual(["0,6", "2,3", "14,7", "0,5"]);
   });
 
   it("omits a short bar's precipitation label when it would collide with an adjacent taller bar", async () => {

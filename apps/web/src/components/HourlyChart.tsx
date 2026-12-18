@@ -42,6 +42,7 @@ const MAX_BAR = 58;
 const MIN_BAR = 3;
 const BAR_LABEL_FROM_MM = 0.5;
 const BAR_LABEL_MIN_GAP = 1.5;
+const BAR_LABEL_HEIGHT = 10.5;
 const BAR_LABEL_DESCENDER = 2;
 const BAR_LABEL_CHAR_WIDTHS: Readonly<Record<string, number>> = {
   ".": 3.3,
@@ -137,7 +138,9 @@ function placeBarLabels(candidates: readonly BarLabelCandidate[], bars: readonly
     if (hitsBar) continue;
     const overlapsLabel = accepted.some(
       (placed) =>
-        candidate.start - BAR_LABEL_MIN_GAP < placed.end && placed.start < candidate.end + BAR_LABEL_MIN_GAP,
+        Math.abs(candidate.y - placed.y) < BAR_LABEL_HEIGHT + BAR_LABEL_MIN_GAP &&
+        candidate.start - BAR_LABEL_MIN_GAP < placed.end &&
+        placed.start < candidate.end + BAR_LABEL_MIN_GAP,
     );
     if (!overlapsLabel) accepted.push(candidate);
   }
