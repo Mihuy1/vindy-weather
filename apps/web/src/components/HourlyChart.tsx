@@ -41,7 +41,17 @@ const BASELINE = 230;
 const MAX_BAR = 58;
 const MIN_BAR = 3;
 const BAR_LABEL_FROM_MM = 0.5;
-const BAR_LABEL_CHAR_WIDTH = 6;
+const BAR_LABEL_MIN_GAP = 1.5;
+const BAR_LABEL_HEIGHT = 10.5;
+const BAR_LABEL_DESCENDER = 2;
+const BAR_LABEL_CHAR_WIDTHS: Readonly<Record<string, number>> = {
+  ".": 3.3,
+  ",": 3.3,
+  "1": 5.1,
+  "-": 6.3,
+  "\u2013": 6.3,
+};
+const BAR_LABEL_DEFAULT_CHAR_WIDTH = 6.85;
 const HOUR_LABEL_Y = 246;
 const WIND_ARROW_Y = 254;
 const WIND_TEXT_Y = 284;
@@ -88,6 +98,53 @@ function observeWidth(element: HTMLElement, onWidth: (width: number) => void): (
   });
   observer.observe(element);
   return () => observer.disconnect();
+}
+
+interface BarRect {
+  index: number;
+  left: number;
+  right: number;
+  top: number;
+}
+
+interface BarLabelCandidate {
+  index: number;
+  time: string;
+  mm: number;
+  x: number;
+  y: number;
+  label: string;
+  start: number;
+  end: number;
+}
+
+function barLabelWidth(label: string): number {
+  let width = 0;
+  for (const ch of label) width += BAR_LABEL_CHAR_WIDTHS[ch] ?? BAR_LABEL_DEFAULT_CHAR_WIDTH;
+  return width;
+}
+
+function placeBarLabels(candidates: readonly BarLabelCandidate[], bars: readonly BarRect[]): BarLabelCandidate[] {
+  const ordered = [...candidates].sort((a, b) => b.mm - a.mm || a.index - b.index);
+  const accepted: BarLabelCandidate[] = [];
+  for (const candidate of ordered) {
+    const hitsBar = bars.some(
+      (bar) =>
+        bar.index !== candidate.index &&
+        candidate.start - BAR_LABEL_MIN_GAP < bar.right &&
+        bar.left < candidate.end + BAR_LABEL_MIN_GAP &&
+        bar.top < candidate.y + BAR_LABEL_DESCENDER,
+    );
+    if (hitsBar) continue;
+    const overlapsLabel = accepted.some(
+      (placed) =>
+        Math.abs(candidate.y - placed.y) < BAR_LABEL_HEIGHT + BAR_LABEL_MIN_GAP &&
+        candidate.start - BAR_LABEL_MIN_GAP < placed.end &&
+        placed.start < candidate.end + BAR_LABEL_MIN_GAP,
+    );
+    if (!overlapsLabel) accepted.push(candidate);
+  }
+  return accepted.sort((a, b) => a.index - b.index);
 }
 
 function hourIndex(target: EventTarget): number | undefined {
@@ -165,6 +222,7 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
   const tMax = hasTemperatures ? Math.max(...temperatures) + 1 : WARM_AT_C;
   const tempY = (celsius: number) => TEMP_BOTTOM - ((celsius - tMin) / (tMax - tMin)) * (TEMP_BOTTOM - TEMP_TOP);
   const iconSize = Math.max(1, Math.min(MAX_ICON, Math.floor(step * 2 - 2)));
+  const highlightTop = ICON_TOP + iconSize + 4;
   const dateKeys = hours.map((point) => localDateKey(point.time, timeZone));
 
   const selected = selection && selection.index < hours.length ? selection : null;
@@ -217,41 +275,50 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
   }
 
   const bars: ReactNode[] = [];
-  let lastLabelEnd = -Infinity;
+  const barRects: BarRect[] = [];
+  const labelCandidates: BarLabelCandidate[] = [];
+  const barWidth = Math.max(1, step - 3);
   hours.forEach((point, index) => {
     const precipitation = precipitations[index];
     if (!precipitation) return;
     const mm = barMillimetres(point);
     const height = barHeight(mm);
+    const barLeft = left(index) + 1.5;
+    const barTop = BASELINE - height;
     bars.push(
       <rect
         key={`bar-${point.time}`}
         className="chart-bar"
-        x={left(index) + 1.5}
-        y={BASELINE - height}
-        width={Math.max(1, step - 3)}
+        x={barLeft}
+        y={barTop}
+        width={barWidth}
         height={height}
         rx={2}
         opacity={barOpacity(point.precipitationChance)}
       />,
     );
+    barRects.push({
+      index,
+      left: barLeft,
+      right: barLeft + barWidth,
+      top: barTop,
+    });
     const label = precipitation.amountCompact;
     if (label === undefined || mm === undefined || Math.round(mm * 10) / 10 < BAR_LABEL_FROM_MM) return;
-    const halfWidth = (label.length * BAR_LABEL_CHAR_WIDTH) / 2;
-    if (centre(index) - halfWidth < lastLabelEnd) return;
-    lastLabelEnd = centre(index) + halfWidth;
-    bars.push(
-      <text
-        key={`bar-label-${point.time}`}
-        className="chart-bar-label"
-        x={centre(index)}
-        y={BASELINE - height - 4}
-        textAnchor="middle"
-      >
-        {label}
-      </text>,
-    );
+    const x = centre(index);
+    const halfWidth = barLabelWidth(label) / 2;
+    labelCandidates.push({
+      index,
+      time: point.time,
+      mm,
+      x,
+      y: barTop - 4,
+      label,
+      start: x - halfWidth,
+      end: x + halfWidth,
+    });
   });
+  const barLabels = placeBarLabels(labelCandidates, barRects);
 
   const readoutPrecipitation = selected ? precipitations[selected.index] : null;
   const readoutAtRight = selected ? centre(selected.index) / width > READOUT_FLIP_AT : false;
@@ -306,13 +373,12 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
             ) : null,
           )}
           {selected && (
-            <rect
-              className="chart-highlight"
-              x={left(selected.index)}
-              y={ICON_TOP - 2}
-              width={step}
-              height={HEIGHT - ICON_TOP + 2}
-              rx={3}
+            <line
+              className="chart-highlight-line"
+              x1={centre(selected.index)}
+              x2={centre(selected.index)}
+              y1={highlightTop}
+              y2={BASELINE}
             />
           )}
           {hours.map((point, index) => {
@@ -367,6 +433,11 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
           )}
           <line className="chart-baseline" x1={PAD} x2={width - PAD} y1={BASELINE} y2={BASELINE} />
           {bars}
+          {barLabels.map(({ time, x, y, label }) => (
+            <text key={`bar-label-${time}`} className="chart-bar-label" x={x} y={y} textAnchor="middle">
+              {label}
+            </text>
+          ))}
           {hours.map((point, index) => {
             if (index % 3 !== 0) return null;
             return (

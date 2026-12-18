@@ -1962,9 +1962,10 @@ h1 {
   stroke-width: 2;
 }
 
-.chart-highlight {
-  fill: var(--acc);
-  opacity: 0.1;
+.chart-highlight-line {
+  stroke: var(--acc);
+  stroke-width: 1.5;
+  opacity: 0.55;
 }
 
 .chart-bar {
