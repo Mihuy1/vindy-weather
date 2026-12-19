@@ -1,27 +1,28 @@
 import type { Condition } from "@vindy/core";
 import { useTranslation } from "react-i18next";
-import { conditionIconTransform, conditionIconUrl } from "../conditions.ts";
+import { conditionIconPair } from "../conditions.ts";
 
 export interface ConditionIconProps {
   condition: Condition;
   isDaylight: boolean | undefined;
   size: number;
   className?: string;
+  decorative?: boolean;
 }
 
-export function ConditionIcon({ condition, isDaylight, size, className }: ConditionIconProps) {
+export function ConditionIcon({ condition, isDaylight, size, className, decorative }: ConditionIconProps) {
   const { t } = useTranslation();
-  const url = conditionIconUrl(condition, isDaylight);
-  const transform = conditionIconTransform(url);
+  const { light, dark } = conditionIconPair(condition, isDaylight);
   return (
-    <img
-      className={className ? `condition-icon ${className}` : "condition-icon"}
-      src={url}
-      alt={t(`conditions.${condition}`)}
-      width={size}
-      height={size}
-      draggable={false}
-      style={transform ? { transform } : undefined}
-    />
+    <picture className={className ? `condition-icon ${className}` : "condition-icon"}>
+      <source media="(prefers-color-scheme: dark)" srcSet={dark} />
+      <img
+        src={light}
+        alt={decorative ? "" : t(`conditions.${condition}`)}
+        width={size}
+        height={size}
+        draggable={false}
+      />
+    </picture>
   );
 }

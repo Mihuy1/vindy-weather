@@ -3,6 +3,7 @@ import {
   useCallback,
   useId,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
@@ -10,7 +11,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useFormatter, useServices } from "../AppContext.tsx";
-import { conditionIconTransform, conditionIconUrl } from "../conditions.ts";
+import { conditionIconUrl } from "../conditions.ts";
 import { localDateKey, type FormattedPrecipitation } from "../format.ts";
 import { ConditionIcon } from "./ConditionIcon.tsx";
 import type { PairedHourlyWindow } from "./HourlyStrip.tsx";
@@ -36,14 +37,16 @@ interface Selection {
 const MAX_HOURS = 48;
 const DEFAULT_WIDTH = 960;
 const MIN_WIDTH = 200;
-const HEIGHT = 292;
+const HEIGHT = 286;
 const PAD = 14;
-const WEEKDAY_Y = 12;
-const ICON_TOP = 18;
+const WEEKDAY_Y = 10;
+const HOUR_LABEL_Y = 25;
+const ICON_TOP = 32;
 const MAX_ICON = 40;
-const TEMP_TOP = 84;
-const TEMP_BOTTOM = 150;
-const BASELINE = 230;
+const ICON_OVERHANG = -2;
+const TEMP_TOP = 94;
+const TEMP_BOTTOM = 156;
+const BASELINE = 236;
 const MAX_BAR = 58;
 const MIN_BAR = 3;
 const BAR_LABEL_FROM_MM = 0.5;
@@ -58,9 +61,8 @@ const BAR_LABEL_CHAR_WIDTHS: Readonly<Record<string, number>> = {
   "\u2013": 6.3,
 };
 const BAR_LABEL_DEFAULT_CHAR_WIDTH = 6.85;
-const HOUR_LABEL_Y = 246;
-const WIND_ARROW_Y = 254;
-const WIND_TEXT_Y = 284;
+const WIND_ARROW_Y = 246;
+const WIND_TEXT_Y = 276;
 const COLD_AT_C = 0;
 const WARM_AT_C = 20;
 const READOUT_FLIP_AT = 0.6;
@@ -159,10 +161,31 @@ function hourIndex(target: EventTarget): number | undefined {
   return value === null || value === undefined ? undefined : Number(value);
 }
 
+const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
+
+function darkSchemeQuery(): MediaQueryList | undefined {
+  return typeof window.matchMedia === "function" ? window.matchMedia(DARK_SCHEME_QUERY) : undefined;
+}
+
+function subscribeDarkScheme(onChange: () => void): () => void {
+  const query = darkSchemeQuery();
+  query?.addEventListener("change", onChange);
+  return () => query?.removeEventListener("change", onChange);
+}
+
+function getDarkSchemeSnapshot(): boolean {
+  return darkSchemeQuery()?.matches ?? false;
+}
+
+function useDarkColorScheme(): boolean {
+  return useSyncExternalStore(subscribeDarkScheme, getDarkSchemeSnapshot, () => false);
+}
+
 export function HourlyChart({ hourly, timeZone, paired }: HourlyChartProps) {
   const { t } = useTranslation();
   const { timeZone: getDeviceTimeZone } = useServices();
   const format = useFormatter();
+  const isDark = useDarkColorScheme();
   const headingId = useId();
   const gradientId = `chart-temp-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const [width, setWidth] = useState(DEFAULT_WIDTH);
@@ -204,7 +227,7 @@ export function HourlyChart({ hourly, timeZone, paired }: HourlyChartProps) {
   const hasWindSpeed = hours.some((point) => point.windSpeed !== undefined);
   const hasGusts = hours.some((point) => point.windGust !== undefined);
   const windUnit = t(`units.windSpeedUnits.${format.windSpeedUnit}`);
-  const headingAside = [
+  const chartFooter = [
     hasAmount
       ? t("chart.precipitationUnit", { unit: format.precipitationUnit() })
       : hasChance
@@ -230,7 +253,7 @@ export function HourlyChart({ hourly, timeZone, paired }: HourlyChartProps) {
   const tempY = (celsius: number) => TEMP_BOTTOM - ((celsius - tMin) / (tMax - tMin)) * (TEMP_BOTTOM - TEMP_TOP);
   const iconStep = paired ? 1 : 2;
   const labelStep = paired ? 2 : 3;
-  const iconSize = Math.max(1, Math.min(MAX_ICON, Math.floor(step * iconStep - 2)));
+  const iconSize = Math.max(1, Math.min(MAX_ICON, Math.floor(step * iconStep + ICON_OVERHANG)));
   const highlightTop = ICON_TOP + iconSize + 4;
   const dateKeys = hours.map((point) => localDateKey(point.time, timeZone));
   const pairedHeading = paired?.heading
@@ -238,7 +261,7 @@ export function HourlyChart({ hourly, timeZone, paired }: HourlyChartProps) {
       ? `${paired.heading} \u00b7 ${paired.timeZoneLabel}`
       : paired.heading
     : undefined;
-  const showHeadingRow = paired ? Boolean(pairedHeading) || showTimeZone || Boolean(headingAside) : true;
+  const showHeadingRow = paired ? Boolean(pairedHeading) || showTimeZone : true;
   const regionLabel = paired
     ? showTimeZone
       ? `${paired.label} \u00b7 ${paired.timeZoneLabel}`
@@ -365,7 +388,6 @@ export function HourlyChart({ hourly, timeZone, paired }: HourlyChartProps) {
           ) : (
             <h2 id={headingId}>{heading}</h2>
           )}
-          {headingAside && <span className="card-heading-aside">{headingAside}</span>}
         </div>
       )}
       <div className="chart-plot" ref={plotRef}>
@@ -416,9 +438,16 @@ export function HourlyChart({ hourly, timeZone, paired }: HourlyChartProps) {
             />
           )}
           {hours.map((point, index) => {
+            if (index % labelStep !== 0) return null;
+            return (
+              <text key={`hour-${point.time}`} className="chart-hour" x={centre(index)} y={HOUR_LABEL_Y} textAnchor="middle">
+                {format.hour(point.time, timeZone)}
+              </text>
+            );
+          })}
+          {hours.map((point, index) => {
             if (index % iconStep !== 0) return null;
-            const url = conditionIconUrl(point.condition, point.isDaylight);
-            const transform = conditionIconTransform(url);
+            const url = conditionIconUrl(point.condition, point.isDaylight, isDark);
             const anchor = iconStep === 1 ? centre(index) : index + 1 < hours.length ? left(index + 1) : centre(index);
             const x = anchor - iconSize / 2;
             return (
@@ -430,9 +459,6 @@ export function HourlyChart({ hourly, timeZone, paired }: HourlyChartProps) {
                 y={ICON_TOP}
                 width={iconSize}
                 height={iconSize}
-                style={
-                  transform ? { transform, transformBox: "fill-box", transformOrigin: "center" } : undefined
-                }
               />
             );
           })}
@@ -477,9 +503,6 @@ export function HourlyChart({ hourly, timeZone, paired }: HourlyChartProps) {
             if (index % labelStep !== 0) return null;
             return (
               <g key={`wind-${point.time}`}>
-                <text className="chart-hour" x={centre(index)} y={HOUR_LABEL_Y} textAnchor="middle">
-                  {format.hour(point.time, timeZone)}
-                </text>
                 {point.windDirection !== undefined && (
                   <g
                     className="chart-wind-arrow"
@@ -574,6 +597,7 @@ export function HourlyChart({ hourly, timeZone, paired }: HourlyChartProps) {
           )}
         </div>
       </div>
+      {chartFooter && <div className="card-footer chart-footer">{chartFooter}</div>}
     </section>
   );
 }

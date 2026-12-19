@@ -228,9 +228,6 @@ importers:
 
   apps/web:
     dependencies:
-      '@meteocons/svg-static':
-        specifier: 3.0.0-next.10
-        version: 3.0.0-next.10
       '@tanstack/react-query':
         specifier: 5.108.0
         version: 5.108.0(@types/react@19.3.0)(react@19.3.1)
@@ -1350,9 +1347,6 @@ packages:
 
   '@maplibre/vt-pbf@4.3.5':
     resolution: {integrity: sha512-2loiHy9DHRxNihvx59J1S8xl2xf75DztBQjkrWeBiO7sv7yP0i8CrPH9zN/x594APWnQMxWe7dnmJaG8MeeXvA==}
-
-  '@meteocons/svg-static@3.0.0-next.10':
-    resolution: {integrity: sha512-pVxx678gRenHjdDozzrT+fVNdGtoej5c3rNU3pnjZ2Za5j8H3ISNfS3mC75X+nVR+fvdSYbBsxbFLlhe1UU8ZQ==}
 
   '@napi-rs/wasm-runtime@1.2.6':
     resolution: {integrity: sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw==}
@@ -4624,8 +4618,6 @@ snapshots:
       '@mapbox/point-geometry': 1.1.0
       '@types/geojson': 7946.0.16
       pbf: 5.2.1
-
-  '@meteocons/svg-static@3.0.0-next.10': {}
 
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:

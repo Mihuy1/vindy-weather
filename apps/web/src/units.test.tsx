@@ -156,7 +156,8 @@ describe("sources and attributions", () => {
     ["OpenFreeMap", "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
     ["GeoNames", "GeoNames, CC BY 4.0", "https://www.geonames.org/"],
     ["OpenStreetMap", "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
-    ["Meteocons", "MIT License", "https://github.com/basmilius/weather-icons"],
+    ["Yr weather symbols", "Yr/NRK, CC BY 4.0", "https://github.com/nrkno/yr-weather-symbols"],
+    ["Yr weather symbols", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
   ] as const;
 
   it("lists every source and service with its credit and link, and back returns to settings", async () => {
@@ -178,6 +179,11 @@ describe("sources and attributions", () => {
     expect(within(itemByName("DWD")).getByText("Official forecasts · Germany via Bright Sky")).toBeTruthy();
     expect(within(itemByName("Met Éireann")).getByText("Official forecasts · Ireland")).toBeTruthy();
     expect(within(itemByName("Met Éireann")).getByText("Forecast data has been modified from the original.")).toBeTruthy();
+    expect(
+      within(itemByName("Yr weather symbols")).getByText(
+        "Includes 6 adapted condition icons derived from Yr weather symbols.",
+      ),
+    ).toBeTruthy();
     expect(
       within(itemByName("Met Éireann")).getByText(
         "Met Éireann does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use.",

@@ -259,7 +259,7 @@
     "names": {
       "geonames": "GeoNames",
       "openstreetmap": "OpenStreetMap",
-      "meteocons": "Meteocons",
+      "yrWeatherSymbols": "Yr weather symbols",
       "meteoalarmRegions": "EUMETNET – MeteoAlarm",
       "tailte": "Tailte Éireann",
       "librewxr": "LibreWXR",

@@ -42,17 +42,20 @@ interface Credits {
 export type Credited =
   | ({ kind: "source"; id: SourceId } & Credits)
   | ({ kind: "warnings" } & WarningsSource & Credits)
-  | ({ kind: "service"; id: "geonames" | "openstreetmap" | "meteocons" | "meteoalarmRegions" | "tailte" | "librewxr" | "openfreemap"; use: ServiceUse } & Credits);
+  | ({ kind: "service"; id: "geonames" | "openstreetmap" | "yrWeatherSymbols" | "meteoalarmRegions" | "tailte" | "librewxr" | "openfreemap"; use: ServiceUse } & Credits);
 
 export const GEONAMES_ATTRIBUTION: Attribution = {
   text: "GeoNames, CC BY 4.0",
   url: "https://www.geonames.org/",
 };
 
-export const METEOCONS_ATTRIBUTION: Attribution = {
-  text: "MIT License",
-  url: "https://github.com/basmilius/weather-icons",
+export const YR_SYMBOLS_ATTRIBUTION: Attribution = {
+  text: "Yr/NRK, CC BY 4.0",
+  url: "https://github.com/nrkno/yr-weather-symbols",
 };
+
+export const YR_SYMBOLS_MODIFICATION_NOTE =
+  "Includes 6 adapted condition icons derived from Yr weather symbols.";
 
 export const OPENSTREETMAP_ATTRIBUTION: Attribution = {
   text: "OpenStreetMap",
@@ -65,7 +68,7 @@ export const OPENFREEMAP_ATTRIBUTIONS: readonly Attribution[] = [
   { text: "© OpenStreetMap contributors", url: OPENSTREETMAP_ATTRIBUTION.url },
 ];
 
-export const LIBREWXR_LICENCE_ATTRIBUTION: Attribution = {
+export const CC_BY_4_0_ATTRIBUTION: Attribution = {
   text: "CC BY 4.0",
   url: "https://creativecommons.org/licenses/by/4.0/",
 };
@@ -119,12 +122,18 @@ export const CREDITED: readonly Credited[] = [
     kind: "service",
     id: "librewxr",
     use: "radarComposite",
-    credits: [LIBREWXR_ATTRIBUTION, LIBREWXR_LICENCE_ATTRIBUTION],
+    credits: [LIBREWXR_ATTRIBUTION, CC_BY_4_0_ATTRIBUTION],
   },
   { kind: "service", id: "openfreemap", use: "mapTiles", credits: OPENFREEMAP_ATTRIBUTIONS },
   { kind: "service", id: "geonames", use: "placeSearch", credits: [GEONAMES_ATTRIBUTION] },
   { kind: "service", id: "openstreetmap", use: "currentLocation", credits: [NOMINATIM_ATTRIBUTION] },
-  { kind: "service", id: "meteocons", use: "weatherIcons", credits: [METEOCONS_ATTRIBUTION] },
+  {
+    kind: "service",
+    id: "yrWeatherSymbols",
+    use: "weatherIcons",
+    credits: [YR_SYMBOLS_ATTRIBUTION, CC_BY_4_0_ATTRIBUTION],
+    notes: [YR_SYMBOLS_MODIFICATION_NOTE],
+  },
 ];
 
 export function sourceCredits(id: SourceId | WarningsSourceId): readonly Attribution[] {
