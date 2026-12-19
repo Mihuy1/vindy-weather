@@ -150,6 +150,10 @@ export const ENGLISH_SUMMARY_LABELS: SummaryWindowLabels = {
   switcherLabel: "Forecast window",
   next24HoursPage: "Next 24 hours",
   tomorrowPage: "Tomorrow",
+  hourlyLabel: (window) => (window === "tomorrow" ? "Tomorrow hourly forecast" : "Next 24 hours hourly forecast"),
+  hourlyTimeZone: (zone) => `${zone} time`,
+  chartLabel: (window) =>
+    `${window === "tomorrow" ? "Tomorrow" : "Next 24 hours"} forecast chart. Use the left and right arrow keys to read each hour.`,
 };
 
 const WIND_BANDS: Readonly<Record<SummaryWindBand, { plain: string; gusting: (gust: string) => string }>> = {

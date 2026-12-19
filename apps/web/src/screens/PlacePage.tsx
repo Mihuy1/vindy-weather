@@ -8,7 +8,7 @@ import { ApiError } from "../api.ts";
 import { sourceCredits } from "../attributions.ts";
 import { CurrentConditions } from "../components/CurrentConditions.tsx";
 import { DailyForecast } from "../components/DailyForecast.tsx";
-import { ForecastSummary, tomorrowIntervals, type ForecastWindow } from "../components/ForecastSummary.tsx";
+import { ForecastSummary, next24Hours, tomorrowIntervals, type ForecastWindow } from "../components/ForecastSummary.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
 import { HourlyChart } from "../components/HourlyChart.tsx";
 import { HourlyStrip } from "../components/HourlyStrip.tsx";
@@ -22,6 +22,7 @@ import { usePlaceName } from "../placeName.ts";
 import { usePullToRefresh } from "../pullToRefresh.ts";
 import { forecastQuery, radarQuery, removeUnusedForecastQuery, warningsQuery } from "../query.ts";
 import { SOURCE_WRAPPER } from "../sources.ts";
+import { SUMMARY_RENDERERS, SUMMARY_WINDOW_LABELS } from "../summary/renderer.ts";
 import { useLargerScreen } from "../viewport.ts";
 import type { Place } from "../store/places.ts";
 
@@ -107,10 +108,27 @@ export function PlacePage({
   );
   const pullRef = usePullToRefresh(refreshAll);
   const data = forecast.data;
+  const summaryLabels = SUMMARY_RENDERERS[lang] ? SUMMARY_WINDOW_LABELS[lang] : undefined;
   const tomorrow = data ? tomorrowIntervals(data.intervals, clock, data.timeZone) : { date: "", intervals: [] };
   const hasTomorrow = tomorrow.intervals.length > 0;
   const effectiveWindow: ForecastWindow = hasTomorrow ? (activeWindow ?? ownWindow) : "next-24-hours";
   const setForecastWindow = onWindowChange ?? setOwnWindow;
+  const pairedHourly = data
+    ? summaryLabels
+      ? effectiveWindow === "tomorrow"
+        ? tomorrow.intervals
+        : next24Hours(data.hourly, clock)
+      : data.hourly
+    : [];
+  const pairedWindow =
+    data && summaryLabels
+      ? {
+          window: effectiveWindow,
+          label: summaryLabels.hourlyLabel(effectiveWindow),
+          timeZoneLabel: summaryLabels.hourlyTimeZone(format.timeZoneName(data.timeZone)),
+          chartLabel: summaryLabels.chartLabel(effectiveWindow),
+        }
+      : undefined;
   const ago = data ? format.ago(data.fetchedAt, clock) : undefined;
   const notCovered = isNotCovered(forecast.error);
   const locationOff = Boolean(place.isCurrentLocation) && accessOff;
@@ -201,9 +219,14 @@ export function PlacePage({
       )}
       {data &&
         (largerScreen ? (
-          <HourlyChart hourly={data.hourly} timeZone={data.timeZone} />
+          <HourlyChart
+            key={pairedWindow ? effectiveWindow : "48h"}
+            hourly={pairedHourly}
+            timeZone={data.timeZone}
+            paired={pairedWindow}
+          />
         ) : (
-          <HourlyStrip hourly={data.hourly} timeZone={data.timeZone} />
+          <HourlyStrip hourly={pairedHourly} timeZone={data.timeZone} paired={pairedWindow} />
         ))}
       {data && (
         <DailyForecast

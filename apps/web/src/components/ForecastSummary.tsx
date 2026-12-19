@@ -4,12 +4,19 @@ import { useFormatter, useUiLanguage } from "../AppContext.tsx";
 import { localDateKey } from "../format.ts";
 import { SUMMARY_RENDERERS, SUMMARY_WINDOW_LABELS } from "../summary/renderer.ts";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+const NEXT_HOURS = 24;
 
 export type ForecastWindow = "next-24-hours" | "tomorrow";
 
 export function nextDateKey(date: string): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
+}
+
+export function next24Hours(hourly: readonly HourlyPoint[], now: Date): HourlyPoint[] {
+  const nowMs = now.getTime();
+  return hourly.filter((point) => Date.parse(point.time) + HOUR_MS > nowMs).slice(0, NEXT_HOURS);
 }
 
 export function tomorrowIntervals(

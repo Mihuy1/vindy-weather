@@ -13,11 +13,17 @@ import { useFormatter, useServices } from "../AppContext.tsx";
 import { conditionIconTransform, conditionIconUrl } from "../conditions.ts";
 import { localDateKey, type FormattedPrecipitation } from "../format.ts";
 import { ConditionIcon } from "./ConditionIcon.tsx";
+import type { PairedHourlyWindow } from "./HourlyStrip.tsx";
 import { WindArrow } from "./WindArrow.tsx";
+
+export interface PairedHourlyChartWindow extends PairedHourlyWindow {
+  chartLabel: string;
+}
 
 export interface HourlyChartProps {
   hourly: HourlyPoint[];
   timeZone: string;
+  paired?: PairedHourlyChartWindow | undefined;
 }
 
 type SelectedBy = "pointer" | "tap" | "keyboard";
@@ -153,7 +159,7 @@ function hourIndex(target: EventTarget): number | undefined {
   return value === null || value === undefined ? undefined : Number(value);
 }
 
-export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
+export function HourlyChart({ hourly, timeZone, paired }: HourlyChartProps) {
   const { t } = useTranslation();
   const { timeZone: getDeviceTimeZone } = useServices();
   const format = useFormatter();
@@ -161,7 +167,7 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
   const gradientId = `chart-temp-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [selection, setSelection] = useState<Selection | null>(null);
-  const hours = hourly.slice(0, MAX_HOURS);
+  const hours = paired ? hourly : hourly.slice(0, MAX_HOURS);
 
   const plotRef = useCallback((element: HTMLDivElement | null) => {
     if (!element) return;
@@ -213,7 +219,8 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
     .filter(Boolean)
     .join(" · ");
 
-  const step = (width - 2 * PAD) / MAX_HOURS;
+  const slotCount = paired ? (hours.length >= 23 ? hours.length : 24) : MAX_HOURS;
+  const step = (width - 2 * PAD) / slotCount;
   const left = (index: number) => PAD + step * index;
   const centre = (index: number) => left(index) + step / 2;
   const temperatures = hours.flatMap((point) => (point.temperature === undefined ? [] : [point.temperature]));
@@ -221,9 +228,17 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
   const tMin = hasTemperatures ? Math.min(...temperatures) - 1 : COLD_AT_C;
   const tMax = hasTemperatures ? Math.max(...temperatures) + 1 : WARM_AT_C;
   const tempY = (celsius: number) => TEMP_BOTTOM - ((celsius - tMin) / (tMax - tMin)) * (TEMP_BOTTOM - TEMP_TOP);
-  const iconSize = Math.max(1, Math.min(MAX_ICON, Math.floor(step * 2 - 2)));
+  const iconStep = paired ? 1 : 2;
+  const labelStep = paired ? 2 : 3;
+  const iconSize = Math.max(1, Math.min(MAX_ICON, Math.floor(step * iconStep - 2)));
   const highlightTop = ICON_TOP + iconSize + 4;
   const dateKeys = hours.map((point) => localDateKey(point.time, timeZone));
+  const showHeadingRow = paired ? showTimeZone || Boolean(headingAside) : true;
+  const regionLabel = paired
+    ? showTimeZone
+      ? `${paired.label} \u00b7 ${paired.timeZoneLabel}`
+      : paired.label
+    : undefined;
 
   const selected = selection && selection.index < hours.length ? selection : null;
   const selectedPoint = selected ? hours[selected.index] : undefined;
@@ -329,17 +344,27 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
     : undefined;
 
   return (
-    <section className="card hourly-chart" aria-labelledby={headingId}>
-      <div className="card-heading">
-        <h2 id={headingId}>{heading}</h2>
-        {headingAside && <span className="card-heading-aside">{headingAside}</span>}
-      </div>
+    <section
+      className="card hourly-chart"
+      aria-labelledby={paired ? undefined : headingId}
+      aria-label={regionLabel}
+    >
+      {showHeadingRow && (
+        <div className="card-heading">
+          {paired ? (
+            showTimeZone && <span className="card-heading-zone">{paired.timeZoneLabel}</span>
+          ) : (
+            <h2 id={headingId}>{heading}</h2>
+          )}
+          {headingAside && <span className="card-heading-aside">{headingAside}</span>}
+        </div>
+      )}
       <div className="chart-plot" ref={plotRef}>
         <svg
           className="chart-svg"
           viewBox={`0 0 ${width} ${HEIGHT}`}
           role="img"
-          aria-label={t("chart.label")}
+          aria-label={paired ? paired.chartLabel : t("chart.label")}
           tabIndex={0}
           onPointerMove={onPointerMove}
           onPointerLeave={onPointerLeave}
@@ -382,10 +407,11 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
             />
           )}
           {hours.map((point, index) => {
-            if (index % 2 !== 0) return null;
+            if (index % iconStep !== 0) return null;
             const url = conditionIconUrl(point.condition, point.isDaylight);
             const transform = conditionIconTransform(url);
-            const x = (index + 1 < hours.length ? left(index + 1) : centre(index)) - iconSize / 2;
+            const anchor = iconStep === 1 ? centre(index) : index + 1 < hours.length ? left(index + 1) : centre(index);
+            const x = anchor - iconSize / 2;
             return (
               <image
                 key={`icon-${point.time}`}
@@ -409,7 +435,7 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
             />
           )}
           {hours.map((point, index) =>
-            index % 3 === 0 && point.temperature !== undefined ? (
+            index % labelStep === 0 && point.temperature !== undefined ? (
               <g key={`temp-${point.time}`}>
                 <circle className="chart-temp-dot" cx={centre(index)} cy={tempY(point.temperature)} r={2.5} />
                 <text
@@ -439,7 +465,7 @@ export function HourlyChart({ hourly, timeZone }: HourlyChartProps) {
             </text>
           ))}
           {hours.map((point, index) => {
-            if (index % 3 !== 0) return null;
+            if (index % labelStep !== 0) return null;
             return (
               <g key={`wind-${point.time}`}>
                 <text className="chart-hour" x={centre(index)} y={HOUR_LABEL_Y} textAnchor="middle">

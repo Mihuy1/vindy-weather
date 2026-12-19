@@ -116,6 +116,24 @@ function truncateFmiAfter(base: Fixture, lastIsoTime: string): Fixture {
   return { meta: base.meta, body: lines.join("\n") };
 }
 
+function shiftFmiFixture(base: Fixture, targetStartIso: string): Fixture {
+  const lines = base.body.split("\n");
+  const positionsStart = lines.findIndex((line) => line.includes("<gmlcov:positions>"));
+  const positionsEnd = lines.findIndex((line) => line.includes("</gmlcov:positions>"));
+  const originalFirstEpoch = Number(lines[positionsStart + 1]!.trim().split(/\s+/)[2]);
+  const delta = Math.floor(Date.parse(targetStartIso) / 1000) - originalFirstEpoch;
+  for (let i = positionsStart + 1; i < positionsEnd; i += 1) {
+    const parts = lines[i]!.trim().split(/\s+/);
+    parts[2] = String(Number(parts[2]) + delta);
+    lines[i] = `                ${parts[0]} ${parts[1]}  ${parts[2]}`;
+  }
+  return { meta: base.meta, body: lines.join("\n") };
+}
+
+function hourlyRegion(label = /^Next 24 hours hourly forecast|^Tomorrow hourly forecast/) {
+  return screen.getByRole("region", { name: label });
+}
+
 async function openPlace(place: Place, options: RenderAppOptions = {}, currentConditions = "Current conditions") {
   const app = await renderApp({
     timeZone: place.timeZone,
@@ -198,8 +216,8 @@ describe("forecast summary", () => {
     expect(summaryText()).toBe("Clear for the next 24 hours. Low 48\u00b0.");
   });
 
-  it("hides the forecast summary card and switcher in the Finnish UI language", async () => {
-    await openPlace(
+  it("hides the forecast summary card and switcher in the Finnish UI language and keeps 48 hours", async () => {
+    const { app } = await openPlace(
       HELSINKI,
       { now: "2026-11-24T18:20:00Z", language: "fi-FI", responses: { fmi: SNOW_THIS_EVENING } },
       "S\u00e4\u00e4 nyt",
@@ -207,6 +225,12 @@ describe("forecast summary", () => {
 
     expect(document.querySelector(".summary-section")).toBeNull();
     expect(document.querySelector(".summary")).toBeNull();
+    const strip = screen.getByRole("region", { name: "Seuraavat 48 tuntia" });
+    expect(within(strip).getAllByRole("listitem")).toHaveLength(48);
+
+    act(() => app.resizeTo(1024));
+    const chartRegion = await screen.findByRole("region", { name: "Seuraavat 48 tuntia" });
+    expect(chartRegion.querySelectorAll("[data-hour-index]")).toHaveLength(48);
   });
 
   it("shows no forecast summary for a cached forecast offline once fewer than 6 hours of it are left", async () => {
@@ -329,11 +353,15 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Next 24 hours" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Tomorrow \u2192" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Forecast window" })).toBeNull();
+    const hourly = hourlyRegion(/^Next 24 hours hourly forecast$/);
+    expect(within(hourly).queryByRole("heading")).toBeNull();
+    expect(within(hourly).getAllByRole("listitem")).toHaveLength(14);
   });
 
   it("allows switching to Tomorrow while hiding its summary text when it has 1 to 5 one-hour intervals", async () => {
     const shortTomorrow = truncateFmiAfter(FIXTURES.fmi, "2026-11-25T00:00:00Z");
     const { app } = await openPlace(HELSINKI, {
+      language: "en-FI",
       now: "2026-11-24T08:00:00Z",
       responses: { fmi: shortTomorrow },
     });
@@ -342,5 +370,121 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Tomorrow \u00b7 Wed" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "\u2190 Next 24 hours" })).toBeTruthy();
     expect(summaryText("tomorrow")).toBeNull();
+    const hourly = hourlyRegion(/^Tomorrow hourly forecast$/);
+    const items = within(hourly).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(within(items[0]!).getByText("00")).toBeTruthy();
+    expect(within(hourly).queryByText("Now")).toBeNull();
+  });
+
+  it("pairs the phone hourly strip with the active window and resets horizontal scroll on switch", async () => {
+    const { app } = await openPlace(HELSINKI, {
+      language: "en-FI",
+      now: "2026-11-24T08:00:00Z",
+      responses: { fmi: TOMORROW_MORNING_RAIN },
+    });
+
+    const next24 = hourlyRegion(/^Next 24 hours hourly forecast$/);
+    expect(within(next24).queryByRole("heading")).toBeNull();
+    expect(next24.querySelector(".card-heading-aside")?.textContent).toBe("Precipitation \u00b7 mm");
+    const next24Items = within(next24).getAllByRole("listitem");
+    expect(next24Items).toHaveLength(24);
+    expect(within(next24Items[0]!).getByText("Now")).toBeTruthy();
+
+    const list = within(next24).getByRole("list");
+    list.scrollLeft = 240;
+
+    await app.user.click(screen.getByRole("button", { name: "Tomorrow \u2192" }));
+
+    const tomorrow = hourlyRegion(/^Tomorrow hourly forecast$/);
+    expect(within(tomorrow).queryByRole("heading")).toBeNull();
+    expect(tomorrow.querySelector(".card-heading-aside")?.textContent).toBe("Precipitation \u00b7 mm");
+    expect(within(tomorrow).getByRole("list").scrollLeft).toBe(0);
+    const tomorrowItems = within(tomorrow).getAllByRole("listitem");
+    expect(tomorrowItems).toHaveLength(24);
+    expect(within(tomorrowItems[0]!).getByText("00")).toBeTruthy();
+    expect(within(tomorrowItems[23]!).getByText("23")).toBeTruthy();
+    expect(within(tomorrow).queryByText("Now")).toBeNull();
+
+    within(tomorrow).getByRole("list").scrollLeft = 180;
+    await app.user.click(screen.getByRole("button", { name: "\u2190 Next 24 hours" }));
+    expect(within(hourlyRegion(/^Next 24 hours hourly forecast$/)).getByRole("list").scrollLeft).toBe(0);
+  });
+
+  it("pairs the larger-screen hourly chart with the active window and keeps the time zone label", async () => {
+    const { app } = await openPlace(SPRINGFIELD, {
+      viewportWidth: 1024,
+      language: "en-US",
+      timeZone: "Europe/Helsinki",
+      now: "2026-11-24T12:00:00Z",
+    });
+
+    const next24 = hourlyRegion(/^Next 24 hours hourly forecast/);
+    expect(within(next24).queryByRole("heading")).toBeNull();
+    expect(next24.querySelector(".card-heading")?.textContent).toContain("Chicago time");
+    expect(next24.querySelector(".card-heading-aside")?.textContent).toContain("Wind mph");
+    const next24Chart = within(next24).getByRole("img", { name: /^Next 24 hours forecast chart/ });
+    expect(next24Chart.querySelectorAll("[data-hour-index]")).toHaveLength(24);
+
+    await app.user.click(screen.getByRole("button", { name: "Tomorrow \u2192" }));
+
+    const tomorrow = hourlyRegion(/^Tomorrow hourly forecast/);
+    expect(within(tomorrow).queryByRole("heading")).toBeNull();
+    expect(tomorrow.querySelector(".card-heading")?.textContent).toContain("Chicago time");
+    const tomorrowChart = within(tomorrow).getByRole("img", { name: /^Tomorrow forecast chart/ });
+    const columns = tomorrowChart.querySelectorAll("[data-hour-index]");
+    expect(columns).toHaveLength(24);
+
+    await app.user.click(columns[0]!);
+    expect(within(tomorrow).getByRole("status").textContent).toMatch(/^Wed 12:00 AM/);
+  });
+
+  it("shows all 23 hours of a spring-forward DST tomorrow and all 25 hours of a fall-back DST tomorrow", async () => {
+    const springFixture = shiftFmiFixture(FIXTURES.fmi, "2026-03-27T00:00:00Z");
+    const spring = await openPlace(HELSINKI, {
+      language: "en-FI",
+      now: "2026-03-27T22:00:00Z",
+      responses: { fmi: springFixture },
+    });
+    await spring.app.user.click(screen.getByRole("button", { name: "Tomorrow \u2192" }));
+    expect(within(hourlyRegion(/^Tomorrow hourly forecast$/)).getAllByRole("listitem")).toHaveLength(23);
+    act(() => spring.app.resizeTo(1024));
+    await spring.app.user.click(await screen.findByRole("button", { name: "Tomorrow \u2192" }));
+    expect(hourlyRegion(/^Tomorrow hourly forecast$/).querySelectorAll("[data-hour-index]")).toHaveLength(23);
+    spring.app.unmount();
+
+    const fallFixture = shiftFmiFixture(FIXTURES.fmi, "2026-10-23T00:00:00Z");
+    const fall = await openPlace(HELSINKI, {
+      language: "en-FI",
+      now: "2026-10-23T21:00:00Z",
+      responses: { fmi: fallFixture },
+    });
+    await fall.app.user.click(screen.getByRole("button", { name: "Tomorrow \u2192" }));
+    const fallItems = within(hourlyRegion(/^Tomorrow hourly forecast$/)).getAllByRole("listitem");
+    expect(fallItems).toHaveLength(25);
+    expect(within(fallItems[24]!).getByText("23")).toBeTruthy();
+    act(() => fall.app.resizeTo(1024));
+    await fall.app.user.click(await screen.findByRole("button", { name: "Tomorrow \u2192" }));
+    expect(hourlyRegion(/^Tomorrow hourly forecast$/).querySelectorAll("[data-hour-index]")).toHaveLength(25);
+  });
+
+  it("drops elapsed hours from the Next 24 hours strip when an offline cached forecast ages", async () => {
+    const { app } = await openPlace(HELSINKI, {
+      language: "en-FI",
+      now: "2026-11-24T08:00:00Z",
+    });
+    expect(
+      within(hourlyRegion(/^Next 24 hours hourly forecast$/)).getAllByRole("listitem")[0]!.querySelector("time")?.dateTime,
+    ).toBe("2026-11-24T08:00:00.000Z");
+
+    app.setOffline(true);
+    app.clock.advance(6 * HOUR_MS);
+    await app.remount();
+
+    await screen.findByLabelText("Current conditions");
+    const items = within(hourlyRegion(/^Next 24 hours hourly forecast$/)).getAllByRole("listitem");
+    expect(items).toHaveLength(24);
+    expect(items[0]!.querySelector("time")?.dateTime).toBe("2026-11-24T14:00:00.000Z");
+    expect(within(items[0]!).getByText("Now")).toBeTruthy();
   });
 });

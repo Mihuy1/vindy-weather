@@ -15,6 +15,9 @@ export interface SummaryWindowLabels {
   switcherLabel: string;
   next24HoursPage: string;
   tomorrowPage: string;
+  hourlyLabel(window: "next-24-hours" | "tomorrow"): string;
+  hourlyTimeZone(zone: string): string;
+  chartLabel(window: "next-24-hours" | "tomorrow"): string;
 }
 
 export type SummaryRenderer = (description: SummaryDescription, context: SummaryRenderContext) => string;

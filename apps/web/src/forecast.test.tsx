@@ -46,7 +46,7 @@ async function openPlace(place: Place, options: RenderAppOptions = {}) {
     ...options,
     stored: { [PLACES_KEY]: { version: 1, places: [place], lastViewedPlaceId: place.id } },
   });
-  const hourly = await screen.findByRole("region", { name: /^Next 48 hours/ });
+  const hourly = await screen.findByRole("region", { name: /^Next 24 hours hourly forecast/ });
   const daily = await screen.findByRole("region", { name: /^\d+ days?$/ });
   return { app, hourly, daily };
 }
@@ -62,17 +62,17 @@ function dryFmiFixture() {
 }
 
 describe("hourly strip", () => {
-  it("shows 48 hours with time, daylight icon, temperature, wind and day dividers at local midnight", async () => {
+  it("shows 24 hours with time, daylight icon, temperature, wind and day divider at local midnight", async () => {
     const { hourly } = await openPlace(HELSINKI, {
       language: "en-FI",
       timeZone: "Europe/Helsinki",
       responses: { fmi: dryFmiFixture() },
     });
 
-    expect(within(hourly).getByRole("heading", { level: 2 }).textContent).toBe("Next 48 hours");
+    expect(within(hourly).queryByRole("heading")).toBeNull();
 
     const items = within(hourly).getAllByRole("listitem");
-    expect(items).toHaveLength(48);
+    expect(items).toHaveLength(24);
 
     expect(within(items[0]!).getByText("Now")).toBeTruthy();
     expect(within(items[0]!).getByRole("img", { name: "Overcast" }).getAttribute("src")).toBe(
@@ -90,11 +90,9 @@ describe("hourly strip", () => {
     const dividers = items
       .map((item, index) => ({ item, index }))
       .filter(({ item }) => item.dataset.dayDivider === "true");
-    expect(dividers.map(({ index }) => index)).toEqual([14, 38]);
+    expect(dividers.map(({ index }) => index)).toEqual([14]);
     expect(within(dividers[0]!.item).getByText("Wed")).toBeTruthy();
     expect(within(dividers[0]!.item).getByText("00")).toBeTruthy();
-    expect(within(dividers[1]!.item).getByText("Thu")).toBeTruthy();
-    expect(within(dividers[1]!.item).getByText("00")).toBeTruthy();
   });
 
   it("shows the place's time zone in the heading only when it differs from the device's", async () => {
@@ -102,14 +100,13 @@ describe("hourly strip", () => {
       language: "en-US",
       timeZone: "Europe/Helsinki",
     });
-    expect(within(different.hourly).getByRole("heading", { level: 2 }).textContent).toBe(
-      "Next 48 hours · New York time",
-    );
+    expect(within(different.hourly).queryByRole("heading")).toBeNull();
+    expect(different.hourly.querySelector(".card-heading")?.textContent).toBe("New York time");
     const items = within(different.hourly).getAllByRole("listitem");
     const dividers = items
       .map((item, index) => ({ item, index }))
       .filter(({ item }) => item.dataset.dayDivider === "true");
-    expect(dividers.map(({ index }) => index)).toEqual([21, 45]);
+    expect(dividers.map(({ index }) => index)).toEqual([21]);
     expect(within(dividers[0]!.item).getByText("Wed")).toBeTruthy();
     expect(within(dividers[0]!.item).getByText("12 AM")).toBeTruthy();
     different.app.unmount();
@@ -118,7 +115,7 @@ describe("hourly strip", () => {
       language: "en-US",
       timeZone: "America/New_York",
     });
-    expect(within(same.hourly).getByRole("heading", { level: 2 }).textContent).toBe("Next 48 hours");
+    expect(same.hourly.querySelector(".card-heading")).toBeNull();
   });
 
 });
@@ -147,7 +144,7 @@ describe("hourly precipitation", () => {
     });
 
     expect(precipitationHeading(hourly)).toBe("Precipitation · mm");
-    expect(within(hourly).getByRole("heading", { level: 2 }).textContent).toBe("Next 48 hours");
+    expect(within(hourly).queryByRole("heading")).toBeNull();
 
     const items = within(hourly).getAllByRole("listitem");
     const wet = hourParts(items[2]!);
@@ -223,7 +220,7 @@ describe("hourly precipitation", () => {
 
     expect(precipitationHeading(hourly)).toBe("Precipitation");
     expect(hourly.querySelectorAll(".hour-precip")).toHaveLength(0);
-    expect(hourly.querySelectorAll(".hour-chance")).toHaveLength(48);
+    expect(hourly.querySelectorAll(".hour-chance")).toHaveLength(24);
 
     const items = within(hourly).getAllByRole("listitem");
     const likely = hourParts(items[3]!);
