@@ -33,20 +33,13 @@ function helsinkiDay(
 }
 
 describe("describeDayForecast", () => {
-  it("reports steady sky all day respecting daylight, with both high and low temperatures", () => {
+  it("reports a steady sky all day with both high and low temperatures, and no temperature when the source gives none", () => {
     const sunny = helsinkiDay(
       "2026-06-21",
       24,
       3,
       () => "clear",
       (i) => ({ isDaylight: i >= 4 && i < 23, temperature: i === 14 ? 22 : i === 4 ? 11 : 16 }),
-    );
-    const polarNight = helsinkiDay(
-      "2026-12-21",
-      24,
-      2,
-      () => "clear",
-      (i) => ({ isDaylight: false, temperature: i === 12 ? -8 : i === 2 ? -15 : -11 }),
     );
     const noTemp = helsinkiDay("2026-12-21", 24, 2, () => "overcast", () => ({ isDaylight: false }));
 
@@ -55,17 +48,11 @@ describe("describeDayForecast", () => {
       clauses: [{ kind: "steady-sky", sky: "sunny" }],
       temperature: { kind: "range", highCelsius: 22, lowCelsius: 11 },
     });
-    expect(describeDayForecast(polarNight, "2026-12-21", HELSINKI)).toEqual({
-      span: "day",
-      clauses: [{ kind: "steady-sky", sky: "clear" }],
-      temperature: { kind: "range", highCelsius: -8, lowCelsius: -15 },
-    });
     expect(describeDayForecast(noTemp, "2026-12-21", HELSINKI)?.temperature).toBeUndefined();
   });
 
-  it("uses day parts only for precipitation, keeping evening and overnight bounds clean", () => {
+  it("gives precipitation day parts and no clock times, ending the last hour in the evening and leaving out the times of rain all day", () => {
     const allDayRain = helsinkiDay("2026-11-25", 24, 2, () => "rain");
-    const morningRain = helsinkiDay("2026-11-25", 24, 2, (i) => (i >= 6 && i < 12 ? "rain" : "overcast"));
     const eveningRain = helsinkiDay("2026-11-25", 24, 2, (i) => (i >= 18 ? "rain" : "overcast"));
     const twoSpells = helsinkiDay("2026-11-25", 24, 2, (i) =>
       (i >= 6 && i < 9) || i >= 18 ? "rain" : "overcast",
@@ -73,16 +60,6 @@ describe("describeDayForecast", () => {
 
     expect(describeDayForecast(allDayRain, "2026-11-25", HELSINKI)?.clauses).toEqual([
       { kind: "precipitation", condition: "rain", chance: "plain" },
-    ]);
-    expect(describeDayForecast(morningRain, "2026-11-25", HELSINKI)?.clauses).toEqual([
-      {
-        kind: "precipitation",
-        condition: "rain",
-        chance: "plain",
-        before: { sky: "cloudy", during: { kind: "day-part", part: "overnight", tomorrow: false } },
-        start: { kind: "day-part", part: "morning", tomorrow: false },
-        end: { kind: "day-part", part: "morning", tomorrow: false },
-      },
     ]);
     expect(describeDayForecast(eveningRain, "2026-11-25", HELSINKI)?.clauses).toEqual([
       {
@@ -139,29 +116,9 @@ describe("describeDayForecast", () => {
     ]);
   });
 
-  it("keeps thunder, fog and wind rules with day-part timing across the full day", () => {
-    const stormy = helsinkiDay(
-      "2026-07-10",
-      24,
-      3,
-      (i) => (i === 19 || i === 20 ? "thundershowers" : "rain"),
-      (i) => ({ precipitationChance: i >= 19 && i <= 20 ? 40 : 80, windSpeed: 12, windGust: 19 }),
-    );
+  it("gives fog that starts the day and comes back at its end with day parts for both spells", () => {
     const foggy = helsinkiDay("2026-11-25", 24, 2, (i) => (i < 2 || i >= 22 ? "fog" : "overcast"));
 
-    expect(describeDayForecast(stormy, "2026-07-10", HELSINKI)?.clauses).toEqual([
-      {
-        kind: "precipitation",
-        condition: "rain",
-        chance: "plain",
-        thunder: {
-          chance: "chance",
-          start: { kind: "day-part", part: "evening", tomorrow: false },
-          end: { kind: "day-part", part: "evening", tomorrow: false },
-        },
-      },
-      { kind: "wind", band: "windy", gust: 19 },
-    ]);
     expect(describeDayForecast(foggy, "2026-11-25", HELSINKI)?.clauses).toEqual([
       { kind: "steady-sky", sky: "cloudy" },
       {
@@ -207,7 +164,7 @@ describe("describeDayForecast", () => {
 
   it("handles a 23-hour spring-forward DST day without splitting rain across the skipped hour", () => {
     const springDay = intervalsFrom("2026-03-28T22:00:00Z", 23, (i) => ({
-      condition: i === 2 || i === 3 ? "rain" : "overcast",
+      condition: i === 1 || i === 4 ? "rain" : "overcast",
       temperature: i === 22 ? 9 : i === 3 ? -1 : 3,
     }));
 

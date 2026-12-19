@@ -129,7 +129,7 @@ describe("hourly chart", () => {
 
     expect(readout(region).textContent).toMatch(/^Tue 12[.:]00/);
 
-    await app.user.click(region.querySelector(".card-heading-aside")!);
+    await app.user.pointer({ keys: "[TouchA>]", target: region.querySelector(".card-heading-aside")! });
 
     expect(readout(region).textContent).toBe("");
   });

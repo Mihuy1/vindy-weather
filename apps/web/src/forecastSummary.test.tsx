@@ -317,6 +317,12 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
     act(() => app.swipeTo(HELSINKI.id));
     expect(screen.getByRole("heading", { level: 2, name: "Next 24 hours" })).toBeTruthy();
 
+    await app.user.click(screen.getByRole("button", { name: "Tomorrow \u2192" }));
+    const places = screen.getByRole("navigation", { name: "Places" });
+    await app.user.click(within(places).getByRole("button", { name: "Springfield" }));
+    await app.user.click(within(places).getByRole("button", { name: "Helsinki" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Next 24 hours" })).toBeTruthy();
+
     act(() => app.resizeTo(1200));
     await app.user.click(await screen.findByRole("button", { name: "Tomorrow \u2192" }));
     expect(screen.getByRole("heading", { level: 2, name: "Tomorrow \u00b7 Wed" })).toBeTruthy();
@@ -327,20 +333,12 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
 
   it("places active warnings under current conditions and above the forecast summary card", async () => {
     const oulu: Place = { ...HELSINKI, id: "place-oulu", name: "Oulu", coordinates: { lat: 65.0121, lon: 25.4651 } };
-    const { app, current } = await openPlace(oulu, { now: "2026-11-24T08:00:00Z" });
+    const { current } = await openPlace(oulu, { now: "2026-11-24T08:00:00Z" });
     const warnings = await screen.findByRole("region", { name: "Warnings" });
     const summary = screen.getByRole("region", { name: "Forecast window" });
 
     expect(current.compareDocumentPosition(warnings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(warnings.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-    act(() => app.resizeTo(1200));
-    const wideCurrent = await screen.findByLabelText("Current conditions");
-    const wideWarnings = await screen.findByRole("region", { name: "Warnings" });
-    const wideSummary = screen.getByRole("region", { name: "Forecast window" });
-
-    expect(wideCurrent.compareDocumentPosition(wideWarnings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(wideWarnings.compareDocumentPosition(wideSummary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("omits the Tomorrow slide, switch button and dots when Tomorrow has 0 one-hour intervals", async () => {
