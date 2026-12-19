@@ -174,9 +174,8 @@ export function ForecastSummary({
     }
 
     function onScrollEnd() {
+      if (disconnected || scrollAnimFrameRef.current !== null) return;
       cancelReconcile();
-      if (disconnected) return;
-      cancelScrollAnim();
       programmaticTargetRef.current = null;
       reconcilePosition();
     }

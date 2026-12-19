@@ -45,7 +45,6 @@ export function HourlyStrip({ hourly, timeZone, paired }: HourlyStripProps) {
     : t("hourly.heading");
 
   const dateKeys = hours.map((point) => localDateKey(point.time, timeZone));
-  const hasDayDivider = dateKeys.some((key, index) => index > 0 && key !== dateKeys[index - 1]);
   const precipitations = hours.map((point) =>
     format.precipitation({
       amount: point.precipitation,
@@ -67,9 +66,7 @@ export function HourlyStrip({ hourly, timeZone, paired }: HourlyStripProps) {
       ? `${paired.heading} \u00b7 ${paired.timeZoneLabel}`
       : paired.heading
     : undefined;
-  const showHeadingRow = paired
-    ? Boolean(pairedHeading) || showTimeZone || Boolean(precipitationHeading)
-    : true;
+  const showHeadingRow = paired ? Boolean(pairedHeading) || showTimeZone : true;
   const regionLabel = paired
     ? showTimeZone
       ? `${paired.label} \u00b7 ${paired.timeZoneLabel}`
@@ -94,10 +91,9 @@ export function HourlyStrip({ hourly, timeZone, paired }: HourlyStripProps) {
           ) : (
             <h2 id={headingId}>{heading}</h2>
           )}
-          {precipitationHeading && <span className="card-heading-aside">{precipitationHeading}</span>}
         </div>
       )}
-      <ol ref={listRef} className={hasDayDivider ? "hours has-day-divider" : "hours"}>
+      <ol ref={listRef} className="hours">
         {hours.map((point, index) => {
           const isNewDay = index > 0 && dateKeys[index] !== dateKeys[index - 1];
           const precip = precipitations[index];
@@ -114,9 +110,17 @@ export function HourlyStrip({ hourly, timeZone, paired }: HourlyStripProps) {
               className={isNewDay ? "hour hour-day" : "hour"}
               data-day-divider={isNewDay ? "true" : undefined}
             >
-              {isNewDay && <span className="hour-weekday">{format.weekday(point.time, timeZone)}</span>}
-              <time className="hour-time" dateTime={point.time}>
-                {index === 0 && !isTomorrow ? t("hourly.now") : format.hour(point.time, timeZone)}
+              <time className={isNewDay ? "hour-time hour-time-day" : "hour-time"} dateTime={point.time}>
+                {isNewDay ? (
+                  <>
+                    {format.weekday(point.time, timeZone)}
+                    <span className="visually-hidden"> {format.hour(point.time, timeZone)}</span>
+                  </>
+                ) : index === 0 && !isTomorrow ? (
+                  t("hourly.now")
+                ) : (
+                  format.hour(point.time, timeZone)
+                )}
               </time>
               <ConditionIcon condition={point.condition} isDaylight={point.isDaylight} size={40} />
               {point.temperature !== undefined && (
@@ -148,6 +152,7 @@ export function HourlyStrip({ hourly, timeZone, paired }: HourlyStripProps) {
           );
         })}
       </ol>
+      {precipitationHeading && <div className="card-footer">{precipitationHeading}</div>}
     </section>
   );
 }
