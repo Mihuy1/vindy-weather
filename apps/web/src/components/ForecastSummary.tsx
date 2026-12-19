@@ -111,9 +111,22 @@ export function ForecastSummary({
     trackRefEl.current = container;
     if (!container) return;
     let disconnected = false;
+    let reconcileFrame: number | null = null;
+    let sawScrollSinceInterrupt = false;
     programmaticTargetRef.current = null;
     if (container.clientWidth > 0) {
       container.scrollLeft = activeWindowRef.current === "tomorrow" ? container.clientWidth : 0;
+    }
+
+    function snappedWindow(): ForecastWindow {
+      return container!.scrollLeft >= container!.clientWidth / 2 ? "tomorrow" : "next-24-hours";
+    }
+
+    function cancelReconcile() {
+      if (reconcileFrame !== null) {
+        cancelAnimationFrame(reconcileFrame);
+        reconcileFrame = null;
+      }
     }
 
     function commitWindowChange(next: ForecastWindow) {
@@ -126,19 +139,37 @@ export function ForecastSummary({
       onWindowChangeRef.current(next);
     }
 
+    function reconcilePosition() {
+      if (disconnected || container!.clientWidth <= 0) return;
+      commitWindowChange(snappedWindow());
+    }
+
+    function onScroll() {
+      sawScrollSinceInterrupt = true;
+      cancelReconcile();
+    }
+
     function clearProgrammatic() {
-      if (!disconnected) programmaticTargetRef.current = null;
+      if (disconnected) return;
+      const hadPending = programmaticTargetRef.current !== null;
+      programmaticTargetRef.current = null;
+      if (!hadPending) return;
+      sawScrollSinceInterrupt = false;
+      cancelReconcile();
+      reconcileFrame = requestAnimationFrame(() => {
+        reconcileFrame = null;
+        if (!sawScrollSinceInterrupt) reconcilePosition();
+      });
     }
 
     function onScrollEnd() {
+      cancelReconcile();
       if (disconnected) return;
       programmaticTargetRef.current = null;
-      if (container!.clientWidth > 0) {
-        const snapped: ForecastWindow = container!.scrollLeft >= container!.clientWidth / 2 ? "tomorrow" : "next-24-hours";
-        commitWindowChange(snapped);
-      }
+      reconcilePosition();
     }
 
+    container.addEventListener("scroll", onScroll, { passive: true });
     container.addEventListener("pointerdown", clearProgrammatic, { passive: true });
     container.addEventListener("touchstart", clearProgrammatic, { passive: true });
     container.addEventListener("wheel", clearProgrammatic, { passive: true });
@@ -173,7 +204,9 @@ export function ForecastSummary({
 
     return () => {
       disconnected = true;
+      cancelReconcile();
       observer?.disconnect();
+      container.removeEventListener("scroll", onScroll);
       container.removeEventListener("pointerdown", clearProgrammatic);
       container.removeEventListener("touchstart", clearProgrammatic);
       container.removeEventListener("wheel", clearProgrammatic);
@@ -204,8 +237,20 @@ export function ForecastSummary({
   const tomorrowWeekday = format.weekday(`${tomorrowDate}T12:00:00Z`, "UTC");
 
   function switchWindow(target: ForecastWindow, focusKind?: "button" | "dot") {
-    if (target === activeWindow) return;
     const container = trackRefEl.current;
+    if (target === activeWindow) {
+      if (!container || container.clientWidth <= 0) return;
+      const snapped: ForecastWindow = container.scrollLeft >= container.clientWidth / 2 ? "tomorrow" : "next-24-hours";
+      if (snapped === target) return;
+      const left = target === "tomorrow" ? container.clientWidth : 0;
+      if (typeof container.scrollTo === "function") {
+        programmaticTargetRef.current = target;
+        container.scrollTo({ left, behavior: "smooth" });
+      } else {
+        container.scrollLeft = left;
+      }
+      return;
+    }
     if (container && container.clientWidth > 0) {
       const left = target === "tomorrow" ? container.clientWidth : 0;
       if (typeof container.scrollTo === "function") {

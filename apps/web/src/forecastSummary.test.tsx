@@ -339,7 +339,7 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "\u2190 Next 24 hours" }));
   });
 
-  it("reconciles programmatic scrolling interrupted by a user gesture and ignores redundant active-dot clicks", async () => {
+  it("reconciles programmatic scrolling interrupted by a user gesture and handles active-dot clicks", async () => {
     const { app } = await openPlace(HELSINKI, {
       now: "2026-11-24T08:00:00Z",
       responses: { fmi: TOMORROW_MORNING_RAIN },
@@ -362,12 +362,19 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
 
     const dots = screen.getByRole("group", { name: "Forecast window" });
     await app.user.click(within(dots).getByRole("button", { name: "Tomorrow" }));
-    expect(scrollCalls).toBe(1);
+    expect(scrollCalls).toBe(2);
 
+    track.scrollLeft = 360;
+    await app.user.click(within(dots).getByRole("button", { name: "Tomorrow" }));
+    expect(scrollCalls).toBe(2);
+
+    track.scrollLeft = 0;
     act(() => {
       track.dispatchEvent(new Event("pointerdown"));
     });
-    app.scrollIntoView(next24Slide);
+    await act(async () => {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    });
     expect(screen.getByRole("heading", { level: 2, name: "Next 24 hours" })).toBeTruthy();
     expect(hourlyRegion(/^Next 24 hours hourly forecast$/)).toBeTruthy();
 
