@@ -147,13 +147,24 @@ describe("describeForecast", () => {
     expect(describeForecast(forecast, at("05:00"), HELSINKI)?.temperature).toEqual({ kind: "low", celsius: 0 });
   });
 
-  it("describes the remaining hours from 6 hours left and nothing under 6", () => {
+  it("describes the remaining hours from 6 hours left, nothing under 6, and caps rolling windows at 24 points", () => {
     const forecast = helsinki(() => "clear");
     expect(describeForecast(forecast, at("+1 18:00"), HELSINKI)).toEqual({
       span: "remaining",
       clauses: [{ kind: "steady-sky", sky: "clear" }],
     });
     expect(describeForecast(forecast, at("+1 19:00"), HELSINKI)).toBeUndefined();
+
+    const twentyFive = hours("2026-01-14T10:00:00Z", 25, (i) => ({
+      condition: i === 24 ? "rain" : "overcast",
+    }));
+    expect(describeForecast(twentyFive, new Date("2026-01-14T10:30:00Z"), HELSINKI)).toEqual({
+      span: "next-24-hours",
+      clauses: [{ kind: "steady-sky", sky: "cloudy" }],
+    });
+    expect(describeForecast(twentyFive.slice(0, 23), new Date("2026-01-14T10:30:00Z"), HELSINKI)?.span).toBe(
+      "remaining",
+    );
   });
 });
 

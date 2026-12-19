@@ -53,15 +53,18 @@ function openHelsinki(options: RenderAppOptions = {}) {
   });
 }
 
-async function findChart() {
-  const region = await screen.findByRole("region", { name: /^Next 48 hours/ });
-  const chart = within(region).getByRole("img", { name: /^48-hour forecast chart/ });
+async function findChart(
+  regionName = /^Next 24 hours hourly forecast/,
+  chartName = /^Next 24 hours forecast chart/,
+) {
+  const region = await screen.findByRole("region", { name: regionName });
+  const chart = within(region).getByRole("img", { name: chartName });
   return { region, chart };
 }
 
-async function openChart(options: RenderAppOptions = {}) {
+async function openChart(options: RenderAppOptions = {}, regionName?: RegExp, chartName?: RegExp) {
   const app = await openHelsinki(options);
-  return { app, ...(await findChart()) };
+  return { app, ...(await findChart(regionName, chartName)) };
 }
 
 function hourColumn(chart: Element, index: number): Element {
@@ -79,13 +82,13 @@ function readoutValues(region: HTMLElement): Record<string, string> {
   return Object.fromEntries(terms.map((term) => [term.textContent, term.nextElementSibling?.textContent?.trim() ?? ""]));
 }
 
-describe("48-hour chart", () => {
-  it("shows the hourly strip on a phone and one 48-hour chart from 1024px", async () => {
+describe("hourly chart", () => {
+  it("shows the hourly strip on a phone and one 24-hour chart from 1024px", async () => {
     const app = await openHelsinki({ viewportWidth: 390 });
 
-    const strip = await screen.findByRole("region", { name: /^Next 48 hours/ });
-    expect(within(strip).getAllByRole("listitem")).toHaveLength(48);
-    expect(within(strip).queryByRole("img", { name: /^48-hour forecast chart/ })).toBeNull();
+    const strip = await screen.findByRole("region", { name: /^Next 24 hours hourly forecast/ });
+    expect(within(strip).getAllByRole("listitem")).toHaveLength(24);
+    expect(within(strip).queryByRole("img", { name: /^Next 24 hours forecast chart/ })).toBeNull();
 
     app.resizeTo(LARGER);
 
@@ -126,7 +129,7 @@ describe("48-hour chart", () => {
 
     expect(readout(region).textContent).toMatch(/^Tue 12[.:]00/);
 
-    await app.user.click(within(region).getByRole("heading", { level: 2 }));
+    await app.user.pointer({ keys: "[TouchA>]", target: region.querySelector(".card-heading-aside")! });
 
     expect(readout(region).textContent).toBe("");
   });
@@ -155,7 +158,11 @@ describe("48-hour chart", () => {
     fmi = withFmiHour(fmi, "2026-11-24T14:00:00Z", { Precipitation1h: 5.1, PoP: 90 });
     fmi = withFmiHour(fmi, "2026-11-24T15:00:00Z", { Precipitation1h: 14.7, PoP: 95 });
     fmi = withFmiHour(fmi, "2026-11-24T16:00:00Z", { Precipitation1h: 0.5, PoP: 80 });
-    const { chart } = await openChart({ responses: { fmi } });
+    const { chart } = await openChart(
+      { language: "fi-FI", responses: { fmi } },
+      /^Seuraavat 48 tuntia/,
+      /^48 tunnin ennustekaavio/,
+    );
 
     const labels = [...chart.querySelectorAll(".chart-bar-label")].map((node) => node.textContent);
     expect(labels).toEqual(["0,6", "2,3", "14,7", "0,5"]);
@@ -166,9 +173,13 @@ describe("48-hour chart", () => {
     fmi = withFmiHour(fmi, "2026-11-24T13:00:00Z", { Precipitation1h: 1, PoP: 80 });
     fmi = withFmiHour(fmi, "2026-11-24T14:00:00Z", { Precipitation1h: 11, PoP: 90 });
     fmi = withFmiHour(fmi, "2026-11-24T15:00:00Z", { Precipitation1h: 15, PoP: 95 });
-    const { chart } = await openChart({ language: "en-US", responses: { fmi } });
+    const { chart } = await openChart(
+      { language: "fi-US", responses: { fmi } },
+      /^Seuraavat 48 tuntia/,
+      /^48 tunnin ennustekaavio/,
+    );
 
     const labels = [...chart.querySelectorAll(".chart-bar-label")].map((node) => node.textContent);
-    expect(labels).toEqual(["0.02", "0.59"]);
+    expect(labels).toEqual(["0,02", "0,59"]);
   });
 });

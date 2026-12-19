@@ -464,16 +464,32 @@ export function formatTimeZoneName(timeZone: string): string {
   return segment.replaceAll("_", " ");
 }
 
+const localDateFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function localDateFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = localDateFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    localDateFormatters.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
 export function localDateKey(isoTime: string, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(isoTime));
-  const year = parts.find((part) => part.type === "year")?.value ?? "";
-  const month = parts.find((part) => part.type === "month")?.value ?? "";
-  const day = parts.find((part) => part.type === "day")?.value ?? "";
+  const parts = localDateFormatter(timeZone).formatToParts(new Date(isoTime));
+  let year = "";
+  let month = "";
+  let day = "";
+  for (const part of parts) {
+    if (part.type === "year") year = part.value;
+    else if (part.type === "month") month = part.value;
+    else if (part.type === "day") day = part.value;
+  }
   return `${year}-${month}-${day}`;
 }
 

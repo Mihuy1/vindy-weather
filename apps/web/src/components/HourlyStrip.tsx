@@ -1,24 +1,40 @@
 import type { HourlyPoint } from "@vindy/core";
-import { useId } from "react";
+import { useCallback, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useFormatter, useServices } from "../AppContext.tsx";
 import { localDateKey } from "../format.ts";
 import { ConditionIcon } from "./ConditionIcon.tsx";
+import type { ForecastWindow } from "./ForecastSummary.tsx";
 import { WindArrow } from "./WindArrow.tsx";
+
+export interface PairedHourlyWindow {
+  window: ForecastWindow;
+  label: string;
+  timeZoneLabel: string;
+  heading?: string | undefined;
+}
 
 export interface HourlyStripProps {
   hourly: HourlyPoint[];
   timeZone: string;
+  paired?: PairedHourlyWindow | undefined;
 }
 
 const MAX_HOURS = 48;
 
-export function HourlyStrip({ hourly, timeZone }: HourlyStripProps) {
+export function HourlyStrip({ hourly, timeZone, paired }: HourlyStripProps) {
   const { t } = useTranslation();
   const { timeZone: getDeviceTimeZone } = useServices();
   const format = useFormatter();
   const headingId = useId();
-  const hours = hourly.slice(0, MAX_HOURS);
+  const windowKey = paired?.window;
+  const listRef = useCallback(
+    (element: HTMLOListElement | null) => {
+      if (element && windowKey) element.scrollLeft = 0;
+    },
+    [windowKey],
+  );
+  const hours = paired ? hourly : hourly.slice(0, MAX_HOURS);
 
   if (hours.length === 0) return null;
 
@@ -46,14 +62,42 @@ export function HourlyStrip({ hourly, timeZone }: HourlyStripProps) {
     : hasChanceLine
       ? t("precipitation.heading")
       : undefined;
+  const pairedHeading = paired?.heading
+    ? showTimeZone
+      ? `${paired.heading} \u00b7 ${paired.timeZoneLabel}`
+      : paired.heading
+    : undefined;
+  const showHeadingRow = paired
+    ? Boolean(pairedHeading) || showTimeZone || Boolean(precipitationHeading)
+    : true;
+  const regionLabel = paired
+    ? showTimeZone
+      ? `${paired.label} \u00b7 ${paired.timeZoneLabel}`
+      : paired.label
+    : undefined;
+  const isTomorrow = paired?.window === "tomorrow";
 
   return (
-    <section className="card hourly" aria-labelledby={headingId}>
-      <div className="card-heading">
-        <h2 id={headingId}>{heading}</h2>
-        {precipitationHeading && <span className="card-heading-aside">{precipitationHeading}</span>}
-      </div>
-      <ol className={hasDayDivider ? "hours has-day-divider" : "hours"}>
+    <section
+      className="card hourly"
+      aria-labelledby={paired ? undefined : headingId}
+      aria-label={regionLabel}
+    >
+      {showHeadingRow && (
+        <div className="card-heading">
+          {paired ? (
+            pairedHeading ? (
+              <h2 id={headingId}>{pairedHeading}</h2>
+            ) : (
+              showTimeZone && <span className="card-heading-zone">{paired.timeZoneLabel}</span>
+            )
+          ) : (
+            <h2 id={headingId}>{heading}</h2>
+          )}
+          {precipitationHeading && <span className="card-heading-aside">{precipitationHeading}</span>}
+        </div>
+      )}
+      <ol ref={listRef} className={hasDayDivider ? "hours has-day-divider" : "hours"}>
         {hours.map((point, index) => {
           const isNewDay = index > 0 && dateKeys[index] !== dateKeys[index - 1];
           const precip = precipitations[index];
@@ -72,7 +116,7 @@ export function HourlyStrip({ hourly, timeZone }: HourlyStripProps) {
             >
               {isNewDay && <span className="hour-weekday">{format.weekday(point.time, timeZone)}</span>}
               <time className="hour-time" dateTime={point.time}>
-                {index === 0 ? t("hourly.now") : format.hour(point.time, timeZone)}
+                {index === 0 && !isTomorrow ? t("hourly.now") : format.hour(point.time, timeZone)}
               </time>
               <ConditionIcon condition={point.condition} isDaylight={point.isDaylight} size={40} />
               {point.temperature !== undefined && (

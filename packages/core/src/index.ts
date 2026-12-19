@@ -40,7 +40,7 @@ export { CONDITIONS, isCondition, isPrecipitationCondition, severity } from "./c
 export type { Condition } from "./conditions.ts";
 export { DAILY_PRECIPITATION_THRESHOLD_MM, dailyFromHourly } from "./daily.ts";
 export { isDaylight } from "./daylight.ts";
-export { describeForecast } from "./summary.ts";
+export { describeDayForecast, describeForecast, selectNext24Hours } from "./summary.ts";
 export type {
   SummaryChance,
   SummaryClause,
@@ -57,6 +57,7 @@ export type {
   SummaryPrecipitationSpell,
   SummarySky,
   SummarySkyChange,
+  SummarySpan,
   SummarySteadySky,
   SummaryTemperature,
   SummaryThunder,
