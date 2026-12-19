@@ -18,7 +18,7 @@ import type {
   SummaryWind,
   SummaryWindBand,
 } from "@vindy/core";
-import type { SummaryRenderer, SummaryRenderContext } from "./renderer.ts";
+import type { SummaryRenderer, SummaryRenderContext, SummaryWindowLabels } from "./renderer.ts";
 
 type SummaryClockTime = Extract<SummaryTime, { kind: "clock" }>;
 
@@ -121,6 +121,41 @@ const FROM_THE: Readonly<Record<SummaryDayPart, readonly [today: string, tomorro
   overnight: ["from late tonight", "from late tonight"],
 };
 
+const DURING_DAY: Readonly<Record<SummaryDayPart, string>> = {
+  morning: "in the morning",
+  afternoon: "in the afternoon",
+  evening: "in the evening",
+  overnight: "overnight",
+};
+
+const FROM_DAY: Readonly<Record<SummaryDayPart, string>> = {
+  morning: "from the morning",
+  afternoon: "from the afternoon",
+  evening: "from the evening",
+  overnight: "overnight",
+};
+
+const INTO_DAY: Readonly<Record<SummaryDayPart, string>> = {
+  morning: "into the morning",
+  afternoon: "into the afternoon",
+  evening: "into the evening",
+  overnight: "through the night",
+};
+
+export const ENGLISH_SUMMARY_LABELS: SummaryWindowLabels = {
+  next24Hours: "Next 24 hours",
+  tomorrow: (weekday) => `Tomorrow \u00b7 ${weekday}`,
+  toTomorrow: "Tomorrow \u2192",
+  toNext24Hours: "\u2190 Next 24 hours",
+  switcherLabel: "Forecast window",
+  next24HoursPage: "Next 24 hours",
+  tomorrowPage: "Tomorrow",
+  hourlyLabel: (window) => (window === "tomorrow" ? "Tomorrow hourly forecast" : "Next 24 hours hourly forecast"),
+  hourlyTimeZone: (zone) => `${zone} time`,
+  chartLabel: (window) =>
+    `${window === "tomorrow" ? "Tomorrow" : "Next 24 hours"} forecast chart. Use the left and right arrow keys to read each hour.`,
+};
+
 const WIND_BANDS: Readonly<Record<SummaryWindBand, { plain: string; gusting: (gust: string) => string }>> = {
   windy: { plain: "windy", gusting: (gust) => `windy, gusts up to ${gust}` },
   "strong-winds": { plain: "strong winds", gusting: (gust) => `strong winds, gusts up to ${gust}` },
@@ -130,8 +165,13 @@ function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function dayPart(table: typeof DURING, time: SummaryDayPartTime): string {
-  return table[time.part][time.tomorrow ? 1 : 0];
+function dayPart(
+  table: typeof DURING,
+  dayTable: Readonly<Record<SummaryDayPart, string>>,
+  time: SummaryDayPartTime,
+  isDay: boolean,
+): string {
+  return isDay ? dayTable[time.part] : table[time.part][time.tomorrow ? 1 : 0];
 }
 
 function sameDayPart(a: SummaryTime, b: SummaryTime): boolean {
@@ -139,6 +179,7 @@ function sameDayPart(a: SummaryTime, b: SummaryTime): boolean {
 }
 
 function rest(description: SummaryDescription): string {
+  if (description.span === "day") return "all day";
   return description.span === "next-24-hours" ? "for the next 24 hours" : "for now";
 }
 
@@ -147,19 +188,20 @@ function when(
   description: SummaryDescription,
   context: SummaryRenderContext,
 ): string {
+  const isDay = description.span === "day";
   if (!start && !end) return rest(description);
-  if (!start) return until(end!, context);
-  if (end && sameDayPart(start, end)) return dayPart(DURING, start as SummaryDayPartTime);
-  const from = start.kind === "clock" ? `from ${clock(start, context)}` : dayPart(FROM, start);
-  return end ? `${from} ${until(end, context)}` : from;
+  if (!start) return until(end!, isDay, context);
+  if (end && sameDayPart(start, end)) return dayPart(DURING, DURING_DAY, start as SummaryDayPartTime, isDay);
+  const from = start.kind === "clock" ? `from ${clock(start, context)}` : dayPart(FROM, FROM_DAY, start, isDay);
+  return end ? `${from} ${until(end, isDay, context)}` : from;
 }
 
 function clock(time: SummaryClockTime, context: SummaryRenderContext): string {
   return `around ${context.clockHour(time.time)}`;
 }
 
-function until(time: SummaryTime, context: SummaryRenderContext): string {
-  return time.kind === "clock" ? `until ${clock(time, context)}` : dayPart(INTO, time);
+function until(time: SummaryTime, isDay: boolean, context: SummaryRenderContext): string {
+  return time.kind === "clock" ? `until ${clock(time, context)}` : dayPart(INTO, INTO_DAY, time, isDay);
 }
 
 function onAndOff(side: { onAndOff?: boolean }): string {
@@ -175,14 +217,15 @@ function thunder(clause: SummaryThunder, description: SummaryDescription, contex
 }
 
 function precipitation(clause: SummaryPrecipitation, description: SummaryDescription, context: SummaryRenderContext) {
+  const isDay = description.span === "day";
   const chance = clause.before && clause.condition === "thundershowers" ? WITH_CHANCE_WORDS : CHANCE_WORDS;
   const what = `${chance[clause.chance]}${CONDITION_NAMES[clause.condition]}${onAndOff(clause)}`;
   return [
-    ...(clause.before ? [leadingSky(clause.before)] : []),
+    ...(clause.before ? [leadingSky(clause.before, isDay)] : []),
     `${what} ${when(clause, description, context)}`,
     ...(clause.again ? [`again${onAndOff(clause.again)} ${when(clause.again, description, context)}`] : []),
     ...(clause.thunder ? [thunder(clause.thunder, description, context)] : []),
-    ...(clause.then ? [followingSky(clause.then)] : []),
+    ...(clause.then ? [followingSky(clause.then, isDay)] : []),
   ].join(", ");
 }
 
@@ -191,10 +234,13 @@ function precipitationChange(
   description: SummaryDescription,
   context: SummaryRenderContext,
 ): string {
+  const isDay = description.span === "day";
   const { from, to } = clause;
-  const start = clause.start ? ` ${clause.start.kind === "clock" ? `from ${clock(clause.start, context)}` : dayPart(FROM, clause.start)}` : "";
-  const at = clause.at.kind === "clock" ? clock(clause.at, context) : dayPart(DURING, clause.at);
-  const end = clause.end && !sameDayPart(clause.at, clause.end) ? ` ${until(clause.end, context)}` : "";
+  const start = clause.start
+    ? ` ${clause.start.kind === "clock" ? `from ${clock(clause.start, context)}` : dayPart(FROM, FROM_DAY, clause.start, isDay)}`
+    : "";
+  const at = clause.at.kind === "clock" ? clock(clause.at, context) : dayPart(DURING, DURING_DAY, clause.at, isDay);
+  const end = clause.end && !sameDayPart(clause.at, clause.end) ? ` ${until(clause.end, isDay, context)}` : "";
   const first = `${CHANCE_WORDS[from.chance]}${CONDITION_NAMES[from.condition]}${onAndOff(from)}${start}`;
   const second = `${TURNING_TO_CHANCE_WORDS[to.chance]}${to.onAndOff ? "on-and-off " : ""}${CONDITION_NAMES[to.condition]}`;
   const change = `${first} turning to ${second} ${at}${end}`;
@@ -205,28 +251,34 @@ function steadySky(clause: SummarySteadySky, description: SummaryDescription): s
   return `${SKY_NAMES[clause.sky]} ${rest(description)}`;
 }
 
-function leadingSky({ sky, during, through }: SummaryLeadingSky): string {
+function leadingSky({ sky, during, through }: SummaryLeadingSky, isDay: boolean): string {
   if (!during) return SKY_NAMES[sky];
-  if (!through) return `${SKY_NAMES[sky]} ${dayPart(DURING, during)}`;
-  const second = through.tomorrow === during.tomorrow ? AND_DURING[through.part] : dayPart(DURING, through);
-  return `${SKY_NAMES[sky]} ${dayPart(DURING, during)} and ${second}`;
+  if (!through) return `${SKY_NAMES[sky]} ${dayPart(DURING, DURING_DAY, during, isDay)}`;
+  const second =
+    through.tomorrow === during.tomorrow ? AND_DURING[through.part] : dayPart(DURING, DURING_DAY, through, isDay);
+  return `${SKY_NAMES[sky]} ${dayPart(DURING, DURING_DAY, during, isDay)} and ${second}`;
 }
 
-function followingSky(then: SummaryFollowingSky): string {
-  return then.during ? `then ${SKY_NAMES[then.sky]} ${dayPart(DURING, then.during)}` : `then ${SKY_NAMES[then.sky]}`;
+function followingSky(then: SummaryFollowingSky, isDay: boolean): string {
+  return then.during
+    ? `then ${SKY_NAMES[then.sky]} ${dayPart(DURING, DURING_DAY, then.during, isDay)}`
+    : `then ${SKY_NAMES[then.sky]}`;
 }
 
-function skyChange(clause: SummarySkyChange, context: SummaryRenderContext): string {
+function skyChange(clause: SummarySkyChange, description: SummaryDescription, context: SummaryRenderContext): string {
+  const isDay = description.span === "day";
   const sky = SKY_NAMES[clause.sky];
   const then = SKY_NAMES[clause.then];
   const { from, during } = clause;
   if (from.kind === "clock") {
     const clock = `around ${context.clockHour(from.time)}`;
-    return during ? `${sky} ${dayPart(DURING, during)}, ${then} from ${clock}` : `${sky} until ${clock}, then ${then}`;
+    return during
+      ? `${sky} ${dayPart(DURING, DURING_DAY, during, isDay)}, ${then} from ${clock}`
+      : `${sky} until ${clock}, then ${then}`;
   }
   return during
-    ? `${sky} ${dayPart(DURING, during)}, ${then} ${dayPart(FROM_THE, from)}`
-    : `${sky}, then ${then} ${dayPart(FROM, from)}`;
+    ? `${sky} ${dayPart(DURING, DURING_DAY, during, isDay)}, ${then} ${dayPart(FROM_THE, FROM_DAY, from, isDay)}`
+    : `${sky}, then ${then} ${dayPart(FROM, FROM_DAY, from, isDay)}`;
 }
 
 function fog(clause: SummaryFog, description: SummaryDescription, context: SummaryRenderContext): string {
@@ -248,7 +300,7 @@ function clause(item: SummaryClause, description: SummaryDescription, context: S
     case "steady-sky":
       return steadySky(item, description);
     case "sky-change":
-      return skyChange(item, context);
+      return skyChange(item, description, context);
     case "fog":
       return fog(item, description, context);
     case "wind":
@@ -259,8 +311,12 @@ function clause(item: SummaryClause, description: SummaryDescription, context: S
 export const renderEnglish: SummaryRenderer = (description, context) => {
   const sentences = description.clauses.map((item) => `${capitalise(clause(item, description, context))}.`);
   if (description.temperature) {
-    const { kind, celsius } = description.temperature;
-    sentences.push(`${kind === "high" ? "High" : "Low"} ${context.degrees(celsius)}.`);
+    const temp = description.temperature;
+    if (temp.kind === "range") {
+      sentences.push(`High ${context.degrees(temp.highCelsius)}, low ${context.degrees(temp.lowCelsius)}.`);
+    } else {
+      sentences.push(`${temp.kind === "high" ? "High" : "Low"} ${context.degrees(temp.celsius)}.`);
+    }
   }
   return sentences.join(" ");
 };

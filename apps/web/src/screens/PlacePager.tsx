@@ -1,9 +1,10 @@
 import type { Warning } from "@vindy/core";
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlaces, useServices } from "../AppContext.tsx";
 import { usePlaceName } from "../placeName.ts";
 import type { Place } from "../store/places.ts";
+import type { ForecastWindow } from "../components/ForecastSummary.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
 import { PlacePage } from "./PlacePage.tsx";
 
@@ -59,12 +60,19 @@ export function PlacePager({ onOpenSettings, onChangeSource, onOpenWarning, onOp
   );
   const activePlace = places[activeIndex];
   const placeIdsKey = places.map((place) => place.id).join(",");
+  const [summaryWindow, setSummaryWindow] = useState<{ placeId: string; window: ForecastWindow }>({
+    placeId: activePlace?.id ?? "",
+    window: "next-24-hours",
+  });
+  const activeWindow: ForecastWindow =
+    activePlace && summaryWindow.placeId === activePlace.id ? summaryWindow.window : "next-24-hours";
 
   const goToIndex = useCallback(
     (index: number, behavior: ScrollBehavior) => {
-      const list = placesStore.getSnapshot().places;
+      const { places: list, lastViewedPlaceId: savedId } = placesStore.getSnapshot();
       const target = list[index];
       if (!target) return;
+      if (target.id !== savedId) setSummaryWindow({ placeId: target.id, window: "next-24-hours" });
       placesStore.openPlace(target.id);
       const container = containerRef.current;
       if (!container || container.clientWidth <= 0) return;
@@ -108,7 +116,12 @@ export function PlacePager({ onOpenSettings, onChangeSource, onOpenWarning, onOp
             }
           }
           const placeId = (best?.target as HTMLElement | undefined)?.dataset.placeId;
-          if (placeId) placesStore.openPlace(placeId);
+          if (placeId) {
+            if (placeId !== placesStore.getSnapshot().lastViewedPlaceId) {
+              setSummaryWindow({ placeId, window: "next-24-hours" });
+            }
+            placesStore.openPlace(placeId);
+          }
         },
         { root: container, threshold: 0.5 },
       );
@@ -183,6 +196,8 @@ export function PlacePager({ onOpenSettings, onChangeSource, onOpenWarning, onOp
               <PlacePage
                 place={place}
                 isActive={isActive}
+                activeWindow={isActive ? activeWindow : "next-24-hours"}
+                onWindowChange={isActive ? (window) => setSummaryWindow({ placeId: place.id, window }) : undefined}
                 onChangeSource={() => onChangeSource(place)}
                 onOpenWarning={onOpenWarning && ((warning) => onOpenWarning(place, warning))}
                 onOpenRadar={onOpenRadar && (() => onOpenRadar(place))}

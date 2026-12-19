@@ -1,5 +1,5 @@
 import type { SummaryDescription, UiLanguage } from "@vindy/core";
-import { renderEnglish } from "./english.ts";
+import { ENGLISH_SUMMARY_LABELS, renderEnglish } from "./english.ts";
 
 export interface SummaryRenderContext {
   clockHour(isoTime: string): string;
@@ -7,8 +7,25 @@ export interface SummaryRenderContext {
   windSpeed(ms: number): string;
 }
 
+export interface SummaryWindowLabels {
+  next24Hours: string;
+  tomorrow(weekday: string): string;
+  toTomorrow: string;
+  toNext24Hours: string;
+  switcherLabel: string;
+  next24HoursPage: string;
+  tomorrowPage: string;
+  hourlyLabel(window: "next-24-hours" | "tomorrow"): string;
+  hourlyTimeZone(zone: string): string;
+  chartLabel(window: "next-24-hours" | "tomorrow"): string;
+}
+
 export type SummaryRenderer = (description: SummaryDescription, context: SummaryRenderContext) => string;
 
 export const SUMMARY_RENDERERS: Readonly<Partial<Record<UiLanguage, SummaryRenderer>>> = {
   en: renderEnglish,
+};
+
+export const SUMMARY_WINDOW_LABELS: Readonly<Partial<Record<UiLanguage, SummaryWindowLabels>>> = {
+  en: ENGLISH_SUMMARY_LABELS,
 };
