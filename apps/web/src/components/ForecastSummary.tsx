@@ -200,7 +200,9 @@ export function ForecastSummary({
           const windowId = (best?.target as HTMLElement | undefined)?.dataset.summaryWindow;
           if (windowId !== "next-24-hours" && windowId !== "tomorrow") return;
           if (programmaticTargetRef.current !== null) {
-            if (windowId === programmaticTargetRef.current) programmaticTargetRef.current = null;
+            if (windowId === programmaticTargetRef.current && scrollAnimFrameRef.current === null) {
+              programmaticTargetRef.current = null;
+            }
             return;
           }
           commitWindowChange(windowId);
@@ -272,6 +274,7 @@ export function ForecastSummary({
     let startTime: number | null = null;
     function step(now: number) {
       if (trackRefEl.current !== container || programmaticTargetRef.current !== target) {
+        scrollAnimFrameRef.current = null;
         container.style.scrollSnapType = "";
         return;
       }

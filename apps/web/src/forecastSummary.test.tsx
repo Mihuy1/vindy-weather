@@ -372,10 +372,12 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
     await app.user.click(within(dots).getByRole("button", { name: "Tomorrow" }));
     expect(track.style.scrollSnapType).toBe("none");
 
+    const tomorrowSlide = document.querySelector<HTMLElement>('.summary-slide[data-summary-window="tomorrow"]')!;
     track.scrollLeft = 40;
     act(() => {
       track.dispatchEvent(new Event("scrollend"));
     });
+    app.scrollIntoView(tomorrowSlide);
     expect(screen.getByRole("heading", { level: 2, name: "Tomorrow \u00b7 Wed" })).toBeTruthy();
     expect(track.style.scrollSnapType).toBe("none");
 

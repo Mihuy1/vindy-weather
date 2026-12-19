@@ -56,7 +56,7 @@ export function HourlyStrip({ hourly, timeZone, paired }: HourlyStripProps) {
   );
   const hasChanceLine = precipitations.some((item) => item?.chance !== undefined);
   const hasAmountLine = precipitations.some((item) => item?.amountCompact !== undefined);
-  const precipitationHeading = hasAmountLine
+  const precipitationFooter = hasAmountLine
     ? t("precipitation.headingWithUnit", { unit: format.precipitationUnit() })
     : hasChanceLine
       ? t("precipitation.heading")
@@ -152,7 +152,7 @@ export function HourlyStrip({ hourly, timeZone, paired }: HourlyStripProps) {
           );
         })}
       </ol>
-      {precipitationHeading && <div className="card-footer">{precipitationHeading}</div>}
+      {precipitationFooter && <div className="card-footer">{precipitationFooter}</div>}
     </section>
   );
 }
