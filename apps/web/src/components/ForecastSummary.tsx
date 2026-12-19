@@ -5,6 +5,7 @@ import { localDateKey } from "../format.ts";
 import { SUMMARY_RENDERERS, SUMMARY_WINDOW_LABELS } from "../summary/renderer.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const SLIDE_DURATION_MS = 200;
 
 export type ForecastWindow = "next-24-hours" | "tomorrow";
 
@@ -50,6 +51,7 @@ export function ForecastSummary({
   const labels = SUMMARY_WINDOW_LABELS[lang];
   const trackRefEl = useRef<HTMLDivElement | null>(null);
   const programmaticTargetRef = useRef<ForecastWindow | null>(null);
+  const scrollAnimFrameRef = useRef<number | null>(null);
   const pendingFocusRef = useRef<{ window: ForecastWindow; kind: "button" | "dot" } | null>(null);
   const onWindowChangeRef = useRef(onWindowChange);
   onWindowChangeRef.current = onWindowChange;
@@ -149,9 +151,18 @@ export function ForecastSummary({
       cancelReconcile();
     }
 
+    function cancelScrollAnim() {
+      if (scrollAnimFrameRef.current !== null) {
+        cancelAnimationFrame(scrollAnimFrameRef.current);
+        scrollAnimFrameRef.current = null;
+      }
+      container!.style.scrollSnapType = "";
+    }
+
     function clearProgrammatic() {
       if (disconnected) return;
       const hadPending = programmaticTargetRef.current !== null;
+      cancelScrollAnim();
       programmaticTargetRef.current = null;
       if (!hadPending) return;
       sawScrollSinceInterrupt = false;
@@ -165,6 +176,7 @@ export function ForecastSummary({
     function onScrollEnd() {
       cancelReconcile();
       if (disconnected) return;
+      cancelScrollAnim();
       programmaticTargetRef.current = null;
       reconcilePosition();
     }
@@ -204,6 +216,7 @@ export function ForecastSummary({
 
     return () => {
       disconnected = true;
+      cancelScrollAnim();
       cancelReconcile();
       observer?.disconnect();
       container.removeEventListener("scroll", onScroll);
@@ -236,29 +249,60 @@ export function ForecastSummary({
 
   const tomorrowWeekday = format.weekday(`${tomorrowDate}T12:00:00Z`, "UTC");
 
+  function slideTrackTo(container: HTMLDivElement, target: ForecastWindow) {
+    const targetLeft = target === "tomorrow" ? container.clientWidth : 0;
+    if (scrollAnimFrameRef.current !== null) {
+      cancelAnimationFrame(scrollAnimFrameRef.current);
+      scrollAnimFrameRef.current = null;
+    }
+    const reducedMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion || typeof requestAnimationFrame !== "function") {
+      container.style.scrollSnapType = "";
+      container.scrollLeft = targetLeft;
+      programmaticTargetRef.current = null;
+      return;
+    }
+    const startLeft = container.scrollLeft;
+    if (startLeft === targetLeft) {
+      container.style.scrollSnapType = "";
+      programmaticTargetRef.current = null;
+      return;
+    }
+    programmaticTargetRef.current = target;
+    container.style.scrollSnapType = "none";
+    let startTime: number | null = null;
+    function step(now: number) {
+      if (trackRefEl.current !== container || programmaticTargetRef.current !== target) {
+        container.style.scrollSnapType = "";
+        return;
+      }
+      if (startTime === null) startTime = now;
+      const progress = Math.min(1, (now - startTime) / SLIDE_DURATION_MS);
+      const eased = 1 - (1 - progress) ** 3;
+      container.scrollLeft = startLeft + (targetLeft - startLeft) * eased;
+      if (progress < 1) {
+        scrollAnimFrameRef.current = requestAnimationFrame(step);
+      } else {
+        scrollAnimFrameRef.current = null;
+        container.scrollLeft = targetLeft;
+        container.style.scrollSnapType = "";
+        programmaticTargetRef.current = null;
+      }
+    }
+    scrollAnimFrameRef.current = requestAnimationFrame(step);
+  }
+
   function switchWindow(target: ForecastWindow, focusKind?: "button" | "dot") {
     const container = trackRefEl.current;
     if (target === activeWindow) {
       if (!container || container.clientWidth <= 0) return;
       const snapped: ForecastWindow = container.scrollLeft >= container.clientWidth / 2 ? "tomorrow" : "next-24-hours";
       if (snapped === target) return;
-      const left = target === "tomorrow" ? container.clientWidth : 0;
-      if (typeof container.scrollTo === "function") {
-        programmaticTargetRef.current = target;
-        container.scrollTo({ left, behavior: "smooth" });
-      } else {
-        container.scrollLeft = left;
-      }
+      slideTrackTo(container, target);
       return;
     }
     if (container && container.clientWidth > 0) {
-      const left = target === "tomorrow" ? container.clientWidth : 0;
-      if (typeof container.scrollTo === "function") {
-        programmaticTargetRef.current = target;
-        container.scrollTo({ left, behavior: "smooth" });
-      } else {
-        container.scrollLeft = left;
-      }
+      slideTrackTo(container, target);
     }
     if (focusKind) pendingFocusRef.current = { window: target, kind: focusKind };
     onWindowChange(target);

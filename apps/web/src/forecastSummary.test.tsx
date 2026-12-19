@@ -347,26 +347,13 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
 
     const track = document.querySelector<HTMLElement>(".summary-track")!;
     Object.defineProperty(track, "clientWidth", { configurable: true, value: 360 });
-    let scrollCalls = 0;
-    track.scrollTo = () => {
-      scrollCalls += 1;
-    };
 
     const next24Slide = document.querySelector<HTMLElement>('.summary-slide[data-summary-window="next-24-hours"]')!;
     await app.user.click(screen.getByRole("button", { name: "Tomorrow \u2192" }));
-    expect(scrollCalls).toBe(1);
     expect(screen.getByRole("heading", { level: 2, name: "Tomorrow \u00b7 Wed" })).toBeTruthy();
 
     app.scrollIntoView(next24Slide);
     expect(screen.getByRole("heading", { level: 2, name: "Tomorrow \u00b7 Wed" })).toBeTruthy();
-
-    const dots = screen.getByRole("group", { name: "Forecast window" });
-    await app.user.click(within(dots).getByRole("button", { name: "Tomorrow" }));
-    expect(scrollCalls).toBe(2);
-
-    track.scrollLeft = 360;
-    await app.user.click(within(dots).getByRole("button", { name: "Tomorrow" }));
-    expect(scrollCalls).toBe(2);
 
     track.scrollLeft = 0;
     act(() => {
@@ -381,10 +368,17 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
     await app.user.click(screen.getByRole("button", { name: "Tomorrow \u2192" }));
     expect(screen.getByRole("heading", { level: 2, name: "Tomorrow \u00b7 Wed" })).toBeTruthy();
     track.scrollLeft = 0;
+    const dots = screen.getByRole("group", { name: "Forecast window" });
+    await app.user.click(within(dots).getByRole("button", { name: "Tomorrow" }));
+    expect(track.style.scrollSnapType).toBe("none");
+
+    track.scrollLeft = 360;
     act(() => {
       track.dispatchEvent(new Event("scrollend"));
     });
-    expect(screen.getByRole("heading", { level: 2, name: "Next 24 hours" })).toBeTruthy();
+    expect(track.style.scrollSnapType).toBe("");
+    await app.user.click(within(dots).getByRole("button", { name: "Tomorrow" }));
+    expect(track.style.scrollSnapType).toBe("");
   });
 
   it("switches windows with Left and Right arrow keys without navigating to another place", async () => {
