@@ -1,14 +1,14 @@
 import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import type { WarningsResponse } from "@vindy/api";
 import { SOURCE_NAMES, warningsSource, WARNINGS_MAX_AGE, type SourceId, type Warning, type WarningsSource } from "@vindy/core";
-import { Fragment, useCallback } from "react";
+import { Fragment, useCallback, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
 import { sourceCredits } from "../attributions.ts";
 import { CurrentConditions } from "../components/CurrentConditions.tsx";
 import { DailyForecast } from "../components/DailyForecast.tsx";
-import { ForecastSummary } from "../components/ForecastSummary.tsx";
+import { ForecastSummary, tomorrowIntervals, type ForecastWindow } from "../components/ForecastSummary.tsx";
 import { GearIcon } from "../components/GearIcon.tsx";
 import { HourlyChart } from "../components/HourlyChart.tsx";
 import { HourlyStrip } from "../components/HourlyStrip.tsx";
@@ -28,6 +28,8 @@ import type { Place } from "../store/places.ts";
 export interface PlacePageProps {
   place: Place;
   isActive?: boolean | undefined;
+  activeWindow?: ForecastWindow | undefined;
+  onWindowChange?: ((window: ForecastWindow) => void) | undefined;
   onOpenSettings?: () => void;
   onChangeSource: () => void;
   onOpenWarning?: ((warning: Warning) => void) | undefined;
@@ -73,6 +75,8 @@ function warningsState(
 export function PlacePage({
   place,
   isActive = true,
+  activeWindow,
+  onWindowChange,
   onOpenSettings,
   onChangeSource,
   onOpenWarning,
@@ -86,6 +90,7 @@ export function PlacePage({
   const format = useFormatter();
   const clock = useMinuteClock();
   const largerScreen = useLargerScreen();
+  const [ownWindow, setOwnWindow] = useState<ForecastWindow>("next-24-hours");
   const forecast = useQuery(forecastQuery(api, now, place));
   const placeWarningsSource = warningsSource(place.country);
   const lang = useUiLanguage();
@@ -102,6 +107,10 @@ export function PlacePage({
   );
   const pullRef = usePullToRefresh(refreshAll);
   const data = forecast.data;
+  const tomorrow = data ? tomorrowIntervals(data.intervals, clock, data.timeZone) : { date: "", intervals: [] };
+  const hasTomorrow = tomorrow.intervals.length > 0;
+  const effectiveWindow: ForecastWindow = hasTomorrow ? (activeWindow ?? ownWindow) : "next-24-hours";
+  const setForecastWindow = onWindowChange ?? setOwnWindow;
   const ago = data ? format.ago(data.fetchedAt, clock) : undefined;
   const notCovered = isNotCovered(forecast.error);
   const locationOff = Boolean(place.isCurrentLocation) && accessOff;
@@ -171,7 +180,6 @@ export function PlacePage({
         </div>
       )}
       {data && <CurrentConditions current={data.current} today={data.daily[0]} />}
-      {data && <ForecastSummary hourly={data.hourly} timeZone={data.timeZone} now={clock} />}
       <Warnings
         key={`${place.country}:${place.coordinates.lat},${place.coordinates.lon}`}
         state={warningsState(placeWarningsSource, warnings, clock)}
@@ -179,6 +187,18 @@ export function PlacePage({
         now={clock}
         onOpen={onOpenWarning}
       />
+      {data && (
+        <ForecastSummary
+          hourly={data.hourly}
+          tomorrowDate={tomorrow.date}
+          tomorrowHours={tomorrow.intervals}
+          timeZone={data.timeZone}
+          now={clock}
+          activeWindow={effectiveWindow}
+          onWindowChange={setForecastWindow}
+          isActive={isActive}
+        />
+      )}
       {data &&
         (largerScreen ? (
           <HourlyChart hourly={data.hourly} timeZone={data.timeZone} />

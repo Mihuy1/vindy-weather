@@ -1,6 +1,6 @@
 import { isPrecipitationCondition, severity } from "./conditions.ts";
 import type { Condition } from "./conditions.ts";
-import type { HourlyPoint } from "./types.ts";
+import type { ForecastInterval, HourlyPoint } from "./types.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -128,13 +128,14 @@ export type SummaryClause =
   | SummaryFog
   | SummaryWind;
 
-export interface SummaryTemperature {
-  kind: "high" | "low";
-  celsius: number;
-}
+export type SummaryTemperature =
+  | { kind: "high" | "low"; celsius: number }
+  | { kind: "range"; highCelsius: number; lowCelsius: number };
+
+export type SummarySpan = "next-24-hours" | "remaining" | "day";
 
 export interface SummaryDescription {
-  span: "next-24-hours" | "remaining";
+  span: SummarySpan;
   clauses: SummaryClause[];
   temperature?: SummaryTemperature;
 }
@@ -250,23 +251,24 @@ function dayPartOf(hour: number): SummaryDayPart {
   return "evening";
 }
 
-function timeOf(changeMs: number, during: Hour, nowMs: number, today: LocalTime, timeZone: string): SummaryTime {
-  if (changeMs - nowMs <= SUMMARY_CLOCK_TIME_HOURS * HOUR_MS) {
-    return { kind: "clock", time: new Date(roundToLocalHour(changeMs, timeZone)).toISOString() };
+function timeOf(changeMs: number, during: Hour, ctx: Context): SummaryTime {
+  if (!ctx.fullDay && changeMs - ctx.nowMs <= SUMMARY_CLOCK_TIME_HOURS * HOUR_MS) {
+    return { kind: "clock", time: new Date(roundToLocalHour(changeMs, ctx.timeZone)).toISOString() };
   }
-  return dayPartTimeOf(during, today);
+  return dayPartTimeOf(during, ctx.today, ctx.fullDay);
 }
 
-function dayPartTimeOf(hour: Hour, today: LocalTime): SummaryDayPartTime {
+function dayPartTimeOf(hour: Hour, today: LocalTime, fullDay: boolean): SummaryDayPartTime {
   const part = dayPartOf(hour.hour);
+  if (fullDay) return { kind: "day-part", part, tomorrow: false };
   const nightUnderWay = dayPartOf(today.hour) === "overnight";
   return { kind: "day-part", part, tomorrow: hour.date > today.date && (part !== "overnight" || nightUnderWay) };
 }
 
-function mostlyDuring(hours: readonly Hour[], today: LocalTime): SummaryDayPartTime | undefined {
+function mostlyDuring(hours: readonly Hour[], today: LocalTime, fullDay: boolean): SummaryDayPartTime | undefined {
   const counts = new Map<string, { time: SummaryDayPartTime; count: number }>();
   for (const hour of hours) {
-    const time = dayPartTimeOf(hour, today);
+    const time = dayPartTimeOf(hour, today, fullDay);
     const key = `${time.part}-${hour.date}`;
     const entry = counts.get(key) ?? { time, count: 0 };
     entry.count += 1;
@@ -314,43 +316,43 @@ function skyName(run: SkyRun): SummarySky {
   return daylight * 2 > run.hours.length ? "sunny" : "clear";
 }
 
-function skyClause(hours: readonly Hour[], nowMs: number, today: LocalTime, timeZone: string): SummarySteadySky | SummarySkyChange {
-  const [first, second] = skyRuns(hours) as [SkyRun, SkyRun | undefined];
+function skyClause(ctx: Context): SummarySteadySky | SummarySkyChange {
+  const [first, second] = skyRuns(ctx.hours) as [SkyRun, SkyRun | undefined];
   if (!second) return { kind: "steady-sky", sky: skyName(first) };
   const clause: SummarySkyChange = {
     kind: "sky-change",
     sky: skyName(first),
     then: skyName(second),
-    from: timeOf(second.hours[0]!.ms, second.hours[0]!, nowMs, today, timeZone),
+    from: timeOf(second.hours[0]!.ms, second.hours[0]!, ctx),
   };
-  const during = mostlyDuring(first.hours, today);
+  const during = mostlyDuring(first.hours, ctx.today, ctx.fullDay);
   const { from } = clause;
   const sameAsFrom = from.kind === "day-part" && during?.part === from.part && during.tomorrow === from.tomorrow;
   if (during && !sameAsFrom) clause.during = during;
   return clause;
 }
 
-function followingSky(after: readonly Hour[], today: LocalTime): SummaryFollowingSky | undefined {
+function followingSky(after: readonly Hour[], ctx: Context): SummaryFollowingSky | undefined {
   const run = skyRuns(after)[0];
   if (!run || run.hours.length < SUMMARY_SKY_MIN_HOURS) return undefined;
   const following: SummaryFollowingSky = { sky: skyName(run) };
-  const during = mostlyDuring(run.hours, today);
+  const during = mostlyDuring(run.hours, ctx.today, ctx.fullDay);
   if (during) following.during = during;
   return following;
 }
 
-function leadingSky(before: readonly Hour[], wetFrom: Hour, today: LocalTime): SummaryLeadingSky | undefined {
+function leadingSky(before: readonly Hour[], wetFrom: Hour, ctx: Context): SummaryLeadingSky | undefined {
   const runs = skyRuns(before);
   const run = runs[0];
   if (runs.length !== 1 || !run || run.hours.length < SUMMARY_SKY_MIN_HOURS) return undefined;
   const leading: SummaryLeadingSky = { sky: skyName(run) };
   const parts: SummaryDayPartTime[] = [];
   for (const hour of run.hours) {
-    const time = dayPartTimeOf(hour, today);
+    const time = dayPartTimeOf(hour, ctx.today, ctx.fullDay);
     const last = parts.at(-1);
     if (last?.part !== time.part || last.tomorrow !== time.tomorrow) parts.push(time);
   }
-  const wetPart = dayPartTimeOf(wetFrom, today);
+  const wetPart = dayPartTimeOf(wetFrom, ctx.today, ctx.fullDay);
   const last = parts.at(-1);
   if (parts.length > 1 && last?.part === wetPart.part && last.tomorrow === wetPart.tomorrow) parts.pop();
   const [during, through] = parts;
@@ -410,6 +412,7 @@ interface Context {
   nowMs: number;
   today: LocalTime;
   timeZone: string;
+  fullDay: boolean;
 }
 
 function stretches(hours: readonly Hour[]): Stretch[] {
@@ -449,14 +452,21 @@ function unnamedThunder(stretch: Stretch): Hour[] {
 }
 
 function startOf(hour: Hour, ctx: Context): SummaryTime | undefined {
-  return hour.ms > ctx.nowMs ? timeOf(hour.ms, hour, ctx.nowMs, ctx.today, ctx.timeZone) : undefined;
+  return hour.ms > ctx.nowMs ? timeOf(hour.ms, hour, ctx) : undefined;
 }
 
 function endOf(hour: Hour, ctx: Context): SummaryTime | undefined {
-  return hour === ctx.hours.at(-1) ? undefined : timeOf(hour.ms + HOUR_MS, hour, ctx.nowMs, ctx.today, ctx.timeZone);
+  if (ctx.fullDay) return timeOf(hour.ms, hour, ctx);
+  return hour === ctx.hours.at(-1) ? undefined : timeOf(hour.ms + HOUR_MS, hour, ctx);
 }
 
 function timed<T extends { start?: SummaryTime; end?: SummaryTime }>(target: T, from: Hour, to: Hour, ctx: Context): T {
+  if (ctx.fullDay) {
+    if (from === ctx.hours[0] && to === ctx.hours.at(-1)) return target;
+    target.start = timeOf(from.ms, from, ctx);
+    target.end = timeOf(to.ms, to, ctx);
+    return target;
+  }
   const start = startOf(from, ctx);
   const end = endOf(to, ctx);
   if (start) target.start = start;
@@ -494,7 +504,7 @@ function precipitationClause(stretch: Stretch, again: Stretch | undefined, ctx: 
   if (onAndOff) clause.onAndOff = true;
   if (again) {
     const from = again.hours[0]!;
-    const spell: SummaryPrecipitationSpell = { start: timeOf(from.ms, from, ctx.nowMs, ctx.today, ctx.timeZone) };
+    const spell: SummaryPrecipitationSpell = { start: timeOf(from.ms, from, ctx) };
     const end = endOf(again.hours.at(-1)!, ctx);
     if (end) spell.end = end;
     if (again.gaps >= SUMMARY_ON_AND_OFF_GAPS) spell.onAndOff = true;
@@ -510,7 +520,7 @@ function precipitationChangeClause(first: Stretch, second: Stretch, ctx: Context
       kind: "precipitation-change",
       from: side(first),
       to: side(second),
-      at: timeOf(turn.ms, turn, ctx.nowMs, ctx.today, ctx.timeZone),
+      at: timeOf(turn.ms, turn, ctx),
     },
     first.hours[0]!,
     second.hours.at(-1)!,
@@ -583,7 +593,7 @@ function precipitationClauses(wet: readonly Stretch[], room: number, ctx: Contex
   const wetFrom = wet[0]!.hours[0]!;
   if (first?.kind === "precipitation" && first.start && kept[0]!.stretches[0] === wet[0]) {
     const dry = ctx.hours.slice(0, ctx.hours.indexOf(wetFrom));
-    const before = leadingSky(dry, wetFrom, ctx.today);
+    const before = leadingSky(dry, wetFrom, ctx);
     if (before) first.before = before;
     if (before?.sky === "fog") foggy.push(...dry);
   }
@@ -591,7 +601,7 @@ function precipitationClauses(wet: readonly Stretch[], room: number, ctx: Contex
   const lastStretch = wet.at(-1)!;
   if (last?.kind === "precipitation" && !last.again && !last.thunder && kept.at(-1)!.stretches.includes(lastStretch)) {
     const after = ctx.hours.slice(ctx.hours.indexOf(lastStretch.hours.at(-1)!) + 1);
-    const then = followingSky(after, ctx.today);
+    const then = followingSky(after, ctx);
     if (then && then.sky !== last.before?.sky) last.then = then;
     if (last.then?.sky === "fog") foggy.push(...foggyRuns(skyRuns(after).slice(0, 1)));
   }
@@ -602,7 +612,7 @@ function weatherClauses(ctx: Context): SummaryClause[] {
   const wet = stretches(ctx.hours);
   const spells = fogSpells(ctx.hours);
   if (wet.length === 0) {
-    const sky = skyClause(ctx.hours, ctx.nowMs, ctx.today, ctx.timeZone);
+    const sky = skyClause(ctx);
     const fog = fogClause(spells, foggyRuns(skyRuns(ctx.hours).slice(0, 2)), ctx);
     return fog ? [sky, fog] : [sky];
   }
@@ -634,6 +644,21 @@ function nextDate(date: string): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + 24 * HOUR_MS).toISOString().slice(0, 10);
 }
 
+function dayTemperatureOf(hours: readonly Hour[]): SummaryTemperature | undefined {
+  const temperatures = hours.flatMap((h) => (h.point.temperature === undefined ? [] : [h.point.temperature]));
+  if (temperatures.length === 0) return undefined;
+  return { kind: "range", highCelsius: Math.max(...temperatures), lowCelsius: Math.min(...temperatures) };
+}
+
+function summarize(ctx: Context, span: SummarySpan, temperature: SummaryTemperature | undefined): SummaryDescription {
+  const clauses = weatherClauses(ctx);
+  const wind = windClause(ctx.hours);
+  if (wind) clauses.push(wind);
+  const description: SummaryDescription = { span, clauses };
+  if (temperature) description.temperature = temperature;
+  return description;
+}
+
 export function describeForecast(
   hourly: readonly HourlyPoint[],
   now: Date,
@@ -650,15 +675,31 @@ export function describeForecast(
   if (coveredMs < SUMMARY_MIN_HOURS * HOUR_MS) return undefined;
 
   const nowLocal = local(nowMs, timeZone);
-  const clauses = weatherClauses({ hours, nowMs, today: nowLocal, timeZone });
-  const wind = windClause(hours);
-  if (wind) clauses.push(wind);
+  return summarize(
+    { hours, nowMs, today: nowLocal, timeZone, fullDay: false },
+    coveredMs >= SUMMARY_HOURS * HOUR_MS ? "next-24-hours" : "remaining",
+    temperatureOf(hours, nowLocal),
+  );
+}
 
-  const description: SummaryDescription = {
-    span: coveredMs >= SUMMARY_HOURS * HOUR_MS ? "next-24-hours" : "remaining",
-    clauses,
-  };
-  const temperature = temperatureOf(hours, nowLocal);
-  if (temperature) description.temperature = temperature;
-  return description;
+export function describeDayForecast(
+  intervals: readonly ForecastInterval[],
+  date: string,
+  timeZone: string,
+): SummaryDescription | undefined {
+  const hours: Hour[] = intervals
+    .filter((interval) => interval.durationHours === 1)
+    .map((point) => {
+      const ms = Date.parse(point.time);
+      return { point, ms, ...local(ms, timeZone) };
+    })
+    .filter((hour) => hour.date === date)
+    .sort((a, b) => a.ms - b.ms);
+  if (hours.length < SUMMARY_MIN_HOURS) return undefined;
+
+  return summarize(
+    { hours, nowMs: hours[0]!.ms, today: { date, hour: hours[0]!.hour }, timeZone, fullDay: true },
+    "day",
+    dayTemperatureOf(hours),
+  );
 }
