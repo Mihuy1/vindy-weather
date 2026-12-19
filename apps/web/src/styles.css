@@ -31,7 +31,6 @@
   --side: #dde2e9;
   --sideon: #c9d8f1;
   --side-mut: #474f5a;
-  --icon-filter: drop-shadow(0 1px 2px rgb(20 24 31 / 0.28)) drop-shadow(0 0 1px rgb(20 24 31 / 0.22));
 }
 
 @media (prefers-color-scheme: dark) {
@@ -67,7 +66,6 @@
     --side: #0c0f13;
     --sideon: #1d2a40;
     --side-mut: var(--mut);
-    --icon-filter: none;
   }
 }
 
@@ -310,7 +308,17 @@ h1 {
 }
 
 .condition-icon {
-  filter: var(--icon-filter);
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.condition-icon > img {
+  display: block;
+}
+
+.now-icon > img {
+  width: 100%;
+  height: 100%;
 }
 
 .now-icon {
@@ -2001,7 +2009,12 @@ h1 {
 /* 48-hour chart (larger screens) */
 
 .hourly-chart {
-  padding: 12px 0;
+  padding: 10px 0 12px;
+}
+
+.chart-footer {
+  justify-content: flex-start;
+  margin: 4px 20px 0;
 }
 
 .chart-plot {
@@ -2088,8 +2101,9 @@ h1 {
 }
 
 .chart-hour {
-  fill: var(--mut);
-  font-size: 11.5px;
+  fill: var(--fg);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .chart-wind-arrow path {

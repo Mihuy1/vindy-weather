@@ -534,7 +534,7 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
     const next24 = hourlyRegion(/^Next 24 hours hourly forecast/);
     expect(within(next24).queryByRole("heading")).toBeNull();
     expect(next24.querySelector(".card-heading")?.textContent).toContain("Chicago time");
-    expect(next24.querySelector(".card-heading-aside")?.textContent).toContain("Wind mph");
+    expect(next24.querySelector(".chart-footer")?.textContent).toContain("Wind mph");
     const next24Chart = within(next24).getByRole("img", { name: /^Next 24 hours forecast chart/ });
     expect(next24Chart.querySelectorAll("[data-hour-index]")).toHaveLength(24);
 

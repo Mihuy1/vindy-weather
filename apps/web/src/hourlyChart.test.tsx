@@ -94,6 +94,7 @@ describe("hourly chart", () => {
 
     const { region } = await vi.waitFor(findChart);
     expect(within(region).queryByRole("list")).toBeNull();
+    expect(region.querySelector(".card-heading")).toBeNull();
     expect(readout(region).textContent).toBe("");
     expect(region.textContent).toContain("Precipitation mm · Wind m/s (gusts)");
   });
@@ -129,7 +130,7 @@ describe("hourly chart", () => {
 
     expect(readout(region).textContent).toMatch(/^Tue 12[.:]00/);
 
-    await app.user.pointer({ keys: "[TouchA>]", target: region.querySelector(".card-heading-aside")! });
+    await app.user.pointer({ keys: "[TouchA>]", target: region.querySelector(".chart-footer")! });
 
     expect(readout(region).textContent).toBe("");
   });
