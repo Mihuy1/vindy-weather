@@ -1,5 +1,5 @@
 import { act, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PLACES_KEY, type Place } from "./store/places.ts";
 import { FIXTURES, withFmiHour, type Fixture } from "./test/fixtures.ts";
 import { renderApp, type RenderAppOptions } from "./test/harness.tsx";
@@ -372,11 +372,19 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
     await app.user.click(within(dots).getByRole("button", { name: "Tomorrow" }));
     expect(track.style.scrollSnapType).toBe("none");
 
-    track.scrollLeft = 360;
+    const tomorrowSlide = document.querySelector<HTMLElement>('.summary-slide[data-summary-window="tomorrow"]')!;
+    track.scrollLeft = 40;
     act(() => {
       track.dispatchEvent(new Event("scrollend"));
     });
-    expect(track.style.scrollSnapType).toBe("");
+    app.scrollIntoView(tomorrowSlide);
+    expect(screen.getByRole("heading", { level: 2, name: "Tomorrow \u00b7 Wed" })).toBeTruthy();
+    expect(track.style.scrollSnapType).toBe("none");
+
+    await vi.waitFor(() => {
+      expect(track.scrollLeft).toBe(360);
+      expect(track.style.scrollSnapType).toBe("");
+    });
     await app.user.click(within(dots).getByRole("button", { name: "Tomorrow" }));
     expect(track.style.scrollSnapType).toBe("");
   });
@@ -488,7 +496,8 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
 
     const next24 = hourlyRegion(/^Next 24 hours hourly forecast$/);
     expect(within(next24).queryByRole("heading")).toBeNull();
-    expect(next24.querySelector(".card-heading-aside")?.textContent).toBe("Precipitation \u00b7 mm");
+    expect(next24.querySelector(".card-heading")).toBeNull();
+    expect(next24.querySelector(".card-footer")?.textContent).toBe("Precipitation \u00b7 mm");
     const next24Items = within(next24).getAllByRole("listitem");
     expect(next24Items).toHaveLength(24);
     expect(within(next24Items[0]!).getByText("Now")).toBeTruthy();
@@ -500,7 +509,8 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
 
     const tomorrow = hourlyRegion(/^Tomorrow hourly forecast$/);
     expect(within(tomorrow).queryByRole("heading")).toBeNull();
-    expect(tomorrow.querySelector(".card-heading-aside")?.textContent).toBe("Precipitation \u00b7 mm");
+    expect(tomorrow.querySelector(".card-heading")).toBeNull();
+    expect(tomorrow.querySelector(".card-footer")?.textContent).toBe("Precipitation \u00b7 mm");
     expect(within(tomorrow).getByRole("list").scrollLeft).toBe(0);
     const tomorrowItems = within(tomorrow).getAllByRole("listitem");
     expect(tomorrowItems).toHaveLength(24);

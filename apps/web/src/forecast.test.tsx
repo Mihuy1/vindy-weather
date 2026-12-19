@@ -91,8 +91,9 @@ describe("hourly strip", () => {
       .map((item, index) => ({ item, index }))
       .filter(({ item }) => item.dataset.dayDivider === "true");
     expect(dividers.map(({ index }) => index)).toEqual([14]);
-    expect(within(dividers[0]!.item).getByText("Wed")).toBeTruthy();
-    expect(within(dividers[0]!.item).getByText("00")).toBeTruthy();
+    const dividerTime = dividers[0]!.item.querySelector("time");
+    expect(dividerTime?.textContent).toBe("Wed 00");
+    expect(dividerTime?.querySelector(".visually-hidden")?.textContent).toBe(" 00");
   });
 
   it("shows the place's time zone in the heading only when it differs from the device's", async () => {
@@ -107,8 +108,9 @@ describe("hourly strip", () => {
       .map((item, index) => ({ item, index }))
       .filter(({ item }) => item.dataset.dayDivider === "true");
     expect(dividers.map(({ index }) => index)).toEqual([21]);
-    expect(within(dividers[0]!.item).getByText("Wed")).toBeTruthy();
-    expect(within(dividers[0]!.item).getByText("12 AM")).toBeTruthy();
+    const dividerTime = dividers[0]!.item.querySelector("time");
+    expect(dividerTime?.textContent).toBe("Wed 12 AM");
+    expect(dividerTime?.querySelector(".visually-hidden")?.textContent).toBe(" 12 AM");
     different.app.unmount();
 
     const same = await openPlace(NEW_YORK, {
@@ -120,8 +122,8 @@ describe("hourly strip", () => {
 
 });
 
-function precipitationHeading(hourly: HTMLElement): string | null {
-  return hourly.querySelector(".card-heading-aside")?.textContent ?? null;
+function precipitationFooter(hourly: HTMLElement): string | null {
+  return hourly.querySelector(".card-footer")?.textContent ?? null;
 }
 
 function hourParts(item: HTMLElement) {
@@ -133,7 +135,7 @@ function hourParts(item: HTMLElement) {
 }
 
 describe("hourly precipitation", () => {
-  it("shows an FMI hour's precipitation chance above its amount, with the unit in the heading", async () => {
+  it("shows an FMI hour's precipitation chance above its amount, with the unit in the footer", async () => {
     let fixture = dryFmiFixture();
     fixture = withFmiHour(fixture, "2026-11-24T10:00:00Z", { Precipitation1h: 0.6, PoP: 70 });
     fixture = withFmiHour(fixture, "2026-11-24T11:00:00Z", { Precipitation1h: 0.3, PoP: 30 });
@@ -143,7 +145,8 @@ describe("hourly precipitation", () => {
       responses: { fmi: fixture },
     });
 
-    expect(precipitationHeading(hourly)).toBe("Precipitation · mm");
+    expect(hourly.querySelector(".card-heading")).toBeNull();
+    expect(precipitationFooter(hourly)).toBe("Precipitation · mm");
     expect(within(hourly).queryByRole("heading")).toBeNull();
 
     const items = within(hourly).getAllByRole("listitem");
@@ -182,7 +185,7 @@ describe("hourly precipitation", () => {
       responses: { metno: FIXTURES.metnoTromso },
     });
 
-    expect(precipitationHeading(hourly)).toBe("Precipitation · mm");
+    expect(precipitationFooter(hourly)).toBe("Precipitation · mm");
     const items = within(hourly).getAllByRole("listitem");
 
     const unlikely = hourParts(items[3]!);
@@ -207,7 +210,7 @@ describe("hourly precipitation", () => {
     expect(wet.chance!.compareDocumentPosition(wet.amount!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("shows only the precipitation chance for an NWS place, under a plain Precipitation heading", async () => {
+  it("shows only the precipitation chance for an NWS place, with a plain Precipitation footer", async () => {
     let fixture = FIXTURES.nwsHourly;
     fixture = withNwsHourChance(fixture, "2026-11-24T10:00:00Z", 30);
     fixture = withNwsHourChance(fixture, "2026-11-24T11:00:00Z", 60);
@@ -218,7 +221,7 @@ describe("hourly precipitation", () => {
       responses: { nws: fixture },
     });
 
-    expect(precipitationHeading(hourly)).toBe("Precipitation");
+    expect(precipitationFooter(hourly)).toBe("Precipitation");
     expect(hourly.querySelectorAll(".hour-precip")).toHaveLength(0);
     expect(hourly.querySelectorAll(".hour-chance")).toHaveLength(24);
 
