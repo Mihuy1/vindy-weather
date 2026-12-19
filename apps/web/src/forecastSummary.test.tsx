@@ -33,6 +33,8 @@ const SPRINGFIELD: Place = {
 const SNOW = 58;
 const RAIN = 38;
 const THUNDERSHOWERS = 71;
+const CLEAR_DAY = 1;
+const CLEAR_NIGHT = 101;
 const OVERCAST = 7;
 const FOG = 9;
 
@@ -99,6 +101,30 @@ const TOMORROW_MORNING_RAIN = fmiHours("2026-11-24T08:00:00Z", 4, (hour) => {
   if (hour === 34) return { Temperature: 2 };
   return undefined;
 });
+
+const TOMORROW_POLAR_NIGHT_CLEAR = fmiHours("2026-11-24T08:00:00Z", -4, (hour) => {
+  if (hour >= 14 && hour < 38) {
+    return {
+      SmartSymbol: CLEAR_NIGHT,
+      Temperature: hour === 28 ? -2 : hour === 20 ? -8 : -5,
+    };
+  }
+  return undefined;
+});
+
+const TOMORROW_MORNING_SKY_CHANGE = fmiHours("2026-11-24T08:00:00Z", 2, (hour) => {
+  if (hour >= 20 && hour < 38) {
+    return {
+      SmartSymbol: CLEAR_DAY,
+      Temperature: hour === 28 ? 6 : hour === 20 ? -1 : 3,
+    };
+  }
+  return undefined;
+});
+
+const RAIN_ONLY_ON_25TH_HOUR = fmiHours("2026-11-24T10:00:00Z", 4, (hour) =>
+  hour === 24 ? { SmartSymbol: RAIN, Precipitation1h: 2.0, PoP: 90 } : undefined,
+);
 
 function truncateFmiAfter(base: Fixture, lastIsoTime: string): Fixture {
   const cutoff = Math.floor(Date.parse(lastIsoTime) / 1000);
@@ -233,16 +259,50 @@ describe("forecast summary", () => {
     expect(chartRegion.querySelectorAll("[data-hour-index]")).toHaveLength(48);
   });
 
-  it("shows no forecast summary for a cached forecast offline once fewer than 6 hours of it are left", async () => {
+  it("shows no forecast summary for a cached forecast offline once fewer than 6 hours of it are left and keeps the hourly heading", async () => {
     const { app } = await openPlace(HELSINKI, { now: "2026-11-24T08:00:00Z" });
     expect(summaryText()).not.toBeNull();
 
     app.setOffline(true);
-    app.clock.advance(43 * HOUR_MS);
+    app.clock.advance(207 * HOUR_MS);
     await app.remount();
 
     await screen.findByLabelText("Current conditions");
-    expect(summaryText()).toBeNull();
+    expect(document.querySelector(".summary-section")).toBeNull();
+    const hourly = hourlyRegion(/^Next 24 hours hourly forecast$/);
+    expect(within(hourly).getByRole("heading", { level: 2, name: "Next 24 hours" })).toBeTruthy();
+  });
+
+  it("keeps the Next 24 hours summary aligned with the 24 shown hours at a non-hour-aligned time", async () => {
+    await openPlace(HELSINKI, {
+      now: "2026-11-24T10:30:00Z",
+      responses: { fmi: RAIN_ONLY_ON_25TH_HOUR },
+    });
+
+    expect(summaryText()).toBe("Cloudy for the next 24 hours. High 4\u00b0.");
+    const items = within(hourlyRegion(/^Next 24 hours hourly forecast$/)).getAllByRole("listitem");
+    expect(items).toHaveLength(24);
+    expect(items[23]!.querySelector("time")?.dateTime).toBe("2026-11-25T09:00:00.000Z");
+  });
+
+  it("says clear all day for Tomorrow during polar night", async () => {
+    const { app } = await openPlace(HELSINKI, {
+      now: "2026-11-24T08:00:00Z",
+      responses: { fmi: TOMORROW_POLAR_NIGHT_CLEAR },
+    });
+
+    await app.user.click(screen.getByRole("button", { name: "Tomorrow \u2192" }));
+    expect(summaryText("tomorrow")).toBe("Clear all day. High -2\u00b0, low -8\u00b0.");
+  });
+
+  it("words a Tomorrow overnight-to-morning sky change with day parts only", async () => {
+    const { app } = await openPlace(HELSINKI, {
+      now: "2026-11-24T08:00:00Z",
+      responses: { fmi: TOMORROW_MORNING_SKY_CHANGE },
+    });
+
+    await app.user.click(screen.getByRole("button", { name: "Tomorrow \u2192" }));
+    expect(summaryText("tomorrow")).toBe("Cloudy overnight, sunny from the morning. High 6\u00b0, low -1\u00b0.");
   });
 });
 
@@ -263,18 +323,61 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Next 24 hours" })).toBeTruthy();
   });
 
-  it("switches windows when IntersectionObserver reports a horizontal swipe and syncs page dots", async () => {
+  it("switches windows when IntersectionObserver reports a horizontal swipe, syncs page dots and moves focus off the inert slide", async () => {
     const { app } = await openPlace(HELSINKI, {
       now: "2026-11-24T08:00:00Z",
       responses: { fmi: TOMORROW_MORNING_RAIN },
     });
 
+    screen.getByRole("button", { name: "Tomorrow \u2192" }).focus();
     const tomorrowSlide = document.querySelector<HTMLElement>('.summary-slide[data-summary-window="tomorrow"]')!;
     app.scrollIntoView(tomorrowSlide);
 
     expect(screen.getByRole("heading", { level: 2, name: "Tomorrow \u00b7 Wed" })).toBeTruthy();
     const dots = screen.getByRole("group", { name: "Forecast window" });
     expect(within(dots).getByRole("button", { name: "Tomorrow" }).getAttribute("aria-current")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "\u2190 Next 24 hours" }));
+  });
+
+  it("reconciles programmatic scrolling interrupted by a user gesture and ignores redundant active-dot clicks", async () => {
+    const { app } = await openPlace(HELSINKI, {
+      now: "2026-11-24T08:00:00Z",
+      responses: { fmi: TOMORROW_MORNING_RAIN },
+    });
+
+    const track = document.querySelector<HTMLElement>(".summary-track")!;
+    Object.defineProperty(track, "clientWidth", { configurable: true, value: 360 });
+    let scrollCalls = 0;
+    track.scrollTo = () => {
+      scrollCalls += 1;
+    };
+
+    const next24Slide = document.querySelector<HTMLElement>('.summary-slide[data-summary-window="next-24-hours"]')!;
+    await app.user.click(screen.getByRole("button", { name: "Tomorrow \u2192" }));
+    expect(scrollCalls).toBe(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Tomorrow \u00b7 Wed" })).toBeTruthy();
+
+    app.scrollIntoView(next24Slide);
+    expect(screen.getByRole("heading", { level: 2, name: "Tomorrow \u00b7 Wed" })).toBeTruthy();
+
+    const dots = screen.getByRole("group", { name: "Forecast window" });
+    await app.user.click(within(dots).getByRole("button", { name: "Tomorrow" }));
+    expect(scrollCalls).toBe(1);
+
+    act(() => {
+      track.dispatchEvent(new Event("pointerdown"));
+    });
+    app.scrollIntoView(next24Slide);
+    expect(screen.getByRole("heading", { level: 2, name: "Next 24 hours" })).toBeTruthy();
+    expect(hourlyRegion(/^Next 24 hours hourly forecast$/)).toBeTruthy();
+
+    await app.user.click(screen.getByRole("button", { name: "Tomorrow \u2192" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Tomorrow \u00b7 Wed" })).toBeTruthy();
+    track.scrollLeft = 0;
+    act(() => {
+      track.dispatchEvent(new Event("scrollend"));
+    });
+    expect(screen.getByRole("heading", { level: 2, name: "Next 24 hours" })).toBeTruthy();
   });
 
   it("switches windows with Left and Right arrow keys without navigating to another place", async () => {
@@ -484,5 +587,23 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
     expect(items).toHaveLength(24);
     expect(items[0]!.querySelector("time")?.dateTime).toBe("2026-11-24T14:00:00.000Z");
     expect(within(items[0]!).getByText("Now")).toBeTruthy();
+  });
+
+  it("keeps a full rolling 24 hours from cached intervals when an offline forecast is older than 24 hours", async () => {
+    const { app } = await openPlace(HELSINKI, {
+      language: "en-FI",
+      now: "2026-11-24T08:00:00Z",
+    });
+
+    app.setOffline(true);
+    app.clock.advance(30 * HOUR_MS);
+    await app.remount();
+
+    await screen.findByLabelText("Current conditions");
+    const items = within(hourlyRegion(/^Next 24 hours hourly forecast$/)).getAllByRole("listitem");
+    expect(items).toHaveLength(24);
+    expect(items[0]!.querySelector("time")?.dateTime).toBe("2026-11-25T14:00:00.000Z");
+    expect(items[23]!.querySelector("time")?.dateTime).toBe("2026-11-26T13:00:00.000Z");
+    expect(summaryText()).toBe("Clear this evening, partly cloudy from around 21.00. High -1\u00b0.");
   });
 });

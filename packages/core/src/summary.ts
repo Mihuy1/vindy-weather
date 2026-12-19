@@ -659,25 +659,39 @@ function summarize(ctx: Context, span: SummarySpan, temperature: SummaryTemperat
   return description;
 }
 
+export function selectNext24Hours<T extends HourlyPoint>(points: readonly T[], now: Date): T[] {
+  const nowMs = now.getTime();
+  const toMs = nowMs + SUMMARY_HOURS * HOUR_MS;
+  return points
+    .map((point) => ({ point, ms: Date.parse(point.time) }))
+    .filter(({ ms }) => ms + HOUR_MS > nowMs && ms < toMs)
+    .sort((a, b) => a.ms - b.ms)
+    .slice(0, SUMMARY_HOURS)
+    .map(({ point }) => point);
+}
+
 export function describeForecast(
   hourly: readonly HourlyPoint[],
   now: Date,
   timeZone: string,
 ): SummaryDescription | undefined {
   const nowMs = now.getTime();
-  const toMs = nowMs + SUMMARY_HOURS * HOUR_MS;
-  const hours: Hour[] = hourly
-    .map((point) => ({ point, ms: Date.parse(point.time) }))
-    .filter(({ ms }) => ms + HOUR_MS > nowMs && ms < toMs)
-    .sort((a, b) => a.ms - b.ms)
-    .map(({ point, ms }) => ({ point, ms, ...local(ms, timeZone) }));
+  const selected = selectNext24Hours(hourly, now);
+  const hours: Hour[] = selected.map((point) => {
+    const ms = Date.parse(point.time);
+    return { point, ms, ...local(ms, timeZone) };
+  });
   const coveredMs = hours.length === 0 ? 0 : hours.at(-1)!.ms + HOUR_MS - nowMs;
   if (coveredMs < SUMMARY_MIN_HOURS * HOUR_MS) return undefined;
+
+  const spanMs = hours.at(-1)!.ms + HOUR_MS - hours[0]!.ms;
+  const isFullWindow =
+    coveredMs >= SUMMARY_HOURS * HOUR_MS || (hours.length >= SUMMARY_HOURS && spanMs >= SUMMARY_HOURS * HOUR_MS);
 
   const nowLocal = local(nowMs, timeZone);
   return summarize(
     { hours, nowMs, today: nowLocal, timeZone, fullDay: false },
-    coveredMs >= SUMMARY_HOURS * HOUR_MS ? "next-24-hours" : "remaining",
+    isFullWindow ? "next-24-hours" : "remaining",
     temperatureOf(hours, nowLocal),
   );
 }

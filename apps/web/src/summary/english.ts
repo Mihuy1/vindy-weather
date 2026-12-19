@@ -132,7 +132,7 @@ const FROM_DAY: Readonly<Record<SummaryDayPart, string>> = {
   morning: "from the morning",
   afternoon: "from the afternoon",
   evening: "from the evening",
-  overnight: "from overnight",
+  overnight: "overnight",
 };
 
 const INTO_DAY: Readonly<Record<SummaryDayPart, string>> = {

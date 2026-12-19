@@ -233,7 +233,12 @@ export function HourlyChart({ hourly, timeZone, paired }: HourlyChartProps) {
   const iconSize = Math.max(1, Math.min(MAX_ICON, Math.floor(step * iconStep - 2)));
   const highlightTop = ICON_TOP + iconSize + 4;
   const dateKeys = hours.map((point) => localDateKey(point.time, timeZone));
-  const showHeadingRow = paired ? showTimeZone || Boolean(headingAside) : true;
+  const pairedHeading = paired?.heading
+    ? showTimeZone
+      ? `${paired.heading} \u00b7 ${paired.timeZoneLabel}`
+      : paired.heading
+    : undefined;
+  const showHeadingRow = paired ? Boolean(pairedHeading) || showTimeZone || Boolean(headingAside) : true;
   const regionLabel = paired
     ? showTimeZone
       ? `${paired.label} \u00b7 ${paired.timeZoneLabel}`
@@ -352,7 +357,11 @@ export function HourlyChart({ hourly, timeZone, paired }: HourlyChartProps) {
       {showHeadingRow && (
         <div className="card-heading">
           {paired ? (
-            showTimeZone && <span className="card-heading-zone">{paired.timeZoneLabel}</span>
+            pairedHeading ? (
+              <h2 id={headingId}>{pairedHeading}</h2>
+            ) : (
+              showTimeZone && <span className="card-heading-zone">{paired.timeZoneLabel}</span>
+            )
           ) : (
             <h2 id={headingId}>{heading}</h2>
           )}

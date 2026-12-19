@@ -1,14 +1,24 @@
 import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import type { WarningsResponse } from "@vindy/api";
-import { SOURCE_NAMES, warningsSource, WARNINGS_MAX_AGE, type SourceId, type Warning, type WarningsSource } from "@vindy/core";
-import { Fragment, useCallback, useState } from "react";
+import {
+  describeForecast,
+  selectNext24Hours,
+  SOURCE_NAMES,
+  warningsSource,
+  WARNINGS_MAX_AGE,
+  type SourceId,
+  type Warning,
+  type WarningsSource,
+} from "@vindy/core";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
 import { sourceCredits } from "../attributions.ts";
 import { CurrentConditions } from "../components/CurrentConditions.tsx";
 import { DailyForecast } from "../components/DailyForecast.tsx";
-import { ForecastSummary, next24Hours, tomorrowIntervals, type ForecastWindow } from "../components/ForecastSummary.tsx";
+import { ForecastSummary, tomorrowIntervals, type ForecastWindow } from "../components/ForecastSummary.tsx";
+import { localDateKey } from "../format.ts";
 import { GearIcon } from "../components/GearIcon.tsx";
 import { HourlyChart } from "../components/HourlyChart.tsx";
 import { HourlyStrip } from "../components/HourlyStrip.tsx";
@@ -108,16 +118,38 @@ export function PlacePage({
   );
   const pullRef = usePullToRefresh(refreshAll);
   const data = forecast.data;
+  const intervals = data?.intervals;
+  const hourly = data?.hourly;
+  const timeZone = data?.timeZone;
   const summaryLabels = SUMMARY_RENDERERS[lang] ? SUMMARY_WINDOW_LABELS[lang] : undefined;
-  const tomorrow = data ? tomorrowIntervals(data.intervals, clock, data.timeZone) : { date: "", intervals: [] };
+  const todayDate = summaryLabels && timeZone ? localDateKey(clock.toISOString(), timeZone) : "";
+  const tomorrow = useMemo(
+    () =>
+      summaryLabels && timeZone && todayDate
+        ? tomorrowIntervals(intervals, todayDate, timeZone)
+        : { date: "", intervals: [] },
+    [summaryLabels, intervals, timeZone, todayDate],
+  );
+  const clockMs = clock.getTime();
+  const next24 = useMemo(() => {
+    if (!summaryLabels || !hourly) return [];
+    const oneHourIntervals = intervals?.filter((interval) => interval.durationHours === 1);
+    const source = oneHourIntervals && oneHourIntervals.length > 0 ? oneHourIntervals : hourly;
+    return selectNext24Hours(source, new Date(clockMs));
+  }, [summaryLabels, intervals, hourly, clockMs]);
+  const next24Description = useMemo(
+    () => (summaryLabels && timeZone ? describeForecast(next24, new Date(clockMs), timeZone) : undefined),
+    [summaryLabels, next24, clockMs, timeZone],
+  );
   const hasTomorrow = tomorrow.intervals.length > 0;
+  const summaryCardVisible = Boolean(summaryLabels && (hasTomorrow || next24Description));
   const effectiveWindow: ForecastWindow = hasTomorrow ? (activeWindow ?? ownWindow) : "next-24-hours";
   const setForecastWindow = onWindowChange ?? setOwnWindow;
   const pairedHourly = data
     ? summaryLabels
       ? effectiveWindow === "tomorrow"
         ? tomorrow.intervals
-        : next24Hours(data.hourly, clock)
+        : next24
       : data.hourly
     : [];
   const pairedWindow =
@@ -127,6 +159,7 @@ export function PlacePage({
           label: summaryLabels.hourlyLabel(effectiveWindow),
           timeZoneLabel: summaryLabels.hourlyTimeZone(format.timeZoneName(data.timeZone)),
           chartLabel: summaryLabels.chartLabel(effectiveWindow),
+          ...(summaryCardVisible ? undefined : { heading: summaryLabels.next24Hours }),
         }
       : undefined;
   const ago = data ? format.ago(data.fetchedAt, clock) : undefined;
@@ -207,11 +240,10 @@ export function PlacePage({
       />
       {data && (
         <ForecastSummary
-          hourly={data.hourly}
+          next24Description={next24Description}
           tomorrowDate={tomorrow.date}
           tomorrowHours={tomorrow.intervals}
           timeZone={data.timeZone}
-          now={clock}
           activeWindow={effectiveWindow}
           onWindowChange={setForecastWindow}
           isActive={isActive}

@@ -11,6 +11,7 @@ export interface PairedHourlyWindow {
   window: ForecastWindow;
   label: string;
   timeZoneLabel: string;
+  heading?: string | undefined;
 }
 
 export interface HourlyStripProps {
@@ -61,7 +62,14 @@ export function HourlyStrip({ hourly, timeZone, paired }: HourlyStripProps) {
     : hasChanceLine
       ? t("precipitation.heading")
       : undefined;
-  const showHeadingRow = paired ? showTimeZone || Boolean(precipitationHeading) : true;
+  const pairedHeading = paired?.heading
+    ? showTimeZone
+      ? `${paired.heading} \u00b7 ${paired.timeZoneLabel}`
+      : paired.heading
+    : undefined;
+  const showHeadingRow = paired
+    ? Boolean(pairedHeading) || showTimeZone || Boolean(precipitationHeading)
+    : true;
   const regionLabel = paired
     ? showTimeZone
       ? `${paired.label} \u00b7 ${paired.timeZoneLabel}`
@@ -78,7 +86,11 @@ export function HourlyStrip({ hourly, timeZone, paired }: HourlyStripProps) {
       {showHeadingRow && (
         <div className="card-heading">
           {paired ? (
-            showTimeZone && <span className="card-heading-zone">{paired.timeZoneLabel}</span>
+            pairedHeading ? (
+              <h2 id={headingId}>{pairedHeading}</h2>
+            ) : (
+              showTimeZone && <span className="card-heading-zone">{paired.timeZoneLabel}</span>
+            )
           ) : (
             <h2 id={headingId}>{heading}</h2>
           )}

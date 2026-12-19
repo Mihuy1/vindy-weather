@@ -1,12 +1,10 @@
-import { describeDayForecast, describeForecast, type ForecastInterval, type HourlyPoint } from "@vindy/core";
+import { describeDayForecast, type ForecastInterval, type SummaryDescription } from "@vindy/core";
 import { useCallback, useRef, type KeyboardEvent } from "react";
 import { useFormatter, useUiLanguage } from "../AppContext.tsx";
 import { localDateKey } from "../format.ts";
 import { SUMMARY_RENDERERS, SUMMARY_WINDOW_LABELS } from "../summary/renderer.ts";
 
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
-const NEXT_HOURS = 24;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type ForecastWindow = "next-24-hours" | "tomorrow";
 
@@ -14,40 +12,34 @@ export function nextDateKey(date: string): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
 }
 
-export function next24Hours(hourly: readonly HourlyPoint[], now: Date): HourlyPoint[] {
-  const nowMs = now.getTime();
-  return hourly.filter((point) => Date.parse(point.time) + HOUR_MS > nowMs).slice(0, NEXT_HOURS);
-}
-
 export function tomorrowIntervals(
   intervals: readonly ForecastInterval[] | undefined,
-  now: Date,
+  todayDate: string,
   timeZone: string,
 ): { date: string; intervals: ForecastInterval[] } {
-  const date = nextDateKey(localDateKey(now.toISOString(), timeZone));
-  const hours = (intervals ?? []).filter(
+  const date = nextDateKey(todayDate);
+  if (!intervals || intervals.length === 0) return { date, intervals: [] };
+  const hours = intervals.filter(
     (interval) => interval.durationHours === 1 && localDateKey(interval.time, timeZone) === date,
   );
   return { date, intervals: hours };
 }
 
 export interface ForecastSummaryProps {
-  hourly: readonly HourlyPoint[];
+  next24Description?: SummaryDescription | undefined;
   tomorrowDate: string;
   tomorrowHours: readonly ForecastInterval[];
   timeZone: string;
-  now: Date;
   activeWindow: ForecastWindow;
   onWindowChange: (window: ForecastWindow) => void;
   isActive?: boolean | undefined;
 }
 
 export function ForecastSummary({
-  hourly,
+  next24Description,
   tomorrowDate,
   tomorrowHours,
   timeZone,
-  now,
   activeWindow,
   onWindowChange,
   isActive = true,
@@ -58,44 +50,105 @@ export function ForecastSummary({
   const labels = SUMMARY_WINDOW_LABELS[lang];
   const trackRefEl = useRef<HTMLDivElement | null>(null);
   const programmaticTargetRef = useRef<ForecastWindow | null>(null);
+  const pendingFocusRef = useRef<{ window: ForecastWindow; kind: "button" | "dot" } | null>(null);
   const onWindowChangeRef = useRef(onWindowChange);
   onWindowChangeRef.current = onWindowChange;
   const activeWindowRef = useRef(activeWindow);
   activeWindowRef.current = activeWindow;
-  const toTomorrowRef = useRef<HTMLButtonElement | null>(null);
-  const toNext24Ref = useRef<HTMLButtonElement | null>(null);
-  const dotNext24Ref = useRef<HTMLButtonElement | null>(null);
-  const dotTomorrowRef = useRef<HTMLButtonElement | null>(null);
 
   const hasTomorrow = tomorrowHours.length > 0;
+  const onNext24 = activeWindow === "next-24-hours";
+  const onTomorrow = activeWindow === "tomorrow";
+
+  const toTomorrowCallbackRef = useCallback(
+    (node: HTMLButtonElement | null) => {
+      if (node && onNext24 && pendingFocusRef.current?.window === "next-24-hours" && pendingFocusRef.current.kind === "button") {
+        pendingFocusRef.current = null;
+        node.focus({ preventScroll: true });
+      }
+    },
+    [onNext24],
+  );
+  const toNext24CallbackRef = useCallback(
+    (node: HTMLButtonElement | null) => {
+      if (node && onTomorrow && pendingFocusRef.current?.window === "tomorrow" && pendingFocusRef.current.kind === "button") {
+        pendingFocusRef.current = null;
+        node.focus({ preventScroll: true });
+      }
+    },
+    [onTomorrow],
+  );
+  const dotNext24CallbackRef = useCallback(
+    (node: HTMLButtonElement | null) => {
+      if (node && onNext24 && pendingFocusRef.current?.window === "next-24-hours" && pendingFocusRef.current.kind === "dot") {
+        pendingFocusRef.current = null;
+        node.focus({ preventScroll: true });
+      }
+    },
+    [onNext24],
+  );
+  const dotTomorrowCallbackRef = useCallback(
+    (node: HTMLButtonElement | null) => {
+      if (node && onTomorrow && pendingFocusRef.current?.window === "tomorrow" && pendingFocusRef.current.kind === "dot") {
+        pendingFocusRef.current = null;
+        node.focus({ preventScroll: true });
+      }
+    },
+    [onTomorrow],
+  );
+
   const renderContext = {
     clockHour: (isoTime: string) => format.clockHour(isoTime, timeZone),
     degrees: format.degrees,
     windSpeed: format.windSpeed,
   };
 
-  const next24Description = render && describeForecast(hourly, now, timeZone);
   const tomorrowDescription = render && hasTomorrow ? describeDayForecast(tomorrowHours, tomorrowDate, timeZone) : undefined;
   const next24Text = render && next24Description ? render(next24Description, renderContext) : undefined;
   const tomorrowText = render && tomorrowDescription ? render(tomorrowDescription, renderContext) : undefined;
 
-  const trackRef = useCallback(
-    (container: HTMLDivElement | null) => {
-      trackRefEl.current = container;
-      if (!container) return;
+  const trackRef = useCallback((container: HTMLDivElement | null) => {
+    trackRefEl.current = container;
+    if (!container) return;
+    let disconnected = false;
+    programmaticTargetRef.current = null;
+    if (container.clientWidth > 0) {
+      container.scrollLeft = activeWindowRef.current === "tomorrow" ? container.clientWidth : 0;
+    }
+
+    function commitWindowChange(next: ForecastWindow) {
+      if (next === activeWindowRef.current) return;
+      const outgoing = activeWindowRef.current;
+      const outgoingSlide = container!.querySelector<HTMLElement>(`[data-summary-window="${outgoing}"]`);
+      if (outgoingSlide?.contains(document.activeElement)) {
+        pendingFocusRef.current = { window: next, kind: "button" };
+      }
+      onWindowChangeRef.current(next);
+    }
+
+    function clearProgrammatic() {
+      if (!disconnected) programmaticTargetRef.current = null;
+    }
+
+    function onScrollEnd() {
+      if (disconnected) return;
       programmaticTargetRef.current = null;
-      if (container.clientWidth > 0) {
-        container.scrollLeft = activeWindowRef.current === "tomorrow" ? container.clientWidth : 0;
+      if (container!.clientWidth > 0) {
+        const snapped: ForecastWindow = container!.scrollLeft >= container!.clientWidth / 2 ? "tomorrow" : "next-24-hours";
+        commitWindowChange(snapped);
       }
+    }
 
-      if (typeof IntersectionObserver === "undefined") {
-        return () => {
-          trackRefEl.current = null;
-        };
-      }
+    container.addEventListener("pointerdown", clearProgrammatic, { passive: true });
+    container.addEventListener("touchstart", clearProgrammatic, { passive: true });
+    container.addEventListener("wheel", clearProgrammatic, { passive: true });
+    container.addEventListener("scrollend", onScrollEnd);
 
-      const observer = new IntersectionObserver(
+    let observer: IntersectionObserver | undefined;
+    if (typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
         (entries) => {
+          if (disconnected) return;
           let best: IntersectionObserverEntry | undefined;
           for (const entry of entries) {
             if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
@@ -108,7 +161,7 @@ export function ForecastSummary({
             if (windowId === programmaticTargetRef.current) programmaticTargetRef.current = null;
             return;
           }
-          onWindowChangeRef.current(windowId);
+          commitWindowChange(windowId);
         },
         { root: container, threshold: 0.5 },
       );
@@ -116,14 +169,19 @@ export function ForecastSummary({
       for (const slide of container.querySelectorAll<HTMLElement>("[data-summary-window]")) {
         observer.observe(slide);
       }
+    }
 
-      return () => {
-        observer.disconnect();
-        trackRefEl.current = null;
-      };
-    },
-    [],
-  );
+    return () => {
+      disconnected = true;
+      observer?.disconnect();
+      container.removeEventListener("pointerdown", clearProgrammatic);
+      container.removeEventListener("touchstart", clearProgrammatic);
+      container.removeEventListener("wheel", clearProgrammatic);
+      container.removeEventListener("scrollend", onScrollEnd);
+      programmaticTargetRef.current = null;
+      trackRefEl.current = null;
+    };
+  }, []);
 
   if (!render || !labels) return null;
   if (!next24Text && !hasTomorrow) return null;
@@ -146,6 +204,7 @@ export function ForecastSummary({
   const tomorrowWeekday = format.weekday(`${tomorrowDate}T12:00:00Z`, "UTC");
 
   function switchWindow(target: ForecastWindow, focusKind?: "button" | "dot") {
+    if (target === activeWindow) return;
     const container = trackRefEl.current;
     if (container && container.clientWidth > 0) {
       const left = target === "tomorrow" ? container.clientWidth : 0;
@@ -156,20 +215,8 @@ export function ForecastSummary({
         container.scrollLeft = left;
       }
     }
+    if (focusKind) pendingFocusRef.current = { window: target, kind: focusKind };
     onWindowChange(target);
-    if (focusKind) {
-      queueMicrotask(() => {
-        const ref =
-          focusKind === "dot"
-            ? target === "tomorrow"
-              ? dotTomorrowRef
-              : dotNext24Ref
-            : target === "tomorrow"
-              ? toNext24Ref
-              : toTomorrowRef;
-        ref.current?.focus();
-      });
-    }
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -181,9 +228,6 @@ export function ForecastSummary({
     const fromDot = event.target instanceof HTMLElement && event.target.classList.contains("summary-dot-btn");
     switchWindow(target, fromDot ? "dot" : "button");
   }
-
-  const onNext24 = activeWindow === "next-24-hours";
-  const onTomorrow = activeWindow === "tomorrow";
 
   return (
     <section className="summary-section" aria-label={labels.switcherLabel} onKeyDown={onKeyDown}>
@@ -198,7 +242,7 @@ export function ForecastSummary({
             <div className="card-heading summary-head">
               <h2>{labels.next24Hours}</h2>
               <button
-                ref={toTomorrowRef}
+                ref={toTomorrowCallbackRef}
                 type="button"
                 className="summary-switch"
                 onClick={() => switchWindow("tomorrow", "button")}
@@ -217,7 +261,7 @@ export function ForecastSummary({
             <div className="card-heading summary-head">
               <h2>{labels.tomorrow(tomorrowWeekday)}</h2>
               <button
-                ref={toNext24Ref}
+                ref={toNext24CallbackRef}
                 type="button"
                 className="summary-switch"
                 onClick={() => switchWindow("next-24-hours", "button")}
@@ -231,7 +275,7 @@ export function ForecastSummary({
       </div>
       <div className="summary-dots" role="group" aria-label={labels.switcherLabel}>
         <button
-          ref={dotNext24Ref}
+          ref={dotNext24CallbackRef}
           type="button"
           className={onNext24 ? "summary-dot-btn on" : "summary-dot-btn"}
           aria-label={labels.next24HoursPage}
@@ -241,7 +285,7 @@ export function ForecastSummary({
           <span className="summary-dot" aria-hidden="true" />
         </button>
         <button
-          ref={dotTomorrowRef}
+          ref={dotTomorrowCallbackRef}
           type="button"
           className={onTomorrow ? "summary-dot-btn on" : "summary-dot-btn"}
           aria-label={labels.tomorrowPage}

@@ -428,7 +428,7 @@ h1 {
   margin: 12px 0 4px;
 }
 
-.summary-card {
+.card.summary-card {
   padding: 0;
   margin: 0;
   overflow: hidden;
@@ -456,7 +456,7 @@ h1 {
   padding: 11px 14px 13px;
 }
 
-.summary-head {
+.card-heading.summary-head {
   align-items: center;
   margin: 0 0 6px;
 }
