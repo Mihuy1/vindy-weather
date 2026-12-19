@@ -83,7 +83,7 @@ The place source's forecast for the current hour.
 _Avoid_: now, current weather, observations
 
 **Hourly forecast**:
-The forecast in one-hour forecast intervals, about 48 hours ahead.
+The forecast in one-hour forecast intervals, covering the next 24 hours and tomorrow (up to about 48 hours ahead).
 _Avoid_: hourlies
 
 **Daily forecast**:
@@ -131,7 +131,7 @@ The one condition that stands for a whole day in the daily forecast.
 _Avoid_: daily symbol, day icon, summary condition
 
 **Forecast summary**:
-A short text describing the next 24 hours of a place's forecast, written by Vindy Weather from the place source's own numbers by one fixed rule, the same for every source.
+A short text describing the next 24 hours or a single day of a place's forecast, written by Vindy Weather from the place source's own numbers by one fixed rule, the same for every source.
 _Avoid_: narrative, outlook, description, AI summary
 
 **Unit system**:
