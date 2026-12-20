@@ -28,24 +28,29 @@ export function warningInLanguage(warning: SourceWarning, language: UiLanguage =
   };
 }
 
-export function warningsAt(
-  warnings: readonly SourceWarning[],
-  coordinates: Coordinates,
-  now: Date,
-  language: UiLanguage = "en",
-): Warning[] {
-  const nowMs = now.getTime();
+export function currentWarnings(warnings: readonly SourceWarning[], now: Date): SourceWarning[] {
   const replaced = new Set<string>();
   for (const warning of warnings) {
     for (const id of warning.replaces ?? []) replaced.add(id);
   }
 
+  return warnings.filter(
+    ({ id, ends }) => !replaced.has(id) && (ends === undefined || Date.parse(ends) > now.getTime()),
+  );
+}
+
+export function warningsAt(
+  warnings: readonly SourceWarning[],
+  coordinates: Coordinates,
+  now: Date,
+  language: UiLanguage = "en",
+  regionsHere?: ReadonlySet<string>,
+): Warning[] {
+  const nowMs = now.getTime();
   const byKey = new Map<string, Warning>();
-  for (const warning of warnings) {
-    if (warning.ends !== undefined && Date.parse(warning.ends) <= nowMs) continue;
-    if (replaced.has(warning.id)) continue;
-    if (warning.polygons && !warning.polygons.some((polygon) => contains(polygon, coordinates))) continue;
-    const localized = withoutPolygons(warningInLanguage(warning, language));
+  for (const warning of currentWarnings(warnings, now)) {
+    if (!appliesAt(warning, coordinates, regionsHere)) continue;
+    const localized = withoutArea(warningInLanguage(warning, language));
     const key = `${localized.event}\u0000${localized.level}\u0000${Date.parse(localized.onset)}\u0000${localized.ends === undefined ? "" : Date.parse(localized.ends)}`;
     const kept = byKey.get(key);
     if (kept && Date.parse(kept.issued) >= Date.parse(localized.issued)) continue;
@@ -62,8 +67,21 @@ export function warningsAt(
   });
 }
 
-function withoutPolygons(warning: SourceWarning): Warning {
-  const { polygons: _polygons, translations: _translations, ...rest } = warning;
+function appliesAt(
+  { id, polygons, regionCodes }: SourceWarning,
+  coordinates: Coordinates,
+  regionsHere: ReadonlySet<string> | undefined,
+): boolean {
+  if (!polygons && !regionCodes) return true;
+  if (regionCodes && !regionsHere) throw new Error(`Warning ${id} needs a region lookup`);
+  return (
+    (polygons?.some((polygon) => contains(polygon, coordinates)) ?? false) ||
+    (regionCodes?.some((code) => regionsHere?.has(code)) ?? false)
+  );
+}
+
+function withoutArea(warning: SourceWarning): Warning {
+  const { polygons: _polygons, regionCodes: _regionCodes, translations: _translations, ...rest } = warning;
   return rest;
 }
 

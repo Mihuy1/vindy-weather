@@ -114,6 +114,9 @@ _Avoid_: current conditions
 An official notice about dangerous weather from the government weather service of the place's country, or, for a country without one, from the neighbouring country's service that issues warnings for it (MeteoSwiss for Liechtenstein, for example). It comes from that service even when the service isn't the country's national source.
 _Avoid_: alert, advisory, notice
 
+**Warning area**:
+The part of a country or territory that a warning applies to. A place can be in several warning areas at once, including where they share a boundary.
+
 **Warning level**:
 How serious a warning is, on one scale for every source: yellow, orange or red.
 _Avoid_: severity, awareness level, colour

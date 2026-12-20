@@ -66,8 +66,12 @@ export type {
   SummaryWind,
   SummaryWindBand,
 } from "./summary.ts";
+export { BOUNDARY_FORMAT_VERSION } from "./boundaries/format.ts";
+export type { BoundaryDataset } from "./boundaries/format.ts";
+export { createRegionLookup } from "./boundaries/lookup.ts";
+export type { BoundaryFileReader, RegionLookup } from "./boundaries/lookup.ts";
 export { buildForecast, intervalHasEnded } from "./forecast.ts";
-export { NominatimUnavailableError, OutOfCoverageError, SourceUnavailableError } from "./errors.ts";
+export { BoundariesUnavailableError, NominatimUnavailableError, OutOfCoverageError, SourceUnavailableError } from "./errors.ts";
 export { roundCoordinates, userAgent } from "./etiquette.ts";
 export { NOMINATIM_ATTRIBUTION } from "./nominatim/attribution.ts";
 export { DEFAULT_NOMINATIM_URL, nominatimReverseUrl, reverseGeocodeNominatim } from "./nominatim/nominatim.ts";
@@ -77,7 +81,7 @@ export { FMI_ATTRIBUTION } from "./fmi/attribution.ts";
 export { FMI_WARNINGS_URL, fmiWarnings } from "./fmi/warnings.ts";
 export { FMI_RADAR_URL, fmiRadar } from "./fmi/radar.ts";
 export { FMI_RADAR_LAYER, fmiRadarTileUrlTemplate, parseFmiRadar } from "./fmi/radar-parse.ts";
-export { WARNINGS_MAX_AGE, warningInLanguage, warningsAt, warningsExpiry } from "./warnings.ts";
+export { WARNINGS_MAX_AGE, currentWarnings, warningInLanguage, warningsAt, warningsExpiry } from "./warnings.ts";
 export { openmeteo } from "./openmeteo/openmeteo.ts";
 export { OPEN_METEO_ATTRIBUTION, OPEN_METEO_GEOCODING_ATTRIBUTION } from "./openmeteo/attribution.ts";
 export {
@@ -111,7 +115,7 @@ export {
   TAILTE_EIREANN_ATTRIBUTION,
   TAILTE_EIREANN_DISCLAIMER,
 } from "./metie/attribution.ts";
-export { METIE_WARNINGS_URL, metieWarnings } from "./metie/warnings.ts";
+export { METIE_WARNINGS_URL, metieRegionWarnings, metieWarnings } from "./metie/warnings.ts";
 export { METEOALARM_COUNTRIES, METEOALARM_WRAPPER, meteoalarmWarningsSource } from "./meteoalarm/countries.ts";
 export type { MeteoalarmCountry } from "./meteoalarm/countries.ts";
 export { METEOALARM_WARNINGS, meteoalarmFeedUrl } from "./meteoalarm/warnings.ts";

@@ -1,7 +1,10 @@
 import { zValidator } from "@hono/zod-validator";
 import {
+  BoundariesUnavailableError,
   buildForecast,
   coveringSources,
+  createRegionLookup,
+  currentWarnings,
   DEFAULT_NOMINATIM_URL,
   defaultSource,
   dwd,
@@ -31,6 +34,8 @@ import {
   warningsAt,
   warningsSource,
   type Attribution,
+  type BoundaryFileReader,
+  type Coordinates,
   type FetchContext,
   type PlaceSearchResponse,
   type RadarAdapter,
@@ -39,6 +44,7 @@ import {
   type SourceId,
   type SourceKind,
   type SourceRadar,
+  type SourceWarning,
   type UiLanguage,
   type Warning,
   type WarningsAdapter,
@@ -63,6 +69,8 @@ export interface AppDeps {
   now?: () => Date;
   adapters?: Partial<Record<SourceId, SourceAdapter>>;
   forecastCacheVersion?: number;
+  warningsAdapters?: Partial<Record<WarningsSourceId, WarningsAdapter>>;
+  readBoundaryFile?: BoundaryFileReader;
 }
 
 export interface ErrorBody {
@@ -186,6 +194,10 @@ export function createApp({
   cache = createMemoryCache(now),
   adapters = DEFAULT_ADAPTERS,
   forecastCacheVersion = FORECAST_CACHE_VERSION,
+  warningsAdapters = {},
+  readBoundaryFile = async (path) => {
+    throw new Error(`This instance has no boundary files (asked for ${path})`);
+  },
 }: AppDeps) {
   const ctx: FetchContext = {
     fetch,
@@ -199,6 +211,21 @@ export function createApp({
   const getRadar = createRadarFetcher(cache);
   const getReverse = createReverseFetcher(cache);
   const getWarnings = createWarningsFetcher(cache);
+  const allWarningsAdapters = { ...WARNINGS_ADAPTERS, ...warningsAdapters };
+  const regionsAt = createRegionLookup(readBoundaryFile);
+
+  async function regionsForWarnings(
+    adapter: WarningsAdapter,
+    warnings: readonly SourceWarning[],
+    coordinates: Coordinates,
+  ): Promise<ReadonlySet<string>> {
+    const codes = new Set(warnings.flatMap((warning) => warning.regionCodes ?? []));
+    if (codes.size === 0) return codes;
+    if (adapter.kind !== "feed" || !adapter.boundaries) {
+      throw new Error(`${adapter.id} warnings have region codes but no boundary dataset`);
+    }
+    return regionsAt(adapter.boundaries, coordinates, codes);
+  }
   const nominatimUrl = config.nominatimUrl === undefined ? DEFAULT_NOMINATIM_URL : config.nominatimUrl;
   const registeredAdapters = SOURCE_IDS.flatMap((id) => {
     const adapter = adapters[id];
@@ -246,18 +273,21 @@ export function createApp({
       async (c) => {
         const { country, lat, lon, lang } = c.req.valid("query");
         const source = warningsSource(country);
-        const adapter = source === undefined ? undefined : WARNINGS_ADAPTERS[source.id];
+        const adapter = source === undefined ? undefined : allWarningsAdapters[source.id];
         if (!source || !adapter) return c.json({ warnings: [] } satisfies WarningsResponse, 200);
         try {
           const sourceWarnings = await getWarnings(adapter, { lat, lon }, ctx, lang);
+          const at = now();
+          const current = currentWarnings(sourceWarnings.warnings, at);
+          const regionsHere = await regionsForWarnings(adapter, current, { lat, lon });
           const response: WarningsResponse = {
             source: sourceWarnings.source,
             fetchedAt: sourceWarnings.fetchedAt,
-            warnings: warningsAt(sourceWarnings.warnings, { lat, lon }, now(), lang),
+            warnings: warningsAt(current, { lat, lon }, at, lang, regionsHere),
           };
           return c.json(response, 200);
         } catch (err) {
-          if (err instanceof SourceUnavailableError) {
+          if (err instanceof SourceUnavailableError || err instanceof BoundariesUnavailableError) {
             console.warn(err);
             return c.json(
               { error: `${source.name} isn't responding`, source: source.id } satisfies ErrorBody,
