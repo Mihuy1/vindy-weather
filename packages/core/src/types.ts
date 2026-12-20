@@ -1,3 +1,4 @@
+import type { BoundaryDataset } from "./boundaries/format.ts";
 import type { Condition } from "./conditions.ts";
 
 export type SourceId = "fmi" | "smhi" | "metno" | "nws" | "dwd" | "metie" | "openmeteo";
@@ -164,6 +165,7 @@ export interface Warning extends WarningText {
 
 export interface SourceWarning extends Warning {
   polygons?: WarningPolygon[];
+  regionCodes?: string[];
   translations?: Partial<Record<UiLanguage, WarningText>>;
 }
 
@@ -178,6 +180,7 @@ export interface FeedWarningsAdapter {
   id: WarningsSourceId;
   kind: "feed";
   cacheKey?: string;
+  boundaries?: BoundaryDataset;
   fetchWarnings(ctx: FetchContext): Promise<SourceWarnings>;
 }
 

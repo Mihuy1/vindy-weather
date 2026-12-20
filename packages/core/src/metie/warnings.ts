@@ -1,13 +1,14 @@
 import { SourceUnavailableError } from "../errors.ts";
+import type { BoundaryDataset } from "../boundaries/format.ts";
 import type { FeedWarningsAdapter, FetchContext, SourceWarning, SourceWarnings } from "../types.ts";
 import { warningsExpiry } from "../warnings.ts";
-import { parseMetieWarnings } from "./warnings-parse.ts";
+import { countyCodes, countyPolygons, parseMetieWarnings, type MetieArea } from "./warnings-parse.ts";
 
 export const METIE_WARNINGS_URL = "https://www.met.ie/Open_Data/json/warning_IRELAND.json";
 
 const TIMEOUT_MS = 10_000;
 
-async function fetchMetieWarnings(ctx: FetchContext): Promise<SourceWarnings> {
+async function fetchMetieWarnings(ctx: FetchContext, area: MetieArea): Promise<SourceWarnings> {
   const fetchedAt = ctx.now();
   let status: number;
   let body: string;
@@ -27,7 +28,7 @@ async function fetchMetieWarnings(ctx: FetchContext): Promise<SourceWarnings> {
 
   let warnings: SourceWarning[];
   try {
-    warnings = parseMetieWarnings(body);
+    warnings = parseMetieWarnings(body, area);
   } catch (cause) {
     throw new SourceUnavailableError("metie", "Met Éireann's warnings couldn't be parsed", { cause });
   }
@@ -42,5 +43,14 @@ async function fetchMetieWarnings(ctx: FetchContext): Promise<SourceWarnings> {
 export const metieWarnings: FeedWarningsAdapter = {
   id: "metie",
   kind: "feed",
-  fetchWarnings: fetchMetieWarnings,
+  fetchWarnings: (ctx) => fetchMetieWarnings(ctx, countyPolygons),
 };
+
+export function metieRegionWarnings(boundaries: BoundaryDataset): FeedWarningsAdapter {
+  return {
+    id: "metie",
+    kind: "feed",
+    boundaries,
+    fetchWarnings: (ctx) => fetchMetieWarnings(ctx, countyCodes),
+  };
+}

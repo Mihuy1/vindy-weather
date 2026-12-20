@@ -1,3 +1,4 @@
+import type { BoundaryDataset } from "./boundaries/format.ts";
 import type { RadarSourceId, SourceId, WarningsSourceId } from "./types.ts";
 
 export class OutOfCoverageError extends Error {
@@ -19,6 +20,13 @@ export class SourceUnavailableError extends Error {
   ) {
     super(message, options);
     this.source = source;
+  }
+}
+
+export class BoundariesUnavailableError extends Error {
+  override name = "BoundariesUnavailableError";
+  constructor({ id, version }: BoundaryDataset, options?: { cause?: unknown }) {
+    super(`The ${id} ${version} boundary files couldn't be used`, options);
   }
 }
 

@@ -1,4 +1,5 @@
 import {
+  BOUNDARY_FORMAT_VERSION,
   roundCoordinates,
   type Coordinates,
   type FetchContext,
@@ -13,7 +14,12 @@ export function warningsCacheKey(
   coordinates: Coordinates,
   language: UiLanguage = "en",
 ): string {
-  if (adapter.kind === "feed") return `warnings:${adapter.cacheKey ?? adapter.id}`;
+  if (adapter.kind === "feed") {
+    const feed = `warnings:${adapter.cacheKey ?? adapter.id}`;
+    if (!adapter.boundaries) return feed;
+    const { id, version } = adapter.boundaries;
+    return `${feed}:regions:${BOUNDARY_FORMAT_VERSION}:${id}:${version}`;
+  }
   const rounded = roundCoordinates(coordinates);
   const point = `${rounded.lat.toFixed(4)},${rounded.lon.toFixed(4)}`;
   const lang = adapter.requestLanguage?.(language);
