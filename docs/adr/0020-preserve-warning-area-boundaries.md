@@ -1,0 +1,21 @@
+# Preserve warning area boundaries at source precision
+
+Simplifying warning areas by 100 metres, rounding their coordinates and dropping small islands can leave a place outside its own county or inside a neighbouring district. For warnings given by region code, preserve every coordinate, island, hole and overlap in the boundary datasets Vindy Weather uses. This supersedes the simplification and in-core storage decisions in [ADR 0015](0015-bundled-official-boundary-polygons-for-geocode-warnings.md) and [ADR 0017](0017-meteoalarm-warnings-from-atom-without-full-text.md).
+
+## Considered options
+
+- Keeping all vertices at four decimal places still changed which areas contained 428 of 131,666 Irish points and 511 of 866,729 MeteoAlarm points in the near-boundary sample.
+- Six decimal places preserved the Irish dataset but still changed four MeteoAlarm matches. Preserving the original coordinates matched the reference throughout both samples. These samples used points inside at least one source area, offset 25, 50 and 100 metres to either side of source boundaries. They measure area membership independently of whether a warning was in force.
+- On-device matching could keep the precise warning lookup point on the phone, but would require downloading and updating both boundary tiles and national warning data. Offline boundaries alone cannot tell the user which warnings are current. Keep matching on the backend, where one deployment can update the data for everyone.
+
+## Consequences
+
+- A place exactly on a shared boundary belongs to every touching warning area in the applicable feed. This includes polygons supplied directly in a feed. Check all matching warnings before applying the existing duplicate rules. The place's country still determines which feed to use.
+- Source precision retains any generalisation already present in the published data, including Tailte Éireann's 20-metre generalisation. Use the original search coordinates for saved places and the latest device reading rounded to five decimal places for the current location. Keep forecast rounding, point adapter requests and the frequency of device readings unchanged.
+- Match on the backend, keeping the boundary datasets off users' devices. Use separate binary tile files. Share tile generation and lookup code with Spain’s municipality forecasts where practical, keeping the datasets and matching rules separate. Start with 0.5° tiles, subject to deployment benchmarks on Cloudflare’s free plan and self-hosting. A tile selects candidate polygons. Check the place’s coordinates against the original boundaries.
+- Keep region codes in the cached national feed. Attaching every county’s coordinates to each nationwide warning duplicates data on every cache write and forces every cache reader to parse it again. Keep polygons that come directly from the feed.
+- Skip tile reads when no remaining warning needs a region lookup. The generated index distinguishes areas with no tile from failed reads. Outside indexed coverage, continue checking any polygons supplied with warnings. A missing or corrupt required tile means “Warnings unavailable”. Never silently return an empty list or use simplified boundaries in its place.
+- Keep outer rings and holes separate. Exclude the interior of a hole and include its actual boundary. Preserve overlapping regions independently. Apply even-odd containment to self-intersections and review each known exception during generation. Never repair source coordinates automatically.
+- If a land warning area still cannot be resolved after checking its supplied polygon and alternative codes, log it and report warnings unavailable for that feed. This replaces the skip-and-log rule in [ADR 0017](0017-meteoalarm-warnings-from-atom-without-full-text.md). Known marine exclusions still apply.
+- Version the boundary files and the affected national feed cache keys together. A change to region mappings, geometry or cached warning format must bypass incompatible data immediately.
+- Keep generated tiles out of Git history. Pin the version and checksum of a reviewed GitHub Release archive in Git and package the verified files with both deployments. Builds depend on the pinned release remaining available. Running instances can resolve warnings locally even if GitHub is down.

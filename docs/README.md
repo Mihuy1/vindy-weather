@@ -10,7 +10,7 @@ Source of truth for what we're building and why.
 | [sources.md](sources.md) | Facts about each weather and radar source: API, coverage, terms, attribution, quirks | Research, 2026-11-23 |
 | [translations.md](translations.md) | Where the Finnish, Swedish and Norwegian wording comes from, and the rules for changing it | Research, 2026-12-12 |
 | [self-hosting.md](self-hosting.md) | Running your own copy and exposing it | Agreed |
-| [adr/](adr/) | Architecture Decision Records, one file per decision | 0001–0018 |
+| [adr/](adr/) | Architecture Decision Records, one file per decision | 0001–0018, 0020 |
 | [mockups/app.html](mockups/app.html) | Screen mock-ups for the web app: layout and behaviour, not final visuals (icons are stand-ins) | Draft, 2026-11-24 |
 | [mockups/warnings.html](mockups/warnings.html) | Warnings on the place page, the warning sheet and the places list | Draft, 2026-11-26 |
 | [mockups/forecast-summary.html](mockups/forecast-summary.html) | The forecast summary under current conditions, with how each sentence is built | Draft, 2026-12-16 |
@@ -36,6 +36,8 @@ Source of truth for what we're building and why.
 16. [0016: Radar: automatic hybrid radar sources and direct tile loading](adr/0016-hybrid-radar-sources-and-direct-tile-loading.md)
 17. [0017: Warnings: MeteoAlarm from its Atom feed, without the full text](adr/0017-meteoalarm-warnings-from-atom-without-full-text.md)
 18. [0018: Forecast summary: written by fixed rules, the same for every source](adr/0018-forecast-summary-from-fixed-rules-for-every-source.md)
+
+20. [0020: Preserve warning area boundaries at source precision](adr/0020-preserve-warning-area-boundaries.md)
 
 ## Conventions
 
