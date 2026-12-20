@@ -365,7 +365,7 @@ describe("GET /api/warnings: cache", () => {
   });
 
   it("ignores an older cached feed with legacy flat polygon geometry and refetches", async () => {
-    const { fetch, calls } = upstream(() => new Response(SMHI_FEED, { status: 200 }));
+    const { fetch } = upstream(() => new Response(SMHI_FEED, { status: 200 }));
     const { now } = clock();
     const cache = createMemoryCache(now);
     const future = new Date(RECORDED_AT.getTime() + WARNINGS_MAX_AGE).toISOString();
@@ -404,13 +404,20 @@ describe("GET /api/warnings: cache", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as WarningsResponse;
     expect(body.warnings.map((w) => w.event)).toEqual(["Snow"]);
-    expect(calls).toHaveLength(1);
+  });
 
-    const nextVersionApp = createApp({ config, fetch, cache, now, warningsCacheVersion: 99 });
-    expect((await nextVersionApp.request(warningsPath({ country: "SE", lat: "59.8586", lon: "17.6389" }))).status).toBe(
-      200,
-    );
-    expect(calls).toHaveLength(2);
+  it("bypasses a fresh cached feed when the warnings cache version changes", async () => {
+    const bodies = ["[]", SMHI_FEED];
+    const { fetch } = upstream(() => new Response(bodies.shift()));
+    const { now } = clock();
+    const cache = createMemoryCache(now);
+    const eventsWithVersion = async (warningsCacheVersion: number) => {
+      const app = createApp({ config, fetch, cache, now, warningsCacheVersion });
+      const res = await app.request(warningsPath({ country: "SE", lat: "59.8586", lon: "17.6389" }));
+      return ((await res.json()) as WarningsResponse).warnings.map((w) => w.event);
+    };
+    expect(await eventsWithVersion(1)).toEqual([]);
+    expect(await eventsWithVersion(2)).toEqual(["Snow"]);
   });
 });
 

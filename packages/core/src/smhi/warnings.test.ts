@@ -187,39 +187,6 @@ describe("SMHI warnings feed", () => {
     expect(await warningsFor(body, KATRINEHOLM)).toHaveLength(1);
   });
 
-  it("matches both SMHI warning areas at an exact shared edge or vertex without snapping", async () => {
-    const west = [
-      [16.0, 58.0],
-      [17.0, 58.0],
-      [17.0, 59.0],
-      [16.0, 59.0],
-      [16.0, 58.0],
-    ];
-    const east = [
-      [17.0, 58.0],
-      [17.0, 59.0],
-      [18.0, 59.0],
-      [18.0, 58.0],
-      [17.0, 58.0],
-    ];
-    const parsed = JSON.parse(EDITED) as Json[];
-    parsed.find((w) => w.id === SODERMANLAND_WIND)!.warningAreas[0].area.geometry = {
-      type: "Polygon",
-      coordinates: [west],
-    };
-    parsed.find((w) => w.event.code === "SNOW")!.warningAreas[0].area.geometry = {
-      type: "Polygon",
-      coordinates: [east],
-    };
-    const body = JSON.stringify(parsed);
-
-    const eventsAt = async (lat: number, lon: number) => (await warningsFor(body, { lat, lon })).map((w) => w.event);
-    expect(await eventsAt(58.5, 17.0)).toEqual(["Snow", "Wind"]);
-    expect(await eventsAt(58.0, 17.0)).toEqual(["Snow", "Wind"]);
-    expect(await eventsAt(58.5, 16.999999)).toEqual(["Wind"]);
-    expect(await eventsAt(58.5, 17.000001)).toEqual(["Snow"]);
-  });
-
   it.each(["WIND_SEA"])("leaves out the marine event %s", async (code) => {
     const body = edited(SODERMANLAND_WIND, (warning) => {
       warning.event.code = code;

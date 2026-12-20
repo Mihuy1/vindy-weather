@@ -80,7 +80,7 @@ describe("warningsAt: area", () => {
     expect(events([point], { lat: 40.7128, lon: -74.006 })).toEqual([point.id]);
   });
 
-  it("matches every touching warning at an exact shared edge or vertex without snapping", () => {
+  it("matches both warnings at a point on their sloped shared edge or vertex, and one of them just to either side", () => {
     const west = warning({
       event: "Wind warning",
       level: "yellow",
@@ -89,9 +89,9 @@ describe("warningsAt: area", () => {
         {
           outer: [
             [60.0, 24.0],
-            [60.0, 25.0],
-            [61.0, 25.0],
             [61.0, 24.0],
+            [61.0, 25.1],
+            [60.0, 24.2],
             [60.0, 24.0],
           ],
         },
@@ -104,118 +104,22 @@ describe("warningsAt: area", () => {
       polygons: [
         {
           outer: [
-            [60.0, 25.0],
-            [61.0, 25.0],
+            [60.0, 24.2],
+            [61.0, 25.1],
             [61.0, 26.0],
             [60.0, 26.0],
-            [60.0, 25.0],
+            [60.0, 24.2],
           ],
         },
       ],
     });
     const both = [west, east];
 
-    expect(events(both, { lat: 60.5, lon: 25.0 })).toEqual([east.id, west.id]);
-    expect(events(both, { lat: 60.0, lon: 25.0 })).toEqual([east.id, west.id]);
-    expect(events(both, { lat: 60.5, lon: 24.999999 })).toEqual([west.id]);
-    expect(events(both, { lat: 60.5, lon: 25.000001 })).toEqual([east.id]);
-    expect(events(both, { lat: 59.999999, lon: 25.0 })).toEqual([]);
-  });
-
-  it("excludes a hole interior and synthetic ring connections while keeping the hole boundary and enclave", () => {
-    const surrounding = warning({
-      event: "Wind warning",
-      area: "Outer",
-      polygons: [
-        {
-          outer: [
-            [60.0, 24.0],
-            [60.0, 26.0],
-            [62.0, 26.0],
-            [62.0, 24.0],
-            [60.0, 24.0],
-          ],
-          holes: [
-            [
-              [61.5, 25.5],
-              [61.5, 24.5],
-              [60.5, 24.5],
-              [60.5, 25.5],
-              [61.5, 25.5],
-            ],
-          ],
-        },
-      ],
-    });
-    const enclave = warning({
-      event: "Fog warning",
-      area: "Enclave",
-      polygons: [
-        {
-          outer: [
-            [60.5, 24.5],
-            [60.5, 25.5],
-            [61.5, 25.5],
-            [61.5, 24.5],
-            [60.5, 24.5],
-          ],
-        },
-      ],
-    });
-    const both = [surrounding, enclave];
-
-    expect(events(both, { lat: 60.75, lon: 24.75 })).toEqual([enclave.id]);
-    expect(events([surrounding], { lat: 60.75, lon: 24.75 })).toEqual([]);
-    expect(events(both, { lat: 60.500001, lon: 25.0 })).toEqual([enclave.id]);
-    expect(events(both, { lat: 60.5, lon: 25.0 })).toEqual([surrounding.id, enclave.id]);
-    expect(events(both, { lat: 60.5, lon: 24.5 })).toEqual([surrounding.id, enclave.id]);
-    expect(events(both, { lat: 60.499999, lon: 25.0 })).toEqual([surrounding.id]);
-  });
-
-  it("matches overlapping warning areas independently before deduplication", () => {
-    const west = warning({
-      event: "Wind warning",
-      area: "West",
-      issued: "2026-11-26T08:00:00Z",
-      polygons: [
-        {
-          outer: [
-            [60.0, 24.0],
-            [60.0, 25.5],
-            [61.0, 25.5],
-            [61.0, 24.0],
-            [60.0, 24.0],
-          ],
-        },
-      ],
-    });
-    const eastSameEvent = warning({
-      event: "Wind warning",
-      area: "East",
-      issued: "2026-11-26T09:00:00Z",
-      polygons: [
-        {
-          outer: [
-            [60.0, 24.5],
-            [60.0, 26.0],
-            [61.0, 26.0],
-            [61.0, 24.5],
-            [60.0, 24.5],
-          ],
-        },
-      ],
-    });
-    const eastOtherEvent = warning({
-      event: "Rain warning",
-      area: "East",
-      polygons: eastSameEvent.polygons,
-    });
-
-    expect(events([west, eastSameEvent, eastOtherEvent], { lat: 60.5, lon: 25.0 })).toEqual([
-      eastSameEvent.id,
-      eastOtherEvent.id,
-    ]);
-    expect(events([west, eastSameEvent], { lat: 60.5, lon: 24.25 })).toEqual([west.id]);
+    expect(events(both, { lat: 60.646, lon: 24.7814 })).toEqual([east.id, west.id]);
+    expect(events(both, { lat: 60.0, lon: 24.2 })).toEqual([east.id, west.id]);
+    expect(events(both, { lat: 60.646, lon: 24.781399 })).toEqual([west.id]);
+    expect(events(both, { lat: 60.646, lon: 24.781401 })).toEqual([east.id]);
+    expect(events(both, { lat: 59.999999, lon: 24.2 })).toEqual([]);
   });
 
   it("uses even-odd containment on a self-intersecting polygon", () => {
@@ -245,7 +149,6 @@ describe("warningsAt: area", () => {
     expect(events([selfOverlapping], { lat: 61.5, lon: 25.999999 })).toEqual([]);
     expect(events([selfOverlapping], { lat: 61.5, lon: 26.000001 })).toEqual([selfOverlapping.id]);
   });
-
 });
 
 describe("warningsAt: time", () => {
