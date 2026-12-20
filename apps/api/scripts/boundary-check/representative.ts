@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import source from "../../../../packages/core/fixtures/boundaries/donegal-islands.source.json" with { type: "json" };
@@ -5,6 +6,7 @@ import type { RegionBoundary } from "../../../../packages/core/scripts/boundary-
 import {
   archiveName,
   createBoundaryRelease,
+  parseManifest,
   type BoundaryManifest,
 } from "../../../../packages/core/scripts/boundary-releases.ts";
 
@@ -26,7 +28,10 @@ export async function pinRepresentativeArchive(version: string, { manifest, cach
     ],
     sources: [source],
   });
-  const pinned: BoundaryManifest = { repository: "example/not-published", datasets: [pin] };
+  const current: BoundaryManifest = existsSync(manifest)
+    ? parseManifest(await readFile(manifest, "utf8"))
+    : { repository: "example/not-published", datasets: [] };
+  const pinned = { ...current, datasets: [pin, ...current.datasets.filter(({ id }) => id !== pin.id)] };
   await mkdir(cache, { recursive: true });
   await writeFile(path.join(cache, archiveName(pin)), archive);
   await writeFile(manifest, JSON.stringify(pinned, null, 2));

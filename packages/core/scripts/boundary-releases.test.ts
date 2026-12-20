@@ -9,6 +9,7 @@ import source from "../fixtures/boundaries/donegal-islands.source.json" with { t
 import { createRegionLookup } from "../src/boundaries/lookup.ts";
 import { packBoundaryArchive, readBoundaryArchive } from "./boundary-archive.ts";
 import { generateBoundaryFiles, type RegionBoundary } from "./boundary-files.ts";
+import { verifyReviewedSelfIntersections } from "./generate-meteoalarm.ts";
 import {
   archiveName,
   createBoundaryRelease,
@@ -246,4 +247,41 @@ describe("boundary archives that match their checksum but can't be used", () => 
 it("packs the same files into the same archive in any order", () => {
   const files = readBoundaryArchive(complete.archive, complete.pin);
   expect(sha256(packBoundaryArchive(new Map([...files].reverse())))).toBe(complete.pin.sha256);
+});
+
+it("stops MeteoAlarm generation when a hole lies inside another hole", () => {
+  const square = (from: number, to: number): RegionBoundary["components"][number][number] =>
+    [[from, from], [to, from], [to, to], [from, to], [from, from]];
+  const region = (...holes: RegionBoundary["components"][number]): RegionBoundary =>
+    ({ code: "XX001", components: [[square(0, 9), ...holes]] });
+
+  expect(verifyReviewedSelfIntersections([region(square(1, 3), square(4, 5))], [])).toEqual([]);
+  for (const holes of [[square(1, 6), square(2, 3)], [square(2, 3), square(1, 6)]]) {
+    expect(() => verifyReviewedSelfIntersections([region(...holes)], [])).toThrow(/holes 1-2/);
+  }
+});
+
+it("stops MeteoAlarm generation when an unreviewed or changed self-intersecting component appears", () => {
+  const bowtie: RegionBoundary = {
+    code: "XX001",
+    components: [
+      [
+        [
+          [0, 0],
+          [2, 2],
+          [2, 0],
+          [0, 2],
+          [0, 0],
+        ],
+      ],
+    ],
+  };
+  expect(() => verifyReviewedSelfIntersections([bowtie], [])).toThrow(/XX001 component 0/);
+  const digest = sha256(new TextEncoder().encode(JSON.stringify(bowtie.components[0])));
+  expect(
+    verifyReviewedSelfIntersections([bowtie], [{ code: "XX001", componentIndex: 0, sha256: digest, reason: "reviewed" }]),
+  ).toHaveLength(1);
+  expect(() =>
+    verifyReviewedSelfIntersections([bowtie], [{ code: "XX001", componentIndex: 0, sha256: "0".repeat(64), reason: "stale" }]),
+  ).toThrow(/XX001 component 0/);
 });

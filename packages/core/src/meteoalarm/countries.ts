@@ -10,6 +10,7 @@ export interface MeteoalarmCountry {
   feed: string;
   issuer: { name: string; url: string };
   isLand?: (areaDesc: string) => boolean;
+  polygonOnly?: true;
 }
 
 const UKRAINE_SEA_AREA = /\b(open sea|black sea|sea of azov|crimean area|karkinitsky gulf|dniester estuary|danube delta|zmiinyi island)\b/i;
@@ -23,58 +24,69 @@ export const METEOALARM_COUNTRIES: readonly MeteoalarmCountry[] = [
     feed: "estonia",
     issuer: { name: "Keskkonnaagentuur", url: "https://www.ilmateenistus.ee/" },
     isLand: (areaDesc) => areaDesc.endsWith(" county"),
+    polygonOnly: true,
   },
   {
     country: "GB",
     feed: "united-kingdom",
     issuer: { name: "Met Office", url: "https://www.metoffice.gov.uk/" },
+    polygonOnly: true,
   },
   {
     country: "LU",
     feed: "luxembourg",
     issuer: { name: "MeteoLux", url: "https://www.meteolux.lu/" },
+    polygonOnly: true,
   },
   {
     country: "CH",
     feed: "switzerland",
     issuer: { name: "MeteoSwiss", url: "https://www.meteoswiss.admin.ch/" },
+    polygonOnly: true,
   },
   {
     country: "LI",
     feed: "switzerland",
     issuer: { name: "MeteoSwiss", url: "https://www.meteoswiss.admin.ch/" },
+    polygonOnly: true,
   },
   {
     country: "SI",
     feed: "slovenia",
     issuer: { name: "Slovenian Environment Agency", url: "https://meteo.arso.gov.si/met/en/" },
+    polygonOnly: true,
   },
   {
     country: "LV",
     feed: "latvia",
     issuer: { name: "Latvian Environment, Geology and Meteorology Centre", url: "https://videscentrs.lvgmc.lv/" },
+    polygonOnly: true,
   },
   {
     country: "UA",
     feed: "ukraine",
     issuer: { name: "Ukrainian Hydrometeorological Center", url: "https://www.meteo.gov.ua/en/" },
     isLand: (areaDesc) => !UKRAINE_SEA_AREA.test(areaDesc),
+    polygonOnly: true,
   },
   {
     country: "AD",
     feed: "andorra",
     issuer: { name: "Servei Meteorològic Nacional", url: "https://www.meteo.ad/" },
+    polygonOnly: true,
   },
   {
     country: "IS",
     feed: "iceland",
     issuer: { name: "Icelandic Meteorological Office", url: "https://en.vedur.is/" },
+    polygonOnly: true,
   },
   {
     country: "IL",
     feed: "israel",
     issuer: { name: "Israel Meteorological Service", url: "https://ims.gov.il/en" },
     isLand: (areaDesc) => !areaDesc.startsWith("Sea - "),
+    polygonOnly: true,
   },
   { country: "FR", feed: "france", issuer: METEO_FRANCE },
   { country: "MC", feed: "france", issuer: METEO_FRANCE },

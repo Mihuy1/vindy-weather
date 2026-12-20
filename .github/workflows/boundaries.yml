@@ -73,6 +73,7 @@ jobs:
           docker run --detach --name vindy --env CONTACT=https://example.com --env DATA_DIR=/tmp --publish 8787:8787 vindy:1
           curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors --output /dev/null http://localhost:8787/
           docker exec vindy test -f boundaries/ie-counties/1/index.bin
+          docker exec vindy test -f boundaries/meteoalarm-regions/1/index.bin
           docker exec --user root vindy cp -R boundaries ../web/dist/boundaries
           docker exec vindy test -f ../web/dist/boundaries/ie-counties/1/index.bin
           test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' http://localhost:8787/boundaries/ie-counties/1/index.bin)" = 404

@@ -191,24 +191,21 @@ describe("MeteoAlarm warning regions", () => {
   const france = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-fr")!;
   const frenchFeed = readFileSync(new URL("atom-france.xml", dir), "utf8");
 
-  it("matches NUTS3 areas on opposite sides of the Vidourle in Lunel and Gallargues-le-Montueux", async () => {
-    const { warnings } = await france.fetchWarnings(feed(frenchFeed).ctx);
-    const areas = (place: Coordinates) =>
-      warningsAt(warnings, place, RECORDED_AT).filter((w) => w.event === "Moderate thunderstorm warning").map((w) => w.area);
-    expect(areas({ lat: 43.677, lon: 4.135 })).toEqual(["Hérault"]);
-    expect(areas({ lat: 43.72, lon: 4.173 })).toEqual(["Gard"]);
-  });
-
-  const lunel: Coordinates = { lat: 43.677, lon: 4.135 };
-  const thunderstorms = (warnings: Awaited<ReturnType<typeof france.fetchWarnings>>["warnings"]) =>
-    warningsAt(warnings, lunel, RECORDED_AT).filter((w) => w.event === "Moderate thunderstorm warning").map((w) => w.area);
-
   beforeEach(() => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("resolves NUTS3 aliases to dataset region codes without bundling polygons", async () => {
+    const { warnings } = await france.fetchWarnings(feed(frenchFeed).ctx);
+    const herault = warnings.find((w) => w.area === "Hérault" && w.event === "Moderate thunderstorm warning");
+    const gard = warnings.find((w) => w.area === "Gard" && w.event === "Moderate thunderstorm warning");
+    expect(herault).toMatchObject({ regionCodes: ["FR020"] });
+    expect(herault?.polygons).toBeUndefined();
+    expect(gard).toMatchObject({ regionCodes: ["FR022"] });
   });
 
   it("fails the whole feed and logs the code when a current land area has no known region, rather than skipping it", async () => {
@@ -256,9 +253,9 @@ describe("MeteoAlarm warning regions", () => {
     [
       "another current entry when the unknown code has expired",
       (entry: string) => entry
-          .replace("FR813", "FR999")
-          .replace("EMMA_ID:FR020", "EMMA_ID:FR999")
-          .replace(/<cap:expires>[^<]+/, "<cap:expires>2026-12-16T14:00:00Z") + entry,
+        .replace("FR813", "FR999")
+        .replace("EMMA_ID:FR020", "EMMA_ID:FR999")
+        .replace(/<cap:expires>[^<]+/, "<cap:expires>2026-12-16T14:00:00Z") + entry,
     ],
   ])("recovers an area from %s", async (_case, edit) => {
     const body = entriesEdited(frenchFeed, (entry) =>
@@ -266,9 +263,25 @@ describe("MeteoAlarm warning regions", () => {
     );
 
     const { warnings } = await france.fetchWarnings(feed(body).ctx);
-    expect(thunderstorms(warnings)).toEqual(["Hérault"]);
-    expect(warnings.find((w) => w.area === "Hérault" && w.event === "Moderate thunderstorm warning")?.web)
-      .toBe("https://meteoalarm.org?geocode=EMMA_ID:FR020");
+    expect(warnings.find((w) => w.area === "Hérault" && w.event === "Moderate thunderstorm warning")).toMatchObject({
+      regionCodes: ["FR020"],
+      web: "https://meteoalarm.org?geocode=EMMA_ID:FR020",
+    });
+  });
+
+  it.each([
+    ["separate geocodes", "</cap:geocode><cap:geocode>"],
+    ["one geocode", ""],
+  ])("keeps every region an entry names in %s", async (_case, between) => {
+    const body = entriesEdited(frenchFeed, (entry) =>
+      entry.includes("<cap:areaDesc>Hérault</cap:areaDesc>") && entry.includes("757023")
+        ? entry.replace("</cap:geocode>", `${between}<valueName>NUTS3</valueName><value>FR812</value></cap:geocode>`)
+        : entry,
+    );
+
+    const { warnings } = await france.fetchWarnings(feed(body).ctx);
+    const warning = warnings.find((w) => w.area === "Hérault" && w.event === "Moderate thunderstorm warning");
+    expect(warning?.regionCodes).toEqual(["FR020", "FR022"]);
   });
 
   it("prefers an explicit known EMMA_ID over an earlier alias for a different area", async () => {
@@ -279,7 +292,9 @@ describe("MeteoAlarm warning regions", () => {
     );
 
     const { warnings } = await france.fetchWarnings(feed(body).ctx);
-    expect(thunderstorms(warnings)).toEqual(["Hérault"]);
+    expect(warnings.find((w) => w.area === "Hérault" && w.event === "Moderate thunderstorm warning")).toMatchObject({
+      regionCodes: ["FR020"],
+    });
   });
 
   it("reports only the current unknown code when its paired known code has expired", async () => {
@@ -297,23 +312,17 @@ describe("MeteoAlarm warning regions", () => {
     }
   });
 
-  it("gives a place in Bludenz its warning despite the Austrian district's AT8 code", async () => {
+  it("keeps Bludenz's warning as a land region code despite the Austrian district's AT8 code", async () => {
     const austria = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-at")!;
     const body = readFileSync(new URL("atom-austria.xml", dir), "utf8").replace("AT612", "AT801").replaceAll("Liezen", "Bludenz");
     const during = new Date("2026-12-14T12:00:00Z");
     const { warnings } = await austria.fetchWarnings(feed(body, during).ctx);
-    expect(warningsAt(warnings, { lat: 47.154, lon: 9.82 }, during)).toMatchObject([
-      { event: "Snow-Icewarning", level: "yellow", area: "Bludenz" },
-    ]);
-  });
-
-  it("gives a Graz-Umgebung warning to Seiersberg but not to central Graz, which the district surrounds", async () => {
-    const austria = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-at")!;
-    const body = readFileSync(new URL("atom-austria.xml", dir), "utf8").replace("AT612", "AT606").replaceAll("Liezen", "Graz-Umgebung");
-    const during = new Date("2026-12-14T12:00:00Z");
-    const { warnings } = await austria.fetchWarnings(feed(body, during).ctx);
-    expect(warningsAt(warnings, { lat: 47.0, lon: 15.41 }, during)).toMatchObject([{ area: "Graz-Umgebung" }]);
-    expect(warningsAt(warnings, { lat: 47.07, lon: 15.44 }, during)).toEqual([]);
+    expect(warnings.find((w) => w.area === "Bludenz")).toMatchObject({
+      event: "Snow-Icewarning",
+      level: "yellow",
+      area: "Bludenz",
+      regionCodes: ["AT801"],
+    });
   });
 
   describe("when an area comes both as a code and as a polygon", () => {
@@ -323,10 +332,10 @@ describe("MeteoAlarm warning regions", () => {
       entriesReordered(xml, (entries) => [...entries.filter((e) => e.includes("<cap:polygon")), ...entries.filter((e) => !e.includes("<cap:polygon"))]);
     const IJSSELMEER: Coordinates = { lat: 52.75, lon: 5.4 };
     const GRONINGEN: Coordinates = { lat: 53.22, lon: 6.57 };
-    const areasAt = async (body: string, place: Coordinates) =>
-      warningsAt((await netherlands.fetchWarnings(feed(body).ctx)).warnings, place, RECORDED_AT).map((w) => w.area);
+    const areasAt = async (body: string, place: Coordinates, regionsHere?: ReadonlySet<string>) =>
+      warningsAt((await netherlands.fetchWarnings(feed(body).ctx)).warnings, place, RECORDED_AT, "en", regionsHere).map((w) => w.area);
 
-    it("uses the supplied polygon, whatever the order of the entries and even when the code is unknown or names another region", async () => {
+    it("uses the supplied polygon without region codes, whatever the entry order and even when the code is unknown or names another region", async () => {
       const land = saved.replaceAll("NL810", "NL007");
       for (const body of [land, polygonsFirst(land), land.replaceAll("NL007", "NL999"), polygonsFirst(land.replaceAll("NL007", "NL999"))]) {
         expect(await areasAt(body, IJSSELMEER)).toEqual(["IJsselmeer"]);
@@ -335,6 +344,7 @@ describe("MeteoAlarm warning regions", () => {
       const { warnings } = await netherlands.fetchWarnings(feed(land).ctx);
       expect(warnings).toMatchObject([{ area: "IJsselmeer", web: expect.stringContaining("?polygon=") }]);
       expect(warnings[0]!.polygons).toHaveLength(1);
+      expect(warnings[0]!.regionCodes).toBeUndefined();
     });
 
     it("excludes marine pairs in either order and ignores Test and Cancel codes", async () => {
@@ -373,15 +383,6 @@ describe("MeteoAlarm warning regions", () => {
       });
 
       expect(await areasAt(body, IJSSELMEER)).toEqual([]);
-    });
-
-    it("gives each area of one feed the format it supplies", async () => {
-      const mixed = entriesEdited(saved.replaceAll("NL810", "NL999").replaceAll("NL811", "NL008"), (entry) =>
-        entry.includes("<cap:polygon") && entry.includes("<cap:areaDesc>Marken<") ? "" : entry,
-      );
-      const FLEVOLAND: Coordinates = { lat: 52.55, lon: 5.6 };
-      expect(await areasAt(mixed, IJSSELMEER)).toEqual(["IJsselmeer"]);
-      expect(await areasAt(mixed, FLEVOLAND)).toEqual(["Marken"]);
     });
   });
 });

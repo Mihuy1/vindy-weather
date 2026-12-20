@@ -21,7 +21,8 @@ export function warningsCacheKey(
     const feed = `warnings:v${version}:${adapter.cacheKey ?? adapter.id}`;
     if (!adapter.boundaries) return feed;
     const { id, version: datasetVersion } = adapter.boundaries;
-    return `${feed}:regions:${BOUNDARY_FORMAT_VERSION}:${id}:${datasetVersion}`;
+    const regions = `${feed}:regions:${BOUNDARY_FORMAT_VERSION}:${id}:${datasetVersion}`;
+    return adapter.mappingsVersion ? `${regions}:${adapter.mappingsVersion}` : regions;
   }
   const rounded = roundCoordinates(coordinates);
   const point = `${rounded.lat.toFixed(4)},${rounded.lon.toFixed(4)}`;

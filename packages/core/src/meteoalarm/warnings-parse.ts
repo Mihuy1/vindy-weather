@@ -1,5 +1,5 @@
 import type { SourceWarning, WarningLevel, WarningPolygon, WarningRing } from "../types.ts";
-import { hasSeaGeocode } from "./region-polygons.ts";
+import { hasSeaGeocode } from "./region-lookup.ts";
 
 const LEVELS: Readonly<Partial<Record<string, WarningLevel>>> = {
   yellow: "yellow",
@@ -15,7 +15,8 @@ export interface MeteoalarmGeocode {
 export interface MeteoalarmParseOptions {
   now: Date;
   isLand?: ((areaDesc: string) => boolean) | undefined;
-  regionPolygons?: ((geocodes: readonly MeteoalarmGeocode[]) => WarningPolygon[] | undefined) | undefined;
+  aliases?: ReadonlyMap<string, string> | undefined;
+  regionCodes?: ((geocodes: readonly MeteoalarmGeocode[]) => string[]) | undefined;
 }
 
 export interface UnresolvedMeteoalarmArea {
@@ -62,7 +63,7 @@ export function parseMeteoalarmWarnings(
   let resolutionExpiresAt = Infinity;
   for (const group of groups.values()) {
     if (group.sea || group.entries.length === 0) continue;
-    const resolved = resolve(group, options.regionPolygons);
+    const resolved = resolve(group, options.regionCodes);
     if (resolved) {
       warnings.push(resolved.warning);
       resolutionExpiresAt = Math.min(resolutionExpiresAt, resolved.expiresAt);
@@ -79,7 +80,7 @@ export function parseMeteoalarmWarnings(
   };
 }
 
-function readEntry(xml: string, groups: Map<string, Group>, { now, isLand }: MeteoalarmParseOptions): void {
+function readEntry(xml: string, groups: Map<string, Group>, { now, isLand, aliases }: MeteoalarmParseOptions): void {
   if (required(xml, "cap:status") !== "Actual") return;
   if (required(xml, "cap:message_type") === "Cancel") return;
   const title = required(xml, "title");
@@ -96,8 +97,8 @@ function readEntry(xml: string, groups: Map<string, Group>, { now, isLand }: Met
     groups.set(key, group);
   }
 
-  const geocodes = blocks(xml, "cap:geocode").map(geocode);
-  if (hasSeaGeocode(geocodes)) group.sea = true;
+  const geocodes = blocks(xml, "cap:geocode").flatMap(geocodePairs);
+  if (hasSeaGeocode(geocodes, aliases)) group.sea = true;
   if (group.sea) return;
 
   const expires = optional(xml, "cap:expires");
@@ -115,19 +116,32 @@ function readEntry(xml: string, groups: Map<string, Group>, { now, isLand }: Met
 
 function resolve(
   group: Group,
-  regionPolygons: MeteoalarmParseOptions["regionPolygons"],
+  regionCodes: MeteoalarmParseOptions["regionCodes"],
 ): { warning: SourceWarning; expiresAt: number } | undefined {
   const polygonEntries = group.entries.filter(({ polygons }) => polygons.length > 0);
-  const resolved = polygonEntries.length > 0
-    ? polygonEntries.map((entry) => ({ entry, polygons: entry.polygons.map((block) => polygon(text(block))) }))
-    : group.entries.flatMap((entry) => {
-        const polygons = regionPolygons?.(entry.geocodes);
-        return polygons?.length ? [{ entry, polygons }] : [];
-      });
-  const first = resolved[0]?.entry;
-  if (!first) return undefined;
+  if (polygonEntries.length > 0) {
+    const resolved = polygonEntries.map((entry) => ({ entry, polygons: entry.polygons.map((block) => polygon(text(block))) }));
+    return buildResolvedWarning(group, resolved.map(({ entry }) => entry), {
+      polygons: [...new Set(resolved.flatMap(({ polygons }) => polygons))],
+    });
+  }
+  const resolved = group.entries.flatMap((entry) => {
+    const codes = regionCodes?.(entry.geocodes) ?? [];
+    return codes.length === 0 ? [] : [{ entry, codes }];
+  });
+  if (resolved.length === 0) return undefined;
+  return buildResolvedWarning(group, resolved.map(({ entry }) => entry), {
+    regionCodes: [...new Set(resolved.flatMap(({ codes }) => codes))],
+  });
+}
 
-  const firstExpiry = resolved.reduce((earliest, { entry }) => Math.min(earliest, entry.endsAt), Infinity);
+function buildResolvedWarning(
+  group: Group,
+  entries: readonly Entry[],
+  areaGeometry: Pick<SourceWarning, "polygons" | "regionCodes">,
+): { warning: SourceWarning; expiresAt: number } {
+  const first = entries[0]!;
+  const firstExpiry = entries.reduce((earliest, entry) => Math.min(earliest, entry.endsAt), Infinity);
   const hasLaterEntry = group.entries.some(({ endsAt }) => endsAt > firstExpiry);
   const issued = time(required(first.xml, "cap:sent"), "cap:sent");
   const onset = optional(first.xml, "cap:onset");
@@ -142,7 +156,7 @@ function resolve(
       issued,
       area: group.area,
       web: areaLink(first.xml, group.area),
-      polygons: [...new Set(resolved.flatMap(({ polygons }) => polygons))],
+      ...areaGeometry,
     },
   };
 }
@@ -155,8 +169,13 @@ function areaLink(entry: string, area: string): string {
   throw new Error(`MeteoAlarm entry for ${area} has no link to its area`);
 }
 
-function geocode(block: string): MeteoalarmGeocode {
-  return { name: required(block, "valueName"), value: required(block, "value") };
+function geocodePairs(block: string): MeteoalarmGeocode[] {
+  const names = blocks(block, "valueName").map((name) => text(name).trim());
+  const values = blocks(block, "value").map((value) => text(value).trim());
+  if (names.length === 0 || names.length !== values.length || [...names, ...values].includes("")) {
+    throw new Error("MeteoAlarm entry has a garbled geocode");
+  }
+  return names.map((name, i) => ({ name, value: values[i]! }));
 }
 
 function polygon(text: string): WarningPolygon {

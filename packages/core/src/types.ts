@@ -186,6 +186,7 @@ export interface FeedWarningsAdapter {
   kind: "feed";
   cacheKey?: string;
   boundaries?: BoundaryDataset;
+  mappingsVersion?: string;
   fetchWarnings(ctx: FetchContext): Promise<SourceWarnings>;
 }
 
