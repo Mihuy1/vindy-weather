@@ -1,5 +1,6 @@
 import { SourceUnavailableError } from "../errors.ts";
 import { roundCoordinates } from "../etiquette.ts";
+import { NATIONAL_WARNINGS_KINDS } from "../policy.ts";
 import type { Coordinates, FetchContext, PointWarningsAdapter, SourceWarning, SourceWarnings } from "../types.ts";
 import { warningsExpiry } from "../warnings.ts";
 import { parseBrightSkyAlerts } from "./warnings-parse.ts";
@@ -58,6 +59,6 @@ function isOutsideDwd(body: string): boolean {
 
 export const dwdWarnings: PointWarningsAdapter = {
   id: "dwd",
-  kind: "point",
+  kind: NATIONAL_WARNINGS_KINDS.dwd,
   fetchWarnings: fetchDwdWarnings,
 };

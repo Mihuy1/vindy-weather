@@ -1,5 +1,6 @@
 import { SourceUnavailableError } from "../errors.ts";
 import { roundCoordinates } from "../etiquette.ts";
+import { NATIONAL_WARNINGS_KINDS } from "../policy.ts";
 import type { Coordinates, FetchContext, PointWarningsAdapter, SourceWarnings, UiLanguage } from "../types.ts";
 import { warningsExpiry } from "../warnings.ts";
 import { parseMetnoAlertCap, parseMetnoWarnings, type MetnoAlertCap } from "./warnings-parse.ts";
@@ -103,7 +104,7 @@ async function fetchMetnoWarnings(
 
 export const metnoWarnings: PointWarningsAdapter = {
   id: "metno",
-  kind: "point",
+  kind: NATIONAL_WARNINGS_KINDS.metno,
   requestLanguage: metnoWarningsLanguage,
   fetchWarnings: fetchMetnoWarnings,
 };

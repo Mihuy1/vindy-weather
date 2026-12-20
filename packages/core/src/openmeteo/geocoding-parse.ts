@@ -1,4 +1,3 @@
-import { roundCoordinates } from "../etiquette.ts";
 import type { PlaceSearchResult } from "../types.ts";
 
 const COUNTRY_CODE_RE = /^[A-Za-z]{2}$/;
@@ -42,7 +41,7 @@ function parseEntry(entry: unknown): PlaceSearchResult | undefined {
     id: String(id),
     name: trimmedName,
     country: countryCode.toUpperCase(),
-    coordinates: roundCoordinates({ lat: latitude, lon: longitude }),
+    coordinates: { lat: latitude, lon: longitude },
     timeZone: timezone,
   };
 

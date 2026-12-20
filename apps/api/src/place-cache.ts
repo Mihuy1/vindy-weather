@@ -3,8 +3,10 @@ import type { CacheEntry, ForecastCache } from "./cache.ts";
 
 type CachedPlace = { found: true; place: PlaceLookupResponse } | { found: false };
 
+export const PLACE_CACHE_VERSION = 2;
+
 export function placeCacheKey(id: string, language: UiLanguage = "en"): string {
-  return `place:${language}:${id}`;
+  return `place:v${PLACE_CACHE_VERSION}:${language}:${id}`;
 }
 
 function isCachedPlace(value: unknown): value is CachedPlace {

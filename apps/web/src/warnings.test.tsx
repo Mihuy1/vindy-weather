@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLOCK_TICK_MS } from "./clock.ts";
 import { applyUiLanguage } from "./i18n/index.ts";
-import { PLACES_KEY, type Place } from "./store/places.ts";
+import { PLACES_KEY, type Place, type StoredPlaces } from "./store/places.ts";
 import { FIXTURES, withFmiWarnings, withMetieWarning, type FmiWarningEdit } from "./test/fixtures.ts";
 import { renderApp, type RenderAppOptions } from "./test/harness.tsx";
 
@@ -702,5 +702,102 @@ describe("warnings in the UI language", () => {
     expect(within(dialog).getByRole("link", { name: "Varoitukset: Met Éireann" }).getAttribute("href")).toBe(
       "https://www.met.ie/warnings",
     );
+  });
+});
+
+describe("saved place coordinate precision", () => {
+  const OLD_HELSINKI: Place = {
+    id: "place-helsinki",
+    name: "Helsinki",
+    region: "Uusimaa",
+    country: "FI",
+    countryName: "Finland",
+    coordinates: { lat: 60.1695, lon: 24.9355 },
+    timeZone: "Europe/Helsinki",
+    source: "smhi",
+    sourcePicked: true,
+    openMeteoId: "658225",
+  };
+
+  const HELSINKI_PLACE = {
+    meta: FIXTURES.place.pragueFi.meta,
+    body: JSON.stringify({
+      id: 658225,
+      name: "Helsinki",
+      latitude: 60.16952,
+      longitude: 24.93545,
+      country_code: "FI",
+      country: "Finland",
+      admin1: "Uusimaa",
+      timezone: "Europe/Helsinki",
+    }),
+  };
+
+  it("upgrades an old saved place from its place lookup and uses source precision for feed warnings while keeping 4 decimals for forecasts and point warnings", async () => {
+    const app = await openPlaces(
+      [OLD_HELSINKI, { ...OBERSTAUFEN, coordinates: { lat: 47.55571, lon: 10.02238 } }],
+      {
+        responses: {
+          ...DWD_OBERSTAUFEN.responses,
+          place: (url) => (url.searchParams.get("id") === "658225" ? HELSINKI_PLACE : FIXTURES.place.notFound),
+        },
+      },
+    );
+
+    await vi.waitFor(async () => {
+      const stored = (await app.storedPlaces()) as StoredPlaces;
+      expect(stored.places[0]!.coordinates).toEqual({ lat: 60.16952, lon: 24.93545 });
+    });
+
+    await vi.waitFor(() => {
+      expect(app.apiCallsTo("/api/warnings")).toContain("/api/warnings?country=FI&lat=60.16952&lon=24.93545&lang=en");
+      expect(app.apiCallsTo("/api/warnings")).toContain("/api/warnings?country=DE&lat=47.5557&lon=10.0224&lang=en");
+    });
+    expect(app.apiCallsTo("/api/forecast")).toContain(
+      "/api/forecast?source=smhi&lat=60.1695&lon=24.9355&tz=Europe%2FHelsinki",
+    );
+    expect(app.apiCallsTo("/api/forecast").filter((url) => url.includes("60.16952"))).toEqual([]);
+  });
+
+  it("keeps a fresh feed warning visible when an upgrade's precise warnings request fails", async () => {
+    let resolvePlace!: (fixture: typeof HELSINKI_PLACE) => void;
+    const placeResponse = new Promise<typeof HELSINKI_PLACE>((resolve) => {
+      resolvePlace = resolve;
+    });
+    const app = await openPlace(OULU, {
+      responses: {
+        ...withWarnings(WIND),
+        place: () => placeResponse,
+      },
+    });
+    const section = await warningsSection();
+    await within(section).findByRole("button", { name: "Orange warning: Wind warning" });
+
+    app.setOffline(true);
+    await act(async () => {
+      resolvePlace({
+        meta: FIXTURES.place.pragueFi.meta,
+        body: JSON.stringify({
+          id: 643492,
+          name: "Oulu",
+          latitude: 65.01214,
+          longitude: 25.46506,
+          country_code: "FI",
+          country: "Finland",
+          admin1: "North Ostrobothnia",
+          timezone: "Europe/Helsinki",
+        }),
+      });
+    });
+
+    await vi.waitFor(() => {
+      expect(app.apiCallsTo("/api/warnings")).toContain("/api/warnings?country=FI&lat=65.01214&lon=25.46506&lang=en");
+    });
+    await act(async () => {
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    });
+    const updated = await warningsSection();
+    expect(within(updated).getByRole("button", { name: "Orange warning: Wind warning" })).toBeTruthy();
+    expect(within(updated).queryByText(/Warnings unavailable/)).toBeNull();
   });
 });

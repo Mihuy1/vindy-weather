@@ -131,6 +131,33 @@ describe("GET /api/place: upstream request, language mapping, and caching", () =
     expect(calls).toHaveLength(4);
   });
 
+  it("keeps source precision and skips an old unversioned cached rounded entry", async () => {
+    const cache = createMemoryCache(() => RECORDED_AT);
+    const expiresAt = new Date(RECORDED_AT.getTime() + DAY_MS).toISOString();
+    await cache.put("place:sv:3067696", {
+      value: {
+        found: true,
+        place: {
+          id: "3067696",
+          name: "Prag",
+          country: "CZ",
+          coordinates: { lat: 50.088, lon: 14.4208 },
+          timeZone: "Europe/Prague",
+          attribution: OPEN_METEO_GEOCODING_ATTRIBUTION,
+        },
+      },
+      expiresAt,
+      retainUntil: expiresAt,
+    });
+    const { fetch, calls } = placeFake();
+    const app = createApp({ config, fetch, cache, now: () => RECORDED_AT });
+
+    const res = await app.request(placePath({ id: "3067696", lang: "sv" }));
+    expect(res.status).toBe(200);
+    expect((await placeJson(res)).coordinates).toEqual({ lat: 50.08804, lon: 14.42076 });
+    expect(calls).toHaveLength(1);
+  });
+
   it("refetches after expiry and never serves expired entries when upstream fails", async () => {
     let current = new Date(RECORDED_AT);
     let failUpstream = false;

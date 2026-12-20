@@ -1,4 +1,4 @@
-import type { Attribution, Coordinates, SourceId } from "@vindy/core";
+import { roundCoordinates, type Attribution, type Coordinates, type SourceId } from "@vindy/core";
 import type { UnitSystem, WindSpeedUnit } from "../format.ts";
 import { UI_LANGUAGES, type UiLanguage } from "../i18n/index.ts";
 import type { KeyValueStorage } from "./storage.ts";
@@ -105,6 +105,18 @@ function isUiLanguage(value: unknown): value is UiLanguage {
   return typeof value === "string" && (UI_LANGUAGES as readonly string[]).includes(value);
 }
 
+function sameCoordinates(a: Coordinates, b: Coordinates): boolean {
+  return a.lat === b.lat && a.lon === b.lon;
+}
+
+export function canUpgradePlaceCoordinates(place: Place, openMeteoId: string, coordinates: Coordinates): boolean {
+  if (place.isCurrentLocation || place.openMeteoId !== openMeteoId) return false;
+  return (
+    sameCoordinates(roundCoordinates(coordinates), place.coordinates) &&
+    !sameCoordinates(coordinates, place.coordinates)
+  );
+}
+
 function pinCurrentLocationFirst(places: readonly Place[]): Place[] {
   const current = places.find((place) => place.isCurrentLocation);
   if (!current) return [...places];
@@ -142,6 +154,7 @@ export interface PlacesStore {
   openPlace(id: string): void;
   setPlaceSource(id: string, source: SourceId): void;
   updatePlace(id: string, place: NewPlace): void;
+  upgradePlaceCoordinates(id: string, openMeteoId: string, coordinates: Coordinates): void;
   currentLocation(): Place | undefined;
   removePlace(id: string): Place | undefined;
   setUnitSystem(unitSystem: UnitSystem): void;
@@ -215,6 +228,15 @@ export async function loadPlacesStore(
       if (index === -1) return;
       const places = [...state.places];
       places[index] = { ...place, id };
+      update({ ...state, places });
+    },
+    upgradePlaceCoordinates(id, openMeteoId, coordinates) {
+      const index = state.places.findIndex((entry) => entry.id === id);
+      if (index === -1) return;
+      const current = state.places[index]!;
+      if (!canUpgradePlaceCoordinates(current, openMeteoId, coordinates)) return;
+      const places = [...state.places];
+      places[index] = { ...current, coordinates: { lat: coordinates.lat, lon: coordinates.lon } };
       update({ ...state, places });
     },
     currentLocation: () => state.places.find((place) => place.isCurrentLocation),

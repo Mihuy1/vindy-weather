@@ -188,6 +188,34 @@ describe("GET /api/search: caching", () => {
     expect(calls).toHaveLength(2);
   });
 
+  it("keeps source precision and skips an old unversioned cached rounded entry", async () => {
+    const cache = createMemoryCache(() => RECORDED_AT);
+    const expiresAt = new Date(RECORDED_AT.getTime() + DAY_MS).toISOString();
+    await cache.put("search:en:helsinki", {
+      value: {
+        results: [
+          {
+            id: "658225",
+            name: "Helsinki",
+            country: "FI",
+            coordinates: { lat: 60.1695, lon: 24.9355 },
+            timeZone: "Europe/Helsinki",
+          },
+        ],
+        attribution: OPEN_METEO_GEOCODING_ATTRIBUTION,
+      },
+      expiresAt,
+      retainUntil: expiresAt,
+    });
+    const { fetch, calls } = geocodingFake();
+    const app = createApp({ config, fetch, cache, now: () => RECORDED_AT });
+
+    const res = await app.request(searchPath({ q: "Helsinki", lang: "en" }));
+    expect(res.status).toBe(200);
+    expect((await searchJson(res)).results[0]!.coordinates).toEqual({ lat: 60.16952, lon: 24.93545 });
+    expect(calls).toHaveLength(1);
+  });
+
   it("never serves expired entries when upstream fails", async () => {
     let current = new Date(RECORDED_AT);
     let failUpstream = false;

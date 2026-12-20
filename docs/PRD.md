@@ -88,7 +88,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 - Save as many places as you like, stored only on the device or in the browser
 - Current location, only if the user grants permission. Its name and country come from the coordinates through OpenStreetMap's Nominatim via the backend, which sends only coordinates rounded to three decimal places for naming. Its time zone comes from the device. Show the most specific available neighbourhood, quarter or suburb followed by its city or town (“Vallikallio, Espoo”). Fall back to the city, town or village when there is no more local name. Never show a street, house number or building as the current location. When Vindy Weather checks warning areas, it uses the latest device reading rounded to five decimal places, even if the name stays the same. For saved places it uses the coordinates supplied by Open-Meteo at their original precision.
 
-  **Status for #148 and #149.** Saved places still use four decimals and naming uses two. Original saved coordinates, more precise device matching and neighbourhood names are planned.
+  **Status for #149.** Saved places keep Open-Meteo's original coordinates (#148). Current location still reads four decimals and naming uses two; five-decimal device matching and three-decimal neighbourhood names are planned in #149.
 - The app opens on the place viewed last, remembered between launches. Places are swipeable pages, with the current location always first, then the saved places in the user's order. The settings screen adds, removes and reorders places, changes their source, and holds the other settings. Screen layout: [mockups/app.html](mockups/app.html).
 
 **Behaviour**

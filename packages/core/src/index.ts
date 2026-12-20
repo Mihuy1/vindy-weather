@@ -128,7 +128,7 @@ export {
   meteoalarmRegionWarnings,
 } from "./meteoalarm/warnings.ts";
 export { ALL_SOURCES, SOURCE_NAMES, coveringSources, defaultSource, hasNationalSource } from "./sources.ts";
-export { nationalSource, radarSource, warningsSource } from "./policy.ts";
+export { nationalSource, radarSource, warningsKind, warningsSource } from "./policy.ts";
 export { RADAR_MAX_AGE, RADAR_SOURCE_NAMES } from "./radar.ts";
 export { LIBREWXR_ATTRIBUTION } from "./librewxr/attribution.ts";
 export { LIBREWXR_RADAR_URL, librewxr } from "./librewxr/librewxr.ts";

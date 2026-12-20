@@ -1,4 +1,5 @@
 import { SourceUnavailableError } from "../errors.ts";
+import { NATIONAL_WARNINGS_KINDS } from "../policy.ts";
 import type { FeedWarningsAdapter, FetchContext, SourceWarnings } from "../types.ts";
 import { warningsExpiry } from "../warnings.ts";
 import { parseFmiWarnings } from "./warnings-parse.ts";
@@ -41,6 +42,6 @@ async function fetchFmiWarnings(ctx: FetchContext): Promise<SourceWarnings> {
 
 export const fmiWarnings: FeedWarningsAdapter = {
   id: "fmi",
-  kind: "feed",
+  kind: NATIONAL_WARNINGS_KINDS.fmi,
   fetchWarnings: fetchFmiWarnings,
 };

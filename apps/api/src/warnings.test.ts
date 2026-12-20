@@ -148,6 +148,23 @@ describe("GET /api/warnings: FMI", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("matches close points that share a 4-decimal rounding against the feed's polygons", async () => {
+    const edited = FEED.replace(
+      /(<areaDesc>Ylivieska<\/areaDesc>\s*<polygon>)[^<]+(<\/polygon>)/g,
+      "$164.07222,24.5335 64.07222,24.5337 64.0721,24.5337 64.0721,24.5335 64.07222,24.5335$2",
+    );
+    expect(edited).not.toBe(FEED);
+    const { fetch, calls } = upstream(() => new Response(edited, { status: 200 }));
+    const app = createApp({ config, fetch, now: () => RECORDED_AT });
+
+    const inside = (await (await app.request(warningsPath({ country: "FI", lat: "64.07221", lon: "24.5336" }))).json()) as WarningsResponse;
+    const outside = (await (await app.request(warningsPath({ country: "FI", lat: "64.07224", lon: "24.5336" }))).json()) as WarningsResponse;
+
+    expect(inside.warnings.map((w) => w.area)).toEqual(["Ylivieska"]);
+    expect(outside.warnings).toEqual([]);
+    expect(calls).toHaveLength(1);
+  });
+
 });
 
 describe("GET /api/warnings: SMHI", () => {

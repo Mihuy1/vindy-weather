@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { RadarResponse } from "@vindy/api";
+import { roundCoordinates } from "@vindy/core";
 import { useCallback, useRef, useState, useSyncExternalStore, type KeyboardEvent, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useFormatter, useServices } from "../AppContext.tsx";
@@ -93,7 +94,7 @@ function FullscreenMap({ radar, place }: { radar: RadarResponse; place: Place })
   const [loop] = useState(() => createRadarLoop(radarMap));
   const snapshot = useSyncExternalStore(loop.subscribe, loop.getSnapshot);
   const wantsPlay = useRef(true);
-  const { lat, lon } = place.coordinates;
+  const { lat, lon } = roundCoordinates(place.coordinates);
   const attach = useCallback(
     (element: HTMLDivElement) => {
       const cleanup = loop.attach(element, { center: { lat, lon }, zoom: FULLSCREEN_RADAR_ZOOM, interactive: true });

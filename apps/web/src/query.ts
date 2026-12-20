@@ -3,6 +3,7 @@ import type { PersistedClient, Persister } from "@tanstack/react-query-persist-c
 import type { RadarResponse, WarningsResponse } from "@vindy/api";
 import {
   radarSource,
+  warningsKind,
   warningsSource,
   WARNINGS_MAX_AGE,
   type Coordinates,
@@ -100,7 +101,10 @@ export interface WarningsTarget {
 }
 
 export function warningsKey(country: string, coordinates: Coordinates, lang: UiLanguage) {
-  return ["warnings", country.toUpperCase(), roundCoordinate(coordinates.lat), roundCoordinate(coordinates.lon), lang] as const;
+  const precise = warningsKind(country) === "feed";
+  const lat = (precise ? coordinates.lat : roundCoordinate(coordinates.lat)) + 0;
+  const lon = (precise ? coordinates.lon : roundCoordinate(coordinates.lon)) + 0;
+  return ["warnings", country.toUpperCase(), lat, lon, lang] as const;
 }
 
 export function warningsStaleTime(data: WarningsResponse | undefined, now: Date): number {
