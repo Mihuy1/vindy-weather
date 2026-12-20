@@ -26,7 +26,7 @@ A dataset is `{ id, version }`. Its files are `{id}/{version}/index.bin` and `{i
 - Tiles are 0.5° squares by default (`tilesPerDegree: 2`). The generator accepts integer values from 1 to 255 and records the value in the index.
 - A coordinate's cell is `floor(degrees × tilesPerDegree)`, for negative coordinates too: −8.46° is in cell −17. A tile owns its south and west edges. A point on a shared edge is looked up in the tile to its north or east.
 - A polygon component is an outer ring with its holes. The whole component goes in every tile its bounding box touches, edges included, so any one tile is enough to decide whether the component contains a point.
-- Coordinates are stored as the 64-bit numbers read from the source. Nothing is rounded, simplified, repaired or left out. The generator stops on a ring that isn't closed, a position outside the world, a region without components, or a repeated code. It doesn't detect self-intersections.
+- Coordinates are stored as the 64-bit numbers read from the source. Nothing is rounded, simplified, repaired or left out. The generator stops on a ring that isn't closed, a position outside the world, a region without components, or a repeated code. It doesn't detect self-intersections (the MeteoAlarm generator checks for them before packing, see [MeteoAlarm regions](#meteoalarm-regions)).
 
 ## File format (version 1)
 
@@ -108,12 +108,7 @@ Region-code MeteoAlarm adapters read the `meteoalarm-regions` version from the m
 
 `packages/core/scripts/generate-meteoalarm.ts` packs local reviewed copies of all five source files (`MeteoAlarm_Geocodes_2026_11_13.json`, `MeteoAlarm_Geocodes-Aliases_2026_11_13.csv`, and OpenStreetMap outlines for Monaco → `FR029`, San Marino → `IT008` and Vatican City → `IT012`), pins all five URLs, retrieval dates and SHA-256 digests in the manifest, and writes only the 1,388 land region codes and 588 aliases into `packages/core/src/meteoalarm/region-codes.ts` (no geometry in the bundle). The shared feed cache key includes the manifest dataset version and a deterministic CRC-32 digest of the code and alias tables (`mappingsVersion`), while staying shared across neighbouring countries on the same feed (`FR`/`MC`, `IT`/`SM`/`VA`, and `CH`/`LI` on the polygon-only Swiss feed).
 
-Before packing, the generator runs an exact-arithmetic self-intersection and ring-topology check (conservative floating-point filter falling back to exact scaled `BigInt` orientation) across every component. It verifies every invalid component against the reviewed list of 19 self-intersecting components in 17 regions (pinned by code, component index and coordinate SHA-256) and stops generation if any new or modified invalid shape appears. Known self-intersections are preserved unchanged and evaluated with even-odd containment.
-
-```sh
-pnpm --filter @vindy/core generate:meteoalarm --source-dir /path/to/meteoalarm-source --retrieved 2026-12-20 --version 1
-node packages/core/scripts/compare-meteoalarm.ts /path/to/meteoalarm-source
-```
+Before packing, the generator runs an exact-arithmetic self-intersection and ring-topology check (conservative floating-point filter falling back to exact scaled `BigInt` orientation) across every component. It verifies every invalid component against the reviewed list of 19 self-intersecting components in 17 regions (pinned by code, component index and coordinate SHA-256) and stops generation if any new or modified invalid shape appears. To accept a new case, review it with even-odd containment, then add its code, component index, coordinate SHA-256 (both in the error) and reason to `REVIEWED_SELF_INTERSECTIONS` in the generator and run it again. The comparison samples around every listed component. Known self-intersections are preserved unchanged and evaluated with even-odd containment.
 
 Keep the five reviewed source files as release assets on `boundaries-meteoalarm-regions_1`, beside the archive. The pinned URLs record provenance, but the OpenStreetMap outlines and GitLab's `master` branch can change, so only the archived bytes are sure to reproduce version 1. Both scripts expect these names in the source folder:
 
@@ -124,6 +119,28 @@ Keep the five reviewed source files as release assets on `boundaries-meteoalarm-
 | `osm-1124039.geojson` | OpenStreetMap outline of Monaco |
 | `osm-54624.geojson` | OpenStreetMap outline of San Marino |
 | `osm-36989.geojson` | OpenStreetMap outline of Vatican City |
+
+From a checkout pinned to version 1, download and verify the release, rebuild the archive, then run the comparison:
+
+```sh
+release=https://github.com/Mihuy1/vindy-weather/releases/download/boundaries-meteoalarm-regions_1
+downloads=$(mktemp -d)
+curl -fL --remote-name-all --output-dir "$downloads" \
+  "$release"/{geocodes.json,aliases.csv,osm-1124039.geojson,osm-54624.geojson,osm-36989.geojson,meteoalarm-regions_1.tar} &&
+  node -p '
+    const pin = require("./packages/core/src/boundaries/manifest.json").datasets.find((d) => d.id === "meteoalarm-regions" && d.version === "1");
+    const files = ["geocodes.json", "aliases.csv", "osm-1124039.geojson", "osm-54624.geojson", "osm-36989.geojson"];
+    [...files.map((file, i) => `${pin.sources[i].sha256}  ${file}`), `${pin.sha256}  meteoalarm-regions_1.tar`].join("\n")
+  ' > "$downloads/sums" &&
+  (cd "$downloads" && shasum -a 256 -c sums) &&
+  pnpm --filter @vindy/core generate:meteoalarm --source-dir "$downloads" --retrieved 2026-12-20 --version 1 &&
+  cmp "$downloads/meteoalarm-regions_1.tar" packages/core/boundary-cache/meteoalarm-regions_1.tar &&
+  node packages/core/scripts/compare-meteoalarm.ts "$downloads"
+```
+
+The comparison reads the pinned archive from `packages/core/boundary-cache/`, where the generator writes it, and takes about 12 minutes on 8 threads.
+
+For a newer MeteoAlarm file, use an unused version and pass `--snapshot YYYY_MM_DD`, the date in the upstream file names. Without it, the manifest records the 2026_11_13 URLs beside the new checksums.
 
 The publish command takes the archive and all five files:
 
