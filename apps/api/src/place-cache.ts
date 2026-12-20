@@ -5,12 +5,8 @@ type CachedPlace = { found: true; place: PlaceLookupResponse } | { found: false 
 
 export const PLACE_CACHE_VERSION = 2;
 
-export function placeCacheKey(
-  id: string,
-  language: UiLanguage = "en",
-  version: number = PLACE_CACHE_VERSION,
-): string {
-  return `place:v${version}:${language}:${id}`;
+export function placeCacheKey(id: string, language: UiLanguage = "en"): string {
+  return `place:v${PLACE_CACHE_VERSION}:${language}:${id}`;
 }
 
 function isCachedPlace(value: unknown): value is CachedPlace {

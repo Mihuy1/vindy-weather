@@ -27,14 +27,14 @@ const NATIONAL_WARNINGS_SOURCES: Readonly<Record<NationalSourceId, WarningsSourc
   metie: { id: "metie", name: "Met Éireann", country: "IE" },
 };
 
-const NATIONAL_WARNINGS_KINDS: Readonly<Record<NationalSourceId, WarningsAdapter["kind"]>> = {
+export const NATIONAL_WARNINGS_KINDS = {
   fmi: "feed",
   smhi: "feed",
   metno: "point",
   nws: "point",
   dwd: "point",
   metie: "feed",
-};
+} as const satisfies Readonly<Record<NationalSourceId, WarningsAdapter["kind"]>>;
 
 const COUNTRY_WARNINGS_SOURCES: Readonly<Record<string, WarningsSource>> = {
   ...Object.fromEntries(METEOALARM_COUNTRIES.map((entry) => [entry.country, meteoalarmWarningsSource(entry)])),

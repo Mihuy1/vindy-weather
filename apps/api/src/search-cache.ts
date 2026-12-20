@@ -3,12 +3,8 @@ import type { CacheEntry, ForecastCache } from "./cache.ts";
 
 export const SEARCH_CACHE_VERSION = 2;
 
-export function searchCacheKey(
-  normalizedQuery: string,
-  language: UiLanguage = "en",
-  version: number = SEARCH_CACHE_VERSION,
-): string {
-  return `search:v${version}:${language}:${normalizedQuery.toLowerCase()}`;
+export function searchCacheKey(normalizedQuery: string, language: UiLanguage = "en"): string {
+  return `search:v${SEARCH_CACHE_VERSION}:${language}:${normalizedQuery.toLowerCase()}`;
 }
 
 function isPlaceSearchResponse(value: unknown): value is PlaceSearchResponse {

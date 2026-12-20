@@ -2,6 +2,7 @@ import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-q
 import type { WarningsResponse } from "@vindy/api";
 import {
   describeForecast,
+  roundCoordinates,
   selectNext24Hours,
   SOURCE_NAMES,
   warningsSource,
@@ -199,6 +200,8 @@ export function PlacePage({
     </div>
   );
 
+  const roundedCoordinates = roundCoordinates(place.coordinates);
+  const roundedCoordKey = `${roundedCoordinates.lat},${roundedCoordinates.lon}`;
   const forecastHeader = (
     <>
       <div className="meta">
@@ -232,7 +235,7 @@ export function PlacePage({
       )}
       {data && <CurrentConditions current={data.current} today={data.daily[0]} />}
       <Warnings
-        key={`${place.country}:${place.coordinates.lat},${place.coordinates.lon}`}
+        key={`${place.country}:${roundedCoordKey}`}
         state={warningsState(placeWarningsSource, warnings, clock)}
         timeZone={place.timeZone}
         now={clock}
@@ -270,9 +273,9 @@ export function PlacePage({
         />
       )}
       <RadarCard
-        key={`${place.coordinates.lat},${place.coordinates.lon}`}
+        key={roundedCoordKey}
         state={radarState(place.country, radar, clock)}
-        center={place.coordinates}
+        center={roundedCoordinates}
         timeZone={place.timeZone}
         isActive={isActive}
         isCovered={radarOpen}

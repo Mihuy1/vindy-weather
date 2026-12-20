@@ -758,4 +758,46 @@ describe("saved place coordinate precision", () => {
     );
     expect(app.apiCallsTo("/api/forecast").filter((url) => url.includes("60.16952"))).toEqual([]);
   });
+
+  it("keeps a fresh feed warning visible when an upgrade's precise warnings request fails", async () => {
+    let resolvePlace!: (fixture: typeof HELSINKI_PLACE) => void;
+    const placeResponse = new Promise<typeof HELSINKI_PLACE>((resolve) => {
+      resolvePlace = resolve;
+    });
+    const app = await openPlace(OULU, {
+      responses: {
+        ...withWarnings(WIND),
+        place: () => placeResponse,
+      },
+    });
+    const section = await warningsSection();
+    await within(section).findByRole("button", { name: "Orange warning: Wind warning" });
+
+    app.setOffline(true);
+    await act(async () => {
+      resolvePlace({
+        meta: FIXTURES.place.pragueFi.meta,
+        body: JSON.stringify({
+          id: 643492,
+          name: "Oulu",
+          latitude: 65.01214,
+          longitude: 25.46506,
+          country_code: "FI",
+          country: "Finland",
+          admin1: "North Ostrobothnia",
+          timezone: "Europe/Helsinki",
+        }),
+      });
+    });
+
+    await vi.waitFor(() => {
+      expect(app.apiCallsTo("/api/warnings")).toContain("/api/warnings?country=FI&lat=65.01214&lon=25.46506&lang=en");
+    });
+    await act(async () => {
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    });
+    const updated = await warningsSection();
+    expect(within(updated).getByRole("button", { name: "Orange warning: Wind warning" })).toBeTruthy();
+    expect(within(updated).queryByText(/Warnings unavailable/)).toBeNull();
+  });
 });

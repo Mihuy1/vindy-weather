@@ -1,5 +1,6 @@
 import { SourceUnavailableError } from "../errors.ts";
 import type { BoundaryDataset } from "../boundaries/format.ts";
+import { NATIONAL_WARNINGS_KINDS } from "../policy.ts";
 import type { FeedWarningsAdapter, FetchContext, SourceWarning, SourceWarnings } from "../types.ts";
 import { warningsExpiry } from "../warnings.ts";
 import manifest from "../boundaries/manifest.json" with { type: "json" };
@@ -44,7 +45,7 @@ async function fetchMetieWarnings(ctx: FetchContext): Promise<SourceWarnings> {
 export function metieRegionWarnings(boundaries: BoundaryDataset): FeedWarningsAdapter {
   return {
     id: "metie",
-    kind: "feed",
+    kind: NATIONAL_WARNINGS_KINDS.metie,
     boundaries,
     fetchWarnings: fetchMetieWarnings,
   };

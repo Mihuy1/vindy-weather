@@ -1,5 +1,6 @@
 import { SourceUnavailableError } from "../errors.ts";
 import { roundCoordinates } from "../etiquette.ts";
+import { NATIONAL_WARNINGS_KINDS } from "../policy.ts";
 import type { Coordinates, FetchContext, PointWarningsAdapter, SourceWarnings } from "../types.ts";
 import { warningsExpiry } from "../warnings.ts";
 import { parseNwsWarnings } from "./warnings-parse.ts";
@@ -51,6 +52,6 @@ async function fetchNwsWarnings(coordinates: Coordinates, ctx: FetchContext): Pr
 
 export const nwsWarnings: PointWarningsAdapter = {
   id: "nws",
-  kind: "point",
+  kind: NATIONAL_WARNINGS_KINDS.nws,
   fetchWarnings: fetchNwsWarnings,
 };

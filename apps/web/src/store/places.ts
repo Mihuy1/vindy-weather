@@ -109,8 +109,12 @@ function sameCoordinates(a: Coordinates, b: Coordinates): boolean {
   return a.lat === b.lat && a.lon === b.lon;
 }
 
-function isValidCoordinates({ lat, lon }: Coordinates): boolean {
-  return Number.isFinite(lat) && lat >= -90 && lat <= 90 && Number.isFinite(lon) && lon >= -180 && lon <= 180;
+export function canUpgradePlaceCoordinates(place: Place, openMeteoId: string, coordinates: Coordinates): boolean {
+  if (place.isCurrentLocation || place.openMeteoId !== openMeteoId) return false;
+  return (
+    sameCoordinates(roundCoordinates(coordinates), place.coordinates) &&
+    !sameCoordinates(coordinates, place.coordinates)
+  );
 }
 
 function pinCurrentLocationFirst(places: readonly Place[]): Place[] {
@@ -227,14 +231,10 @@ export async function loadPlacesStore(
       update({ ...state, places });
     },
     upgradePlaceCoordinates(id, openMeteoId, coordinates) {
-      if (!isValidCoordinates(coordinates)) return;
       const index = state.places.findIndex((entry) => entry.id === id);
       if (index === -1) return;
       const current = state.places[index]!;
-      if (current.isCurrentLocation || current.openMeteoId !== openMeteoId) return;
-      if (!sameCoordinates(current.coordinates, roundCoordinates(current.coordinates))) return;
-      if (!sameCoordinates(roundCoordinates(coordinates), current.coordinates)) return;
-      if (sameCoordinates(coordinates, current.coordinates)) return;
+      if (!canUpgradePlaceCoordinates(current, openMeteoId, coordinates)) return;
       const places = [...state.places];
       places[index] = { ...current, coordinates: { lat: coordinates.lat, lon: coordinates.lon } };
       update({ ...state, places });
