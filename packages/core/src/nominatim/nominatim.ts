@@ -6,7 +6,7 @@ import { parseNominatimReverse } from "./parse.ts";
 
 export const DEFAULT_NOMINATIM_URL = "https://nominatim.openstreetmap.org";
 const FORMAT = "jsonv2";
-const ZOOM = "10";
+const ZOOM = "18";
 const LAYER = "address";
 const NOMINATIM_ACCEPT_LANGUAGE: Record<UiLanguage, string> = {
   en: "en",
@@ -17,7 +17,7 @@ const NOMINATIM_ACCEPT_LANGUAGE: Record<UiLanguage, string> = {
 const TIMEOUT_MS = 10_000;
 
 export function nominatimReverseUrl(baseUrl: string, coordinates: Coordinates, language: UiLanguage = "en"): string {
-  const rounded = roundCoordinates(coordinates, 2);
+  const rounded = roundCoordinates(coordinates, 3);
   const normalizedBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
   const url = new URL("reverse", normalizedBase);
   url.search = new URLSearchParams({

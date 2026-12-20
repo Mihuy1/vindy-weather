@@ -1,8 +1,7 @@
-import { hashKey, useQuery, type QueryClient } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import type { PlaceLookupResponse } from "@vindy/core";
 import { useServices, useUiLanguage } from "./AppContext.tsx";
-import { UI_LANGUAGES } from "./i18n/index.ts";
-import { placeQuery, reverseQuery, warningsKey } from "./query.ts";
+import { carryOverWarningsQueries, placeQuery, reverseQuery } from "./query.ts";
 import { canUpgradePlaceCoordinates, type Place, type PlacesStore } from "./store/places.ts";
 
 export function subscribeToPlaceUpgrades(queryClient: QueryClient, places: PlacesStore): () => void {
@@ -13,16 +12,7 @@ export function subscribeToPlaceUpgrades(queryClient: QueryClient, places: Place
     if (!data) return;
     for (const place of places.getSnapshot().places) {
       if (!canUpgradePlaceCoordinates(place, data.id, data.coordinates)) continue;
-      for (const lang of UI_LANGUAGES) {
-        const oldKey = warningsKey(place.country, place.coordinates, lang);
-        const newKey = warningsKey(place.country, data.coordinates, lang);
-        if (hashKey(oldKey) === hashKey(newKey)) continue;
-        const oldQuery = queryClient.getQueryCache().find({ queryKey: oldKey, exact: true });
-        if (!oldQuery || oldQuery.state.data === undefined) continue;
-        if (queryClient.getQueryData(newKey) !== undefined) continue;
-        queryClient.setQueryData(newKey, oldQuery.state.data, { updatedAt: oldQuery.state.dataUpdatedAt });
-        void queryClient.invalidateQueries({ queryKey: newKey, exact: true, refetchType: "none" });
-      }
+      carryOverWarningsQueries(queryClient, place.country, place.coordinates, data.coordinates);
       places.upgradePlaceCoordinates(place.id, data.id, data.coordinates);
     }
   });
@@ -37,7 +27,7 @@ export function usePlaceName(place: Place): string {
     enabled: openMeteoId !== undefined && /^[1-9]\d*$/.test(openMeteoId),
   });
   const reverseLookup = useQuery({
-    ...reverseQuery(api, place.coordinates, lang),
+    ...reverseQuery(api, place.namedAt ?? place.coordinates, lang),
     enabled: Boolean(place.isCurrentLocation),
   });
   if (place.isCurrentLocation) return reverseLookup.data?.name ?? place.name;

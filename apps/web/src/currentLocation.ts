@@ -1,8 +1,19 @@
 import { hashKey, type QueryClient } from "@tanstack/react-query";
-import type { Coordinates } from "@vindy/core";
+import { roundCoordinates, type Coordinates, type Forecast, type UiLanguage } from "@vindy/core";
 import type { Api } from "./api.ts";
 import { currentUiLanguage } from "./i18n/index.ts";
-import { forecastKey, removeUnusedForecastQuery, reverseQuery, roundCoordinate, sameArea, sourcesQuery } from "./query.ts";
+import {
+  carryOverForecastQuery,
+  carryOverWarningsQueries,
+  forecastKey,
+  forecastStaleTime,
+  removeUnusedForecastQuery,
+  reverseQuery,
+  roundToNamingArea,
+  sameArea,
+  sameNamingArea,
+  sourcesQuery,
+} from "./query.ts";
 import type { NewPlace, Place, PlacesStore } from "./store/places.ts";
 
 export type LocationProblem = "denied" | "unavailable";
@@ -18,14 +29,14 @@ export class LocationError extends Error {
 }
 
 const PERMISSION_DENIED = 1;
+const POSITION_MAX_AGE_MS = 5 * 60 * 1000;
 
 export function readPosition(geolocation: Geolocation): Promise<Coordinates> {
   return new Promise((resolve, reject) => {
     geolocation.getCurrentPosition(
-      (position) =>
-        resolve({ lat: roundCoordinate(position.coords.latitude), lon: roundCoordinate(position.coords.longitude) }),
+      (position) => resolve(roundCoordinates({ lat: position.coords.latitude, lon: position.coords.longitude }, 5)),
       (error) => reject(new LocationError(error.code === PERMISSION_DENIED ? "denied" : "unavailable")),
-      { maximumAge: 5 * 60 * 1000, timeout: 20 * 1000 },
+      { maximumAge: POSITION_MAX_AGE_MS, timeout: 20 * 1000 },
     );
   });
 }
@@ -50,6 +61,7 @@ export interface CurrentLocationDeps {
   geolocation: Geolocation;
   places: PlacesStore;
   queryClient: QueryClient;
+  now: () => Date;
   timeZone: () => string;
 }
 
@@ -58,12 +70,14 @@ export function createCurrentLocation({
   geolocation,
   places,
   queryClient,
+  now,
   timeZone,
 }: CurrentLocationDeps): CurrentLocation {
   let status: CurrentLocationStatus = { accessOff: false };
   const listeners = new Set<() => void>();
   let refreshing: Promise<void> | null = null;
   let adding: Promise<Place> | null = null;
+  let relocatedForecast: { id: string; hash: string; at: number } | null = null;
 
   function setAccessOff(accessOff: boolean) {
     if (status.accessOff === accessOff) return;
@@ -71,14 +85,18 @@ export function createCurrentLocation({
     for (const listener of listeners) listener();
   }
 
-  async function name(coordinates: Coordinates) {
-    const found = await queryClient.fetchQuery(reverseQuery(api, coordinates, currentUiLanguage()));
+  async function name(coordinates: Coordinates, lang: UiLanguage) {
+    const found = await queryClient.fetchQuery(reverseQuery(api, coordinates, lang));
     return {
       name: found.name,
       ...(found.region !== undefined && { region: found.region }),
       country: found.country,
       nameAttribution: found.attribution,
     };
+  }
+
+  function fetchSources(country: string, coordinates: Coordinates) {
+    return queryClient.fetchQuery(sourcesQuery(api, country, coordinates));
   }
 
   function add(): Promise<Place> {
@@ -96,19 +114,22 @@ export function createCurrentLocation({
     }
     const coordinates = await readPosition(geolocation);
     setAccessOff(false);
-    const named = await name(coordinates);
-    const { defaultSource } = await queryClient.fetchQuery(sourcesQuery(api, named.country, coordinates));
+    const lang = currentUiLanguage();
+    const named = await name(coordinates, lang);
+    const { defaultSource } = await fetchSources(named.country, coordinates);
     return places.addPlace({
       ...named,
       coordinates,
       timeZone: timeZone(),
       source: defaultSource,
       isCurrentLocation: true,
+      ...(currentUiLanguage() === lang && { namedAt: roundToNamingArea(coordinates) }),
     });
   }
 
   async function relocate(): Promise<void> {
-    if (!places.currentLocation()) return;
+    const startPlace = places.currentLocation();
+    if (!startPlace) return;
     let coordinates: Coordinates;
     try {
       coordinates = await readPosition(geolocation);
@@ -117,36 +138,109 @@ export function createCurrentLocation({
       return;
     }
     setAccessOff(false);
-    const place = places.currentLocation();
-    if (!place || sameArea(place.coordinates, coordinates)) return;
+    const current = places.currentLocation();
+    if (!current || current.id !== startPlace.id) return;
 
-    let named: Awaited<ReturnType<typeof name>>;
-    let source = place.source;
-    let sourcePicked = place.sourcePicked === true;
-    try {
-      named = await name(coordinates);
-      if (named.country !== place.country) {
-        const covering = await queryClient.fetchQuery(sourcesQuery(api, named.country, coordinates));
+    const needsRename = !current.namedAt || !sameNamingArea(current.namedAt, coordinates);
+    let named: Awaited<ReturnType<typeof name>> | undefined;
+    let lookupLang: UiLanguage | undefined;
+    let covering: Awaited<ReturnType<typeof fetchSources>> | undefined;
+    if (needsRename) {
+      lookupLang = currentUiLanguage();
+      try {
+        named = await name(coordinates, lookupLang);
+        if (named.country !== current.country) {
+          covering = await fetchSources(named.country, coordinates);
+        }
+      } catch {
+        named = undefined;
+        covering = undefined;
+      }
+    }
+
+    const latest = places.currentLocation();
+    if (!latest || latest.id !== current.id) return;
+
+    const languageChanged = lookupLang !== undefined && currentUiLanguage() !== lookupLang;
+    let source = latest.source;
+    let sourcePicked = latest.sourcePicked === true;
+    let country = latest.country;
+    let placeName = latest.name;
+    let region = latest.region;
+    let nameAttribution = latest.nameAttribution;
+    let namedAt = latest.namedAt;
+
+    if (named) {
+      if (named.country !== latest.country && covering) {
+        country = named.country;
         if (!sourcePicked || !covering.sources.some((entry) => entry.id === source)) {
           source = covering.defaultSource;
           sourcePicked = false;
         }
+        placeName = named.name;
+        region = named.region;
+        nameAttribution = named.nameAttribution;
+        namedAt = languageChanged ? undefined : roundToNamingArea(coordinates);
+      } else if (named.country === latest.country) {
+        placeName = named.name;
+        region = named.region;
+        nameAttribution = named.nameAttribution;
+        namedAt = languageChanged ? undefined : roundToNamingArea(coordinates);
       }
-    } catch {
+    } else if (needsRename && !sameArea(latest.namedAt ?? latest.coordinates, coordinates)) {
       return;
     }
 
-    if (places.currentLocation()?.id !== place.id) return;
+    const nextTimeZone = timeZone();
+    const coordinatesChanged =
+      latest.coordinates.lat !== coordinates.lat || latest.coordinates.lon !== coordinates.lon;
+    const timeZoneChanged = latest.timeZone !== nextTimeZone;
+    const namedChanged =
+      namedAt?.lat !== latest.namedAt?.lat ||
+      namedAt?.lon !== latest.namedAt?.lon ||
+      placeName !== latest.name ||
+      region !== latest.region ||
+      country !== latest.country ||
+      source !== latest.source ||
+      sourcePicked !== (latest.sourcePicked === true);
+
+    if (!coordinatesChanged && !timeZoneChanged && !namedChanged) return;
+
     const next: NewPlace = {
-      ...named,
+      name: placeName,
+      ...(region !== undefined && { region }),
+      country,
+      ...(latest.countryName !== undefined && country === latest.country && { countryName: latest.countryName }),
       coordinates,
-      timeZone: timeZone(),
+      timeZone: nextTimeZone,
       source,
       isCurrentLocation: true,
       ...(sourcePicked && { sourcePicked: true }),
+      ...(nameAttribution !== undefined && { nameAttribution }),
+      ...(namedAt !== undefined && { namedAt }),
     };
-    places.updatePlace(place.id, next);
-    removeUnusedForecastQuery(queryClient, place, places.getSnapshot().places);
+
+    if (country === latest.country && sameArea(latest.coordinates, coordinates)) {
+      carryOverWarningsQueries(queryClient, country, latest.coordinates, coordinates);
+      carryOverForecastQuery(queryClient, latest, next);
+    }
+
+    const oldForecastHash = hashKey(forecastKey(latest.source, latest.coordinates, latest.timeZone));
+    const nextForecastKey = forecastKey(next.source, next.coordinates, next.timeZone);
+    const nextForecastHash = hashKey(nextForecastKey);
+    if (oldForecastHash !== nextForecastHash) {
+      const targetQuery = queryClient.getQueryCache().find<Forecast>({ queryKey: nextForecastKey, exact: true });
+      const willFetch =
+        !targetQuery ||
+        (targetQuery.state.fetchStatus !== "fetching" &&
+          (targetQuery.state.isInvalidated || forecastStaleTime(targetQuery.state.data?.expiresAt, now()) === 0));
+      if (willFetch) {
+        relocatedForecast = { id: latest.id, hash: nextForecastHash, at: now().getTime() };
+      }
+    }
+
+    places.updatePlace(latest.id, next);
+    removeUnusedForecastQuery(queryClient, latest, places.getSnapshot().places);
   }
 
   function refresh(): Promise<void> {
@@ -156,12 +250,30 @@ export function createCurrentLocation({
     return refreshing;
   }
 
+  places.subscribe(() => {
+    if (!relocatedForecast) return;
+    const place = places.currentLocation();
+    if (!place || place.id !== relocatedForecast.id) {
+      relocatedForecast = null;
+      return;
+    }
+    if (hashKey(forecastKey(place.source, place.coordinates, place.timeZone)) !== relocatedForecast.hash) {
+      relocatedForecast = null;
+    }
+  });
+
   queryClient.getQueryCache().subscribe((event) => {
     if (event.type !== "updated" || event.action.type !== "fetch") return;
-    if (event.query.state.data === undefined) return;
     const place = places.currentLocation();
     if (!place) return;
-    if (event.query.queryHash !== hashKey(forecastKey(place.source, place.coordinates, place.timeZone))) return;
+    const forecastHash = hashKey(forecastKey(place.source, place.coordinates, place.timeZone));
+    if (event.query.queryHash !== forecastHash) return;
+    if (relocatedForecast && relocatedForecast.hash === forecastHash) {
+      const fresh = now().getTime() - relocatedForecast.at < POSITION_MAX_AGE_MS;
+      relocatedForecast = null;
+      if (fresh) return;
+    }
+    if (event.query.state.data === undefined) return;
     void refresh();
   });
 

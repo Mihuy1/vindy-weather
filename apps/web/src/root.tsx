@@ -56,7 +56,7 @@ export async function startApp({
   const api = createApi(fetch, apiBaseUrl);
   const queryClient = createQueryClient();
   subscribeToPlaceUpgrades(queryClient, places);
-  const currentLocation = createCurrentLocation({ api, geolocation, places, queryClient, timeZone });
+  const currentLocation = createCurrentLocation({ api, geolocation, places, queryClient, now, timeZone });
   const services: AppServices = { api, now, geolocation, places, language, timeZone, navigation, currentLocation, radarMap };
   const persistOptions = {
     persister: createQueryPersister(storage),

@@ -119,10 +119,11 @@ function RadarMapView({ radar, center, timeZone, isLive, onExpand }: RadarMapVie
   const { radarMap } = useServices();
   const [loop] = useState(() => createRadarLoop(radarMap));
   const snapshot = useSyncExternalStore(loop.subscribe, loop.getSnapshot);
-  const { lat, lon } = center;
+  const [initialCenter] = useState(() => ({ lat: center.lat, lon: center.lon }));
   const attach = useCallback(
-    (element: HTMLDivElement) => loop.attach(element, { center: { lat, lon }, zoom: COMPACT_RADAR_ZOOM, interactive: false }),
-    [loop, lat, lon],
+    (element: HTMLDivElement) =>
+      loop.attach(element, { center: initialCenter, zoom: COMPACT_RADAR_ZOOM, interactive: false }),
+    [loop, initialCenter],
   );
   const syncRadar = useCallback(
     (element: HTMLDivElement | null) => {
