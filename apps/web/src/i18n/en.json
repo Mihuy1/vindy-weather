@@ -297,7 +297,7 @@
       "currentLocation": "Names for your current location",
       "weatherIcons": "Weather icons",
       "warningRegions": "Warning region boundaries, simplified from the original",
-      "irishCountyBoundaries": "County boundaries for warnings in Ireland, simplified from the original",
+      "irishCountyBoundaries": "County boundaries for warnings in Ireland",
       "radarComposite": "Radar map outside Finland, a composite of official radar networks such as EUMETNET OPERA and NOAA MRMS",
       "mapTiles": "Background map for the radar map"
     }

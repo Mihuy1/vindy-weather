@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { metieRegionWarnings, metieWarnings, type FeedWarningsAdapter, type SourceWarning } from "@vindy/core";
 import { generateBoundaryFiles, type RegionBoundary } from "../../../packages/core/scripts/boundary-files.ts";
+import { countySamples } from "../../../packages/core/fixtures/boundaries/counties.ts";
 import { crc32 } from "../../../packages/core/src/boundaries/format.ts";
 import { createApp, type ErrorBody, type WarningsResponse } from "./app.ts";
 import { createMemoryCache } from "./cache.ts";
@@ -16,7 +17,7 @@ const extract = JSON.parse(readFileSync(new URL("boundaries/donegal-islands.geoj
   features: [{ geometry: { coordinates: RegionBoundary["components"] } }];
 };
 const DONEGAL: RegionBoundary = { code: "EI06", components: extract.features[0].geometry.coordinates };
-const DATASET = { id: "ie-counties", version: "test-1" };
+const DATASET = metieWarnings.boundaries!;
 
 const ISLAND = { country: "IE", lat: "54.995", lon: "-8.455" };
 const SEA_NEXT_TO_ISLAND = { country: "IE", lat: "54.9968", lon: "-8.4584" };
@@ -52,7 +53,7 @@ function setup({
   feed = DONEGAL_FEED,
   now = DURING_STORM,
   cache = createMemoryCache(() => now),
-  adapter = metieRegionWarnings(DATASET),
+  adapter,
 }: {
   files?: Map<string, Uint8Array>;
   feed?: string;
@@ -70,7 +71,7 @@ function setup({
       feedRequests.push(String(input));
       return new Response(feed);
     },
-    warningsAdapters: { metie: adapter },
+    ...(adapter && { warningsAdapters: { metie: adapter } }),
     readBoundaryFile: async (path) => {
       reads.push(path);
       const bytes = files.get(path);
@@ -213,10 +214,40 @@ describe("GET /api/warnings: region codes matched with boundary tiles", () => {
     expect(reads).toEqual([]);
   });
 
-  it("gives the island its warnings while a feed cached with simplified polygons is still fresh", async () => {
-    const before = setup({ adapter: metieWarnings });
-    expect(await before.events(ISLAND)).toEqual([]);
-    expect(await setup({ cache: before.cache }).events(ISLAND)).toHaveLength(2);
+  it("refetches the national feed after a boundary version change", async () => {
+    const previous = { ...DATASET, version: "previous" };
+    const before = setup({ adapter: metieRegionWarnings(previous), files: boundaryFiles([DONEGAL], previous) });
+    expect(await before.events(ISLAND)).toHaveLength(2);
+    const after = setup({ cache: before.cache, feed: "[]" });
+    expect(await after.events(ISLAND)).toEqual([]);
+    expect(after.reads).toEqual([]);
+  });
+
+  it("matches Donegal up to and including the shared edge with Leitrim", async () => {
+    const edge: [number, number][] = [
+      [-8.184949, 54.466129],
+      [-8.185462, 54.466247],
+      [-8.18538, 54.466704],
+      [-8.184949, 54.466129],
+    ];
+    const files = boundaryFiles([{ code: "EI06", components: [[edge]] }]);
+    const { events } = setup({ files });
+    const at = (lat: string) => events({ country: "IE", lat, lon: "-8.1852055" });
+    expect(await at("54.466188")).toHaveLength(2);
+    expect(await at("54.466189")).toHaveLength(2);
+    expect(await at("54.466187")).toEqual([]);
+  });
+
+  it("gives a nationwide warning to small islands across Ireland and leaves out the sea", async () => {
+    const feed = readFileSync(new URL("metie-warnings/nationwide.json", fixtures), "utf8");
+    const files = boundaryFiles([DONEGAL, ...countySamples]);
+    const { request, events } = setup({ files, feed, now: new Date("2020-06-10T19:00:00Z") });
+    const island = await request(ISLAND);
+    expect(await island.json()).toMatchObject({
+      warnings: [{ event: "Rain warning for Ireland", area: "Ireland", ends: "2020-06-11T13:00:00.000Z" }],
+    });
+    expect(await events({ country: "IE", lat: "51.50534", lon: "-9.67002" })).toEqual(["Rain warning for Ireland"]);
+    expect(await events(SEA_NEXT_TO_ISLAND)).toEqual([]);
   });
 
   it("matches the county and its enclave on the hole's boundary, and only one of them just to either side", async () => {

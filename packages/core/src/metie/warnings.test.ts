@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { Coordinates, FetchContext } from "../types.ts";
-import { WARNINGS_MAX_AGE, warningsAt } from "../warnings.ts";
+import type { FetchContext } from "../types.ts";
+import { WARNINGS_MAX_AGE } from "../warnings.ts";
 import { metieWarnings } from "./warnings.ts";
 
 const dir = new URL("../../fixtures/metie-warnings/", import.meta.url);
@@ -17,21 +17,6 @@ const ADVISORY = fixture("advisory.json");
 const DONEGAL_AT = new Date("2025-01-24T16:05:54Z");
 const CORK_KERRY_AT = new Date("2025-12-06T05:55:11Z");
 const NATIONWIDE_AT = new Date("2020-06-10T19:00:00Z");
-
-const LETTERKENNY: Coordinates = { lat: 54.9503, lon: -7.7333 };
-const LIFFORD: Coordinates = { lat: 54.8345, lon: -7.4817 };
-const STRABANE: Coordinates = { lat: 54.8273, lon: -7.4633 };
-const ARRANMORE: Coordinates = { lat: 54.9906, lon: -8.5235 };
-const SLIGO: Coordinates = { lat: 54.2766, lon: -8.4761 };
-const CORK: Coordinates = { lat: 51.8985, lon: -8.4756 };
-const CAPE_CLEAR: Coordinates = { lat: 51.4372, lon: -9.4973 };
-const KILLARNEY: Coordinates = { lat: 52.0599, lon: -9.5044 };
-const KNIGHTSTOWN: Coordinates = { lat: 51.9255, lon: -10.2936 };
-const DUNGARVAN: Coordinates = { lat: 52.0886, lon: -7.6253 };
-const LIMERICK: Coordinates = { lat: 52.6638, lon: -8.6267 };
-const DUBLIN: Coordinates = { lat: 53.3498, lon: -6.2603 };
-const KILRONAN: Coordinates = { lat: 53.1236, lon: -9.6667 };
-const BELFAST: Coordinates = { lat: 54.5973, lon: -5.9301 };
 
 type Json = Record<string, unknown>;
 
@@ -56,10 +41,6 @@ function edited(body: string, edit: (warnings: Json[]) => void): string {
 
 async function parsed(body: string, now: Date) {
   return (await metieWarnings.fetchWarnings(feed(body, now).ctx)).warnings;
-}
-
-async function warningsFor(body: string, now: Date, coordinates: Coordinates) {
-  return warningsAt(await parsed(body, now), coordinates, now);
 }
 
 describe("Met Éireann warnings", () => {
@@ -90,42 +71,16 @@ describe("Met Éireann warnings", () => {
         description:
           "Storm Éowyn: Strong to near gale force westerly winds with further damaging gusts. Impacts: • Hazardous travelling conditions • Damage to already weakened structures • Fallen trees",
         web: "https://www.met.ie/warnings",
-        polygons: expect.any(Array),
+        regionCodes: ["EI06"],
       },
       expect.objectContaining({ event: "Snow-Ice warning for Donegal", area: "Donegal", level: "yellow" }),
     ]);
   });
 
-  it("gives a place in a warned county its warnings, including on the county's islands, and none to places elsewhere", async () => {
-    const events = async (coordinates: Coordinates) =>
-      (await warningsFor(DONEGAL, DONEGAL_AT, coordinates)).map((w) => w.event);
-    expect(await events(LETTERKENNY)).toEqual(["Wind warning for Donegal", "Snow-Ice warning for Donegal"]);
-    expect(await events(ARRANMORE)).toEqual(["Wind warning for Donegal", "Snow-Ice warning for Donegal"]);
-    expect(await events(LIFFORD)).toEqual(["Wind warning for Donegal", "Snow-Ice warning for Donegal"]);
-    expect(await events(STRABANE)).toEqual([]);
-    expect(await events(SLIGO)).toEqual([]);
-    expect(await events(DUBLIN)).toEqual([]);
-  });
-
-  it("names every county of a multi-county warning in Met Éireann's order and matches places in any of them", async () => {
+  it("names every county of a multi-county warning in Met Éireann's order", async () => {
     const [warning] = await parsed(CORK_KERRY, CORK_KERRY_AT);
     expect(warning).toMatchObject({ event: "Rain warning for Cork, Kerry", area: "Cork, Kerry", level: "yellow" });
-    for (const place of [CORK, CAPE_CLEAR, KILLARNEY, KNIGHTSTOWN]) {
-      expect((await warningsFor(CORK_KERRY, CORK_KERRY_AT, place)).map((w) => w.area)).toEqual(["Cork, Kerry"]);
-    }
-    for (const place of [DUNGARVAN, LIMERICK, DUBLIN]) {
-      expect(await warningsFor(CORK_KERRY, CORK_KERRY_AT, place)).toEqual([]);
-    }
-  });
-
-  it("names a warning for all 26 counties Ireland and gives it to places all over the Republic, but not across the border", async () => {
-    const [warning] = await parsed(NATIONWIDE, NATIONWIDE_AT);
-    expect(warning).toMatchObject({ event: "Rain warning for Ireland", area: "Ireland", ends: "2020-06-11T13:00:00.000Z" });
-    for (const place of [LETTERKENNY, CORK, DUBLIN, LIMERICK, KILRONAN, KNIGHTSTOWN]) {
-      expect((await warningsFor(NATIONWIDE, NATIONWIDE_AT, place)).map((w) => w.area)).toEqual(["Ireland"]);
-    }
-    expect(await warningsFor(NATIONWIDE, NATIONWIDE_AT, BELFAST)).toEqual([]);
-    expect(await warningsFor(NATIONWIDE, NATIONWIDE_AT, STRABANE)).toEqual([]);
+    expect(warning!.regionCodes).toEqual(["EI04", "EI11"]);
   });
 
   it("names the listed counties when one of the 26 is missing", async () => {
@@ -135,7 +90,7 @@ describe("Met Éireann warnings", () => {
     const [warning] = await parsed(body, NATIONWIDE_AT);
     expect(warning!.area.split(", ")).toHaveLength(25);
     expect(warning!.area).not.toContain("Dublin");
-    expect(await warningsFor(body, NATIONWIDE_AT, DUBLIN)).toEqual([]);
+    expect(warning!.regionCodes).not.toContain("EI07");
   });
 
   it.each([

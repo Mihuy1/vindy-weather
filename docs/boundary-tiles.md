@@ -2,9 +2,9 @@
 
 The contract for the files that tell the backend which regions contain a place, following [ADR 0020](adr/0020-preserve-warning-area-boundaries.md). Terms follow [GLOSSARY.md](../GLOSSARY.md).
 
-> Status: **the lookup and packaging are built and tested, but no dataset is pinned yet.** Both deployments package the pinned releases and can read them. The [manifest](../packages/core/src/boundaries/manifest.json) is empty, and Met Éireann and MeteoAlarm warnings still match the simplified polygons bundled in core until [#146](https://github.com/Mihuy1/vindy-weather/issues/146) and [#147](https://github.com/Mihuy1/vindy-weather/issues/147).
+> Met Éireann uses the [pinned Irish counties](../packages/core/src/boundaries/manifest.json) on both deployments.
 >
-> MeteoAlarm's area resolution is already delivered on those bundled polygons ([#144](https://github.com/Mihuy1/vindy-weather/issues/144)): resolution groups entries by warning and area and uses the entries current at fetch time. Marine codes exclude the whole group. Supplied polygons take precedence, followed by recognized explicit `EMMA_ID` codes and then aliases. A current land area that still cannot be resolved fails the feed. Moving it onto tiles is planned ([#147](https://github.com/Mihuy1/vindy-weather/issues/147)).
+> MeteoAlarm's area resolution is delivered on bundled polygons ([#144](https://github.com/Mihuy1/vindy-weather/issues/144)): resolution groups entries by warning and area and uses the entries current at fetch time. Marine codes exclude the whole group. Supplied polygons take precedence, followed by recognized explicit `EMMA_ID` codes and then aliases. A current land area that still cannot be resolved fails the feed. Moving it onto tiles is planned ([#147](https://github.com/Mihuy1/vindy-weather/issues/147)).
 
 ## Parts
 
@@ -69,7 +69,24 @@ A feed adapter with region codes sets `boundaries` to its dataset and puts `regi
 
 A `BoundariesUnavailableError` becomes the same 502 as a source that isn't responding, which the app shows as "Warnings unavailable".
 
-`metieRegionWarnings(dataset)` is the Met Éireann adapter in this form. The tests run it through the route with a saved feed and real Donegal coastline polygons. Production still registers `metieWarnings`.
+### Irish counties
+
+`metieWarnings` reads the `ie-counties` version from the manifest. The same [FIPS mapping](../packages/core/src/metie/counties.ts) supplies English names to the parser and identifies the GeoJSON features by `ENGLISH`. A mapping or geometry change requires a new dataset version. The cache key also includes the warning schema and binary format versions.
+
+To reproduce version 1 from the reviewed 2026-12-20 [source](sources.md), use the exact URL and verify the source digest in the manifest **before** packing. The live service can change. If it differs, use the reviewed bytes or review a new version following [Release a dataset](#release-a-dataset).
+
+```sh
+pin=packages/core/src/boundaries/manifest.json
+url=$(node -p "require('./$pin').datasets.find(d => d.id === 'ie-counties').sources[0].url")
+curl -fL "$url" -o /tmp/counties.geojson
+shasum -a 256 /tmp/counties.geojson
+pnpm --filter @vindy/core generate:ie-counties /tmp/counties.geojson 2026-12-20 1
+node packages/core/scripts/compare-ie-counties.ts /tmp/counties.geojson
+```
+
+The standalone comparison needs the pinned tar in the local archive cache. It verifies both hashes, then compares complete county sets from the runtime reader with a separate FIPS list and a vertical ray test on the source. Half-microdegree integer units represent all source vertices and midpoints exactly. At Ireland’s extent the cross products fit within the safe integer range. The run covers a 0.02° grid including tile seams, every ring vertex and edge midpoint, and samples approximately 1, 10, 25, 50 and 100 metres along both normals to every nonzero edge, including small islands. It reports missed and extra memberships separately and fails on either. Ordinary tests use small local fixtures.
+
+For a new release, check the tag first and pass the new retrieval date and unused version to the generator. Inspect geometry validity and any differences before approval. Include the credit, [licence](https://creativecommons.org/licenses/by/4.0/) and full disclaimer from [Sources](sources.md) in the release notes.
 
 ## Packaging
 
@@ -145,4 +162,4 @@ Measured on 2026-12-20 with Node 26 on a laptop, using all 26 counties from the 
 
 - 73 tiles and one index, 16.4 MB uncompressed. The largest tile is 472 KB.
 - A lookup in the largest tile took 1.15 ms (median) and 1.27 ms (95th percentile), including its checksum, with the file already in memory.
-- 40,000 points, three quarters of them near a boundary, gave the same counties as a separate even-odd check of the source. All 16,178 sampled boundary vertices matched their own county.
+- The standalone version 1 comparison found zero missed and zero extra memberships across 1,570,655 queries. It checked 75,551 grid points, 124,597 vertices, 124,597 midpoints and 1,245,910 offsets. Six zero-length edges retain their repeated vertices and have no normal to sample.

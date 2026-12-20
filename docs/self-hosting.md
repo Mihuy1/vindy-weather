@@ -16,7 +16,7 @@ docker compose up -d
 ```
 
 - `CONTACT` is **required**. MET Norway and NWS need a User-Agent header with the contact details of the operator of that instance, so use your own email address or a URL. The server refuses to start without it.
-- The build downloads the [boundary files](boundary-tiles.md#packaging) pinned in the version you're building, if there are any, and checks them. It stops if one is missing or damaged. The running container doesn't need GitHub.
+- The build downloads the [boundary files](boundary-tiles.md#packaging) pinned in the version you're building, including the Irish counties, and checks them. It stops if one is missing or damaged. The running container doesn't need GitHub.
 - Data (the cache, plus push subscriptions after v1) is stored in a single SQLite file in the mounted `./data` folder. Back it up by copying that file.
 
 To update, or to roll back to an earlier version, check out the version you want and rebuild:

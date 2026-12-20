@@ -44,25 +44,20 @@ const ENTITIES: Readonly<Record<string, string>> = {
   Uacute: "Ú",
 };
 
-export type MetieArea = (counties: IrishCounty[]) => Pick<SourceWarning, "polygons" | "regionCodes">;
-
-export const countyPolygons: MetieArea = (counties) => ({ polygons: counties.flatMap((county) => county.polygons) });
-export const countyCodes: MetieArea = (counties) => ({ regionCodes: counties.map((county) => county.code) });
-
 type Json = Record<string, unknown>;
 
-export function parseMetieWarnings(json: string, area: MetieArea = countyPolygons): SourceWarning[] {
+export function parseMetieWarnings(json: string): SourceWarning[] {
   const parsed: unknown = JSON.parse(json);
   if (!Array.isArray(parsed)) throw new Error("Met Éireann warnings response is not a list");
   const warnings: SourceWarning[] = [];
   for (const entry of parsed) {
-    const warning = readWarning(object(entry, "warning"), area);
+    const warning = readWarning(object(entry, "warning"));
     if (warning) warnings.push(warning);
   }
   return warnings;
 }
 
-function readWarning(warning: Json, area: MetieArea): SourceWarning | undefined {
+function readWarning(warning: Json): SourceWarning | undefined {
   if (text(warning.status, "status").toLowerCase() !== "warning") return undefined;
   const capId = optionalText(warning.capId);
   const type = optionalText(warning.type);
@@ -85,13 +80,10 @@ function readWarning(warning: Json, area: MetieArea): SourceWarning | undefined 
     onset: time(text(warning.onset, "onset"), "onset"),
     ...(ends === undefined ? {} : { ends: time(ends, "expiry") }),
     issued: time(issued, "issue time"),
-    area:
-      counties.length === irishCounties().size
-        ? NATIONWIDE
-        : counties.map((county) => county.name).join(", "),
+    area: counties.length === irishCounties.size ? NATIONWIDE : counties.map((county) => county.name).join(", "),
     description: plainText(text(warning.description, "description")),
     web: METIE_WARNINGS_WEB,
-    ...area(counties),
+    regionCodes: counties.map((county) => county.code),
   };
 }
 
@@ -102,14 +94,13 @@ function isNotWarning(type: string | undefined, capId: string | undefined): bool
 }
 
 function landCounties(regions: unknown[]): IrishCounty[] {
-  const counties = irishCounties();
   const seen = new Set<string>();
   const found: IrishCounty[] = [];
   for (const region of regions) {
     const code = text(region, "region code");
     if (seen.has(code)) continue;
     seen.add(code);
-    const county = counties.get(code);
+    const county = irishCounties.get(code);
     if (county) found.push(county);
     else if (!MARINE_CODE.test(code)) throw new Error(`Met Éireann warning has an unknown region: ${code}`);
   }

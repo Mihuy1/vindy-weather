@@ -192,9 +192,7 @@ describe("sources and attributions", () => {
     expect(within(itemByName("Open-Meteo")).getByText("Forecasts and place search · Aggregator")).toBeTruthy();
     expect(within(itemByName("Keskkonnaagentuur")).getByText("Official warnings · Estonia via MeteoAlarm")).toBeTruthy();
     expect(
-      within(itemByName("Tailte Éireann")).getByText(
-        "County boundaries for warnings in Ireland, simplified from the original",
-      ),
+      within(itemByName("Tailte Éireann")).getByText("County boundaries for warnings in Ireland"),
     ).toBeTruthy();
     expect(within(itemByName("Tailte Éireann")).getByText(/should be used for reference purposes only/)).toBeTruthy();
     expect(within(itemByName("LibreWXR")).getByText(/EUMETNET OPERA and NOAA MRMS/)).toBeTruthy();
@@ -222,9 +220,7 @@ describe("sources and attributions", () => {
     expect(within(metie).getByRole("link", { name: "CC BY 4.0" })).toBeTruthy();
     expect(within(metie).getByText("Forecast data has been modified from the original.")).toBeTruthy();
     expect(within(metie).getByText(/^Met Éireann does not accept any liability/)).toBeTruthy();
-    expect(
-      within(tailte).getByText("Irlannin kreivikuntien rajat varoituksiin, alkuperäisestä yksinkertaistettuina"),
-    ).toBeTruthy();
+    expect(within(tailte).getByText("Irlannin kreivikuntien rajat varoituksiin")).toBeTruthy();
     expect(within(tailte).getByText(/should be used for reference purposes only/)).toBeTruthy();
   });
 });
