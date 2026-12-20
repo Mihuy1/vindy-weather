@@ -229,6 +229,96 @@ describe("GET /api/warnings: MeteoAlarm", () => {
     expect(calls).toEqual(["https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-france"]);
   });
 
+  it("answers 502 for every place on the feed while a current land area can't be located, without caching it, and recovers once the feed is complete", async () => {
+    const MONTPELLIER = { country: "FR", lat: "43.61", lon: "3.88" };
+    const MONACO = { country: "MC", lat: "43.7384", lon: "7.4246" };
+    const complete = readFileSync(new URL("atom-france.xml", meteoalarmDir), "utf8");
+    let body = complete.replaceAll("FR813", "FR999");
+    const { fetch, calls } = upstream(() => new Response(body));
+    const app = createApp({ config, fetch, now: () => new Date("2026-12-16T14:20:00Z") });
+
+    const failed = await app.request(warningsPath(MONTPELLIER));
+    const alsoFailed = await app.request(warningsPath(MONACO));
+    body = complete;
+    const recovered = await app.request(warningsPath(MONTPELLIER));
+
+    expect(failed.status).toBe(502);
+    expect(await failed.json()).toEqual({ error: "Météo-France isn't responding", source: "meteoalarm-fr" } satisfies ErrorBody);
+    expect(alsoFailed.status).toBe(502);
+    expect(recovered.status).toBe(200);
+    expect(((await recovered.json()) as WarningsResponse).warnings.map((w) => w.area)).toContain("Hérault");
+    expect(calls).toHaveLength(3);
+  });
+
+  it.each([
+    ["NL007", 200],
+    ["NL999", 502],
+  ])("re-resolves an area backed by a polygon when it expires before the paired %s code", async (code, status) => {
+    const expiresAt = "2026-12-16T14:21:00.000Z";
+    const body = readFileSync(new URL("atom-netherlands.xml", meteoalarmDir), "utf8")
+      .replace(/<entry>[\s\S]*?<\/entry>/g, (entry) => {
+        if (!entry.includes("<cap:areaDesc>IJsselmeer<")) return entry;
+        return entry.includes("<cap:polygon>")
+          ? entry.replace(/<cap:expires>[^<]+/, `<cap:expires>${expiresAt}`)
+          : entry.replaceAll("NL810", code).replace(/<cap:expires>[^<]+/, "<cap:expires>2026-12-16T14:40:00Z");
+      });
+    const { now, advance } = clock(new Date("2026-12-16T14:20:00Z"));
+    const { fetch, calls } = upstream(() => new Response(body));
+    const app = createApp({ config, fetch, now });
+    const lake = warningsPath({ country: "NL", lat: "52.75", lon: "5.4" });
+    const groningen = warningsPath({ country: "NL", lat: "53.22", lon: "6.57" });
+
+    const first = await app.request(lake);
+    expect(first.status).toBe(200);
+    const initial = await first.json();
+    expect(initial).toMatchObject({
+      warnings: [{ area: "IJsselmeer", ends: expiresAt, web: expect.stringContaining("?polygon=") }],
+    });
+    advance(30_000);
+    expect((await app.request(lake)).status).toBe(200);
+    expect(calls).toHaveLength(1);
+
+    advance(90_000);
+    const second = await app.request(groningen);
+    expect(second.status).toBe(status);
+    if (status === 502) {
+      expect(await second.json()).toMatchObject({ source: "meteoalarm-nl" });
+    } else {
+      expect(await second.json()).toEqual({
+        source: "meteoalarm-nl",
+        fetchedAt: "2026-12-16T14:22:00.000Z",
+        warnings: [expect.objectContaining({
+          area: "IJsselmeer",
+          ends: "2026-12-16T14:40:00.000Z",
+          web: expect.stringContaining("?geocode="),
+        })],
+      });
+      const third = await app.request(lake);
+      expect(((await third.json()) as WarningsResponse).warnings).toEqual([]);
+    }
+    expect(calls).toHaveLength(2);
+    expect(initial).toMatchObject({ expiresAt });
+  });
+
+  it("drops a warning whose entries expire together without refreshing the feed early", async () => {
+    const { fetch, calls } = upstream(() => new Response(ESTONIA_FEED));
+    const { now, advance } = clock(new Date("2026-12-16T05:59:00Z"));
+    const app = createApp({ config, fetch, now });
+    const path = warningsPath({ country: "EE", lat: "58.9978", lon: "22.7492" });
+
+    const first = await app.request(path);
+    expect(await first.json()).toEqual({
+      source: "meteoalarm-ee",
+      fetchedAt: "2026-12-16T05:59:00.000Z",
+      warnings: [expect.objectContaining({ area: "Hiiu county", ends: "2026-12-16T06:00:00.000Z" })],
+    });
+
+    advance(120_000);
+    const second = await app.request(path);
+    expect(((await second.json()) as WarningsResponse).warnings).toEqual([]);
+    expect(calls).toHaveLength(1);
+  });
+
   it("gives a San Marino place the Italian service's Emilia-Romagna warnings", async () => {
     const body = readFileSync(new URL("atom-italy.xml", meteoalarmDir), "utf8");
     const recordedAt = new Date(

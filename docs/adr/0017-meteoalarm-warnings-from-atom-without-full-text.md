@@ -19,5 +19,5 @@ We read only the Atom feed, for every MeteoAlarm country including Estonia, and 
 - `Warning.description` becomes optional. The PRD's "in full, in the source's own words" has an exception for MeteoAlarm.
 - Estonia loses the description and instruction it showed from the JSON feed (the instruction was always a link to rescue.ee).
 - The level comes from the colour word MeteoAlarm puts in the entry title ("Yellow Wind Warning issued for …"), not from `cap:severity`: Israel's feed sends `Minor` on yellow warnings.
-- Region shapes are refreshed by hand with a generate script when MeteoAlarm publishes a new file (five versions from 2025-08 to 2026-11). An area whose code isn't in the bundled shapes is skipped and logged rather than shown to the whole country.
+- Region shapes are refreshed by hand with a generate script when MeteoAlarm publishes a new file (five versions from 2025-08 to 2026-11). An area whose code isn't in the bundled shapes was skipped and logged rather than shown to the whole country; [ADR 0020](0020-preserve-warning-area-boundaries.md) replaces that with a failed feed.
 - Liechtenstein, Monaco, San Marino and Vatican City get warnings from the Swiss, French and Italian feeds, the services that issue warnings for them.

@@ -341,6 +341,27 @@ describe("refreshing warnings", () => {
     expect(app.upstream.callsTo("fmi")).toHaveLength(1);
   });
 
+  it("refreshes on focus when a paired MeteoAlarm polygon expires", async () => {
+    const body = FIXTURES.meteoalarm.body.replace(/<entry>[\s\S]*?<\/entry>/g, (entry) =>
+      entry.includes("<cap:areaDesc>Hiiu county<") && entry.includes("9eb98927-167f-47d5-83b5-2b5680adfd6d,0,0,1")
+        ? entry
+          .replace("<cap:event>Glazed ice Level 1", "<cap:event>Glazed ice")
+          .replace(/<cap:expires>[^<]+/, "<cap:expires>2026-12-16T05:01:00Z") + entry
+        : entry,
+    );
+    const app = await openPlace(KARDLA, {
+      ...METEOALARM_KARDLA,
+      responses: { ...METEOALARM_KARDLA.responses, meteoalarm: { ...FIXTURES.meteoalarm, body } },
+    });
+    const section = await warningsSection();
+    await within(section).findByRole("button", { name: "Yellow warning: Glazed ice" });
+
+    app.clock.advance(2 * MINUTE_MS);
+    await bringToForeground();
+
+    await screen.findByRole("button", { name: "Yellow warning: Glazed ice Level 1" });
+    expect(app.upstream.callsTo("meteoalarm")).toHaveLength(2);
+  });
 });
 
 describe("warning sheet", () => {

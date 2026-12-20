@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SourceUnavailableError } from "../errors.ts";
 import type { Coordinates, FetchContext } from "../types.ts";
 import { warningsAt } from "../warnings.ts";
@@ -49,8 +49,19 @@ function edited(identifier: string, area: string, edit: (entry: string) => strin
   return body;
 }
 
+function entriesEdited(xml: string, edit: (entry: string) => string): string {
+  return xml.replace(/<entry>[\s\S]*?<\/entry>/g, edit);
+}
+
+function entriesReordered(xml: string, order: (entries: string[]) => string[]): string {
+  const entries = xml.match(/<entry>[\s\S]*?<\/entry>/g)!;
+  const start = xml.indexOf(entries[0]!);
+  const end = xml.lastIndexOf(entries.at(-1)!) + entries.at(-1)!.length;
+  return xml.slice(0, start) + order(entries).join("\n") + xml.slice(end);
+}
+
 async function warningsFor(body: string, coordinates: Coordinates, now = RECORDED_AT) {
-  const { warnings } = await estonia.fetchWarnings(feed(body).ctx);
+  const { warnings } = await estonia.fetchWarnings(feed(body, now).ctx);
   return warningsAt(warnings, coordinates, now).map((w) => [w.event, w.level, w.area]);
 }
 
@@ -61,7 +72,6 @@ describe("MeteoAlarm warnings for Estonia", () => {
     expect(new Set(warnings.map((w) => w.area))).toEqual(
       new Set([
         "Harju county",
-        "Hiiu county",
         "Ida-Viru county",
         "Järva county",
         "Jõgeva county",
@@ -70,18 +80,15 @@ describe("MeteoAlarm warnings for Estonia", () => {
         "Põlva county",
         "Pärnu county",
         "Rapla county",
-        "Saare county",
         "Tartu county",
         "Valga county",
         "Viljandi county",
         "Võru county",
       ]),
     );
-    expect(warnings.filter((w) => w.area === "Harju county").map((w) => w.event)).toEqual([
-      "Fog Level 1",
-      "Glazed ice Level 1",
-    ]);
-    expect(warnings.find((w) => w.id === HIIU_ICE && w.area === "Hiiu county")).toEqual({
+    expect(warnings.filter((w) => w.area === "Harju county").map((w) => w.event)).toEqual(["Fog Level 1"]);
+    const early = await estonia.fetchWarnings(feed(FEED, new Date("2026-12-16T05:00:00Z")).ctx);
+    expect(early.warnings.find((w) => w.id === HIIU_ICE && w.area === "Hiiu county")).toEqual({
       id: HIIU_ICE,
       event: "Glazed ice Level 1",
       level: "yellow",
@@ -154,8 +161,10 @@ describe("MeteoAlarm warnings for Israel", () => {
     const { warnings } = await israel.fetchWarnings(feed(ISRAEL_FEED, ISRAEL_RECORDED_AT).ctx);
 
     expect(warnings.some((w) => w.area.startsWith("Sea - "))).toBe(false);
-    expect(warnings.some((w) => w.area === "Gush Dan")).toBe(true);
-    expect(warningsAt(warnings, TEL_AVIV, new Date("2026-12-16T10:00:00Z")).map((w) => [w.event, w.level, w.area])).toEqual([
+    expect(warnings.filter((w) => w.area === "Gush Dan").map((w) => w.event)).toEqual(["RAIN-FLOOD"]);
+    const morning = new Date("2026-12-16T10:00:00Z");
+    const earlier = await israel.fetchWarnings(feed(ISRAEL_FEED, morning).ctx);
+    expect(warningsAt(earlier.warnings, TEL_AVIV, morning).map((w) => [w.event, w.level, w.area])).toEqual([
       ["RAIN-FLOOD", "yellow", "Gush Dan"],
       ["THUNDERSTORM", "yellow", "Gush Dan"],
     ]);
@@ -163,6 +172,18 @@ describe("MeteoAlarm warnings for Israel", () => {
       ["RAIN-FLOOD", "yellow", "Gush Dan"],
     ]);
     expect(warningsAt(warnings, TEL_AVIV, new Date("2026-12-16T15:00:00Z"))).toEqual([]);
+  });
+
+  it("drops a code-only sea area named by the Israeli land rule", async () => {
+    const body = entriesEdited(ISRAEL_FEED, (entry) =>
+      entry.includes("<cap:areaDesc>Sea - Center<")
+        ? entry.replace(/<cap:polygon>[^<]+<\/cap:polygon>/g, "<cap:geocode><valueName>EMMA_ID</valueName><value>IL999</value></cap:geocode>")
+        : entry,
+    );
+    const morning = new Date("2026-12-16T10:00:00Z");
+    const { warnings } = await israel.fetchWarnings(feed(body, morning).ctx);
+    expect(warnings.some((w) => w.area.startsWith("Sea - "))).toBe(false);
+    expect(warningsAt(warnings, TEL_AVIV, morning).map((w) => w.event)).toContain("RAIN-FLOOD");
   });
 });
 
@@ -178,17 +199,109 @@ describe("MeteoAlarm warning regions", () => {
     expect(areas({ lat: 43.72, lon: 4.173 })).toEqual(["Gard"]);
   });
 
-  it("skips an unknown region without losing the other areas", async () => {
-    const { warnings } = await france.fetchWarnings(feed(frenchFeed.replaceAll("FR813", "FR999")).ctx);
-    expect(warnings.map((w) => w.area)).not.toContain("Hérault");
-    expect(warnings.map((w) => w.area)).toContain("Gard");
+  const lunel: Coordinates = { lat: 43.677, lon: 4.135 };
+  const thunderstorms = (warnings: Awaited<ReturnType<typeof france.fetchWarnings>>["warnings"]) =>
+    warningsAt(warnings, lunel, RECORDED_AT).filter((w) => w.event === "Moderate thunderstorm warning").map((w) => w.area);
+
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("fails the whole feed and logs the code when a current land area has no known region, rather than skipping it", async () => {
+    const body = frenchFeed.replaceAll("FR813", "FR999");
+
+    await expect(france.fetchWarnings(feed(body).ctx)).rejects.toThrow(SourceUnavailableError);
+    expect(console.warn).toHaveBeenCalledWith(expect.any(String), [
+      expect.objectContaining({ area: "Hérault", geocodes: [{ name: "NUTS3", value: "FR999" }] }),
+    ]);
+  });
+
+  it.each([
+    ["has ended", "2026-12-15T23:00:00", (entry: string) => entry],
+    [
+      "is cancelled",
+      "2026-12-17T23:00:00",
+      (entry: string) => entry.replace("<cap:message_type>Alert</cap:message_type>", "<cap:message_type>Cancel</cap:message_type>"),
+    ],
+  ])("doesn't fail the feed for an unknown region in an entry that %s, using the clock it is given", async (_case, expires, edit) => {
+    const body = entriesEdited(frenchFeed, (entry) => {
+      if (!entry.includes(`<cap:expires>${expires}+00:00`) || !entry.includes("<cap:areaDesc>Haute-Savoie<")) return entry;
+      return edit(entry.replace("FR718", "FR999"));
+    });
+
+    const { warnings } = await france.fetchWarnings(feed(body).ctx);
+    expect(warnings.some((w) => w.area === "Haute-Savoie")).toBe(true);
+    expect(warnings.some((w) => w.event === "Moderate thunderstorm warning")).toBe(true);
+    if (expires === "2026-12-15T23:00:00") {
+      await expect(france.fetchWarnings(feed(body, new Date("2026-12-15T12:00:00Z")).ctx)).rejects.toThrow(
+        SourceUnavailableError,
+      );
+    }
+  });
+
+  it.each([
+    [
+      "the entry's alias when its EMMA_ID is unknown",
+      (entry: string) =>
+        entry.replace("<cap:geocode>", "<cap:geocode><valueName>EMMA_ID</valueName><value>FR999</value></cap:geocode><cap:geocode>"),
+    ],
+    [
+      "another current entry for the same warning and area",
+      (entry: string) => entry.replace("FR813", "FR999").replace("EMMA_ID:FR020", "EMMA_ID:FR999") + entry,
+    ],
+    [
+      "another current entry when the unknown code has expired",
+      (entry: string) => entry
+          .replace("FR813", "FR999")
+          .replace("EMMA_ID:FR020", "EMMA_ID:FR999")
+          .replace(/<cap:expires>[^<]+/, "<cap:expires>2026-12-16T14:00:00Z") + entry,
+    ],
+  ])("recovers an area from %s", async (_case, edit) => {
+    const body = entriesEdited(frenchFeed, (entry) =>
+      entry.includes("<cap:areaDesc>Hérault</cap:areaDesc>") && entry.includes("757023") ? edit(entry) : entry,
+    );
+
+    const { warnings } = await france.fetchWarnings(feed(body).ctx);
+    expect(thunderstorms(warnings)).toEqual(["Hérault"]);
+    expect(warnings.find((w) => w.area === "Hérault" && w.event === "Moderate thunderstorm warning")?.web)
+      .toBe("https://meteoalarm.org?geocode=EMMA_ID:FR020");
+  });
+
+  it("prefers an explicit known EMMA_ID over an earlier alias for a different area", async () => {
+    const body = entriesEdited(frenchFeed, (entry) =>
+      entry.includes("<cap:areaDesc>Hérault</cap:areaDesc>") && entry.includes("757023")
+        ? entry.replace("FR813", "FR812").replace("</cap:geocode>", "</cap:geocode><cap:geocode><valueName>EMMA_ID</valueName><value>FR020</value></cap:geocode>")
+        : entry,
+    );
+
+    const { warnings } = await france.fetchWarnings(feed(body).ctx);
+    expect(thunderstorms(warnings)).toEqual(["Hérault"]);
+  });
+
+  it("reports only the current unknown code when its paired known code has expired", async () => {
+    const body = entriesEdited(frenchFeed, (entry) =>
+      entry.includes("<cap:areaDesc>Hérault</cap:areaDesc>") && entry.includes("757023")
+        ? entry.replace(/<cap:expires>[^<]+/, "<cap:expires>2026-12-16T14:00:00Z") + entry.replace("FR813", "FR999")
+        : entry,
+    );
+
+    for (const xml of [body, entriesReordered(body, (entries) => entries.reverse())]) {
+      await expect(france.fetchWarnings(feed(xml).ctx)).rejects.toThrow(SourceUnavailableError);
+      expect(console.warn).toHaveBeenLastCalledWith(expect.any(String), [
+        { area: "Hérault", geocodes: [{ name: "NUTS3", value: "FR999" }] },
+      ]);
+    }
   });
 
   it("gives a place in Bludenz its warning despite the Austrian district's AT8 code", async () => {
     const austria = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-at")!;
     const body = readFileSync(new URL("atom-austria.xml", dir), "utf8").replace("AT612", "AT801").replaceAll("Liezen", "Bludenz");
-    const { warnings } = await austria.fetchWarnings(feed(body).ctx);
     const during = new Date("2026-12-14T12:00:00Z");
+    const { warnings } = await austria.fetchWarnings(feed(body, during).ctx);
     expect(warningsAt(warnings, { lat: 47.154, lon: 9.82 }, during)).toMatchObject([
       { event: "Snow-Icewarning", level: "yellow", area: "Bludenz" },
     ]);
@@ -197,18 +310,78 @@ describe("MeteoAlarm warning regions", () => {
   it("gives a Graz-Umgebung warning to Seiersberg but not to central Graz, which the district surrounds", async () => {
     const austria = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-at")!;
     const body = readFileSync(new URL("atom-austria.xml", dir), "utf8").replace("AT612", "AT606").replaceAll("Liezen", "Graz-Umgebung");
-    const { warnings } = await austria.fetchWarnings(feed(body).ctx);
     const during = new Date("2026-12-14T12:00:00Z");
+    const { warnings } = await austria.fetchWarnings(feed(body, during).ctx);
     expect(warningsAt(warnings, { lat: 47.0, lon: 15.41 }, during)).toMatchObject([{ area: "Graz-Umgebung" }]);
     expect(warningsAt(warnings, { lat: 47.07, lon: 15.44 }, during)).toEqual([]);
   });
 
-  it("keeps the Dutch polygon once for land and drops both entries for sea", async () => {
+  describe("when an area comes both as a code and as a polygon", () => {
     const netherlands = METEOALARM_WARNINGS.find((adapter) => adapter.id === "meteoalarm-nl")!;
     const saved = readFileSync(new URL("atom-netherlands.xml", dir), "utf8");
-    expect((await netherlands.fetchWarnings(feed(saved).ctx)).warnings.map((w) => w.area)).not.toContain("IJsselmeer");
-    const { warnings } = await netherlands.fetchWarnings(feed(saved.replaceAll("NL810", "NL007")).ctx);
-    expect(warnings).toMatchObject([{ area: "IJsselmeer", web: expect.stringContaining("?polygon=") }]);
-    expect(warnings[0]!.polygons).toHaveLength(1);
+    const polygonsFirst = (xml: string) =>
+      entriesReordered(xml, (entries) => [...entries.filter((e) => e.includes("<cap:polygon")), ...entries.filter((e) => !e.includes("<cap:polygon"))]);
+    const IJSSELMEER: Coordinates = { lat: 52.75, lon: 5.4 };
+    const GRONINGEN: Coordinates = { lat: 53.22, lon: 6.57 };
+    const areasAt = async (body: string, place: Coordinates) =>
+      warningsAt((await netherlands.fetchWarnings(feed(body).ctx)).warnings, place, RECORDED_AT).map((w) => w.area);
+
+    it("uses the supplied polygon, whatever the order of the entries and even when the code is unknown or names another region", async () => {
+      const land = saved.replaceAll("NL810", "NL007");
+      for (const body of [land, polygonsFirst(land), land.replaceAll("NL007", "NL999"), polygonsFirst(land.replaceAll("NL007", "NL999"))]) {
+        expect(await areasAt(body, IJSSELMEER)).toEqual(["IJsselmeer"]);
+        expect(await areasAt(body, GRONINGEN)).toEqual([]);
+      }
+      const { warnings } = await netherlands.fetchWarnings(feed(land).ctx);
+      expect(warnings).toMatchObject([{ area: "IJsselmeer", web: expect.stringContaining("?polygon=") }]);
+      expect(warnings[0]!.polygons).toHaveLength(1);
+    });
+
+    it("excludes marine pairs in either order and ignores Test and Cancel codes", async () => {
+      for (const body of [saved, polygonsFirst(saved), entriesEdited(saved, (e) => (e.includes("<cap:polygon") ? "" : e))]) {
+        const { warnings } = await netherlands.fetchWarnings(feed(body).ctx);
+        expect(warnings).toEqual([]);
+      }
+
+      const ignorePairedCode = (entry: string) => entry.includes("<value>NL810</value>");
+      const test = entriesEdited(saved, (entry) =>
+        ignorePairedCode(entry) ? entry.replace("<cap:status>Actual", "<cap:status>Test") : entry,
+      );
+      const cancel = entriesEdited(saved, (entry) =>
+        ignorePairedCode(entry) ? entry.replace("<cap:message_type>Update", "<cap:message_type>Cancel") : entry,
+      );
+      for (const body of [test, cancel]) {
+        expect(await areasAt(body, IJSSELMEER)).toEqual(["IJsselmeer"]);
+      }
+    });
+
+    it.each(["expired paired entry", "same entry"])("drops a live polygon with a sea code in the %s", async (location) => {
+      const body = entriesEdited(saved, (entry) => {
+        if (!entry.includes("<cap:areaDesc>IJsselmeer<")) return entry;
+        if (entry.includes("<cap:polygon>")) {
+          return location === "same entry"
+            ? entry.replace("<cap:polygon>", [
+                "<cap:geocode><valueName>EMMA_ID</valueName><value>NL007</value></cap:geocode>",
+                "<cap:geocode><valueName>EMMA_ID</valueName><value>NL810</value></cap:geocode>",
+                "<cap:polygon>",
+              ].join(""))
+            : entry;
+        }
+        return location === "same entry"
+          ? ""
+          : entry.replace(/<cap:expires>[^<]+/, "<cap:expires>2026-12-16T14:00:00Z");
+      });
+
+      expect(await areasAt(body, IJSSELMEER)).toEqual([]);
+    });
+
+    it("gives each area of one feed the format it supplies", async () => {
+      const mixed = entriesEdited(saved.replaceAll("NL810", "NL999").replaceAll("NL811", "NL008"), (entry) =>
+        entry.includes("<cap:polygon") && entry.includes("<cap:areaDesc>Marken<") ? "" : entry,
+      );
+      const FLEVOLAND: Coordinates = { lat: 52.55, lon: 5.6 };
+      expect(await areasAt(mixed, IJSSELMEER)).toEqual(["IJsselmeer"]);
+      expect(await areasAt(mixed, FLEVOLAND)).toEqual(["Marken"]);
+    });
   });
 });

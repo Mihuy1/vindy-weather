@@ -1,9 +1,11 @@
 import { regionPolygons } from "./region-polygons.ts";
 import { SourceUnavailableError } from "../errors.ts";
-import type { FeedWarningsAdapter, FetchContext, SourceWarning, SourceWarnings, WarningsSourceId } from "../types.ts";
+import type { FeedWarningsAdapter, FetchContext, SourceWarnings, WarningsSourceId } from "../types.ts";
 import { warningsExpiry } from "../warnings.ts";
 import { METEOALARM_COUNTRIES, meteoalarmWarningsSource, type MeteoalarmCountry } from "./countries.ts";
-import { parseMeteoalarmWarnings } from "./warnings-parse.ts";
+import { parseMeteoalarmWarnings, UnresolvedMeteoalarmAreasError } from "./warnings-parse.ts";
+
+declare const console: { warn(message: string, detail: unknown): void };
 
 const TIMEOUT_MS = 10_000;
 
@@ -33,17 +35,21 @@ async function fetchMeteoalarmWarnings(
     throw new SourceUnavailableError(source, `MeteoAlarm answered with HTTP ${status}`);
   }
 
-  let warnings: SourceWarning[];
+  let parsed: ReturnType<typeof parseMeteoalarmWarnings>;
   try {
-    warnings = parseMeteoalarmWarnings(body, { isLand, regionPolygons });
+    parsed = parseMeteoalarmWarnings(body, { now: fetchedAt, isLand, regionPolygons });
   } catch (cause) {
+    if (cause instanceof UnresolvedMeteoalarmAreasError) {
+      console.warn("Unknown MeteoAlarm land regions", cause.areas);
+      throw new SourceUnavailableError(source, "MeteoAlarm's warnings include an area Vindy can't locate", { cause });
+    }
     throw new SourceUnavailableError(source, "MeteoAlarm's warnings couldn't be parsed", { cause });
   }
   return {
     source,
-    warnings,
+    warnings: parsed.warnings,
     fetchedAt: fetchedAt.toISOString(),
-    expiresAt: warningsExpiry(fetchedAt).toISOString(),
+    expiresAt: warningsExpiry(fetchedAt, parsed.resolutionExpiresAt).toISOString(),
   };
 }
 
