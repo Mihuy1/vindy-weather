@@ -387,7 +387,7 @@ Layout and behaviour follow [mockups/app.html](mockups/app.html) (its icons are 
 - **Main: the self-hosted deployment.** `docker compose up` runs one container, with a mounted folder holding the SQLite file. It restarts automatically. The app serves plain HTTP inside the container. HTTPS and how it's reached from outside are up to the operator, see [self-hosting.md](self-hosting.md). This instance's operator (the author) uses private Tailscale (`tailscale serve`).
 - **Alternative: the Cloudflare deployment** (Workers free plan), a single Worker serving both the website and the API at `*.workers.dev`. CI builds it, but nothing deploys there unless the operator chooses to.
 - **Boundary files** are packaged into both deployments by the same script, see [boundary-tiles.md](boundary-tiles.md#packaging).
-- **CI:** GitHub Actions runs the tests on every push and builds both deployments. The repo is private for now, and the free plan includes 2,000 Actions minutes a month for private repos, so it stays $0. The repo goes public along with the app.
+- **CI:** GitHub Actions runs the tests on every push. The Boundary packaging workflow checks both deployment builds when relevant files change. This repository is public so clean builds can download pinned GitHub Release assets without credentials.
 
 ## Testing
 
