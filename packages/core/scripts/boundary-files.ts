@@ -99,6 +99,10 @@ export function generateBoundaryFiles({
   regions: RegionBoundary[];
   tilesPerDegree?: number;
 }): Map<string, Uint8Array> {
+  if (!Number.isInteger(tilesPerDegree) || tilesPerDegree < 1 || tilesPerDegree > 255) {
+    throw new RangeError("tilesPerDegree must be an integer from 1 to 255");
+  }
+
   const codes = new Set<string>();
   const tiles = new Map<string, Uint8Array[]>();
   for (const { code, components } of regions) {

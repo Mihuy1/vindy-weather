@@ -114,6 +114,7 @@ export function readIndex(bytes: Uint8Array, dataset: BoundaryDataset): Boundary
   if (new Reader(bytes.subarray(body.length)).u32() !== crc32(body)) throw new Error("Boundary index is corrupt");
 
   const tilesPerDegree = reader.u8();
+  if (tilesPerDegree === 0) throw new Error("Boundary index records zero tiles per degree");
   const codes = new Set<string>();
   for (let remaining = reader.u32(); remaining > 0; remaining -= 1) codes.add(reader.text());
   const tiles = new Map<string, IndexedTile>();

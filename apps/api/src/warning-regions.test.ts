@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { metieRegionWarnings, metieWarnings, type FeedWarningsAdapter, type SourceWarning } from "@vindy/core";
 import { generateBoundaryFiles, type RegionBoundary } from "../../../packages/core/scripts/boundary-files.ts";
+import { crc32 } from "../../../packages/core/src/boundaries/format.ts";
 import { createApp, type ErrorBody, type WarningsResponse } from "./app.ts";
 import { createMemoryCache } from "./cache.ts";
 
@@ -161,6 +162,14 @@ describe("GET /api/warnings: region codes matched with boundary tiles", () => {
     expect(await setup().events({ country: "IE", lat, lon })).toHaveLength(2);
   });
 
+  it("includes the northernmost point of a Donegal island when its coastline touches a tile edge", async () => {
+    const files = generateBoundaryFiles({ dataset: DATASET, regions: [DONEGAL], tilesPerDegree: 100 });
+    expect(await setup({ files }).events({ country: "IE", lat: "55.37", lon: "-7.281849" })).toEqual([
+      "Wind warning for Donegal",
+      "Snow-Ice warning for Donegal",
+    ]);
+  });
+
   it("leaves out a place inside a hole of the county, and keeps the land around it", async () => {
     const square = (west: number, south: number, size: number): [number, number][] => [
       [west, south],
@@ -209,6 +218,10 @@ describe("GET /api/warnings: region codes matched with boundary tiles", () => {
   });
 });
 
+it.each([1.5, 256])("rejects %s tiles per degree before generating files that would miss Donegal", (tilesPerDegree) => {
+  expect(() => generateBoundaryFiles({ dataset: DATASET, regions: [DONEGAL], tilesPerDegree })).toThrow(RangeError);
+});
+
 describe("GET /api/warnings: unusable boundary files", () => {
   const isIndex = (path: string) => path.endsWith("/index.bin");
   const isTile = (path: string) => !isIndex(path);
@@ -221,9 +234,19 @@ describe("GET /api/warnings: unusable boundary files", () => {
     return copy;
   }
 
+  function zeroTilesPerDegree(bytes: Uint8Array) {
+    const copy = bytes.slice();
+    const tilesPerDegreeOffset = 8 + DATASET.id.length + DATASET.version.length;
+    const checksumOffset = copy.length - 4;
+    copy[tilesPerDegreeOffset] = 0;
+    new DataView(copy.buffer).setUint32(checksumOffset, crc32(copy.subarray(0, checksumOffset)), true);
+    return copy;
+  }
+
   it.each<[string, (path: string) => boolean, (bytes: Uint8Array) => Uint8Array | undefined]>([
     ["the index is missing", isIndex, () => undefined],
     ["the index is corrupt", isIndex, flipLastBit],
+    ["the index records zero tiles per degree", isIndex, zeroTilesPerDegree],
     ["the index is from another version", isIndex, () => otherIndex],
     ["the required tile is missing", isTile, () => undefined],
     ["the required tile is corrupt", isTile, flipLastBit],

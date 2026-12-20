@@ -17,7 +17,7 @@ A dataset is `{ id, version }`. Its files are `{id}/{version}/index.bin` and `{i
 
 ## Tiles
 
-- Tiles are 0.5° squares (`tilesPerDegree: 2`). The index records the tile size, so it can change without changing the lookup.
+- Tiles are 0.5° squares by default (`tilesPerDegree: 2`). The generator accepts integer values from 1 to 255 and records the value in the index.
 - A coordinate's cell is `floor(degrees × tilesPerDegree)`, for negative coordinates too: −8.46° is in cell −17. A tile owns its south and west edges. A point on a shared edge is looked up in the tile to its north or east.
 - A polygon component is an outer ring with its holes. The whole component goes in every tile its bounding box touches, edges included, so any one tile is enough to decide whether the component contains a point.
 - Coordinates are stored as the 64-bit numbers read from the source. Nothing is rounded, simplified, repaired or left out. The generator stops on a ring that isn't closed, a position outside the world, a region without components, or a repeated code. It doesn't detect self-intersections.
@@ -29,7 +29,7 @@ Numbers are little-endian. `text` is a one-byte length followed by printable ASC
 | File | Contents, in order |
 | --- | --- |
 | Both | `VNDB`, format version `u8`, kind `u8` (0 index, 1 tile), dataset id `text`, dataset version `text` |
-| Index | tiles per degree `u8`; code count `u32` and each code `text`; tile count `u32` and each tile's name `text`, byte length `u32` and CRC-32 `u32`; CRC-32 of everything before it `u32` |
+| Index | tiles per degree `u8` (1–255); code count `u32` and each code `text`; tile count `u32` and each tile's name `text`, byte length `u32` and CRC-32 `u32`; CRC-32 of everything before it `u32` |
 | Tile | tile name `text`; component count `u32`; then each component |
 | Component | region code `text`; south, north, west, east `f64`; geometry byte length `u32`; ring count `u32`; each ring's point count `u32` and its points as longitude, latitude `f64` |
 
@@ -61,7 +61,7 @@ A feed adapter with region codes sets `boundaries` to its dataset and puts `regi
 
 A `BoundariesUnavailableError` becomes the same 502 as a source that isn't responding, which the app shows as "Warnings unavailable".
 
-`metieRegionWarnings(dataset)` is the Met Éireann adapter in this form. The tests run it through the route with a saved feed and three real Donegal islands. Production still registers `metieWarnings`.
+`metieRegionWarnings(dataset)` is the Met Éireann adapter in this form. The tests run it through the route with a saved feed and real Donegal coastline polygons. Production still registers `metieWarnings`.
 
 ## Reuse for Spain's municipality forecasts
 
