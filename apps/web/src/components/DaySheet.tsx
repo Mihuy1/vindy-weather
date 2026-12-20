@@ -1,10 +1,9 @@
-import { describeDayForecast, type DailyPoint, type ForecastInterval, type IntervalDurationHours } from "@vindy/core";
+import { describeDayForecast, type DailyPoint, type ForecastInterval } from "@vindy/core";
 import {
   useCallback,
   useId,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
@@ -17,7 +16,7 @@ import { useLargerScreen } from "../viewport.ts";
 import { ConditionIcon } from "./ConditionIcon.tsx";
 import { DayHighlights } from "./DayHighlights.tsx";
 import { DayIntervalsChart } from "./DayIntervalsChart.tsx";
-import { WindArrow } from "./WindArrow.tsx";
+import { DayIntervalsCompact } from "./DayIntervalsCompact.tsx";
 
 export interface DaySheetProps {
   days: readonly DailyPoint[];
@@ -30,7 +29,6 @@ export interface DaySheetProps {
   onClose: () => void;
 }
 
-const MIN_INTERVAL_COLUMNS = 8;
 const MIN_CHART_INTERVALS = 3;
 const ENTER_FALLBACK_MS = 300;
 const EXIT_FALLBACK_MS = 220;
@@ -40,126 +38,8 @@ const DRAG_FLICK_VELOCITY = 0.4;
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]):not([tabindex="-1"]), [href]:not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
 
-interface IntervalRun {
-  durationHours: IntervalDurationHours;
-  intervals: ForecastInterval[];
-}
-
-function groupIntervalRuns(intervals: readonly ForecastInterval[]): IntervalRun[] {
-  const runs: IntervalRun[] = [];
-  for (const interval of intervals) {
-    const last = runs.at(-1);
-    if (last && last.durationHours === interval.durationHours) {
-      last.intervals.push(interval);
-    } else {
-      runs.push({ durationHours: interval.durationHours, intervals: [interval] });
-    }
-  }
-  return runs;
-}
-
 function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function DayIntervals({ intervals, timeZone }: { intervals: readonly ForecastInterval[]; timeZone: string }) {
-  const { t } = useTranslation();
-  const format = useFormatter();
-
-  if (intervals.length === 0) return null;
-
-  const precipitations = intervals.map((interval) =>
-    format.precipitation({
-      amount: interval.precipitation,
-      min: interval.precipitationMin,
-      max: interval.precipitationMax,
-      chance: interval.precipitationChance,
-      condition: interval.condition,
-    }),
-  );
-  const hasChanceLine = precipitations.some((item) => item?.chance !== undefined);
-  const hasAmountLine = precipitations.some((item) => item?.amountCompact !== undefined);
-  const precipitationHeading = hasAmountLine
-    ? t("precipitation.headingWithUnit", { unit: format.precipitationUnit() })
-    : hasChanceLine
-      ? t("precipitation.heading")
-      : undefined;
-
-  const runs = groupIntervalRuns(intervals);
-  let offset = 0;
-
-  return (
-    <>
-      {runs.map((run, runIndex) => {
-        const startOffset = offset;
-        offset += run.intervals.length;
-        const lengthLabel =
-          run.durationHours === 1
-            ? t("daily.intervalHourly")
-            : t("daily.intervalEveryHours", { hours: run.durationHours });
-        const cols = String(Math.max(run.intervals.length, MIN_INTERVAL_COLUMNS));
-
-        return (
-          <div key={`${run.durationHours}-${run.intervals[0]!.time}`} className="daily-expand-group">
-            <div className="daily-expand-head">
-              <span className="daily-expand-length">{lengthLabel}</span>
-              {runIndex === 0 && precipitationHeading && (
-                <span className="card-heading-aside">{precipitationHeading}</span>
-              )}
-            </div>
-            <ol className="daily-intervals" style={{ "--interval-cols": cols } as CSSProperties}>
-              {run.intervals.map((interval, index) => {
-                const precip = precipitations[startOffset + index];
-                const precipLabel = precip
-                  ? [precip.chance && t("precipitation.chance", { chance: precip.chance }), precip.amountSpoken]
-                      .filter(Boolean)
-                      .join(", ")
-                  : undefined;
-                const hasWind = interval.windSpeed !== undefined || interval.windDirection !== undefined;
-
-                return (
-                  <li key={interval.time} className="daily-interval">
-                    <time className="daily-interval-time" dateTime={interval.time}>
-                      {format.hour(interval.time, timeZone)}
-                    </time>
-                    <ConditionIcon condition={interval.condition} isDaylight={interval.isDaylight} size={36} />
-                    {interval.temperature !== undefined && (
-                      <span className="daily-interval-temp">{format.degrees(interval.temperature)}</span>
-                    )}
-                    {hasChanceLine && (
-                      <span
-                        className={precip?.chanceIsHigh ? "daily-interval-chance high" : "daily-interval-chance"}
-                        aria-hidden="true"
-                      >
-                        {precip?.chance}
-                      </span>
-                    )}
-                    {hasAmountLine && (
-                      <span className="daily-interval-precip" aria-hidden="true">
-                        {precip?.amountCompact}
-                      </span>
-                    )}
-                    {precipLabel && <span className="daily-interval-precip-label visually-hidden">{precipLabel}</span>}
-                    {hasWind && (
-                      <span className="daily-interval-wind">
-                        {interval.windDirection !== undefined && <WindArrow degrees={interval.windDirection} size={10} />}
-                        {interval.windSpeed !== undefined && (
-                          <>
-                            <span aria-hidden="true">{format.windSpeedValue(interval.windSpeed)}</span>
-                            <span className="visually-hidden">{format.windSpeed(interval.windSpeed)}</span>
-                          </>
-                        )}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        );
-      })}
-    </>
-  );
 }
 
 export function DaySheet({
@@ -434,6 +314,8 @@ export function DaySheet({
           { omitTemperature: true },
         )
       : undefined;
+  const showsChart = selectedIntervals.length >= MIN_CHART_INTERVALS;
+  const fillsSummarySpace = renderSummary !== undefined && !summaryText && !showsChart;
 
   return (
     <dialog
@@ -532,13 +414,18 @@ export function DaySheet({
               </button>
             </div>
           </div>
-          {renderSummary && (
+          {renderSummary && !fillsSummarySpace && (
             <p className="day-sheet-summary" aria-hidden={!summaryText || undefined}>
               {summaryText ?? ""}
             </p>
           )}
-          <div id={panelId} role="tabpanel" aria-labelledby={selectedTabId} className="day-sheet-intervals">
-            {selectedIntervals.length >= MIN_CHART_INTERVALS ? (
+          <div
+            id={panelId}
+            role="tabpanel"
+            aria-labelledby={selectedTabId}
+            className={fillsSummarySpace ? "day-sheet-intervals fills-summary" : "day-sheet-intervals"}
+          >
+            {showsChart ? (
               <DayIntervalsChart
                 key={selectedDay.date}
                 intervals={selectedIntervals}
@@ -550,7 +437,11 @@ export function DaySheet({
                 largerScreen={largerScreen}
               />
             ) : (
-              <DayIntervals intervals={selectedIntervals} timeZone={timeZone} />
+              <DayIntervalsCompact
+                intervals={selectedIntervals}
+                timeZone={timeZone}
+                largerScreen={largerScreen}
+              />
             )}
           </div>
           <DayHighlights intervals={selectedIntervals} />

@@ -304,7 +304,7 @@ describe("day sheet", () => {
     expect(hourLabels()).toEqual(["12 AM", "4 AM", "8 AM", "12 PM", "4 PM", "8 PM", "12 AM"]);
   });
 
-  it("renders interactive charts for 1h, mixed and 6h days and falls back to compact rows for 12h-only days", async () => {
+  it("renders interactive charts for 1h, mixed and 6h days and shows both intervals of a 12h-only day without a chart", async () => {
     const { app, daily } = await openPlace([STOCKHOLM_SMHI], {
       viewportWidth: LARGER,
       language: "en-GB",
@@ -343,12 +343,27 @@ describe("day sheet", () => {
     expect(within(panel).getAllByRole("listitem")).toHaveLength(2);
   });
 
-  it("drops elapsed forecast intervals for today when showing a cached forecast offline, leaving future days unchanged", async () => {
+  it("drops elapsed forecast intervals for today when showing a cached forecast offline, leaving future days unchanged and showing Today's last two hours in full", async () => {
+    let fmi = withFmiHour(FIXTURES.fmi, "2026-11-24T20:00:00Z", {
+      SmartSymbol: 1,
+      Temperature: 3.2,
+      Precipitation1h: 0,
+      PoP: 20,
+      WindSpeedMS: 4,
+    });
+    fmi = withFmiHour(fmi, "2026-11-24T21:00:00Z", {
+      SmartSymbol: 7,
+      Temperature: 1.1,
+      Precipitation1h: 0.6,
+      PoP: 70,
+      WindSpeedMS: 6,
+    });
     const first = await openPlace([HELSINKI], {
       viewportWidth: PHONE_VIEWPORT.width,
       now: "2026-11-24T04:30:00Z",
       language: "en-FI",
       timeZone: "Europe/Helsinki",
+      responses: { fmi },
     });
     const persisted = await first.app.stored(QUERY_CACHE_KEY);
     first.app.unmount();
@@ -383,6 +398,20 @@ describe("day sheet", () => {
     expect(tomorrowPanel.querySelector(".day-chart-readout-time")?.textContent).toBe("0.00");
     await later.app.user.keyboard("{End}");
     expect(tomorrowPanel.querySelector(".day-chart-readout-time")?.textContent).toBe("23.00");
+
+    later.app.clock.set("2026-11-24T20:10:00Z");
+    fireEvent(window, new Event("focus"));
+    await later.app.user.click(within(switcher).getByRole("tab", { name: /^Today/ }));
+    const latePanel = within(dialog).getByRole("tabpanel");
+    expect(within(latePanel).queryByRole("slider")).toBeNull();
+    const hours = within(latePanel).getAllByRole("listitem");
+    expect(hours).toHaveLength(2);
+    expect(hours[0]!.textContent).toMatch(/22\.00.*3°.*Clear.*0 mm · 20\s?%.*4 m\/s/);
+    expect(hours[1]!.textContent).toMatch(/23\.00.*1°.*0[.,]6 mm · 70\s?%.*6 m\/s/);
+
+    later.app.clock.set("2026-11-24T21:00:00Z");
+    fireEvent(window, new Event("focus"));
+    expect((await within(latePanel).findByRole("listitem")).textContent).toMatch(/23\.00/);
   });
 
   it("updates selection in place on pointer drag/tap while cancelling touch vertical scroll gestures, omits precip units on dry days and respects imperial units", async () => {
@@ -579,10 +608,7 @@ describe("day sheet", () => {
     }
 
     await app.user.click(within(switcher).getByRole("tab", { name: /^Mon.*30/ }));
-    const summary12h = dialog.querySelector<HTMLElement>(".day-sheet-summary");
-    expect(summary12h).not.toBeNull();
-    expect(summary12h!.textContent).toBe("");
-    expect(summary12h!.getAttribute("aria-hidden")).toBe("true");
+    expect(dialog.querySelector(".day-sheet-summary")).toBeNull();
   });
 
   it("computes day highlights from the selected day's intervals using the user's units and omits peak rate on dry days", async () => {

@@ -34,6 +34,7 @@ import {
   type HourLabel,
   type Point2D,
 } from "./chartGeometry.ts";
+import { intervalLengthsTitle, intervalPrecipReadout, intervalTimeLabel } from "./intervalReadout.ts";
 import { WindArrow } from "./WindArrow.tsx";
 
 export interface NextDayFirstPoint {
@@ -72,12 +73,6 @@ interface ChartMetrics {
 interface AxisBoundsMs {
   startMs: number;
   endMs: number;
-}
-
-interface PrecipReadout {
-  text: string;
-  aria: string;
-  className: string;
 }
 
 interface CurveSegmentSpec {
@@ -212,85 +207,6 @@ function barMillimetres(interval: ForecastInterval): number | undefined {
   if (Number.isFinite(interval.precipitationMax) && interval.precipitationMax! > 0) return interval.precipitationMax;
   if (Number.isFinite(interval.precipitation)) return interval.precipitation;
   return undefined;
-}
-
-function formatIntervalReadoutPrecip(
-  interval: ForecastInterval,
-  formatted: ReturnType<Formatter["precipitation"]>,
-  intervalPrecipUnit: string,
-  format: Formatter,
-  t: ReturnType<typeof useTranslation>["t"],
-): PrecipReadout | null {
-  const rawAmount = format.precipitation({
-    amount: interval.precipitation,
-    min: interval.precipitationMin,
-    max: interval.precipitationMax,
-  });
-  const hasAmountField =
-    Number.isFinite(interval.precipitation) || Number.isFinite(interval.precipitationMax);
-  const roundedChance =
-    interval.precipitationChance !== undefined && Number.isFinite(interval.precipitationChance)
-      ? Math.round(interval.precipitationChance)
-      : undefined;
-  const hasChanceField = roundedChance !== undefined;
-
-  if (rawAmount?.amountCompact !== undefined) {
-    const amountText = `${rawAmount.amountCompact} ${intervalPrecipUnit}`;
-    const chanceText = hasChanceField && roundedChance > 0 ? format.percent(roundedChance) : undefined;
-    return {
-      text: chanceText ? `${amountText} · ${chanceText}` : amountText,
-      aria: chanceText
-        ? t("daySheet.readoutPrecipWithChance", { amount: amountText, chance: chanceText })
-        : t("daySheet.readoutPrecip", { amount: amountText }),
-      className: formatted?.amountCompact !== undefined ? "day-chart-readout-rain" : "day-chart-readout-meta",
-    };
-  }
-
-  const zeroText = `${new Intl.NumberFormat(format.locale, { maximumFractionDigits: 0 }).format(0)} ${format.precipitationUnit()}`;
-
-  if (hasChanceField && roundedChance > 0) {
-    const chanceText = format.percent(roundedChance);
-    if (hasAmountField) {
-      return {
-        text: `${zeroText} · ${chanceText}`,
-        aria: t("daySheet.readoutPrecipWithChance", { amount: zeroText, chance: chanceText }),
-        className: "day-chart-readout-meta",
-      };
-    }
-    return {
-      text: chanceText,
-      aria: t("precipitation.chance", { chance: chanceText }),
-      className: "day-chart-readout-meta",
-    };
-  }
-
-  if (hasAmountField && hasChanceField && roundedChance === 0) {
-    const dry = t("daySheet.dry");
-    return {
-      text: dry,
-      aria: dry,
-      className: "day-chart-readout-meta",
-    };
-  }
-
-  if (hasAmountField) {
-    return {
-      text: zeroText,
-      aria: t("daySheet.readoutPrecip", { amount: zeroText }),
-      className: "day-chart-readout-meta",
-    };
-  }
-
-  if (hasChanceField) {
-    const chanceText = format.percent(0);
-    return {
-      text: chanceText,
-      aria: t("precipitation.chance", { chance: chanceText }),
-      className: "day-chart-readout-meta",
-    };
-  }
-
-  return null;
 }
 
 export function DayIntervalsChart({
@@ -658,9 +574,7 @@ export function DayIntervalsChart({
       : undefined;
 
   const isMixedLengths = geometry.uniqueDurations.length > 1;
-  const chartTitle = geometry.uniqueDurations
-    .map((d) => (d === 1 ? t("daily.intervalHourly") : t("daily.intervalEveryHours", { hours: d })))
-    .join(" · ");
+  const chartTitle = intervalLengthsTitle(geometry.uniqueDurations, t);
   const headerPrecipUnit = geometry.isUniformMulti
     ? t("daySheet.unitPerHours", { unit: format.precipitationUnit(), hours: geometry.uniqueDurations[0] })
     : isMixedLengths
@@ -677,24 +591,8 @@ export function DayIntervalsChart({
     .filter(Boolean)
     .join(" · ");
 
-  const selPrecipUnit =
-    selIsMulti || isMixedLengths
-      ? t("daySheet.unitPerHours", {
-          unit: format.precipitationUnit(),
-          hours: selInterval.durationHours,
-        })
-      : format.precipitationUnit();
-  const selPrecipReadout = formatIntervalReadoutPrecip(
-    selInterval,
-    geometry.precipitations[sel] ?? null,
-    selPrecipUnit,
-    format,
-    t,
-  );
-  const selEndIso = new Date(selEndMs).toISOString();
-  const rangeTag = selIsMulti
-    ? `${format.hour(selInterval.time, timeZone)}\u2013${format.hour(selEndIso, timeZone)}`
-    : format.time(selInterval.time, timeZone);
+  const selPrecipReadout = intervalPrecipReadout(selInterval, isMixedLengths, format, t);
+  const rangeTag = intervalTimeLabel(selInterval, timeZone, format);
   const selPillText = geometry.hourTexts[sel]!;
   const selPillWidth = Math.max(26, estimateHourLabelWidth(selPillText) + PILL_PADDING_PX);
   const shownColumns = geometry.shownIndices.map((idx) => geometry.columns[idx]!);
