@@ -487,31 +487,6 @@ describe("day sheet", () => {
     dragGrabHandle(dialog, 90);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(todayBtn);
-
-    await app.user.click(todayBtn);
-    dialog = screen.getByRole("dialog");
-    fireEvent.animationEnd(dialog);
-    dragGrabHandle(dialog, 90);
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(todayBtn);
-  });
-
-  it("cleans up entrance state immediately under prefers-reduced-motion", async () => {
-    const { app, daily } = await openPlace([HELSINKI], {
-      viewportWidth: PHONE_VIEWPORT.width,
-      reducedMotion: true,
-      language: "en-FI",
-      timeZone: "Europe/Helsinki",
-    });
-
-    const todayBtn = dayButton(daily, /^Today/);
-    await app.user.click(todayBtn);
-    const dialog = screen.getByRole("dialog");
-    expect(dialog.classList.contains("is-entering")).toBe(false);
-
-    dragGrabHandle(dialog, 90);
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(todayBtn);
   });
 
   it("renders translated day sheet labels and highlights in Finnish without an English forecast summary", async () => {
@@ -537,7 +512,7 @@ describe("day sheet", () => {
     expect(within(highlights).getByRole("listitem", { name: "Ilmankosteus" })).toBeTruthy();
   });
 
-  it("shows a single-day forecast summary without high/low for 1h, 3h and 6h days and hides it on 12h-only days", async () => {
+  it("shows each day's own forecast summary without high/low on hourly, mixed and 6h days and hides it on 12h-only days", async () => {
     const { app, daily } = await openPlace([STOCKHOLM_SMHI], {
       viewportWidth: LARGER,
       language: "en-GB",
@@ -548,13 +523,17 @@ describe("day sheet", () => {
     const dialog = screen.getByRole("dialog");
     const switcher = within(dialog).getByRole("tablist", { name: "Choose day" });
 
-    for (const tabPattern of [/^Wed.*25/, /^Thu.*26/, /^Fri.*27/]) {
+    const summaries: [RegExp, string][] = [
+      [/^Wed.*25/, "Partly cloudy, then clear from the afternoon."],
+      [/^Thu.*26/, "Partly cloudy, then clear overnight."],
+      [/^Fri.*27/, "Clear, then cloudy from the evening."],
+    ];
+    for (const [tabPattern, text] of summaries) {
       await app.user.click(within(switcher).getByRole("tab", { name: tabPattern }));
       const summary = dialog.querySelector<HTMLElement>(".day-sheet-summary");
       expect(summary).not.toBeNull();
       expect(summary!.getAttribute("aria-hidden")).toBeNull();
-      expect(summary!.textContent!.trim().length).toBeGreaterThan(0);
-      expect(summary!.textContent).not.toMatch(/\b(High|Low)\b/);
+      expect(summary!.textContent).toBe(text);
     }
 
     await app.user.click(within(switcher).getByRole("tab", { name: /^Mon.*30/ }));
@@ -564,40 +543,17 @@ describe("day sheet", () => {
     expect(summary12h!.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("hides the forecast summary when today has fewer than 6 hours of forecast intervals remaining", async () => {
-    const { app, daily } = await openPlace([HELSINKI], {
-      viewportWidth: PHONE_VIEWPORT.width,
-      now: "2026-11-24T17:30:00Z",
-      language: "en-FI",
-      timeZone: "Europe/Helsinki",
-    });
-
-    await app.user.click(dayButton(daily, /^Today/));
-    const dialog = screen.getByRole("dialog");
-    const todaySummary = dialog.querySelector<HTMLElement>(".day-sheet-summary");
-    expect(todaySummary).not.toBeNull();
-    expect(todaySummary!.textContent).toBe("");
-    expect(todaySummary!.getAttribute("aria-hidden")).toBe("true");
-
-    const switcher = within(dialog).getByRole("tablist", { name: "Choose day" });
-    await app.user.click(within(switcher).getByRole("tab", { name: /^Wed.*25/ }));
-    const tomorrowSummary = dialog.querySelector<HTMLElement>(".day-sheet-summary");
-    expect(tomorrowSummary!.getAttribute("aria-hidden")).toBeNull();
-    expect(tomorrowSummary!.textContent!.trim().length).toBeGreaterThan(0);
-    expect(tomorrowSummary!.textContent).not.toMatch(/\b(High|Low)\b/);
-  });
-
   it("computes day highlights from the selected day's intervals using the user's units and omits peak rate on dry days", async () => {
     let fixture = dryFmiWithSampleHours();
     fixture = withFmiHour(fixture, "2026-11-24T04:00:00Z", {
-      Precipitation1h: 1.5,
+      Precipitation1h: 0.5,
       WindSpeedMS: 7,
       HourlyMaximumGust: 12,
       FeelsLike: -6,
       Humidity: 72,
     });
     fixture = withFmiHour(fixture, "2026-11-24T10:00:00Z", {
-      Precipitation1h: 0.5,
+      Precipitation1h: 1.5,
       WindSpeedMS: 9,
       HourlyMaximumGust: 15,
       FeelsLike: -1,

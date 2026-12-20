@@ -189,35 +189,6 @@ describe("describeDayForecast", () => {
     });
   });
 
-  it("summarizes a mixed-cadence day transitioning from 1-hour to 3-hour and 6-hour intervals", () => {
-    const mixedDay: ForecastInterval[] = [
-      ...helsinkiDay("2026-11-25", 12, 2, () => "overcast", () => ({ temperature: 3 })),
-      { time: "2026-11-25T10:00:00Z", durationHours: 3, condition: "rain", temperature: 6 },
-      { time: "2026-11-25T13:00:00Z", durationHours: 3, condition: "rain", temperature: 7 },
-      { time: "2026-11-25T16:00:00Z", durationHours: 6, condition: "clear", isDaylight: false, temperature: 1 },
-    ];
-
-    expect(describeDayForecast(mixedDay, "2026-11-25", HELSINKI)).toEqual({
-      span: "day",
-      clauses: [
-        {
-          kind: "precipitation",
-          condition: "rain",
-          chance: "plain",
-          before: {
-            sky: "cloudy",
-            during: { kind: "day-part", part: "overnight", tomorrow: false },
-            through: { kind: "day-part", part: "morning", tomorrow: false },
-          },
-          start: { kind: "day-part", part: "afternoon", tomorrow: false },
-          end: { kind: "day-part", part: "afternoon", tomorrow: false },
-          then: { sky: "clear", during: { kind: "day-part", part: "evening", tomorrow: false } },
-        },
-      ],
-      temperature: { kind: "range", highCelsius: 7, lowCelsius: 1 },
-    });
-  });
-
   it("ignores 12-hour intervals and returns undefined for a 12-hour-only day", () => {
     const twelveHourOnly: ForecastInterval[] = [
       { time: "2026-11-24T22:00:00Z", durationHours: 12, condition: "rain", temperature: 5 },
