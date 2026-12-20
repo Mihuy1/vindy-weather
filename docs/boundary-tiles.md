@@ -9,8 +9,8 @@ The contract for the files that tell the backend which regions contain a place, 
 | Part | Where | Job |
 | --- | --- | --- |
 | Generator | `packages/core/scripts/boundary-files.ts` | `generateBoundaryFiles({ dataset, regions, tilesPerDegree? })` turns source rings into a map from path to bytes |
-| Format | `packages/core/src/boundaries/format.ts` | Paths, tile cells, checksums and decoding |
-| Geometry | `packages/core/src/boundaries/geometry.ts` | Shared exact edge test and even-odd containment for tiles and supplied polygons |
+| Format | `packages/core/src/boundaries/format.ts` | Paths, tile cells, checksums, decoding and tile containment |
+| Geometry | `packages/core/src/boundaries/geometry.ts` | Shared edge test and containment for supplied polygons |
 | Lookup | `packages/core/src/boundaries/lookup.ts` | `createRegionLookup(readFile)` returns `regionsAt(dataset, coordinates, requiredCodes?)`: the codes of every region containing the point |
 | Reader | `readBoundaryFile` in `createApp` | `(path) => Promise<Uint8Array>`, supplied by the entry point. It rejects when the file can't be read |
 
@@ -38,7 +38,7 @@ The byte length lets the lookup skip a component whose bounding box doesn't cont
 
 ## Matching
 
-Even-odd containment across explicit outer rings and holes (`packages/core/src/boundaries/geometry.ts`, shared by both generated boundary tiles and polygons supplied directly by FMI, SMHI and MeteoAlarm): a hole's interior is outside, synthetic bridges between rings are never used, and a point exactly on a ring — a hole's included — belongs to the region without snapping. An edge is always evaluated in the same canonical endpoint direction, so two regions sharing it get the same answer. Self-intersections follow even-odd parity. The lookup returns every match and never picks a nearest region, and overlapping areas are matched independently before deduplication.
+Tile lookup checks edges as it reads them from the binary file. FMI, SMHI and MeteoAlarm polygons use the same edge test on rings in memory. Both use even-odd containment and keep outer rings and holes separate, without synthetic bridges. A point inside a hole is outside the region. A point exactly on any ring, including a hole boundary, belongs to the region without snapping. An edge is always evaluated in the same canonical endpoint direction, so two regions sharing it get the same answer. Self-intersections follow even-odd parity. The lookup returns every match and never picks a nearest region, and overlapping areas are matched independently before deduplication.
 
 ## Results and failures
 
