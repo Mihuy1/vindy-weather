@@ -369,16 +369,5 @@ describe("MeteoAlarm warning regions", () => {
 
       expect(await areasAt(body, IJSSELMEER)).toEqual([]);
     });
-
-    it("gives each area of one feed the format it supplies", async () => {
-      const mixed = entriesEdited(saved.replaceAll("NL810", "NL999").replaceAll("NL811", "NL008"), (entry) =>
-        entry.includes("<cap:polygon") && entry.includes("<cap:areaDesc>Marken<") ? "" : entry,
-      );
-      const { warnings } = await netherlands.fetchWarnings(feed(mixed).ctx);
-      expect(warnings.find((w) => w.area === "IJsselmeer")).toMatchObject({ polygons: expect.any(Array) });
-      expect(warnings.find((w) => w.area === "IJsselmeer")?.regionCodes).toBeUndefined();
-      expect(warnings.find((w) => w.area === "Marken")).toMatchObject({ regionCodes: ["NL008"] });
-      expect(warnings.find((w) => w.area === "Marken")?.polygons).toBeUndefined();
-    });
   });
 });

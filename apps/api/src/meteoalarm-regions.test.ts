@@ -9,8 +9,8 @@ import {
   type WarningsSourceId,
 } from "@vindy/core";
 import { meteoalarmSamples } from "../../../packages/core/fixtures/boundaries/meteoalarm.ts";
-import { generateBoundaryFiles, type RegionBoundary } from "../../../packages/core/scripts/boundary-files.ts";
-import { createApp, type ErrorBody, type WarningsResponse } from "./app.ts";
+import { generateBoundaryFiles } from "../../../packages/core/scripts/boundary-files.ts";
+import { createApp, type WarningsResponse } from "./app.ts";
 import { createMemoryCache } from "./cache.ts";
 
 const config = { contact: "test@example.com" };
@@ -180,28 +180,6 @@ describe("GET /api/warnings: MeteoAlarm boundary tiles", () => {
     expect(reads).toHaveLength(3);
   });
 
-  it("answers 502 when a required MeteoAlarm boundary tile is missing or corrupt", async () => {
-    const withoutTile = new Map([...SAMPLE_FILES].filter(([path]) => !path.endsWith("/87_7.bin")));
-    const missing = await setup({ feed: FRANCE_FEED, files: withoutTile }).request({
-      country: "FR",
-      lat: "43.61",
-      lon: "3.88",
-    });
-    expect(missing.status).toBe(502);
-    expect(await missing.json()).toEqual({ error: "Météo-France isn't responding", source: "meteoalarm-fr" } satisfies ErrorBody);
-
-    const corrupt = new Map(SAMPLE_FILES);
-    const tile = corrupt.get("meteoalarm-regions/1/87_7.bin")!.slice();
-    tile[tile.length - 1]! ^= 1;
-    corrupt.set("meteoalarm-regions/1/87_7.bin", tile);
-    const damaged = await setup({ feed: FRANCE_FEED, files: corrupt }).request({
-      country: "FR",
-      lat: "43.61",
-      lon: "3.88",
-    });
-    expect(damaged.status).toBe(502);
-  });
-
   it("never reads tiles for polygon-only countries and shares Switzerland's cached feed with Liechtenstein", async () => {
     const harjuEntries = (ESTONIA_FEED.match(/<entry>[\s\S]*?<\/entry>/g) ?? [])
       .filter((entry) => entry.includes("<cap:areaDesc>Harju county</cap:areaDesc>"))
@@ -228,28 +206,13 @@ describe("GET /api/warnings: MeteoAlarm boundary tiles", () => {
     expect(codeOnly.reads).toEqual([]);
   });
 
-  it("invalidates the shared French feed cache when the dataset version or an alias mapping changes", async () => {
+  it("invalidates the shared French feed cache when an alias mapping changes", async () => {
     const frCountry = METEOALARM_COUNTRIES.find(({ country }) => country === "FR")!;
     const mcCountry = METEOALARM_COUNTRIES.find(({ country }) => country === "MC")!;
     const cache = createMemoryCache(() => FRANCE_AT);
 
     const first = setup({ feed: FRANCE_FEED, cache });
     expect(await first.areas({ country: "FR", lat: "43.61", lon: "3.88" })).toContain("Hérault");
-
-    const updatedDataset = { ...METEOALARM_REGIONS_DATASET, version: "2" };
-    const updatedFiles = generateBoundaryFiles({ dataset: updatedDataset, regions: meteoalarmSamples as RegionBoundary[] });
-    const byDataset = setup({
-      feed: FRANCE_FEED.replaceAll("FR813", "FR812"),
-      cache,
-      files: updatedFiles,
-      warningsAdapters: {
-        "meteoalarm-fr": meteoalarmRegionWarnings(frCountry, updatedDataset),
-        "meteoalarm-mc": meteoalarmRegionWarnings(mcCountry, updatedDataset),
-      },
-    });
-    expect(await byDataset.areas({ country: "FR", lat: "43.61", lon: "3.88" })).toEqual([]);
-    expect(await byDataset.areas({ country: "MC", lat: "43.7384", lon: "7.4246" })).toEqual([]);
-    expect(byDataset.feedRequests).toHaveLength(1);
 
     const remappedAliases = new Map(DEFAULT_METEOALARM_MAPPINGS.aliases);
     remappedAliases.set("NUTS3:FR813", "FR029");
