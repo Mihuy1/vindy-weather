@@ -8,13 +8,14 @@ import {
 } from "@vindy/core";
 import type { CacheEntry, ForecastCache } from "./cache.ts";
 
+export const REVERSE_CACHE_VERSION = 2;
 export const REVERSE_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 type CachedReverse = { found: true; place: ReverseGeocodeResponse } | { found: false };
 
 export function reverseCacheKey(coordinates: Coordinates, language: UiLanguage = "en"): string {
-  const rounded = roundCoordinates(coordinates, 2);
-  return `reverse:${language}:${rounded.lat},${rounded.lon}`;
+  const rounded = roundCoordinates(coordinates, 3);
+  return `reverse:v${REVERSE_CACHE_VERSION}:${language}:${rounded.lat},${rounded.lon}`;
 }
 
 function isCachedReverse(value: unknown): value is CachedReverse {

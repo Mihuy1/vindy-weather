@@ -22,6 +22,7 @@ export interface Place {
   isCurrentLocation?: boolean;
   sourcePicked?: boolean;
   nameAttribution?: Attribution;
+  namedAt?: Coordinates;
 }
 
 export type NewPlace = Omit<Place, "id">;

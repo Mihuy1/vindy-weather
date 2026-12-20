@@ -1,8 +1,9 @@
-import { QueryClient, queryOptions, type Query, keepPreviousData } from "@tanstack/react-query";
+import { hashKey, QueryClient, queryOptions, type Query, type QueryKey, keepPreviousData } from "@tanstack/react-query";
 import type { PersistedClient, Persister } from "@tanstack/react-query-persist-client";
 import type { RadarResponse, WarningsResponse } from "@vindy/api";
 import {
   radarSource,
+  roundCoordinates,
   warningsKind,
   warningsSource,
   WARNINGS_MAX_AGE,
@@ -12,6 +13,7 @@ import {
   type UiLanguage,
 } from "@vindy/core";
 import { apiError, type Api } from "./api.ts";
+import { UI_LANGUAGES } from "./i18n/index.ts";
 import type { KeyValueStorage } from "./store/storage.ts";
 
 export const QUERY_CACHE_KEY = "query-cache";
@@ -53,6 +55,39 @@ export function sameForecastKey(a: ForecastTarget, b: ForecastTarget): boolean {
   const keyA = forecastKey(a.source, a.coordinates, a.timeZone);
   const keyB = forecastKey(b.source, b.coordinates, b.timeZone);
   return keyA[1] === keyB[1] && keyA[2] === keyB[2] && keyA[3] === keyB[3] && keyA[4] === keyB[4];
+}
+
+function carryOverQuery(queryClient: QueryClient, oldKey: QueryKey, newKey: QueryKey): boolean {
+  if (hashKey(oldKey) === hashKey(newKey)) return false;
+  const oldQuery = queryClient.getQueryCache().find({ queryKey: oldKey, exact: true });
+  if (!oldQuery || oldQuery.state.data === undefined) return false;
+  if (queryClient.getQueryData(newKey) !== undefined) return false;
+  queryClient.setQueryData(newKey, oldQuery.state.data, { updatedAt: oldQuery.state.dataUpdatedAt });
+  void queryClient.invalidateQueries({ queryKey: newKey, exact: true, refetchType: "none" });
+  return true;
+}
+
+export function carryOverForecastQuery(
+  queryClient: QueryClient,
+  from: ForecastTarget,
+  to: ForecastTarget,
+): boolean {
+  return carryOverQuery(
+    queryClient,
+    forecastKey(from.source, from.coordinates, from.timeZone),
+    forecastKey(to.source, to.coordinates, to.timeZone),
+  );
+}
+
+export function carryOverWarningsQueries(
+  queryClient: QueryClient,
+  country: string,
+  from: Coordinates,
+  to: Coordinates,
+): void {
+  for (const lang of UI_LANGUAGES) {
+    carryOverQuery(queryClient, warningsKey(country, from, lang), warningsKey(country, to, lang));
+  }
 }
 
 export function removeUnusedForecastQuery(
@@ -191,9 +226,18 @@ export function sameArea(a: Coordinates, b: Coordinates): boolean {
   return roundToArea(a.lat) === roundToArea(b.lat) && roundToArea(a.lon) === roundToArea(b.lon);
 }
 
+export function roundToNamingArea(coordinates: Coordinates): Coordinates {
+  return roundCoordinates(coordinates, 3);
+}
+
+export function sameNamingArea(a: Coordinates, b: Coordinates): boolean {
+  const areaA = roundToNamingArea(a);
+  const areaB = roundToNamingArea(b);
+  return areaA.lat === areaB.lat && areaA.lon === areaB.lon;
+}
+
 export function reverseQuery(api: Api, coordinates: Coordinates, lang: UiLanguage = "en") {
-  const lat = roundToArea(coordinates.lat);
-  const lon = roundToArea(coordinates.lon);
+  const { lat, lon } = roundToNamingArea(coordinates);
   return queryOptions({
     queryKey: ["reverse", lang, lat, lon] as const,
     queryFn: async () => {

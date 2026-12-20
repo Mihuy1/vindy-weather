@@ -31,7 +31,7 @@ import { useCurrentLocationStatus, useScreen, useServices, useFormatter, useUiLa
 import { useMinuteClock } from "../clock.ts";
 import { usePlaceName } from "../placeName.ts";
 import { usePullToRefresh } from "../pullToRefresh.ts";
-import { forecastQuery, radarQuery, removeUnusedForecastQuery, warningsQuery } from "../query.ts";
+import { forecastQuery, radarQuery, removeUnusedForecastQuery, roundToArea, warningsQuery } from "../query.ts";
 import { SOURCE_WRAPPER } from "../sources.ts";
 import { SUMMARY_RENDERERS, SUMMARY_WINDOW_LABELS } from "../summary/renderer.ts";
 import { useLargerScreen } from "../viewport.ts";
@@ -201,7 +201,7 @@ export function PlacePage({
   );
 
   const roundedCoordinates = roundCoordinates(place.coordinates);
-  const roundedCoordKey = `${roundedCoordinates.lat},${roundedCoordinates.lon}`;
+  const areaKey = `${roundToArea(place.coordinates.lat)},${roundToArea(place.coordinates.lon)}`;
   const forecastHeader = (
     <>
       <div className="meta">
@@ -235,7 +235,7 @@ export function PlacePage({
       )}
       {data && <CurrentConditions current={data.current} today={data.daily[0]} />}
       <Warnings
-        key={`${place.country}:${roundedCoordKey}`}
+        key={`${place.country}:${areaKey}`}
         state={warningsState(placeWarningsSource, warnings, clock)}
         timeZone={place.timeZone}
         now={clock}
@@ -273,7 +273,7 @@ export function PlacePage({
         />
       )}
       <RadarCard
-        key={roundedCoordKey}
+        key={areaKey}
         state={radarState(place.country, radar, clock)}
         center={roundedCoordinates}
         timeZone={place.timeZone}

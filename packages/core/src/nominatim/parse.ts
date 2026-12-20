@@ -1,7 +1,8 @@
 import type { ReverseGeocodeResult } from "../types.ts";
 
 const COUNTRY_CODE_RE = /^[A-Za-z]{2}$/;
-const NAME_FIELDS = ["city", "town", "village", "municipality"] as const;
+const LOCAL_NAME_FIELDS = ["neighbourhood", "quarter", "suburb"] as const;
+const SETTLEMENT_FIELDS = ["city", "town", "village", "municipality"] as const;
 const REGION_FIELDS = ["state", "county"] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -38,7 +39,14 @@ export function parseNominatimReverse(json: string): ReverseGeocodeResult | null
   const countryCode = address.country_code;
   if (typeof countryCode !== "string" || !COUNTRY_CODE_RE.test(countryCode)) return null;
 
-  const name = pickFirstText(address, NAME_FIELDS) ?? readOptionalText(parsed.name);
+  const localName = pickFirstText(address, LOCAL_NAME_FIELDS);
+  const settlement = pickFirstText(address, SETTLEMENT_FIELDS);
+  let name: string | undefined;
+  if (localName !== undefined && settlement !== undefined) {
+    name = localName.toLowerCase() === settlement.toLowerCase() ? settlement : `${localName}, ${settlement}`;
+  } else {
+    name = localName ?? settlement;
+  }
   if (name === undefined) return null;
 
   const result: ReverseGeocodeResult = {

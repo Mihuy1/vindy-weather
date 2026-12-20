@@ -8,7 +8,7 @@ import { readConfig } from "./config.ts";
 
 const config = { contact: "test@example.com" };
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
-const FIXTURES = ["helsinki", "baltic-sea", "svalbard"] as const;
+const FIXTURES = ["vallikallio", "helsinki", "baltic-sea", "svalbard"] as const;
 type FixtureName = (typeof FIXTURES)[number];
 
 interface NominatimFixture {
@@ -183,85 +183,102 @@ describe("GET /api/reverse: upstream request and configuration", () => {
 });
 
 describe("GET /api/reverse: response parsing and fixtures", () => {
-  it("parses Helsinki, and Svalbard with a fallback name and no region", async () => {
-    const { fetch } = nominatimFake();
-    const client = testClient(createApp({ config, fetch, now: () => RECORDED_AT }));
+  it("parses Vallikallio, Espoo at zoom 18 with address layer and excludes street, house, building, city_district and top-level name from response and cache", async () => {
+    const cache = createMemoryCache(() => RECORDED_AT);
+    const stored: unknown[] = [];
+    const spyingCache = {
+      get: (key: string) => cache.get(key),
+      async put(key: string, entry: Parameters<typeof cache.put>[1]) {
+        stored.push({ key, entry });
+        await cache.put(key, entry);
+      },
+      delete: (key: string) => cache.delete(key),
+    };
+    const { fetch, calls } = nominatimFake();
+    const client = testClient(createApp({ config, fetch, cache: spyingCache, now: () => RECORDED_AT }));
 
-    const helsinkiRes = await client.api.reverse.$get({ query: { lat: "60.17", lon: "24.94" } });
-    expect(helsinkiRes.status).toBe(200);
-    expect((await helsinkiRes.json()) as ReverseGeocodeResponse).toEqual({
-      name: "Helsinki",
+    const res = await client.api.reverse.$get({ query: { lat: "60.226134", lon: "24.816362", lang: "en" } });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as ReverseGeocodeResponse;
+    expect(body).toEqual({
+      name: "Vallikallio, Espoo",
       region: "Uusimaa",
       country: "FI",
       attribution: NOMINATIM_ATTRIBUTION,
     });
 
+    const upstreamUrl = new URL(calls[0]!.url);
+    expect(upstreamUrl.searchParams.get("lat")).toBe("60.226");
+    expect(upstreamUrl.searchParams.get("lon")).toBe("24.816");
+    expect(upstreamUrl.searchParams.get("format")).toBe("jsonv2");
+    expect(upstreamUrl.searchParams.get("zoom")).toBe("18");
+    expect(upstreamUrl.searchParams.get("layer")).toBe("address");
+
+    const serialized = JSON.stringify({ body, stored });
+    for (const forbidden of ["Porarinkatu", "Ajurinmäen päiväkoti", "Suur-Leppävaara", "house_number", "road", "amenity"]) {
+      expect(serialized, forbidden).not.toContain(forbidden);
+    }
+    expect(stored).toHaveLength(1);
+    expect((stored[0] as { key: string }).key).toBe("reverse:v2:en:60.226,24.816");
+
     const svalbardRes = await client.api.reverse.$get({ query: { lat: "78.22", lon: "15.63" } });
-    expect(svalbardRes.status).toBe(200);
-    const svalbard = (await svalbardRes.json()) as ReverseGeocodeResponse;
-    expect(svalbard).toEqual({
-      name: "Nordenskiöld Land",
-      country: "NO",
-      attribution: NOMINATIM_ATTRIBUTION,
-    });
-    expect(svalbard).not.toHaveProperty("region");
+    expect(svalbardRes.status).toBe(422);
+    expect(await svalbardRes.json()).toEqual({ error: "No place found here" });
   });
 
-  it("follows the name fallback order city -> town -> village -> municipality -> name and region state -> county", async () => {
+  it("prefers neighbourhood, quarter, suburb with distinct city, town, village or municipality and excludes city_district and top-level name", async () => {
     const cases: [string, Record<string, unknown>, { name: string; region?: string; country: string }][] = [
       [
-        "city over town/village/municipality/name",
+        "neighbourhood over quarter, suburb, city_district and top-level name",
         {
           name: "TopName",
           address: {
-            city: "CityName",
+            neighbourhood: " Kallio ",
+            quarter: "QuarterName",
+            suburb: "SuburbName",
+            city_district: "DistrictName",
+            city: " Helsinki ",
             town: "TownName",
-            village: "VillageName",
-            municipality: "MunicipalityName",
-            state: "StateName",
-            county: "CountyName",
+            state: "Uusimaa",
             country_code: "fi",
           },
         },
-        { name: "CityName", region: "StateName", country: "FI" },
+        { name: "Kallio, Helsinki", region: "Uusimaa", country: "FI" },
       ],
       [
-        "town when city is absent",
+        "quarter over suburb with town",
         {
-          name: "TopName",
           address: {
-            town: "TownName",
-            village: "VillageName",
-            municipality: "MunicipalityName",
+            quarter: "Vallikallio",
+            suburb: "Leppävaara",
+            town: "Espoo",
             county: "CountyName",
             country_code: "se",
           },
         },
-        { name: "TownName", region: "CountyName", country: "SE" },
+        { name: "Vallikallio, Espoo", region: "CountyName", country: "SE" },
       ],
       [
-        "village when city and town are absent",
+        "suburb with village",
         {
-          name: "TopName",
-          address: { village: "VillageName", municipality: "MunicipalityName", country_code: "no" },
+          address: { suburb: "North End", village: "VillageName", country_code: "no" },
         },
-        { name: "VillageName", country: "NO" },
+        { name: "North End, VillageName", country: "NO" },
       ],
       [
-        "municipality when city, town, and village are absent",
+        "municipality alone when no local name, city, town or village exists",
         {
-          name: "TopName",
+          name: "Some Building",
           address: { municipality: "MunicipalityName", country_code: "dk" },
         },
         { name: "MunicipalityName", country: "DK" },
       ],
       [
-        "top-level name when all address settlement fields are absent",
+        "deduplicates identical local and settlement names ignoring case",
         {
-          name: "TopName",
-          address: { country_code: "us" },
+          address: { suburb: "espoo", city: "Espoo", country_code: "fi" },
         },
-        { name: "TopName", country: "US" },
+        { name: "Espoo", country: "FI" },
       ],
     ];
 
@@ -280,25 +297,37 @@ describe("GET /api/reverse: response parsing and fixtures", () => {
 });
 
 describe("GET /api/reverse: caching and in-flight deduplication", () => {
-  it("answers nearby coordinates that round to the same 2 decimals from one upstream call for 30 days", async () => {
+  it("skips a stale city-only v1 cache entry and caches nearby 3-decimal coordinates for 30 days", async () => {
     let current = new Date(RECORDED_AT);
     const cache = createMemoryCache(() => current);
+    const futureExpiry = new Date(RECORDED_AT.getTime() + THIRTY_DAYS_MS).toISOString();
+    await cache.put("reverse:en:60.226,24.816", {
+      value: {
+        found: true,
+        place: { name: "Espoo", country: "FI", attribution: NOMINATIM_ATTRIBUTION },
+      },
+      expiresAt: futureExpiry,
+      retainUntil: futureExpiry,
+    });
+
     const { fetch, calls } = nominatimFake();
     const client = testClient(createApp({ config, fetch, cache, now: () => current }));
 
-    const first = await client.api.reverse.$get({ query: { lat: "60.169912", lon: "24.938376" } });
+    const first = await client.api.reverse.$get({ query: { lat: "60.226134", lon: "24.816362", lang: "en" } });
     expect(first.status).toBe(200);
+    const firstBody = (await first.json()) as ReverseGeocodeResponse;
+    expect(firstBody.name).toBe("Vallikallio, Espoo");
     expect(calls).toHaveLength(1);
 
     current = new Date(RECORDED_AT.getTime() + THIRTY_DAYS_MS - 1_000);
-    const second = await client.api.reverse.$get({ query: { lat: "60.174", lon: "24.944" } });
-    expect(second.status).toBe(200);
+    const sameThreeDecimals = await client.api.reverse.$get({ query: { lat: "60.22649", lon: "24.81551", lang: "en" } });
+    expect(sameThreeDecimals.status).toBe(200);
     expect(calls).toHaveLength(1);
-    expect(await second.json()).toEqual(await first.json());
+    expect(await sameThreeDecimals.json()).toEqual(firstBody);
 
     current = new Date(RECORDED_AT.getTime() + THIRTY_DAYS_MS);
-    const third = await client.api.reverse.$get({ query: { lat: "60.17", lon: "24.94" } });
-    expect(third.status).toBe(200);
+    const expired = await client.api.reverse.$get({ query: { lat: "60.226", lon: "24.816", lang: "en" } });
+    expect(expired.status).toBe(200);
     expect(calls).toHaveLength(2);
   });
 
@@ -320,17 +349,17 @@ describe("GET /api/reverse: error mapping", () => {
     expect(calls).toHaveLength(1);
 
     current = new Date(RECORDED_AT.getTime() + THIRTY_DAYS_MS - 1_000);
-    const second = await client.api.reverse.$get({ query: { lat: "55.504", lon: "16.996" } });
+    const second = await client.api.reverse.$get({ query: { lat: "55.5004", lon: "16.9996" } });
     expect(second.status).toBe(422);
     expect(await second.json()).toEqual({ error: "No place found here" });
     expect(calls).toHaveLength(1);
   });
 
-  it("returns 422 and caches it for Unable to geocode and missing country_code or name", async () => {
+  it("returns 422 and caches it for Unable to geocode, missing country_code, or only city_district/top-level name", async () => {
     for (const payload of [
       { error: "Unable to geocode" },
       { name: "Baltic Sea", address: {} },
-      { name: "", address: { country_code: "fi" } },
+      { name: "Some Building", address: { city_district: "Suur-Leppävaara", country_code: "fi" } },
     ]) {
       const { fetch, calls } = jsonFetch(payload);
       const client = testClient(

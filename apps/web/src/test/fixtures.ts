@@ -86,6 +86,7 @@ export const FIXTURES = {
   openmeteo: fixture("openmeteo/berlin.meta.json", "openmeteo/berlin.json"),
   openmeteoKardla: fixture("openmeteo/kardla.meta.json", "openmeteo/kardla.json"),
   nominatim: {
+    vallikallio: fixture("nominatim/vallikallio.meta.json", "nominatim/vallikallio.json"),
     helsinki: fixture("nominatim/helsinki.meta.json", "nominatim/helsinki.json"),
     utsjoki: fixture("nominatim/utsjoki.meta.json", "nominatim/utsjoki.json"),
     newYork: fixture("nominatim/new-york.meta.json", "nominatim/new-york.json"),

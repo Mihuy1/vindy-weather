@@ -5,7 +5,7 @@ import { useCallback, useRef, useState, useSyncExternalStore, type KeyboardEvent
 import { useTranslation } from "react-i18next";
 import { useFormatter, useServices } from "../AppContext.tsx";
 import { useMinuteClock } from "../clock.ts";
-import { radarQuery } from "../query.ts";
+import { radarQuery, roundToArea } from "../query.ts";
 import { createRadarLoop } from "../radar/loop.ts";
 import type { Place } from "../store/places.ts";
 import { PlayIcon, RadarCredit, radarSourceName, radarState } from "./RadarCard.tsx";
@@ -73,9 +73,10 @@ export function RadarFullscreen({ place, onClose }: RadarFullscreenProps) {
     close();
   }
 
+  const areaKey = `${roundToArea(place.coordinates.lat)},${roundToArea(place.coordinates.lon)}`;
   return (
     <dialog ref={dialogRef} className="radar-full" aria-label={t("radar.title")} onKeyDown={onKeyDown} onCancel={onCancel}>
-      {state.kind === "shown" && <FullscreenMap radar={state.radar} place={place} />}
+      {state.kind === "shown" && <FullscreenMap key={areaKey} radar={state.radar} place={place} />}
       {state.kind === "loading" && <p className="radar-full-status sub">{t("radar.loading")}</p>}
       {state.kind === "unavailable" && (
         <p className="radar-full-status sub">{t("radar.unavailable", { source: radarSourceName(state.source, t) })}</p>
@@ -94,14 +95,14 @@ function FullscreenMap({ radar, place }: { radar: RadarResponse; place: Place })
   const [loop] = useState(() => createRadarLoop(radarMap));
   const snapshot = useSyncExternalStore(loop.subscribe, loop.getSnapshot);
   const wantsPlay = useRef(true);
-  const { lat, lon } = roundCoordinates(place.coordinates);
+  const [initialCenter] = useState(() => roundCoordinates(place.coordinates));
   const attach = useCallback(
     (element: HTMLDivElement) => {
-      const cleanup = loop.attach(element, { center: { lat, lon }, zoom: FULLSCREEN_RADAR_ZOOM, interactive: true });
+      const cleanup = loop.attach(element, { center: initialCenter, zoom: FULLSCREEN_RADAR_ZOOM, interactive: true });
       if (wantsPlay.current) loop.play();
       return cleanup;
     },
-    [loop, lat, lon],
+    [loop, initialCenter],
   );
   const syncRadar = useCallback(
     (element: HTMLDivElement | null) => {
