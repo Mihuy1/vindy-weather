@@ -23,6 +23,7 @@ export interface DaySheetProps {
   days: readonly DailyPoint[];
   intervalsByDate: ReadonlyMap<string, ForecastInterval[]>;
   selectedDate: string;
+  todayDate: string;
   onSelectDate: (date: string) => void;
   timeZone: string;
   opener: HTMLElement | null;
@@ -32,6 +33,7 @@ export interface DaySheetProps {
 const MIN_INTERVAL_COLUMNS = 8;
 const MIN_CHART_INTERVALS = 3;
 const ENTER_FALLBACK_MS = 300;
+const EXIT_FALLBACK_MS = 220;
 const DRAG_DISMISS_DISTANCE_PX = 55;
 const DRAG_FLICK_DISTANCE_PX = 24;
 const DRAG_FLICK_VELOCITY = 0.4;
@@ -164,6 +166,7 @@ export function DaySheet({
   days,
   intervalsByDate,
   selectedDate,
+  todayDate,
   onSelectDate,
   timeZone,
   opener,
@@ -175,6 +178,7 @@ export function DaySheet({
   const largerScreen = useLargerScreen();
   const id = useId();
   const closingRef = useRef(false);
+  const closeCleanupRef = useRef<(() => void) | null>(null);
   const openerRef = useRef(opener);
   const dialogElRef = useRef<HTMLDialogElement | null>(null);
   const switcherRef = useRef<HTMLDivElement | null>(null);
@@ -187,11 +191,48 @@ export function DaySheet({
   );
   const selectedDay = days[selectedIndex];
 
-  const close = useCallback(() => {
-    if (closingRef.current) return;
-    closingRef.current = true;
-    onClose();
-  }, [onClose]);
+  const close = useCallback(
+    (dismissStartPx?: number) => {
+      if (closingRef.current) return;
+      closingRef.current = true;
+      const dialog = dialogElRef.current;
+      if (!dialog || prefersReducedMotion()) {
+        onClose();
+        return;
+      }
+      if (dismissStartPx && dismissStartPx > 0) {
+        dialog.style.setProperty("--dismiss-start", `${dismissStartPx}px`);
+      }
+      dialog.classList.remove("is-entering");
+      dialog.classList.add("is-closing");
+      const animName =
+        typeof window.getComputedStyle === "function" ? window.getComputedStyle(dialog).animationName : "none";
+      if (!animName || animName === "none") {
+        onClose();
+        return;
+      }
+      let exitTimer: number | null = null;
+      const cleanup = () => {
+        dialog.removeEventListener("animationend", onAnimationEnd);
+        if (exitTimer !== null) {
+          window.clearTimeout(exitTimer);
+          exitTimer = null;
+        }
+        closeCleanupRef.current = null;
+      };
+      const finish = () => {
+        cleanup();
+        onClose();
+      };
+      const onAnimationEnd = (event: AnimationEvent) => {
+        if (event.target === dialog) finish();
+      };
+      closeCleanupRef.current = cleanup;
+      dialog.addEventListener("animationend", onAnimationEnd);
+      exitTimer = window.setTimeout(finish, EXIT_FALLBACK_MS);
+    },
+    [onClose],
+  );
 
   const dialogRef = useCallback((dialog: HTMLDialogElement | null) => {
     if (!dialog) return;
@@ -226,6 +267,8 @@ export function DaySheet({
 
     return () => {
       clearEntering();
+      closeCleanupRef.current?.();
+      closeCleanupRef.current = null;
       dragCleanupRef.current?.();
       dragCleanupRef.current = null;
       if (dialog.open) dialog.close();
@@ -256,9 +299,9 @@ export function DaySheet({
 
   if (!selectedDay) return null;
 
-  function dayTitle(day: DailyPoint, index: number): string {
+  function dayTitle(day: DailyPoint): string {
     const heading = format.dayHeading(day.date);
-    return index === 0 ? t("daySheet.todayTitle", { date: heading }) : heading;
+    return day.date === todayDate ? t("daySheet.todayTitle", { date: heading }) : heading;
   }
 
   function selectDay(date: string, focusPill: boolean) {
@@ -352,7 +395,7 @@ export function DaySheet({
         endEvent.type === "pointerup" &&
         (dy > DRAG_DISMISS_DISTANCE_PX || (dy > DRAG_FLICK_DISTANCE_PX && velocity > DRAG_FLICK_VELOCITY));
       cleanup();
-      if (shouldDismiss) close();
+      if (shouldDismiss) close(dy);
     };
 
     dragCleanupRef.current = cleanup;
@@ -364,10 +407,17 @@ export function DaySheet({
   const headingId = `${id}-title`;
   const panelId = `${id}-panel`;
   const selectedTabId = `${id}-tab-${selectedDay.date}`;
-  const selectedTitle = dayTitle(selectedDay, selectedIndex);
+  const selectedIsToday = selectedDay.date === todayDate;
+  const selectedHeading = format.dayHeading(selectedDay.date);
+  const selectedTitle = dayTitle(selectedDay);
+  const chartDayLabel = selectedIsToday ? `${t("daily.todayInLabel")} · ${selectedHeading}` : selectedHeading;
   const selectedIntervals = intervalsByDate.get(selectedDay.date) ?? [];
   const nextDay = days[selectedIndex + 1];
-  const nextDayFirstTemp = nextDay ? intervalsByDate.get(nextDay.date)?.[0]?.temperature : undefined;
+  const nextFirstInterval = nextDay ? intervalsByDate.get(nextDay.date)?.[0] : undefined;
+  const nextDayFirst =
+    nextFirstInterval && Number.isFinite(nextFirstInterval.temperature)
+      ? { time: nextFirstInterval.time, temperature: nextFirstInterval.temperature! }
+      : undefined;
   const renderSummary = SUMMARY_RENDERERS[lang];
   const summaryDescription = renderSummary
     ? describeDayForecast(selectedIntervals, selectedDay.date, timeZone)
@@ -409,9 +459,9 @@ export function DaySheet({
             aria-label={t("daySheet.chooseDay")}
             onKeyDown={onSwitcherKeyDown}
           >
-            {days.map((day, index) => {
+            {days.map((day) => {
               const isSelected = day.date === selectedDay.date;
-              const isToday = index === 0;
+              const isToday = day.date === todayDate;
               return (
                 <button
                   key={day.date}
@@ -423,7 +473,7 @@ export function DaySheet({
                   tabIndex={isSelected ? 0 : -1}
                   data-date={day.date}
                   data-today={isToday ? "true" : undefined}
-                  aria-label={dayTitle(day, index)}
+                  aria-label={dayTitle(day)}
                   className={`day-pill${isSelected ? " active" : ""}${isToday ? " is-today" : ""}`}
                   onClick={() => selectDay(day.date, true)}
                 >
@@ -468,7 +518,7 @@ export function DaySheet({
                   </span>
                 )}
               </div>
-              <button type="button" className="day-sheet-close" onClick={close} aria-label={t("daySheet.close")}>
+              <button type="button" className="day-sheet-close" onClick={() => close()} aria-label={t("daySheet.close")}>
                 <span className="day-sheet-close-circle" aria-hidden="true">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                     <path
@@ -492,9 +542,10 @@ export function DaySheet({
               <DayIntervalsChart
                 key={selectedDay.date}
                 intervals={selectedIntervals}
-                nextDayFirstTemp={nextDayFirstTemp}
-                isToday={selectedIndex === 0}
-                dayTitle={selectedTitle}
+                nextDayFirst={nextDayFirst}
+                date={selectedDay.date}
+                isToday={selectedIsToday}
+                chartDayLabel={chartDayLabel}
                 timeZone={timeZone}
                 largerScreen={largerScreen}
               />

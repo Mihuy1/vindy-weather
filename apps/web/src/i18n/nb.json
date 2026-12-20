@@ -73,12 +73,11 @@
     "low": "Lavest {{value}}",
     "high": "Høyest {{value}}",
     "intervalHourly": "Hver time",
-    "intervalEveryHours": "Hver {{hours}}. time",
-    "intervalsRegion": "Varselintervaller for {{day}}"
+    "intervalEveryHours": "Hver {{hours}}. time"
   },
   "daySheet": {
     "chooseDay": "Velg dag",
-    "close": "Lukk dagsvarsel",
+    "close": "Lukk dagsvarselet",
     "todayTitle": "I dag · {{date}}",
     "chartLabel": "Varselgraf for {{day}}",
     "precipUnitHeader": "Nedbør ({{unit}})",
@@ -89,7 +88,7 @@
     "readoutPrecipWithChance": "Nedbør {{amount}} ({{chance}})",
     "readoutWind": "vind {{speed}}",
     "highlights": {
-      "title": "Dagens høydepunkter",
+      "title": "Høydepunkter for dagen",
       "precipitation": "Nedbør",
       "peakHourly": "Maks {{value}}/t",
       "peakInterval": "Maks {{value}}/{{hours}} t",

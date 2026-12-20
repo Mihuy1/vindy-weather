@@ -91,7 +91,7 @@ The forecast day by day, for up to 10 days, or fewer if the source provides less
 _Avoid_: long-range, 10-day
 
 **Day sheet**:
-The sheet opened from a day in the daily forecast — a bottom sheet on phones and a centred modal on larger screens — showing that day's forecast summary, forecast intervals and day highlights, with a calendar switcher to step between days.
+The sheet opened from a day in the daily forecast — a bottom sheet on phones and a centred modal on larger screens — showing that day's forecast summary, forecast intervals and day highlights, with a calendar day switcher to step between days.
 _Avoid_: day detail, day modal, day popup, expanded day
 
 **Forecast interval**:

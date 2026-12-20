@@ -73,12 +73,11 @@
     "low": "Lägst {{value}}",
     "high": "Högst {{value}}",
     "intervalHourly": "Varje timme",
-    "intervalEveryHours": "Var {{hours}}:e timme",
-    "intervalsRegion": "Prognosintervall för {{day}}"
+    "intervalEveryHours": "Var {{hours}}:e timme"
   },
   "daySheet": {
     "chooseDay": "Välj dag",
-    "close": "Stäng dagsprognos",
+    "close": "Stäng dagsprognosen",
     "todayTitle": "Idag · {{date}}",
     "chartLabel": "Prognosdiagram för {{day}}",
     "precipUnitHeader": "Nederbörd ({{unit}})",
@@ -89,7 +88,7 @@
     "readoutPrecipWithChance": "Nederbörd {{amount}} ({{chance}})",
     "readoutWind": "vind {{speed}}",
     "highlights": {
-      "title": "Dagens översikt",
+      "title": "Höjdpunkter för dagen",
       "precipitation": "Nederbörd",
       "peakHourly": "Högst {{value}}/h",
       "peakInterval": "Högst {{value}}/{{hours}} h",

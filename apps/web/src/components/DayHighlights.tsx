@@ -46,9 +46,11 @@ export function DayHighlights({ intervals }: DayHighlightsProps) {
     const totalMm = precipIntervals.reduce((sum, interval) => sum + interval.precipitation, 0);
     let peak = precipIntervals[0]!;
     for (const interval of precipIntervals) {
+      const rate = interval.precipitation / interval.durationHours;
+      const peakRate = peak.precipitation / peak.durationHours;
       if (
-        interval.precipitation > peak.precipitation ||
-        (interval.precipitation === peak.precipitation && interval.durationHours < peak.durationHours)
+        rate > peakRate ||
+        (rate === peakRate && interval.durationHours < peak.durationHours)
       ) {
         peak = interval;
       }
@@ -110,7 +112,7 @@ export function DayHighlights({ intervals }: DayHighlightsProps) {
     });
   }
 
-  if (tiles.length === 0) return null;
+  if (tiles.length === 0) return <div className="day-highlights" aria-hidden="true" />;
 
   return (
     <div className="day-highlights" role="group" aria-label={t("daySheet.highlights.title")}>

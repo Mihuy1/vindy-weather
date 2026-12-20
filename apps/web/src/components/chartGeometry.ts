@@ -60,6 +60,79 @@ function localHourFormatter(timeZone: string): Intl.DateTimeFormat {
   return formatter;
 }
 
+const localDateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function localDateTimeFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = localDateTimeFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    });
+    localDateTimeFormatters.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
+function localWallClockAsUtcMs(utcMs: number, timeZone: string): number {
+  const parts = localDateTimeFormatter(timeZone).formatToParts(new Date(utcMs));
+  let year = 0;
+  let month = 1;
+  let day = 1;
+  let hour = 0;
+  let minute = 0;
+  let second = 0;
+  for (const part of parts) {
+    if (part.type === "year") year = Number(part.value);
+    else if (part.type === "month") month = Number(part.value);
+    else if (part.type === "day") day = Number(part.value);
+    else if (part.type === "hour") hour = Number(part.value);
+    else if (part.type === "minute") minute = Number(part.value);
+    else if (part.type === "second") second = Number(part.value);
+  }
+  if (hour === 24) hour = 0;
+  return Date.UTC(year, month - 1, day, hour, minute, second);
+}
+
+function localMidnightMs(year: number, month: number, day: number, timeZone: string): number {
+  const targetUtc = Date.UTC(year, month - 1, day, 0, 0, 0);
+  let guess = targetUtc;
+  for (let i = 0; i < 2; i += 1) {
+    const localAsUtc = localWallClockAsUtcMs(guess, timeZone);
+    const diff = localAsUtc - targetUtc;
+    if (diff === 0) break;
+    guess -= diff;
+  }
+  return guess;
+}
+
+export interface LocalDayBounds {
+  startMs: number;
+  endMs: number;
+}
+
+export function localDayBounds(isoDate: string, timeZone: string): LocalDayBounds {
+  const [yStr, mStr, dStr] = isoDate.split("-");
+  const year = Number(yStr);
+  const month = Number(mStr);
+  const day = Number(dStr);
+  const startMs = localMidnightMs(year, month, day, timeZone);
+  const nextUtc = new Date(Date.UTC(year, month - 1, day + 1));
+  const endMs = localMidnightMs(
+    nextUtc.getUTCFullYear(),
+    nextUtc.getUTCMonth() + 1,
+    nextUtc.getUTCDate(),
+    timeZone,
+  );
+  return { startMs, endMs };
+}
+
 export function localHourOfDay(isoTime: string, timeZone: string): number {
   const parts = localHourFormatter(timeZone).formatToParts(new Date(isoTime));
   let hour = 0;

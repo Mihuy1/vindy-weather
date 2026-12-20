@@ -502,10 +502,10 @@ describe("day sheet", () => {
     expect(within(dialog).getByRole("button", { name: "Sulje päiväennuste" })).toBeTruthy();
     expect(within(dialog).getByRole("heading", { level: 2, name: /^Tänään/ })).toBeTruthy();
     expect(within(dialog).getByText("Tunneittain")).toBeTruthy();
-    expect(within(dialog).getByRole("slider", { name: /^Ennustekaavio: Tänään/ })).toBeTruthy();
+    expect(within(dialog).getByRole("slider", { name: /^Ennustekaavio: tänään/ })).toBeTruthy();
     expect(dialog.querySelector(".day-sheet-summary")).toBeNull();
 
-    const highlights = within(dialog).getByRole("group", { name: "Päivän yhteenveto" });
+    const highlights = within(dialog).getByRole("group", { name: "Päivän kohokohdat" });
     expect(within(highlights).getByRole("listitem", { name: "Sade" })).toBeTruthy();
     expect(within(highlights).getByRole("listitem", { name: "Tuuli" })).toBeTruthy();
     expect(within(highlights).getByRole("listitem", { name: "Tuntuu kuin" })).toBeTruthy();
@@ -631,5 +631,31 @@ describe("day sheet", () => {
     expect(within(highlights).queryByRole("listitem", { name: "Precipitation" })).toBeNull();
     expect(within(highlights).queryByRole("listitem", { name: "Feels like" })).toBeNull();
     expect(highlights.textContent).not.toContain("—");
+  });
+
+  it("shows nonzero precipitation below the display cutoff in the chart readout instead of 0 mm or Dry", async () => {
+    const fixture = withFmiHour(dryFmiWithSampleHours(), "2026-11-24T04:00:00Z", {
+      SmartSymbol: 4,
+      Temperature: 1.2,
+      Precipitation1h: 0.1,
+      PoP: 11,
+      WindSpeedMS: 4,
+      WindDirection: 180,
+    });
+
+    const { app, daily } = await openPlace([HELSINKI], {
+      viewportWidth: LARGER,
+      now: "2026-11-24T04:30:00Z",
+      language: "en-FI",
+      timeZone: "Europe/Helsinki",
+      responses: { fmi: fixture },
+    });
+
+    await app.user.click(dayButton(daily, /^Today/));
+    const panel = within(screen.getByRole("dialog")).getByRole("tabpanel");
+    const readout = panel.querySelector<HTMLElement>(".day-chart-readout")!;
+    expect(within(readout).getByText(/^0,1 mm · 11\s?%$/)).toBeTruthy();
+    expect(readout.textContent).not.toMatch(/\b0 mm\b/);
+    expect(readout.textContent).not.toContain("Dry");
   });
 });

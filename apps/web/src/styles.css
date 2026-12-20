@@ -2286,12 +2286,48 @@ h1 {
   }
 }
 
+@keyframes daySheetExitDesk {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+@keyframes daySheetExitMob {
+  from {
+    opacity: 1;
+    transform: translateY(var(--dismiss-start, 0px));
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
 .day-sheet.is-entering {
   animation: daySheetEnterMob 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .day-sheet[data-layout="modal"].is-entering {
   animation: daySheetEnterDesk 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.day-sheet.is-closing {
+  animation: daySheetExitMob 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+.day-sheet[data-layout="modal"].is-closing {
+  animation: daySheetExitDesk 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.day-sheet.is-closing::backdrop {
+  opacity: 0;
+  transition: opacity 160ms ease-out;
 }
 
 .day-sheet-surface {
@@ -2565,13 +2601,23 @@ h1 {
   min-height: calc(1 * 1.42em);
 }
 
+.day-sheet-intervals {
+  min-height: 294px;
+}
+
+.day-sheet[data-layout="modal"] .day-sheet-intervals {
+  min-height: 302px;
+}
+
 .day-highlights {
   border-top: 1px solid var(--day-sheet-line-soft);
   padding-top: 4px;
+  min-height: 120px;
 }
 
 .day-sheet[data-layout="modal"] .day-highlights {
   padding-top: 8px;
+  min-height: 62px;
 }
 
 .day-highlights-grid {
@@ -2762,9 +2808,10 @@ h1 {
 
 .day-chart-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: 8px;
+  gap: 2px 8px;
   margin-bottom: 4px;
 }
 
@@ -2774,13 +2821,13 @@ h1 {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--mut);
-  white-space: nowrap;
+  min-width: 0;
 }
 
 .day-chart-aside {
   font-size: 11px;
   color: var(--mut);
-  white-space: nowrap;
+  min-width: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -3038,9 +3085,10 @@ h1 {
 
 .day-chart-readout {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px 6px;
   margin-top: 6px;
   padding: 5px 8px;
   border-radius: 9px;
@@ -3048,13 +3096,12 @@ h1 {
   border: 1px solid var(--line);
   font-size: 12px;
   min-height: 34px;
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .day-sheet[data-layout="modal"] .day-chart-readout {
   padding: 5px 10px;
-  gap: 8px;
+  gap: 4px 8px;
 }
 
 .day-chart-readout-left {
@@ -3062,6 +3109,7 @@ h1 {
   align-items: center;
   gap: 5px;
   min-width: 0;
+  white-space: nowrap;
 }
 
 .day-sheet[data-layout="modal"] .day-chart-readout-left {
@@ -3117,6 +3165,8 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   .day-sheet,
   .day-sheet.is-entering,
+  .day-sheet.is-closing,
+  .day-sheet.is-closing::backdrop,
   .day-switcher,
   .day-switcher-fade,
   .day-pill,

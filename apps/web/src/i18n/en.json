@@ -73,8 +73,7 @@
     "low": "Low {{value}}",
     "high": "High {{value}}",
     "intervalHourly": "Hourly",
-    "intervalEveryHours": "Every {{hours}} hours",
-    "intervalsRegion": "{{day}} forecast intervals"
+    "intervalEveryHours": "Every {{hours}} hours"
   },
   "daySheet": {
     "chooseDay": "Choose day",

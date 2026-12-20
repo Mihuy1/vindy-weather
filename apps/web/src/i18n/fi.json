@@ -73,8 +73,7 @@
     "low": "Alin {{value}}",
     "high": "Ylin {{value}}",
     "intervalHourly": "Tunneittain",
-    "intervalEveryHours": "{{hours}} tunnin välein",
-    "intervalsRegion": "Ennusteen aikavälit, {{day}}"
+    "intervalEveryHours": "{{hours}} tunnin välein"
   },
   "daySheet": {
     "chooseDay": "Valitse päivä",
@@ -89,10 +88,10 @@
     "readoutPrecipWithChance": "Sademäärä {{amount}} ({{chance}})",
     "readoutWind": "tuuli {{speed}}",
     "highlights": {
-      "title": "Päivän yhteenveto",
+      "title": "Päivän kohokohdat",
       "precipitation": "Sade",
-      "peakHourly": "Enintään {{value}}/h",
-      "peakInterval": "Enintään {{value}}/{{hours}} h",
+      "peakHourly": "Huippu {{value}}/h",
+      "peakInterval": "Huippu {{value}}/{{hours}} h",
       "wind": "Tuuli",
       "gusts": "Puuskat {{value}}",
       "feelsLike": "Tuntuu kuin",

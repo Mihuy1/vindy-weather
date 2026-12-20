@@ -57,7 +57,8 @@ export function DailyForecast({ daily, intervals, timeZone, now }: DailyForecast
   const headingId = useId();
   const openerRef = useRef<HTMLElement | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const days = daily.slice(0, MAX_DAYS);
+  const todayDate = localDateKey(now.toISOString(), timeZone);
+  const days = daily.filter((day) => day.date >= todayDate).slice(0, MAX_DAYS);
 
   if (days.length === 0) return null;
 
@@ -84,7 +85,8 @@ export function DailyForecast({ daily, intervals, timeZone, now }: DailyForecast
       <ol className="daily-list">
         {days.map((day, index) => {
           const precip = precipitations[index];
-          const dayLabel = index === 0 ? t("daily.today") : format.day(day.date, timeZone);
+          const isToday = day.date === todayDate;
+          const dayLabel = isToday ? t("daily.today") : format.day(day.date, timeZone);
           const hasRange =
             day.temperatureMin !== undefined &&
             day.temperatureMax !== undefined &&
@@ -95,7 +97,7 @@ export function DailyForecast({ daily, intervals, timeZone, now }: DailyForecast
 
           const summary = (
             <>
-              <span className={index === 0 ? "daily-day daily-today" : "daily-day"}>{dayLabel}</span>
+              <span className={isToday ? "daily-day daily-today" : "daily-day"}>{dayLabel}</span>
               <ConditionIcon condition={day.condition} isDaylight={true} size={32} />
               {hasPrecipitation && (
                 <span
@@ -154,6 +156,7 @@ export function DailyForecast({ daily, intervals, timeZone, now }: DailyForecast
           days={days}
           intervalsByDate={intervalsByDate}
           selectedDate={selectedDate}
+          todayDate={todayDate}
           onSelectDate={setSelectedDate}
           timeZone={timeZone}
           opener={openerRef.current}
