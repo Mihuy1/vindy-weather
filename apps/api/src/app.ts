@@ -31,6 +31,7 @@ import {
   SOURCE_NAMES,
   SourceUnavailableError,
   userAgent,
+  WARNINGS_MAX_AGE,
   warningsAt,
   warningsSource,
   type Attribution,
@@ -96,7 +97,7 @@ export interface SourcesResponse {
 
 export type WarningsResponse =
   | { warnings: [] }
-  | { source: WarningsSourceId; fetchedAt: string; warnings: Warning[] };
+  | { source: WarningsSourceId; fetchedAt: string; expiresAt?: string; warnings: Warning[] };
 
 const WARNINGS_ADAPTERS: Partial<Record<WarningsSourceId, WarningsAdapter>> = {
   fmi: fmiWarnings,
@@ -282,9 +283,12 @@ export function createApp({
           const at = now();
           const current = currentWarnings(sourceWarnings.warnings, at);
           const regionsHere = await regionsForWarnings(adapter, current, { lat, lon });
+          const earlyFeedExpiry = adapter.kind === "feed" &&
+            Date.parse(sourceWarnings.expiresAt) < Date.parse(sourceWarnings.fetchedAt) + WARNINGS_MAX_AGE;
           const response: WarningsResponse = {
             source: sourceWarnings.source,
             fetchedAt: sourceWarnings.fetchedAt,
+            ...(earlyFeedExpiry && { expiresAt: sourceWarnings.expiresAt }),
             warnings: warningsAt(current, { lat, lon }, at, lang, regionsHere),
           };
           return c.json(response, 200);

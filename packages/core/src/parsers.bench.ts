@@ -89,10 +89,10 @@ describe("warnings parsers", () => {
   test("MeteoAlarm", async ({ bench }) => {
     const now = new Date("2026-12-16T14:12:46Z");
     await bench("France Atom feed, with warningsAt for Montpellier", () => {
-      warningsAt(parseMeteoalarmWarnings(franceFeed, { now, regionPolygons }), { lat: 43.61, lon: 3.88 }, now);
+      warningsAt(parseMeteoalarmWarnings(franceFeed, { now, regionPolygons }).warnings, { lat: 43.61, lon: 3.88 }, now);
     }).run();
     await bench("Israel Atom feed, with warningsAt for Tel Aviv", () => {
-      warningsAt(parseMeteoalarmWarnings(israelFeed, { now, ...israel }), { lat: 32.0853, lon: 34.7818 }, now);
+      warningsAt(parseMeteoalarmWarnings(israelFeed, { now, ...israel }).warnings, { lat: 32.0853, lon: 34.7818 }, now);
     }).run();
   });
 

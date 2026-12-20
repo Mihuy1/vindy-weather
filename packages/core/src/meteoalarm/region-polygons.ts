@@ -22,13 +22,23 @@ function polygon([exterior, ...holes]: number[][]): WarningPolygon {
   return holes.length > 0 ? { outer, holes: holes.map(points) } : { outer };
 }
 
-export function regionPolygons(geocodes: readonly MeteoalarmGeocode[]): WarningPolygon[] | "sea" | undefined {
-  const codes = geocodes.flatMap(({ name, value }) => {
-    const code = name === "EMMA_ID" ? value : ALIASES.get(`${name}:${value}`);
-    return code ? [code] : [];
+function regionCode({ name, value }: MeteoalarmGeocode): string | undefined {
+  return name === "EMMA_ID" ? value : ALIASES.get(`${name}:${value}`);
+}
+
+export function hasSeaGeocode(geocodes: readonly MeteoalarmGeocode[]): boolean {
+  return geocodes.some((geocode) => {
+    const code = regionCode(geocode);
+    return code !== undefined && isSea(code);
   });
-  if (codes.some(isSea)) return "sea";
-  for (const code of codes) {
+}
+
+export function regionPolygons(geocodes: readonly MeteoalarmGeocode[]): WarningPolygon[] | undefined {
+  const explicit = geocodes.filter(({ name }) => name === "EMMA_ID");
+  const aliases = geocodes.filter(({ name }) => name !== "EMMA_ID");
+  for (const geocode of [...explicit, ...aliases]) {
+    const code = regionCode(geocode);
+    if (!code) continue;
     const encoded = REGIONS.get(code);
     if (!encoded) continue;
     let polygons = decoded.get(code);

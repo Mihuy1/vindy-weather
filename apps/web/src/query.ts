@@ -105,7 +105,8 @@ export function warningsKey(country: string, coordinates: Coordinates, lang: UiL
 
 export function warningsStaleTime(data: WarningsResponse | undefined, now: Date): number {
   if (!data || !("fetchedAt" in data)) return 0;
-  return now.getTime() >= Date.parse(data.fetchedAt) + WARNINGS_MAX_AGE ? 0 : Infinity;
+  const expiresAt = data.expiresAt ? Date.parse(data.expiresAt) : Date.parse(data.fetchedAt) + WARNINGS_MAX_AGE;
+  return now.getTime() >= expiresAt ? 0 : Infinity;
 }
 
 export function warningsQuery(
