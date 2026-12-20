@@ -1,5 +1,7 @@
 # Warnings: bundle simplified official boundary polygons for geocode-only feeds
 
+> Partly superseded by [ADR 0020](0020-preserve-warning-area-boundaries.md) for warning area boundaries and storage.
+
 Some government weather services publish warnings only by region code, with no inline polygons and no point-query endpoint. Met Éireann's live warnings feed (`warning_IRELAND.json`), for example, lists Ireland's 26 counties by FIPS code (`EI01`–`EI31`), and Met Éireann's custom open-data licence requires showing its warnings alongside its forecasts.
 
 For a geocode-only feed where an official open-licensed boundary dataset exists, we bundle simplified polygons in `packages/core`, mapped to the feed's region codes, and keep the warnings adapter a feed adapter (see [ADR 0013](0013-warnings-national-feeds-cached-whole-point-filtered-in-core.md)). The adapter attaches each warning's resolved polygons so `warningsAt` filters by coordinates with the same point-in-polygon check used for inline-polygon feeds. Ireland uses Tailte Éireann's *Counties – National Statutory Boundaries* (CC BY 4.0), which matches Met Éireann's 26 counties one to one.

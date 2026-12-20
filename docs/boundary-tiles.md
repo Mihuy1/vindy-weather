@@ -54,7 +54,7 @@ A usable index is kept in memory for the life of the app. A failed read is never
 
 A feed adapter with region codes sets `boundaries` to its dataset and puts `regionCodes` on its warnings instead of `polygons`. The [warnings route](architecture.md#warnings-route) then:
 
-1. Gets the national feed from the shared cache. The key includes the boundary format and the dataset's id and version, so warnings cached in another form are never reused.
+1. Gets the national feed from the shared cache. The key includes the boundary format and the dataset's id and version. This separates region-code entries from the old polygon cache. If the cached warning shape changes, bump the dataset version manually.
 2. Drops ended and replaced warnings. If none of the rest has region codes, it reads no boundary files.
 3. Looks up the place's regions, reading at most one tile.
 4. Keeps a warning when a supplied polygon or one of its region codes contains the place, then removes duplicates. Codes and geometry never reach the response.
@@ -69,7 +69,7 @@ A `BoundariesUnavailableError` becomes the same 502 as a source that isn't respo
 
 - **Matching rules stay with the caller.** Warnings use every match. Municipality forecasts can treat more than one match as ambiguous. `requiredCodes` is optional and only warnings need it.
 - **Tile size is per dataset.** Pass `tilesPerDegree: 4` for 0.25° tiles.
-- **Encoding differs from #127's plan.** Version 1 stores plain 64-bit coordinates, because MeteoAlarm's source has more than six decimals. The delta-encoded microdegrees #127 describes would be a new format version.
+- **Encoding differs from #127's plan.** Version 1 stores plain 64-bit coordinates, because MeteoAlarm's source has more than six decimals. Each point takes 16 bytes, twice the size of a pair of 32-bit integers. Budget for that difference before using this format for Spain. The delta-encoded microdegrees #127 describes would be a new format version.
 
 ## Measurements
 
