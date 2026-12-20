@@ -1,6 +1,6 @@
 # Sources: research notes
 
-> Facts checked 2026-11-23 against official docs, plus direct probes of the endpoints. DWD, Keskkonnaagentuur and MeteoAlarm checked 2026-11-28, DWD's attribution wording and Bright Sky's limits 2026-12-09, and MeteoAlarm's endpoints, the 38-country Europe audit and boundary licences 2026-12-12, and Met Éireann's warnings feed, licence wording and Tailte Éireann's county boundaries 2026-12-13, and MeteoAlarm's region shapes, feed sizes and Atom feed 2026-12-16. "Probe" means verified by a live request that day. Items marked **Unverified** still need confirming.
+> Facts checked 2026-11-23 against official docs, plus direct probes of the endpoints. DWD, Keskkonnaagentuur and MeteoAlarm checked 2026-11-28, DWD's attribution wording and Bright Sky's limits 2026-12-09, and MeteoAlarm's endpoints, the 38-country Europe audit and boundary licences 2026-12-12. Met Éireann's warnings feed, licence wording and Tailte Éireann's county boundaries were checked 2026-12-13, with the pinned Tailte Éireann source retrieved and checked 2026-12-20. MeteoAlarm's region shapes, feed sizes and Atom feed were checked 2026-12-16. "Probe" means verified by a live request that day. Items marked **Unverified** still need confirming.
 > These are facts, not decisions. Which sources ship is decided in the PRD. Terms follow [GLOSSARY.md](../GLOSSARY.md).
 
 ## Summary

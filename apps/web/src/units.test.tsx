@@ -149,6 +149,7 @@ describe("sources and attributions", () => {
       "Tailte Éireann, CC BY 4.0",
       "https://data-osi.opendata.arcgis.com/datasets/7ef9c5102d61424295e98505a00251ea_0",
     ],
+    ["Tailte Éireann", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
     ["EUMETNET – MeteoAlarm", "EUMETNET – MeteoAlarm", "https://gitlab.com/meteoalarm-pm-group/documents"],
     ["EUMETNET – MeteoAlarm", "CC BY 4.0", "https://meteoalarm.org/en/terms-and-conditions"],
     ["LibreWXR", "LibreWXR, CC BY 4.0", "https://librewxr.net/"],
