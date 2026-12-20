@@ -20,7 +20,15 @@ export interface SummaryWindowLabels {
   chartLabel(window: "next-24-hours" | "tomorrow"): string;
 }
 
-export type SummaryRenderer = (description: SummaryDescription, context: SummaryRenderContext) => string;
+export interface SummaryRenderOptions {
+  omitTemperature?: boolean;
+}
+
+export type SummaryRenderer = (
+  description: SummaryDescription,
+  context: SummaryRenderContext,
+  options?: SummaryRenderOptions,
+) => string;
 
 export const SUMMARY_RENDERERS: Readonly<Partial<Record<UiLanguage, SummaryRenderer>>> = {
   en: renderEnglish,

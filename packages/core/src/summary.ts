@@ -6,6 +6,7 @@ const HOUR_MS = 60 * 60 * 1000;
 
 export const SUMMARY_HOURS = 24;
 export const SUMMARY_MIN_HOURS = 6;
+export const SUMMARY_MAX_INTERVAL_HOURS = 6;
 export const SUMMARY_CLOCK_TIME_HOURS = 6;
 export const SUMMARY_SLIGHT_CHANCE_BELOW = 30;
 export const SUMMARY_CHANCE_BELOW = 60;
@@ -644,8 +645,7 @@ function nextDate(date: string): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + 24 * HOUR_MS).toISOString().slice(0, 10);
 }
 
-function dayTemperatureOf(hours: readonly Hour[]): SummaryTemperature | undefined {
-  const temperatures = hours.flatMap((h) => (h.point.temperature === undefined ? [] : [h.point.temperature]));
+function dayTemperatureOf(temperatures: readonly number[]): SummaryTemperature | undefined {
   if (temperatures.length === 0) return undefined;
   return { kind: "range", highCelsius: Math.max(...temperatures), lowCelsius: Math.min(...temperatures) };
 }
@@ -701,19 +701,32 @@ export function describeDayForecast(
   date: string,
   timeZone: string,
 ): SummaryDescription | undefined {
-  const hours: Hour[] = intervals
-    .filter((interval) => interval.durationHours === 1)
-    .map((point) => {
-      const ms = Date.parse(point.time);
-      return { point, ms, ...local(ms, timeZone) };
-    })
-    .filter((hour) => hour.date === date)
-    .sort((a, b) => a.ms - b.ms);
-  if (hours.length < SUMMARY_MIN_HOURS) return undefined;
+  const byMs = new Map<number, { hour: Hour; durationHours: number; temperature?: number }>();
+  for (const interval of intervals) {
+    if (interval.durationHours > SUMMARY_MAX_INTERVAL_HOURS) continue;
+    const startMs = Date.parse(interval.time);
+    for (let offset = 0; offset < interval.durationHours; offset += 1) {
+      const ms = startMs + offset * HOUR_MS;
+      const localTime = local(ms, timeZone);
+      if (localTime.date !== date) continue;
+      const existing = byMs.get(ms);
+      if (existing && existing.durationHours <= interval.durationHours) continue;
+      const entry: { hour: Hour; durationHours: number; temperature?: number } = {
+        hour: { point: interval, ms, ...localTime },
+        durationHours: interval.durationHours,
+      };
+      if (offset === 0 && interval.temperature !== undefined) entry.temperature = interval.temperature;
+      byMs.set(ms, entry);
+    }
+  }
+  const entries = [...byMs.values()].sort((a, b) => a.hour.ms - b.hour.ms);
+  if (entries.length < SUMMARY_MIN_HOURS) return undefined;
 
+  const hours = entries.map((entry) => entry.hour);
+  const temperatures = entries.flatMap((entry) => (entry.temperature === undefined ? [] : [entry.temperature]));
   return summarize(
     { hours, nowMs: hours[0]!.ms, today: { date, hour: hours[0]!.hour }, timeZone, fullDay: true },
     "day",
-    dayTemperatureOf(hours),
+    dayTemperatureOf(temperatures),
   );
 }
