@@ -17,6 +17,7 @@ const webDist = path.relative(process.cwd(), path.resolve(import.meta.dirname, "
 const server = new Hono()
   .route("/", createApp({ config, fetch, cache, readBoundaryFile }))
   .all("/api/*", (c) => c.json({ error: "Not found" }, 404))
+  .use("*", async (c, next) => /^\/boundaries(?:\/|$)/i.test(c.req.path) ? c.notFound() : next())
   .use("*", serveStatic({ root: webDist }))
   .get("*", serveStatic({ root: webDist, path: "index.html" }));
 

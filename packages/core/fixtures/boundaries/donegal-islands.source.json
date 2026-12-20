@@ -1,0 +1,5 @@
+{
+  "url": "https://services-eu1.arcgis.com/FH5XCsx8rYXqnjF5/arcgis/rest/services/Counties___OSi_National_Statutory_Boundaries___Generalised_20m/FeatureServer/0/query?where=1%3D1&outFields=ENGLISH&outSR=4326&geometryPrecision=6&f=geojson",
+  "retrieved": "2026-12-20",
+  "sha256": "67e663e60427188f4b617b477263ded2f696dea683155fbdfa1758a0eb4de4b9"
+}

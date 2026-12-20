@@ -5,3 +5,4 @@
   2. an island of 0.076 km² near 54.9950, −8.4555, which the bundled simplified county polygons leave out
   3. a rock near 54.8018, −8.5000, which crosses the tile edge at 8.5° W
   4. an island whose northernmost point is 55.37, −7.281849, at a tile edge with 100 tiles per degree
+- `donegal-islands.source.json` records the URL, retrieval date and SHA-256 of the full source response used to make the fixture.

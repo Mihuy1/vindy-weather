@@ -1,25 +1,37 @@
+import { execFileSync } from "node:child_process";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import source from "../fixtures/boundaries/donegal-islands.source.json" with { type: "json" };
 import { createRegionLookup } from "../src/boundaries/lookup.ts";
 import { packBoundaryArchive, readBoundaryArchive } from "./boundary-archive.ts";
 import { generateBoundaryFiles, type RegionBoundary } from "./boundary-files.ts";
-import { archiveName, createBoundaryRelease, prepareBoundaries, releaseUrl, sha256 } from "./boundary-releases.ts";
+import {
+  archiveName,
+  createBoundaryRelease,
+  parseManifest,
+  prepareBoundaries,
+  releaseTag,
+  releaseUrl,
+  sha256,
+} from "./boundary-releases.ts";
 
-const extract = JSON.parse(
-  readFileSync(new URL("../fixtures/boundaries/donegal-islands.geojson", import.meta.url), "utf8"),
-) as { features: [{ geometry: { coordinates: RegionBoundary["components"] } }] };
+const fixture = fileURLToPath(new URL("../fixtures/boundaries/donegal-islands.geojson", import.meta.url));
+const extract = JSON.parse(readFileSync(fixture, "utf8")) as {
+  features: [{ geometry: { coordinates: RegionBoundary["components"] } }];
+};
 const islands = extract.features[0].geometry.coordinates;
 const ISLAND = { lat: 54.995, lon: -8.455 };
 const repository = "example/weather";
 
-function release(version: string, components = islands) {
+function release(version: string, components = islands, id = "ie-counties", code = "EI06") {
   return createBoundaryRelease({
-    dataset: { id: "ie-counties", version },
-    regions: [{ code: "EI06", components }],
-    sources: [],
+    dataset: { id, version },
+    regions: [{ code, components }],
+    sources: [source],
   });
 }
 
@@ -65,13 +77,22 @@ function regionsOnIsland(version: string) {
 }
 
 describe("preparing boundary files for a deployment", () => {
-  it("downloads the pinned release once, then rebuilds a cleaned output offline", async () => {
-    await prepare(complete, published(complete));
-    expect([...(await regionsOnIsland("2"))]).toEqual(["EI06"]);
+  it("builds and rebuilds separate datasets whose names contain hyphens", async () => {
+    const first = release("1", islands, "a-b");
+    const second = release("b-1", islands, "a", "second");
+    const manifest = { repository, datasets: [first.pin, second.pin] };
+    const assertBothDatasets = async () => {
+      const regionsAt = createRegionLookup((file) => readFile(path.join(outDir, file)));
+      expect([...(await regionsAt(first.pin, ISLAND))]).toEqual(["EI06"]);
+      expect([...(await regionsAt(second.pin, ISLAND))]).toEqual(["second"]);
+    };
 
+    await prepareBoundaries({ manifest, cacheDir, outDir, fetch: published(first, second) });
+    await assertBothDatasets();
     await rm(outDir, { recursive: true });
-    await prepare(complete, offline);
-    expect([...(await regionsOnIsland("2"))]).toEqual(["EI06"]);
+    await prepareBoundaries({ manifest, cacheDir, outDir, fetch: offline });
+    await assertBothDatasets();
+    expect(releaseTag(first.pin)).not.toBe(releaseTag(second.pin));
   });
 
   it("replaces a corrupt cached archive with the published one", async () => {
@@ -102,6 +123,49 @@ describe("preparing boundary files for a deployment", () => {
     expect(await readdir(path.join(outDir, "ie-counties"))).toEqual(["1"]);
   });
 
+  it("keeps the previous deployment when a later dataset in a refresh fails verification", async () => {
+    await prepare(complete, published(complete));
+    const missing = release("1", islands, "another-dataset");
+    const manifest = { repository, datasets: [withoutIsland.pin, missing.pin] };
+
+    await expect(prepareBoundaries({ manifest, cacheDir, outDir, fetch: published(withoutIsland) }))
+      .rejects.toThrow(/HTTP 404/);
+    expect([...(await regionsOnIsland("2"))]).toEqual(["EI06"]);
+    expect(await readdir(outDir)).toEqual(["ie-counties"]);
+    expect(await readdir(path.join(outDir, "ie-counties"))).toEqual(["2"]);
+    expect((await readdir(root)).sort()).toEqual(["boundaries", "cache"]);
+  });
+
+  it("restores the previous deployment when the filesystem fails to install the verified output", async () => {
+    await prepare(complete, published(complete));
+    const manifest = path.join(root, "manifest.json");
+    const preload = path.join(root, "unavailable-filesystem.mjs");
+    await writeFile(manifest, JSON.stringify({ repository, datasets: [withoutIsland.pin] }));
+    await writeFile(path.join(cacheDir, archiveName(withoutIsland.pin)), withoutIsland.archive);
+    await writeFile(preload, `
+      import fs from "node:fs/promises";
+      import { syncBuiltinESMExports } from "node:module";
+      const { rename } = fs;
+      let failed = false;
+      fs.rename = async (from, to) => {
+        if (to === process.argv[2] && !failed) {
+          failed = true;
+          throw Object.assign(new Error("Cannot install boundary output"), { code: "EIO" });
+        }
+        return rename(from, to);
+      };
+      syncBuiltinESMExports();
+    `);
+
+    expect(() => execFileSync(process.execPath, [
+      "--import", preload, fileURLToPath(new URL("./prepare-boundaries.ts", import.meta.url)),
+      outDir, "--manifest", manifest, "--cache", cacheDir,
+    ], { stdio: "pipe" })).toThrow(/Cannot install boundary output/);
+    expect([...(await regionsOnIsland("2"))]).toEqual(["EI06"]);
+    expect(await readdir(path.join(outDir, "ie-counties"))).toEqual(["2"]);
+    expect((await readdir(root)).sort()).toEqual(["boundaries", "cache", "manifest.json", "unavailable-filesystem.mjs"]);
+  });
+
   it.each([
     ["isn't published", published(), /HTTP 404/],
     [
@@ -118,6 +182,42 @@ describe("preparing boundary files for a deployment", () => {
     outDir = path.join(root, "web/dist/boundaries");
     await expect(prepare(complete, published(complete))).rejects.toThrow(/build/i);
   });
+});
+
+describe("reading a boundary manifest", () => {
+  it.each([
+    ["a non-array dataset list", "", /datasets/],
+    ["duplicate dataset IDs", [complete.pin, withoutIsland.pin], /duplicate/],
+    ["a non-string version", [{ ...complete.pin, version: 2 }], /dataset name/],
+    ["an empty source list", [{ ...complete.pin, sources: [] }], /source/],
+    ["a relative source URL", [{ ...complete.pin, sources: [{ ...source, url: "/counties" }] }], /URL/],
+    ["an impossible retrieval date", [{ ...complete.pin, sources: [{ ...source, retrieved: "2026-02-29" }] }], /date/],
+    ["a malformed source SHA-256", [{ ...complete.pin, sources: [{ ...source, sha256: "unknown" }] }], /SHA-256/],
+  ])("rejects %s", (_case, datasets, message) => {
+    expect(() => parseManifest(JSON.stringify({ repository, datasets }))).toThrow(message);
+  });
+});
+
+it("refuses to repack an active or cached version with different contents through the CLI", async () => {
+  const manifest = path.join(root, "manifest.json");
+  await writeFile(manifest, JSON.stringify({ repository, datasets: [] }));
+  const pack = (version: string, tilesPerDegree: string) => execFileSync(process.execPath, [
+    fileURLToPath(new URL("./pack-boundaries.ts", import.meta.url)),
+    "--id", "ie-counties", "--version", version, "--tiles-per-degree", tilesPerDegree,
+    "--source", fixture, "--source-url", source.url, "--retrieved", source.retrieved, "--code-property", "ENGLISH",
+    "--manifest", manifest, "--cache", cacheDir,
+  ], { stdio: "pipe" });
+
+  pack("1", "2");
+  const archive = path.join(cacheDir, archiveName({ id: "ie-counties", version: "1" }));
+  const original = await readFile(archive);
+  await rm(archive);
+  expect(() => pack("1", "4")).toThrow(/Use a new version/);
+  pack("1", "2");
+  pack("2", "2");
+  expect(() => pack("1", "4")).toThrow(/Use a new version/);
+  expect(await readFile(archive)).toEqual(original);
+  expect(parseManifest(await readFile(manifest, "utf8")).datasets.map(({ version }) => version)).toEqual(["2"]);
 });
 
 describe("boundary archives that match their checksum but can't be used", () => {

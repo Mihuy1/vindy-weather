@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import source from "../../../../packages/core/fixtures/boundaries/donegal-islands.source.json" with { type: "json" };
 import type { RegionBoundary } from "../../../../packages/core/scripts/boundary-files.ts";
 import {
   archiveName,
@@ -23,7 +24,7 @@ export async function pinRepresentativeArchive(version: string, { manifest, cach
         components: version === "1" ? components.toSpliced(ISLAND_LEFT_OUT_OF_VERSION_1, 1) : components,
       },
     ],
-    sources: [],
+    sources: [source],
   });
   const pinned: BoundaryManifest = { repository: "example/not-published", datasets: [pin] };
   await mkdir(cache, { recursive: true });
