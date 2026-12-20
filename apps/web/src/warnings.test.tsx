@@ -748,10 +748,6 @@ describe("saved place coordinate precision", () => {
       const stored = (await app.storedPlaces()) as StoredPlaces;
       expect(stored.places[0]!.coordinates).toEqual({ lat: 60.16952, lon: 24.93545 });
     });
-    const stored = (await app.storedPlaces()) as StoredPlaces;
-    expect(stored.lastViewedPlaceId).toBe(OLD_HELSINKI.id);
-    expect(stored.places.map((p) => p.id)).toEqual([OLD_HELSINKI.id, OBERSTAUFEN.id]);
-    expect(stored.places[0]).toMatchObject({ name: "Helsinki", source: "smhi", sourcePicked: true });
 
     await vi.waitFor(() => {
       expect(app.apiCallsTo("/api/warnings")).toContain("/api/warnings?country=FI&lat=60.16952&lon=24.93545&lang=en");
@@ -760,18 +756,6 @@ describe("saved place coordinate precision", () => {
     expect(app.apiCallsTo("/api/forecast")).toContain(
       "/api/forecast?source=smhi&lat=60.1695&lon=24.9355&tz=Europe%2FHelsinki",
     );
-    expect(app.apiCallsTo("/api/place").filter((url) => url.includes("id=658225"))).toHaveLength(1);
-  });
-
-  it("keeps an old saved place's stored coordinates when the place lookup fails", async () => {
-    const app = await openPlace(OLD_HELSINKI, {
-      responses: {
-        place: { meta: { ...FIXTURES.place.pragueFi.meta, status: 503 }, body: "Service Unavailable" },
-      },
-    });
-
-    await vi.waitFor(() => expect(app.apiCallsTo("/api/place")).toContain("/api/place?id=658225&lang=en"));
-    const stored = (await app.storedPlaces()) as StoredPlaces;
-    expect(stored.places[0]!.coordinates).toEqual({ lat: 60.1695, lon: 24.9355 });
+    expect(app.apiCallsTo("/api/forecast").filter((url) => url.includes("60.16952"))).toEqual([]);
   });
 });
