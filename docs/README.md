@@ -10,10 +10,11 @@ Source of truth for what we're building and why.
 | [sources.md](sources.md) | Facts about each weather and radar source: API, coverage, terms, attribution, quirks | Research, 2026-11-23 |
 | [translations.md](translations.md) | Where the Finnish, Swedish and Norwegian wording comes from, and the rules for changing it | Research, 2026-12-12 |
 | [self-hosting.md](self-hosting.md) | Running your own copy and exposing it | Agreed |
-| [adr/](adr/) | Architecture Decision Records, one file per decision | 0001–0018 |
+| [adr/](adr/) | Architecture Decision Records, one file per decision | 0001–0018, 0020 |
 | [mockups/app.html](mockups/app.html) | Screen mock-ups for the web app: layout and behaviour, not final visuals (icons are stand-ins) | Draft, 2026-11-24 |
 | [mockups/warnings.html](mockups/warnings.html) | Warnings on the place page, the warning sheet and the places list | Draft, 2026-11-26 |
 | [mockups/forecast-summary.html](mockups/forecast-summary.html) | The forecast summary under current conditions, with how each sentence is built | Draft, 2026-12-16 |
+| [mockups/day-sheet.html](mockups/day-sheet.html) | The day sheet on phones and larger screens: calendar day switcher, summary, chart and day highlights | Agreed, 2026-12-20 |
 
 ## Decisions
 

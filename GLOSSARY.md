@@ -90,6 +90,10 @@ _Avoid_: hourlies
 The forecast day by day, for up to 10 days, or fewer if the source provides less.
 _Avoid_: long-range, 10-day
 
+**Day sheet**:
+The sheet opened from a day in the daily forecast — a bottom sheet on phones and a centred modal on larger screens — showing that day's forecast summary, forecast intervals and day highlights, with a calendar switcher to step between days.
+_Avoid_: day detail, day modal, day popup, expanded day
+
 **Forecast interval**:
 The stretch of time a source gives one set of values for: one hour early in the forecast, and 3, 6 or 12 hours further out. An amount such as precipitation is the total over the whole interval.
 _Avoid_: step, period, time slot
