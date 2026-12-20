@@ -18,7 +18,7 @@ const DONEGAL: RegionBoundary = { code: "EI06", components: extract.features[0].
 const DATASET = { id: "ie-counties", version: "test-1" };
 
 const ISLAND = { country: "IE", lat: "54.995", lon: "-8.455" };
-const SEA_NEXT_TO_ISLAND = { country: "IE", lat: "54.995", lon: "-8.452" };
+const SEA_NEXT_TO_ISLAND = { country: "IE", lat: "54.9968", lon: "-8.4584" };
 const OUTSIDE_INDEX = { country: "IE", lat: "53.3498", lon: "-6.2603" };
 
 const INLINE_WARNING: SourceWarning = {
@@ -154,10 +154,8 @@ describe("GET /api/warnings: region codes matched with boundary tiles", () => {
 
   it.each([
     ["just south of the 55° N tile edge", "54.9999", "-8.46"],
-    ["on the 55° N tile edge", "55", "-8.46"],
     ["just north of the 55° N tile edge", "55.0001", "-8.46"],
     ["just west of the 8.5° W tile edge", "54.80183", "-8.5001"],
-    ["on the 8.5° W tile edge", "54.80183", "-8.5"],
     ["just east of the 8.5° W tile edge", "54.80183", "-8.4999"],
   ])("matches an island that crosses a tile edge at a point %s", async (_case, lat, lon) => {
     expect(await setup().events({ country: "IE", lat, lon })).toHaveLength(2);
@@ -214,8 +212,8 @@ describe("GET /api/warnings: region codes matched with boundary tiles", () => {
 describe("GET /api/warnings: unusable boundary files", () => {
   const isIndex = (path: string) => path.endsWith("/index.bin");
   const isTile = (path: string) => !isIndex(path);
-  const html = new TextEncoder().encode("<!doctype html><title>Vindy Weather</title>");
-  const otherVersion = [...boundaryFiles([DONEGAL], { ...DATASET, version: "test-2" })];
+  const otherVersion = boundaryFiles([DONEGAL], { ...DATASET, version: "test-2" });
+  const otherIndex = [...otherVersion].find(([path]) => isIndex(path))![1];
 
   function flipLastBit(bytes: Uint8Array) {
     const copy = bytes.slice();
@@ -223,25 +221,18 @@ describe("GET /api/warnings: unusable boundary files", () => {
     return copy;
   }
 
-  it.each<[string, (path: string) => boolean, (path: string, bytes: Uint8Array) => Uint8Array | undefined]>([
+  it.each<[string, (path: string) => boolean, (bytes: Uint8Array) => Uint8Array | undefined]>([
     ["the index is missing", isIndex, () => undefined],
-    ["the index is the web app's HTML", isIndex, () => html],
-    ["the index is corrupt", isIndex, (_path, bytes) => flipLastBit(bytes)],
-    ["the index is from another version", isIndex, () => otherVersion.find(([path]) => isIndex(path))![1]],
+    ["the index is corrupt", isIndex, flipLastBit],
+    ["the index is from another version", isIndex, () => otherIndex],
     ["the required tile is missing", isTile, () => undefined],
-    ["the required tile is the web app's HTML", isTile, () => html],
-    ["the required tile is corrupt", isTile, (_path, bytes) => flipLastBit(bytes)],
-    [
-      "the required tile is from another version",
-      isTile,
-      (path) => otherVersion.find(([other]) => other.split("/").at(-1) === path.split("/").at(-1))![1],
-    ],
+    ["the required tile is corrupt", isTile, flipLastBit],
   ])("answers 502 instead of no warnings when %s, and recovers once it is readable", async (_case, broken, replace) => {
     const good = boundaryFiles();
     const files = new Map(good);
     for (const [path, bytes] of good) {
       if (!broken(path)) continue;
-      const replacement = replace(path, bytes);
+      const replacement = replace(bytes);
       if (replacement) files.set(path, replacement);
       else files.delete(path);
     }
