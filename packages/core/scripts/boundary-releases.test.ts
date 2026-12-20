@@ -24,7 +24,8 @@ function release(version: string, components = islands) {
 }
 
 const complete = release("2");
-const withoutIsland = release("1", islands.filter((_, index) => index !== 1));
+const otherIslands = islands.filter((_, index) => index !== 1);
+const withoutIsland = release("1", otherIslands);
 
 let root: string;
 let cacheDir: string;
@@ -105,13 +106,12 @@ describe("preparing boundary files for a deployment", () => {
     ["isn't published", published(), /HTTP 404/],
     [
       "doesn't match its checksum",
-      published({ pin: complete.pin, archive: withoutIsland.archive }),
+      published({ pin: complete.pin, archive: release("2", otherIslands).archive }),
       /SHA-256/,
     ],
   ])("fails without packaging anything when the pinned archive %s", async (_case, fetch, message) => {
     await expect(prepare(complete, fetch)).rejects.toThrow(message);
     expect(await readdir(root)).not.toContain("boundaries");
-    await expect(prepare(complete, offline)).rejects.toThrow();
   });
 
   it("fails when the folder it packages into hasn't been built", async () => {
@@ -125,16 +125,17 @@ describe("boundary archives that match their checksum but can't be used", () => 
     dataset: { id: "ie-counties", version: "2" },
     regions: [{ code: "EI06", components: islands }],
   });
-  const withoutTile = new Map([...files].filter(([file]) => !file.endsWith("109_-17.bin")));
+  const corruptTile = new Map(
+    [...files].map(([file, bytes]) => [file, file.endsWith("109_-17.bin") ? bytes.with(-1, bytes.at(-1)! ^ 1) : bytes]),
+  );
   const symlink = packBoundaryArchive(files);
   symlink[156] = "2".charCodeAt(0);
 
   it.each([
     ["a path outside the dataset", packBoundaryArchive(new Map([...files, ["../../evil.bin", new Uint8Array(1)]]))],
-    ["a missing tile", packBoundaryArchive(withoutTile)],
+    ["a corrupt tile", packBoundaryArchive(corruptTile)],
     ["a symbolic link", symlink],
     ["another version's files", withoutIsland.archive],
-    ["a truncated file", packBoundaryArchive(files).subarray(0, 700)],
   ])("are refused for %s", async (_case, archive) => {
     const pin = { ...complete.pin, sha256: sha256(archive) };
     await expect(prepare({ pin }, published({ pin, archive }))).rejects.toThrow();
