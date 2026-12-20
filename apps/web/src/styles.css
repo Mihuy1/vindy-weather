@@ -2516,6 +2516,18 @@ h1 {
   outline-offset: -4px;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .day-sheet[data-layout="modal"] .day-sheet-close:not(:focus-visible) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .day-sheet-summary {
   margin: 0;
   font-size: 12.5px;
