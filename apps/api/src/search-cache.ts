@@ -1,8 +1,14 @@
 import { searchOpenMeteoPlaces, type FetchContext, type PlaceSearchResponse, type UiLanguage } from "@vindy/core";
 import type { CacheEntry, ForecastCache } from "./cache.ts";
 
-export function searchCacheKey(normalizedQuery: string, language: UiLanguage = "en"): string {
-  return `search:${language}:${normalizedQuery.toLowerCase()}`;
+export const SEARCH_CACHE_VERSION = 2;
+
+export function searchCacheKey(
+  normalizedQuery: string,
+  language: UiLanguage = "en",
+  version: number = SEARCH_CACHE_VERSION,
+): string {
+  return `search:v${version}:${language}:${normalizedQuery.toLowerCase()}`;
 }
 
 function isPlaceSearchResponse(value: unknown): value is PlaceSearchResponse {

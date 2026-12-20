@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLOCK_TICK_MS } from "./clock.ts";
 import { applyUiLanguage } from "./i18n/index.ts";
-import { PLACES_KEY, type Place } from "./store/places.ts";
+import { PLACES_KEY, type Place, type StoredPlaces } from "./store/places.ts";
 import { FIXTURES, withFmiWarnings, withMetieWarning, type FmiWarningEdit } from "./test/fixtures.ts";
 import { renderApp, type RenderAppOptions } from "./test/harness.tsx";
 
@@ -702,5 +702,76 @@ describe("warnings in the UI language", () => {
     expect(within(dialog).getByRole("link", { name: "Varoitukset: Met Éireann" }).getAttribute("href")).toBe(
       "https://www.met.ie/warnings",
     );
+  });
+});
+
+describe("saved place coordinate precision", () => {
+  const OLD_HELSINKI: Place = {
+    id: "place-helsinki",
+    name: "Helsinki",
+    region: "Uusimaa",
+    country: "FI",
+    countryName: "Finland",
+    coordinates: { lat: 60.1695, lon: 24.9355 },
+    timeZone: "Europe/Helsinki",
+    source: "smhi",
+    sourcePicked: true,
+    openMeteoId: "658225",
+  };
+
+  const HELSINKI_PLACE = {
+    meta: FIXTURES.place.pragueFi.meta,
+    body: JSON.stringify({
+      id: 658225,
+      name: "Helsinki",
+      latitude: 60.16952,
+      longitude: 24.93545,
+      country_code: "FI",
+      country: "Finland",
+      admin1: "Uusimaa",
+      timezone: "Europe/Helsinki",
+    }),
+  };
+
+  it("upgrades an old saved place from its place lookup and uses source precision for feed warnings while keeping 4 decimals for forecasts and point warnings", async () => {
+    const app = await openPlaces(
+      [OLD_HELSINKI, { ...OBERSTAUFEN, coordinates: { lat: 47.55571, lon: 10.02238 } }],
+      {
+        responses: {
+          ...DWD_OBERSTAUFEN.responses,
+          place: (url) => (url.searchParams.get("id") === "658225" ? HELSINKI_PLACE : FIXTURES.place.notFound),
+        },
+      },
+    );
+
+    await vi.waitFor(async () => {
+      const stored = (await app.storedPlaces()) as StoredPlaces;
+      expect(stored.places[0]!.coordinates).toEqual({ lat: 60.16952, lon: 24.93545 });
+    });
+    const stored = (await app.storedPlaces()) as StoredPlaces;
+    expect(stored.lastViewedPlaceId).toBe(OLD_HELSINKI.id);
+    expect(stored.places.map((p) => p.id)).toEqual([OLD_HELSINKI.id, OBERSTAUFEN.id]);
+    expect(stored.places[0]).toMatchObject({ name: "Helsinki", source: "smhi", sourcePicked: true });
+
+    await vi.waitFor(() => {
+      expect(app.apiCallsTo("/api/warnings")).toContain("/api/warnings?country=FI&lat=60.16952&lon=24.93545&lang=en");
+      expect(app.apiCallsTo("/api/warnings")).toContain("/api/warnings?country=DE&lat=47.5557&lon=10.0224&lang=en");
+    });
+    expect(app.apiCallsTo("/api/forecast")).toContain(
+      "/api/forecast?source=smhi&lat=60.1695&lon=24.9355&tz=Europe%2FHelsinki",
+    );
+    expect(app.apiCallsTo("/api/place").filter((url) => url.includes("id=658225"))).toHaveLength(1);
+  });
+
+  it("keeps an old saved place's stored coordinates when the place lookup fails", async () => {
+    const app = await openPlace(OLD_HELSINKI, {
+      responses: {
+        place: { meta: { ...FIXTURES.place.pragueFi.meta, status: 503 }, body: "Service Unavailable" },
+      },
+    });
+
+    await vi.waitFor(() => expect(app.apiCallsTo("/api/place")).toContain("/api/place?id=658225&lang=en"));
+    const stored = (await app.storedPlaces()) as StoredPlaces;
+    expect(stored.places[0]!.coordinates).toEqual({ lat: 60.1695, lon: 24.9355 });
   });
 });

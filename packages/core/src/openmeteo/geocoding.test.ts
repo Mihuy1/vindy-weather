@@ -20,7 +20,7 @@ describe("parseOpenMeteoGeocoding", () => {
       region: "Uusimaa",
       country: "FI",
       countryName: "Finland",
-      coordinates: { lat: 60.1695, lon: 24.9355 },
+      coordinates: { lat: 60.16952, lon: 24.93545 },
       timeZone: "Europe/Helsinki",
     });
     expect(results[1]).toEqual({
@@ -28,7 +28,7 @@ describe("parseOpenMeteoGeocoding", () => {
       name: "Helsinkibreen",
       region: "Svalbard",
       country: "SJ",
-      coordinates: { lat: 78.9558, lon: 16.8351 },
+      coordinates: { lat: 78.95583, lon: 16.83507 },
       timeZone: "Arctic/Longyearbyen",
     });
     expect(results[1]).not.toHaveProperty("countryName");
@@ -96,7 +96,7 @@ describe("parseOpenMeteoPlace", () => {
       region: "Hlavní město Praha",
       country: "CZ",
       countryName: "Tšekki",
-      coordinates: { lat: 50.088, lon: 14.4208 },
+      coordinates: { lat: 50.08804, lon: 14.42076 },
       timeZone: "Europe/Prague",
     });
     expect(parseOpenMeteoPlace(pragueSv)).toEqual({
@@ -105,7 +105,7 @@ describe("parseOpenMeteoPlace", () => {
       region: "Hlavní město Praha",
       country: "CZ",
       countryName: "Tjeckien",
-      coordinates: { lat: 50.088, lon: 14.4208 },
+      coordinates: { lat: 50.08804, lon: 14.42076 },
       timeZone: "Europe/Prague",
     });
   });

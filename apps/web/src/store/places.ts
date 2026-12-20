@@ -1,4 +1,4 @@
-import type { Attribution, Coordinates, SourceId } from "@vindy/core";
+import { roundCoordinates, type Attribution, type Coordinates, type SourceId } from "@vindy/core";
 import type { UnitSystem, WindSpeedUnit } from "../format.ts";
 import { UI_LANGUAGES, type UiLanguage } from "../i18n/index.ts";
 import type { KeyValueStorage } from "./storage.ts";
@@ -105,6 +105,14 @@ function isUiLanguage(value: unknown): value is UiLanguage {
   return typeof value === "string" && (UI_LANGUAGES as readonly string[]).includes(value);
 }
 
+function sameCoordinates(a: Coordinates, b: Coordinates): boolean {
+  return a.lat === b.lat && a.lon === b.lon;
+}
+
+function isValidCoordinates({ lat, lon }: Coordinates): boolean {
+  return Number.isFinite(lat) && lat >= -90 && lat <= 90 && Number.isFinite(lon) && lon >= -180 && lon <= 180;
+}
+
 function pinCurrentLocationFirst(places: readonly Place[]): Place[] {
   const current = places.find((place) => place.isCurrentLocation);
   if (!current) return [...places];
@@ -142,6 +150,7 @@ export interface PlacesStore {
   openPlace(id: string): void;
   setPlaceSource(id: string, source: SourceId): void;
   updatePlace(id: string, place: NewPlace): void;
+  upgradePlaceCoordinates(id: string, openMeteoId: string, coordinates: Coordinates): void;
   currentLocation(): Place | undefined;
   removePlace(id: string): Place | undefined;
   setUnitSystem(unitSystem: UnitSystem): void;
@@ -215,6 +224,19 @@ export async function loadPlacesStore(
       if (index === -1) return;
       const places = [...state.places];
       places[index] = { ...place, id };
+      update({ ...state, places });
+    },
+    upgradePlaceCoordinates(id, openMeteoId, coordinates) {
+      if (!isValidCoordinates(coordinates)) return;
+      const index = state.places.findIndex((entry) => entry.id === id);
+      if (index === -1) return;
+      const current = state.places[index]!;
+      if (current.isCurrentLocation || current.openMeteoId !== openMeteoId) return;
+      if (!sameCoordinates(current.coordinates, roundCoordinates(current.coordinates))) return;
+      if (!sameCoordinates(roundCoordinates(coordinates), current.coordinates)) return;
+      if (sameCoordinates(coordinates, current.coordinates)) return;
+      const places = [...state.places];
+      places[index] = { ...current, coordinates: { lat: coordinates.lat, lon: coordinates.lon } };
       update({ ...state, places });
     },
     currentLocation: () => state.places.find((place) => place.isCurrentLocation),

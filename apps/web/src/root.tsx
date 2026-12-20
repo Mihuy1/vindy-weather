@@ -6,6 +6,7 @@ import { createCurrentLocation, deviceTimeZone } from "./currentLocation.ts";
 import { AppContext, type AppServices } from "./AppContext.tsx";
 import { applyUiLanguage, resolveUiLanguage } from "./i18n/index.ts";
 import { createHistoryNavigation, type Navigation } from "./navigation.ts";
+import { subscribeToPlaceUpgrades } from "./placeName.ts";
 import {
   createQueryClient,
   createQueryPersister,
@@ -54,6 +55,7 @@ export async function startApp({
   await applyUiLanguage(initialLanguage);
   const api = createApi(fetch, apiBaseUrl);
   const queryClient = createQueryClient();
+  subscribeToPlaceUpgrades(queryClient, places);
   const currentLocation = createCurrentLocation({ api, geolocation, places, queryClient, timeZone });
   const services: AppServices = { api, now, geolocation, places, language, timeZone, navigation, currentLocation, radarMap };
   const persistOptions = {

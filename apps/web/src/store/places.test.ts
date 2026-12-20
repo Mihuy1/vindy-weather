@@ -147,6 +147,37 @@ describe("places store", () => {
     expect(reloaded.getSnapshot().places).toEqual([]);
     expect(reloaded.getSnapshot().lastViewedPlaceId).toBeNull();
   });
+
+  it("upgrades only the coordinates of a 4-decimal saved place when the lookup rounds to it", async () => {
+    const store = await loadPlacesStore(createIdbStorage(), { createId: ids() });
+    const current = store.addPlace({ ...helsinki, isCurrentLocation: true, openMeteoId: undefined });
+    const saved = store.addPlace({ ...helsinki, source: "smhi", sourcePicked: true });
+    const other = store.addPlace(oslo);
+    store.openPlace(other.id);
+
+    let notified = 0;
+    store.subscribe(() => notified++);
+
+    store.upgradePlaceCoordinates(current.id, "658225", { lat: 60.16952, lon: 24.93545 });
+    store.upgradePlaceCoordinates(saved.id, "999999", { lat: 60.16952, lon: 24.93545 });
+    store.upgradePlaceCoordinates(saved.id, "658225", { lat: 60.1695, lon: 24.9355 });
+    store.upgradePlaceCoordinates(saved.id, "658225", { lat: 60.18, lon: 24.95 });
+    store.upgradePlaceCoordinates("missing", "658225", { lat: 60.16952, lon: 24.93545 });
+    expect(notified).toBe(0);
+
+    store.upgradePlaceCoordinates(saved.id, "658225", { lat: 60.16952, lon: 24.93545 });
+    expect(notified).toBe(1);
+    expect(store.getSnapshot().lastViewedPlaceId).toBe(other.id);
+    expect(store.getSnapshot().places.map((p) => p.id)).toEqual([current.id, saved.id, other.id]);
+    expect(store.getSnapshot().places[1]).toEqual({
+      ...saved,
+      coordinates: { lat: 60.16952, lon: 24.93545 },
+    });
+
+    store.upgradePlaceCoordinates(saved.id, "658225", { lat: 60.1695, lon: 24.9355 });
+    expect(notified).toBe(1);
+    expect(store.getSnapshot().places[1]!.coordinates).toEqual({ lat: 60.16952, lon: 24.93545 });
+  });
 });
 
 describe("migrate", () => {
