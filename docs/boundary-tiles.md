@@ -4,7 +4,7 @@ The contract for the files that tell the backend which regions contain a place, 
 
 > Met Éireann (`ie-counties`) and MeteoAlarm region-code feeds (`meteoalarm-regions`) both use [pinned source-precision boundary tiles](../packages/core/src/boundaries/manifest.json) on both deployments.
 >
-> MeteoAlarm's area resolution groups entries by warning and area and uses the entries current at fetch time. Marine codes exclude the whole group (`XX8nn`, except `AT801`–`AT804`). Supplied polygons take precedence, followed by recognized explicit `EMMA_ID` codes and then aliases. A current land area that still cannot be resolved fails the feed. Polygon-only MeteoAlarm countries (`EE`, `GB`, `LU`, `CH`, `LI`, `SI`, `LV`, `UA`, `AD`, `IS`, `IL`) have no boundary dataset attached and never read tiles.
+> MeteoAlarm's area resolution groups entries by warning and area and uses the entries current at fetch time. Marine codes exclude the whole group (`XX8nn`, except `AT801`–`AT804`). Supplied polygons take precedence, followed by every recognized explicit `EMMA_ID` code, or every recognized alias if there are none. A current land area that still cannot be resolved fails the feed. Polygon-only MeteoAlarm countries (`EE`, `GB`, `LU`, `CH`, `LI`, `SI`, `LV`, `UA`, `AD`, `IS`, `IL`) have no boundary dataset attached and never read tiles.
 
 ## Parts
 
@@ -115,6 +115,27 @@ pnpm --filter @vindy/core generate:meteoalarm --source-dir /path/to/meteoalarm-s
 node packages/core/scripts/compare-meteoalarm.ts /path/to/meteoalarm-source
 ```
 
+Keep the five reviewed source files as release assets on `boundaries-meteoalarm-regions_1`, beside the archive. The pinned URLs record provenance, but the OpenStreetMap outlines and GitLab's `master` branch can change, so only the archived bytes are sure to reproduce version 1. Both scripts expect these names in the source folder:
+
+| Release asset | Source |
+| --- | --- |
+| `geocodes.json` | `MeteoAlarm_Geocodes_2026_11_13.json` |
+| `aliases.csv` | `MeteoAlarm_Geocodes-Aliases_2026_11_13.csv` |
+| `osm-1124039.geojson` | OpenStreetMap outline of Monaco |
+| `osm-54624.geojson` | OpenStreetMap outline of San Marino |
+| `osm-36989.geojson` | OpenStreetMap outline of Vatican City |
+
+The publish command takes the archive and all five files:
+
+```sh
+sources=/path/to/meteoalarm-source
+gh release create boundaries-meteoalarm-regions_1 \
+  packages/core/boundary-cache/meteoalarm-regions_1.tar \
+  "$sources"/{geocodes.json,aliases.csv,osm-1124039.geojson,osm-54624.geojson,osm-36989.geojson} \
+  --repo Mihuy1/vindy-weather --latest=false --title "Boundaries: meteoalarm-regions 1" \
+  --notes-file release-notes.md
+```
+
 The standalone comparison verifies all five source SHA-256 digests and the archive SHA-256 against the manifest, checks `METEOALARM_REGION_CODES` and `METEOALARM_ALIASES`, and compares the runtime tile lookup against an independent vertical-ray containment oracle using exact scaled decimal `BigInt` cross products (required because MeteoAlarm coordinates have up to 16 decimal places). Exact-edge queries and strict interior/exterior queries are tracked separately, reporting missed and extra memberships independently and failing on either.
 
 ## Packaging
@@ -158,7 +179,7 @@ Wrangler's custom build replaces its own file watcher, so `watch_dir` lists ever
 
    Packing refuses different contents for the same version if that version is still pinned or cached locally. An older version missing from both places can only be caught by checking the public tags before packing.
 3. Review the source, the archive and the manifest diff. Anyone with the same source file can run the same command and compare the SHA-256.
-4. After approval, write the release notes with source credits, licence links, applicable source disclaimers and the archive SHA-256. Publish the archive with the `gh release create` command the script prints. For Irish counties, add the reviewed `counties.geojson` to the same release as shown above.
+4. After approval, write the release notes with source credits, licence links, applicable source disclaimers and the archive SHA-256. Publish the archive with the `gh release create` command the script prints. Add the reviewed source files to the same release, as shown above for Irish counties and MeteoAlarm regions.
 5. Delete the local archive and run `pnpm --filter @vindy/api boundaries:prepare` to check the published copy. Then merge the pin.
 
 Published releases are permanent. Keep the archives for rollback and the reviewed source assets for reproduction. Until the release is published, a build needs the archive in its local cache.
