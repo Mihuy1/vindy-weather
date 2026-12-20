@@ -100,10 +100,8 @@ interface BarGeometry {
 }
 
 interface IntervalColumn {
-  idx: number;
   interval: ForecastInterval;
   cx: number;
-  isMulti: boolean;
 }
 
 const HOUR_MS = 3_600_000;
@@ -115,7 +113,7 @@ const HOUR_LABEL_GAP_PX = 7;
 const PILL_GAP_PX = 4;
 const MIXED_COLUMN_GAP_PX = 26;
 const PILL_PADDING_PX = 12;
-const COLUMN_FADE_DISTANCE_PX = 28;
+const TEMP_LABEL_GAP_PX = 4;
 
 function chartMetrics(
   width: number,
@@ -202,13 +200,11 @@ function formatDayEnd(endMs: number, timeZone: string, format: Formatter): strin
 }
 
 function intervalColumn(
-  idx: number,
   interval: ForecastInterval,
   startX: number,
   endX: number,
 ): IntervalColumn {
-  const isMulti = interval.durationHours > 1;
-  return { idx, interval, cx: isMulti ? (startX + endX) / 2 : startX, isMulti };
+  return { interval, cx: interval.durationHours > 1 ? (startX + endX) / 2 : startX };
 }
 
 function barMillimetres(interval: ForecastInterval): number | undefined {
@@ -418,7 +414,7 @@ export function DayIntervalsChart({
       g.tempTop + ((domain.max - celsius) / tempSpan) * (g.tempBot - g.tempTop);
 
     const columns = intervals.map((interval, i) =>
-      intervalColumn(i, interval, Math.max(xLeft, intervalXs[i]!), intervalEndXs[i]!),
+      intervalColumn(interval, Math.max(xLeft, intervalXs[i]!), intervalEndXs[i]!),
     );
     const hourTexts = intervals.map((interval) => format.hour(interval.time, timeZone));
     const widestHourText = Math.max(0, ...hourTexts.map(estimateHourLabelWidth));
@@ -702,7 +698,10 @@ export function DayIntervalsChart({
   const selPillText = geometry.hourTexts[sel]!;
   const selPillWidth = Math.max(26, estimateHourLabelWidth(selPillText) + PILL_PADDING_PX);
   const shownColumns = geometry.shownIndices.map((idx) => geometry.columns[idx]!);
-  if (!selIsMulti && !geometry.shownIndices.includes(sel)) shownColumns.push(geometry.columns[sel]!);
+  const selTempWidth = selTempText ? estimateTempLabelWidth(selTempText) : 0;
+  const collidesWithSelTemp = (label: { cx: number; text: string }) =>
+    selTempText !== undefined &&
+    Math.abs(label.cx - selX) < (selTempWidth + estimateTempLabelWidth(label.text)) / 2 + TEMP_LABEL_GAP_PX;
   const condLabel = t(`conditions.${selInterval.condition}`);
   const ariaValueText = [
     rangeTag,
@@ -905,7 +904,7 @@ export function DayIntervalsChart({
                 <rect x={0} y={0} width={g.w} height={g.h} fill="#fff" />
                 {geometry.tickTemps.map((tp) => {
                   const mw = estimateTempLabelWidth(tp.text) + 14;
-                  const isFaded = Math.abs(tp.cx - selX) < COLUMN_FADE_DISTANCE_PX;
+                  const isFaded = collidesWithSelTemp(tp);
                   return (
                     <rect
                       key={`zmask-${tp.idx}`}
@@ -921,9 +920,9 @@ export function DayIntervalsChart({
                 })}
                 {selTempText && selTempLabelY !== undefined && (
                   <rect
-                    x={selX - (estimateTempLabelWidth(selTempText) + 14) / 2}
+                    x={selX - (selTempWidth + 14) / 2}
                     y={selTempLabelY - 13}
-                    width={estimateTempLabelWidth(selTempText) + 14}
+                    width={selTempWidth + 14}
                     height={17}
                     rx={3}
                     fill="#000"
@@ -1057,7 +1056,7 @@ export function DayIntervalsChart({
           )}
 
           {geometry.tickTemps.map((tp) => {
-            const faded = !selIsMulti && tp.idx !== sel && Math.abs(tp.cx - selX) < COLUMN_FADE_DISTANCE_PX;
+            const faded = !selIsMulti && tp.idx !== sel && collidesWithSelTemp(tp);
             return (
               <circle
                 key={`dot-${tp.idx}`}
@@ -1092,7 +1091,7 @@ export function DayIntervalsChart({
           ))}
 
           {geometry.tickTemps.map((tp) => {
-            const isFaded = Math.abs(tp.cx - selX) < COLUMN_FADE_DISTANCE_PX;
+            const isFaded = collidesWithSelTemp(tp);
             return (
               <text
                 key={`temp-${tp.idx}`}
@@ -1165,60 +1164,48 @@ export function DayIntervalsChart({
             </g>
           )}
 
-          {shownColumns.map((item) => {
-            const isSel = item.idx === sel;
-            const active = item.isMulti && isSel;
-            const faded =
-              !selIsMulti && !isSel && Math.abs(item.cx - selX) < COLUMN_FADE_DISTANCE_PX;
-            const cls = `${active ? " selected" : ""}${faded ? " is-faded" : ""}`;
-            return (
-              <g key={`wind-${item.interval.time}`}>
-                {item.interval.windDirection !== undefined && (
-                  <g
-                    className={`day-chart-wind-arrow${cls}`}
-                    transform={`translate(${(item.cx - 6).toFixed(1)} ${g.windArrowY}) rotate(${item.interval.windDirection} 6 6)`}
-                  >
-                    <path d="M6 1v10M6 11 3 8M6 11l3-3" />
-                  </g>
-                )}
-                {item.interval.windSpeed !== undefined && (
-                  <text
-                    x={item.cx}
-                    y={g.windTextY}
-                    textAnchor="middle"
-                    className={`day-chart-wind${cls}`}
-                  >
-                    {format.windSpeedValue(item.interval.windSpeed)}
-                  </text>
-                )}
-              </g>
-            );
-          })}
+          {shownColumns.map((item) => (
+            <g key={`wind-${item.interval.time}`}>
+              {item.interval.windDirection !== undefined && (
+                <g
+                  className="day-chart-wind-arrow"
+                  transform={`translate(${(item.cx - 6).toFixed(1)} ${g.windArrowY}) rotate(${item.interval.windDirection} 6 6)`}
+                >
+                  <path d="M6 1v10M6 11 3 8M6 11l3-3" />
+                </g>
+              )}
+              {item.interval.windSpeed !== undefined && (
+                <text
+                  x={item.cx}
+                  y={g.windTextY}
+                  textAnchor="middle"
+                  className="day-chart-wind"
+                >
+                  {format.windSpeedValue(item.interval.windSpeed)}
+                </text>
+              )}
+            </g>
+          ))}
         </svg>
 
         <div className="day-chart-icons-layer" aria-hidden="true">
-          {shownColumns.map((item) => {
-            const isSel = item.idx === sel;
-            const faded =
-              !selIsMulti && !isSel && Math.abs(item.cx - selX) < COLUMN_FADE_DISTANCE_PX;
-            return (
-              <div
-                key={`ico-${item.interval.time}`}
-                className={faded ? "day-chart-ico is-faded" : "day-chart-ico"}
-                style={{
-                  left: `${((item.cx / g.w) * 100).toFixed(3)}%`,
-                  top: `${g.iconTop}px`,
-                }}
-              >
-                <ConditionIcon
-                  condition={item.interval.condition}
-                  isDaylight={item.interval.isDaylight}
-                  size={g.iconSize}
-                  decorative
-                />
-              </div>
-            );
-          })}
+          {shownColumns.map((item) => (
+            <div
+              key={`ico-${item.interval.time}`}
+              className="day-chart-ico"
+              style={{
+                left: `${((item.cx / g.w) * 100).toFixed(3)}%`,
+                top: `${g.iconTop}px`,
+              }}
+            >
+              <ConditionIcon
+                condition={item.interval.condition}
+                isDaylight={item.interval.isDaylight}
+                size={g.iconSize}
+                decorative
+              />
+            </div>
+          ))}
         </div>
       </div>
 

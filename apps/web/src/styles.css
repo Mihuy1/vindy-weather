@@ -3036,24 +3036,6 @@ h1 {
   font-weight: 500;
   fill: var(--mut);
   font-variant-numeric: tabular-nums;
-  transition: opacity 110ms ease-out;
-}
-
-.day-chart-wind.selected {
-  font-weight: 700;
-  fill: var(--fg);
-}
-
-.day-chart-wind.is-faded {
-  opacity: 0;
-}
-
-.day-chart-wind-arrow {
-  transition: opacity 110ms ease-out;
-}
-
-.day-chart-wind-arrow.is-faded {
-  opacity: 0;
 }
 
 .day-chart-wind-arrow path {
@@ -3062,11 +3044,6 @@ h1 {
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.day-chart-wind-arrow.selected path {
-  stroke: var(--fg);
-  stroke-width: 1.8;
 }
 
 .day-chart-icons-layer {
@@ -3079,11 +3056,6 @@ h1 {
   position: absolute;
   transform: translate(-50%, 0);
   line-height: 0;
-  transition: opacity 110ms ease-out;
-}
-
-.day-chart-ico.is-faded {
-  opacity: 0;
 }
 
 .day-chart-readout {
@@ -3182,10 +3154,7 @@ h1 {
   .day-chart-sel-band,
   .day-chart-sel-dot,
   .day-chart-sel-temp-group,
-  .day-chart-sel-hour-group,
-  .day-chart-wind,
-  .day-chart-wind-arrow,
-  .day-chart-ico {
+  .day-chart-sel-hour-group {
     transition: none;
     animation: none;
   }

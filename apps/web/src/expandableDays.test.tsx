@@ -262,7 +262,7 @@ describe("day sheet", () => {
     expect(within(phoneReadout).getByText("6.00")).toBeTruthy();
   });
 
-  it("spaces hours evenly on a phone in the locale's clock and gives a selected in-between hour its own icon and wind", async () => {
+  it("spaces hours evenly on a phone in the locale's clock and keeps the icon and wind columns unchanged while the selected hour moves", async () => {
     const { app, daily } = await openPlace([HELSINKI], {
       viewportWidth: PHONE_VIEWPORT.width,
       now: "2026-11-24T08:40:00Z",
@@ -274,14 +274,19 @@ describe("day sheet", () => {
     const panel = () => within(dialog).getByRole("tabpanel");
     const hourLabels = () =>
       [...panel().querySelectorAll("[data-hour-tick]")].map((tick) => tick.textContent?.replace(/\s/g, " "));
-    const columnCounts = () => [".day-chart-ico", ".day-chart-wind"].map((q) => panel().querySelectorAll(q).length);
+    const columns = () =>
+      [...panel().querySelectorAll(".day-chart-ico, .day-chart-wind, .day-chart-wind-arrow")].map((el) => el.outerHTML);
 
     expect(hourLabels()).toEqual(["10 AM", "1 PM", "4 PM", "7 PM", "10 PM"]);
-    expect(columnCounts()).toEqual([5, 5]);
+    const initialColumns = columns();
+    expect(initialColumns).toHaveLength(15);
 
     within(panel()).getByRole("slider").focus();
-    await app.user.keyboard("{ArrowRight}");
-    expect(columnCounts()).toEqual([6, 6]);
+    for (const time of ["11:00", "12:00", "1:00"]) {
+      await app.user.keyboard("{ArrowRight}");
+      expect(panel().querySelector(".day-chart-readout-time")?.textContent).toContain(time);
+      expect(columns()).toEqual(initialColumns);
+    }
 
     await app.user.click(within(dialog).getByRole("tab", { name: /Wed.*25/ }));
     expect(hourLabels()).toEqual(["12 AM", "4 AM", "8 AM", "12 PM", "4 PM", "8 PM", "12 AM"]);
