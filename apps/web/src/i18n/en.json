@@ -79,7 +79,17 @@
   "daySheet": {
     "chooseDay": "Choose day",
     "close": "Close day forecast",
-    "todayTitle": "Today · {{date}}"
+    "todayTitle": "Today · {{date}}",
+    "highlights": {
+      "title": "Day highlights",
+      "precipitation": "Precipitation",
+      "peakHourly": "Peak {{value}}/h",
+      "peakInterval": "Peak {{value}}/{{hours}}h",
+      "wind": "Wind",
+      "gusts": "Gusts {{value}}",
+      "feelsLike": "Feels like",
+      "humidity": "Humidity"
+    }
   },
   "radar": {
     "title": "Rain radar",

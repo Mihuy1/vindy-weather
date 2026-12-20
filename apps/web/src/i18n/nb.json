@@ -79,7 +79,17 @@
   "daySheet": {
     "chooseDay": "Velg dag",
     "close": "Lukk dagsvarsel",
-    "todayTitle": "I dag · {{date}}"
+    "todayTitle": "I dag · {{date}}",
+    "highlights": {
+      "title": "Dagens høydepunkter",
+      "precipitation": "Nedbør",
+      "peakHourly": "Maks {{value}}/t",
+      "peakInterval": "Maks {{value}}/{{hours}} t",
+      "wind": "Vind",
+      "gusts": "Vindkast {{value}}",
+      "feelsLike": "Føles som",
+      "humidity": "Luftfuktighet"
+    }
   },
   "radar": {
     "title": "Nedbørsradar",

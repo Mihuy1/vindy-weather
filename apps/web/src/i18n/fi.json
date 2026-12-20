@@ -79,7 +79,17 @@
   "daySheet": {
     "chooseDay": "Valitse päivä",
     "close": "Sulje päiväennuste",
-    "todayTitle": "Tänään · {{date}}"
+    "todayTitle": "Tänään · {{date}}",
+    "highlights": {
+      "title": "Päivän yhteenveto",
+      "precipitation": "Sade",
+      "peakHourly": "Enintään {{value}}/h",
+      "peakInterval": "Enintään {{value}}/{{hours}} h",
+      "wind": "Tuuli",
+      "gusts": "Puuskat {{value}}",
+      "feelsLike": "Tuntuu kuin",
+      "humidity": "Ilmankosteus"
+    }
   },
   "radar": {
     "title": "Sadetutka",

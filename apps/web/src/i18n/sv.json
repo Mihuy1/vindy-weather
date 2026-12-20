@@ -79,7 +79,17 @@
   "daySheet": {
     "chooseDay": "Välj dag",
     "close": "Stäng dagsprognos",
-    "todayTitle": "Idag · {{date}}"
+    "todayTitle": "Idag · {{date}}",
+    "highlights": {
+      "title": "Dagens översikt",
+      "precipitation": "Nederbörd",
+      "peakHourly": "Högst {{value}}/h",
+      "peakInterval": "Högst {{value}}/{{hours}} h",
+      "wind": "Vind",
+      "gusts": "Byvind {{value}}",
+      "feelsLike": "Känns som",
+      "humidity": "Luftfuktighet"
+    }
   },
   "radar": {
     "title": "Nederbördsradar",
