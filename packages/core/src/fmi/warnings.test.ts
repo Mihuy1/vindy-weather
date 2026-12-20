@@ -63,7 +63,7 @@ describe("FMI warnings feed", () => {
       description:
         "Traffic weather warning: From Saturday noon to the night between Saturday and Sunday, probability for bad road conditions is 20% because of freezing drizzle and rising temperature.",
       web: "https://en.ilmatieteenlaitos.fi/warnings",
-      polygons: [expect.any(Array)],
+      polygons: [{ outer: expect.any(Array) }],
     });
   });
 
@@ -140,6 +140,44 @@ describe("FMI warnings feed", () => {
     const empty = FEED.slice(0, FEED.indexOf("<entry>")) + "</feed>\n";
     const { warnings } = await fmiWarnings.fetchWarnings(feed(empty).ctx);
     expect(warnings).toEqual([]);
+  });
+
+  it("matches both FMI areas at an exact shared edge or vertex without snapping", async () => {
+    const west = "62.0,24.0 62.0,25.0 63.0,25.0 63.0,24.0 62.0,24.0";
+    const east = "62.0,25.0 63.0,25.0 63.0,26.0 62.0,26.0 62.0,25.0";
+    const body = editedTraffic((alert) => {
+      const westArea = `<area><areaDesc>West</areaDesc><polygon>${west}</polygon></area>`;
+      const eastArea = `<area><areaDesc>East</areaDesc><polygon>${east}</polygon></area>`;
+      const withAreas = (block: string, first: string, second: string) =>
+        block.replace(/<area>[\s\S]*<\/area>/, `${first}${second}`);
+      const secondAlert = alert
+        .replace(`<identifier>${TRAFFIC_ID}</identifier>`, "<identifier>urn:oid:test.east</identifier>")
+        .replaceAll("<value>yellow</value>", "<value>orange</value>")
+        .replaceAll("Traffic weather warning", "Wind warning")
+        .replaceAll("Liikennesää", "Tuulivaroitus");
+      const firstAlert = englishInfo(alert, (info) => withAreas(info, westArea, ""));
+      const eastAlert = englishInfo(secondAlert, (info) => withAreas(info, eastArea, ""));
+      return `${firstAlert}</alert><alert>${eastAlert}`;
+    });
+
+    const { warnings } = await fmiWarnings.fetchWarnings(feed(body).ctx);
+    const eventsAt = (lat: number, lon: number, lang: "en" | "fi" = "en") =>
+      warningsAt(warnings, { lat, lon }, RECORDED_AT, lang).map((w) => [w.event, w.level]);
+
+    expect(eventsAt(62.5, 25.0)).toEqual([
+      ["Wind warning", "orange"],
+      ["Traffic weather warning", "yellow"],
+    ]);
+    expect(eventsAt(62.0, 25.0)).toEqual([
+      ["Wind warning", "orange"],
+      ["Traffic weather warning", "yellow"],
+    ]);
+    expect(eventsAt(62.5, 25.0, "fi")).toEqual([
+      ["Tuulivaroitus", "orange"],
+      ["Liikennesää", "yellow"],
+    ]);
+    expect(eventsAt(62.5, 24.999999)).toEqual([["Traffic weather warning", "yellow"]]);
+    expect(eventsAt(62.5, 25.000001)).toEqual([["Wind warning", "orange"]]);
   });
 });
 

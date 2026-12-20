@@ -1,4 +1,4 @@
-import type { SourceWarning, UiLanguage, WarningLevel, WarningPolygon, WarningText } from "../types.ts";
+import type { SourceWarning, UiLanguage, WarningLevel, WarningPolygon, WarningRing, WarningText } from "../types.ts";
 
 const LEVELS: ReadonlySet<string> = new Set<WarningLevel>(["yellow", "orange", "red"]);
 
@@ -152,7 +152,7 @@ function referencedIds(references: string): string[] {
 function polygon(text: string): WarningPolygon {
   const points = text.trim().split(/\s+/);
   if (points.length < 3) throw new Error("FMI warning has a polygon with fewer than 3 points");
-  return points.map((point) => {
+  const outer: WarningRing = points.map((point) => {
     const comma = point.indexOf(",");
     const lat = Number(point.slice(0, comma));
     const lon = Number(point.slice(comma + 1));
@@ -161,6 +161,7 @@ function polygon(text: string): WarningPolygon {
     }
     return [lat, lon];
   });
+  return { outer };
 }
 
 function time(text: string): string {

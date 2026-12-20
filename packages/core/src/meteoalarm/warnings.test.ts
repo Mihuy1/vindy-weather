@@ -90,7 +90,7 @@ describe("MeteoAlarm warnings for Estonia", () => {
       issued: "2026-12-16T01:32:33.000Z",
       area: "Hiiu county",
       web: "https://meteoalarm.org?polygon=9eb98927-167f-47d5-83b5-2b5680adfd6d,0,0,1",
-      polygons: [expect.any(Array), expect.any(Array)],
+      polygons: [{ outer: expect.any(Array) }, { outer: expect.any(Array) }],
     });
   });
 
@@ -146,6 +146,35 @@ describe("MeteoAlarm warnings for Estonia", () => {
     for (const ctx of [failedCtx, feed("<html>Maintenance</html>").ctx, feed(cutOff).ctx, feed(purple).ctx]) {
       await expect(estonia.fetchWarnings(ctx)).rejects.toThrow(SourceUnavailableError);
     }
+  });
+
+  it("matches both MeteoAlarm supplied polygons at an exact shared edge or vertex without snapping", async () => {
+    const west = "57.0,26.0 57.0,26.5 57.5,26.5 57.5,26.0 57.0,26.0";
+    const east = "57.0,26.5 57.5,26.5 57.5,27.0 57.0,27.0 57.0,26.5";
+    const withWest = edited(TARTU_ICE, "Tartu county", (entry) =>
+      entry.replace(/<cap:polygon>[\s\S]*?<\/cap:polygon>/, `<cap:polygon>${west}</cap:polygon>`),
+    );
+    const body = withWest.replace(/<entry>[\s\S]*?<\/entry>/g, (entry) =>
+      entry.includes("<cap:identifier>2.49.0.0.233.0.20261216101028.10148</cap:identifier>") &&
+      entry.includes("<cap:areaDesc>Valga county</cap:areaDesc>")
+        ? entry.replace(/<cap:polygon>[\s\S]*?<\/cap:polygon>/, `<cap:polygon>${east}</cap:polygon>`)
+        : entry,
+    );
+
+    expect(await warningsFor(body, { lat: 57.25, lon: 26.5 })).toEqual([
+      ["Glazed ice Level 1", "yellow", "Tartu county"],
+      ["Fog Level 1", "yellow", "Valga county"],
+    ]);
+    expect(await warningsFor(body, { lat: 57.0, lon: 26.5 })).toEqual([
+      ["Glazed ice Level 1", "yellow", "Tartu county"],
+      ["Fog Level 1", "yellow", "Valga county"],
+    ]);
+    expect(await warningsFor(body, { lat: 57.25, lon: 26.499999 })).toEqual([
+      ["Glazed ice Level 1", "yellow", "Tartu county"],
+    ]);
+    expect(await warningsFor(body, { lat: 57.25, lon: 26.500001 })).toEqual([
+      ["Fog Level 1", "yellow", "Valga county"],
+    ]);
   });
 });
 

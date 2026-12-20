@@ -9,7 +9,8 @@ The contract for the files that tell the backend which regions contain a place, 
 | Part | Where | Job |
 | --- | --- | --- |
 | Generator | `packages/core/scripts/boundary-files.ts` | `generateBoundaryFiles({ dataset, regions, tilesPerDegree? })` turns source rings into a map from path to bytes |
-| Format | `packages/core/src/boundaries/format.ts` | Paths, tile cells, checksums, decoding and the containment check |
+| Format | `packages/core/src/boundaries/format.ts` | Paths, tile cells, checksums and decoding |
+| Geometry | `packages/core/src/boundaries/geometry.ts` | Shared exact edge test and even-odd containment for tiles and supplied polygons |
 | Lookup | `packages/core/src/boundaries/lookup.ts` | `createRegionLookup(readFile)` returns `regionsAt(dataset, coordinates, requiredCodes?)`: the codes of every region containing the point |
 | Reader | `readBoundaryFile` in `createApp` | `(path) => Promise<Uint8Array>`, supplied by the entry point. It rejects when the file can't be read |
 
@@ -37,7 +38,7 @@ The byte length lets the lookup skip a component whose bounding box doesn't cont
 
 ## Matching
 
-Even-odd containment across all of a component's rings: a hole's interior is outside, and a point exactly on a ring, a hole's included, belongs to the region. An edge is always evaluated in the same direction, so two regions sharing it get the same answer. The lookup returns every match and never picks a nearest region.
+Even-odd containment across explicit outer rings and holes (`packages/core/src/boundaries/geometry.ts`, shared by both generated boundary tiles and polygons supplied directly by FMI, SMHI and MeteoAlarm): a hole's interior is outside, synthetic bridges between rings are never used, and a point exactly on a ring — a hole's included — belongs to the region without snapping. An edge is always evaluated in the same canonical endpoint direction, so two regions sharing it get the same answer. Self-intersections follow even-odd parity. The lookup returns every match and never picks a nearest region, and overlapping areas are matched independently before deduplication.
 
 ## Results and failures
 
@@ -54,7 +55,7 @@ A usable index is kept in memory for the life of the app. A failed read is never
 
 A feed adapter with region codes sets `boundaries` to its dataset and puts `regionCodes` on its warnings instead of `polygons`. The [warnings route](architecture.md#warnings-route) then:
 
-1. Gets the national feed from the shared cache. The key includes the boundary format and the dataset's id and version. This separates region-code entries from the old polygon cache. If the cached warning shape changes, bump the dataset version manually.
+1. Gets the national feed from the shared cache. The key includes `WARNINGS_CACHE_VERSION`, the boundary format and the dataset's id and version. This separates region-code entries and updated polygon representations from older cached feeds. Bump `WARNINGS_CACHE_VERSION` (or the dataset version) when the cached warning shape changes.
 2. Drops ended and replaced warnings. If none of the rest has region codes, it reads no boundary files.
 3. Looks up the place's regions, reading at most one tile.
 4. Keeps a warning when a supplied polygon or one of its region codes contains the place, then removes duplicates. Codes and geometry never reach the response.

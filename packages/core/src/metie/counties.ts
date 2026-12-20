@@ -1,4 +1,4 @@
-import type { WarningPolygon } from "../types.ts";
+import type { WarningPolygon, WarningRing } from "../types.ts";
 
 export interface IrishCounty {
   code: string;
@@ -38,15 +38,15 @@ const COUNTIES: readonly [code: string, name: string, polygons: number[][]][] = 
 let decoded: ReadonlyMap<string, IrishCounty> | undefined;
 
 function polygon(deltas: number[]): WarningPolygon {
-  const points: WarningPolygon = [];
+  const outer: WarningRing = [];
   let lat = 0;
   let lon = 0;
   for (let i = 0; i < deltas.length; i += 2) {
     lat += deltas[i]!;
     lon += deltas[i + 1]!;
-    points.push([lat / 10000, lon / 10000]);
+    outer.push([lat / 10000, lon / 10000]);
   }
-  return points;
+  return { outer };
 }
 
 export function irishCounties(): ReadonlyMap<string, IrishCounty> {

@@ -9,16 +9,19 @@ import {
 } from "@vindy/core";
 import type { CacheEntry, ForecastCache } from "./cache.ts";
 
+export const WARNINGS_CACHE_VERSION = 2;
+
 export function warningsCacheKey(
   adapter: WarningsAdapter,
   coordinates: Coordinates,
   language: UiLanguage = "en",
+  version: number = WARNINGS_CACHE_VERSION,
 ): string {
   if (adapter.kind === "feed") {
-    const feed = `warnings:${adapter.cacheKey ?? adapter.id}`;
+    const feed = `warnings:v${version}:${adapter.cacheKey ?? adapter.id}`;
     if (!adapter.boundaries) return feed;
-    const { id, version } = adapter.boundaries;
-    return `${feed}:regions:${BOUNDARY_FORMAT_VERSION}:${id}:${version}`;
+    const { id, version: datasetVersion } = adapter.boundaries;
+    return `${feed}:regions:${BOUNDARY_FORMAT_VERSION}:${id}:${datasetVersion}`;
   }
   const rounded = roundCoordinates(coordinates);
   const point = `${rounded.lat.toFixed(4)},${rounded.lon.toFixed(4)}`;
@@ -30,9 +33,21 @@ function forSource(result: SourceWarnings, source: WarningsAdapter["id"]): Sourc
   return result.source === source ? result : { ...result, source };
 }
 
+function isWarningPolygon(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const polygon = value as { outer?: unknown; holes?: unknown };
+  return Array.isArray(polygon.outer) && (polygon.holes === undefined || Array.isArray(polygon.holes));
+}
+
 function isSourceWarnings(value: unknown): value is SourceWarnings {
   if (typeof value !== "object" || value === null) return false;
-  return Array.isArray((value as { warnings?: unknown }).warnings);
+  const warnings = (value as { warnings?: unknown }).warnings;
+  if (!Array.isArray(warnings)) return false;
+  return warnings.every((warning) => {
+    if (typeof warning !== "object" || warning === null) return false;
+    const polygons = (warning as { polygons?: unknown }).polygons;
+    return polygons === undefined || (Array.isArray(polygons) && polygons.every(isWarningPolygon));
+  });
 }
 
 async function fetchAndStore(
@@ -51,7 +66,7 @@ async function fetchAndStore(
   return warnings;
 }
 
-export function createWarningsFetcher(cache: ForecastCache) {
+export function createWarningsFetcher(cache: ForecastCache, version: number = WARNINGS_CACHE_VERSION) {
   const inFlight = new Map<string, Promise<SourceWarnings>>();
 
   return async function getWarnings(
@@ -60,7 +75,7 @@ export function createWarningsFetcher(cache: ForecastCache) {
     ctx: FetchContext,
     language: UiLanguage = "en",
   ): Promise<SourceWarnings> {
-    const key = warningsCacheKey(adapter, coordinates, language);
+    const key = warningsCacheKey(adapter, coordinates, language, version);
     const pendingBeforeLookup = inFlight.get(key);
     if (pendingBeforeLookup) return forSource(await pendingBeforeLookup, adapter.id);
 

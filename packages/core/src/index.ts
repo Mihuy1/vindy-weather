@@ -32,6 +32,7 @@ export type {
   WarningText,
   Wrapper,
   WarningPolygon,
+  WarningRing,
   WarningsAdapter,
   WarningsSource,
   WarningsSourceId,

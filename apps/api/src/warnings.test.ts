@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WARNINGS_MAX_AGE } from "@vindy/core";
 import { createApp, type ErrorBody, type WarningsResponse } from "./app.ts";
+import { createMemoryCache } from "./cache.ts";
 
 const config = { contact: "test@example.com" };
 const dir = new URL("../../../packages/core/fixtures/fmi-warnings/", import.meta.url);
@@ -361,6 +362,55 @@ describe("GET /api/warnings: cache", () => {
     advance(WARNINGS_MAX_AGE);
     const res = await app.request(warningsPath(YLIVIESKA));
     expect(res.status).toBe(502);
+  });
+
+  it("ignores an older cached feed with legacy flat polygon geometry and refetches", async () => {
+    const { fetch, calls } = upstream(() => new Response(SMHI_FEED, { status: 200 }));
+    const { now } = clock();
+    const cache = createMemoryCache(now);
+    const future = new Date(RECORDED_AT.getTime() + WARNINGS_MAX_AGE).toISOString();
+    await cache.put("warnings:smhi", {
+      value: {
+        source: "smhi",
+        fetchedAt: RECORDED_AT.toISOString(),
+        expiresAt: future,
+        warnings: [
+          {
+            id: "legacy",
+            event: "Legacy bridged warning",
+            level: "yellow",
+            onset: "2026-11-26T10:00:00.000Z",
+            ends: "2026-11-27T12:00:00.000Z",
+            issued: "2026-11-26T10:00:00.000Z",
+            area: "Uppsala County",
+            web: "https://www.smhi.se/en/weather/warnings-and-forecasts/warnings-and-advisories",
+            polygons: [
+              [
+                [59.0, 17.0],
+                [60.0, 17.0],
+                [60.0, 18.0],
+                [59.0, 18.0],
+                [59.0, 17.0],
+              ],
+            ],
+          },
+        ],
+      },
+      expiresAt: future,
+      retainUntil: future,
+    });
+    const app = createApp({ config, fetch, cache, now });
+    const res = await app.request(warningsPath({ country: "SE", lat: "59.8586", lon: "17.6389" }));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as WarningsResponse;
+    expect(body.warnings.map((w) => w.event)).toEqual(["Snow"]);
+    expect(calls).toHaveLength(1);
+
+    const nextVersionApp = createApp({ config, fetch, cache, now, warningsCacheVersion: 99 });
+    expect((await nextVersionApp.request(warningsPath({ country: "SE", lat: "59.8586", lon: "17.6389" }))).status).toBe(
+      200,
+    );
+    expect(calls).toHaveLength(2);
   });
 });
 

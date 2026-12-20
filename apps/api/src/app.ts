@@ -60,7 +60,7 @@ import { createPlaceFetcher } from "./place-cache.ts";
 import { createRadarFetcher } from "./radar-cache.ts";
 import { createReverseFetcher } from "./reverse-cache.ts";
 import { createSearchFetcher } from "./search-cache.ts";
-import { createWarningsFetcher } from "./warnings-cache.ts";
+import { WARNINGS_CACHE_VERSION, createWarningsFetcher } from "./warnings-cache.ts";
 
 export interface AppDeps {
   config: Config;
@@ -69,6 +69,7 @@ export interface AppDeps {
   now?: () => Date;
   adapters?: Partial<Record<SourceId, SourceAdapter>>;
   forecastCacheVersion?: number;
+  warningsCacheVersion?: number;
   warningsAdapters?: Partial<Record<WarningsSourceId, WarningsAdapter>>;
   readBoundaryFile?: BoundaryFileReader;
 }
@@ -194,6 +195,7 @@ export function createApp({
   cache = createMemoryCache(now),
   adapters = DEFAULT_ADAPTERS,
   forecastCacheVersion = FORECAST_CACHE_VERSION,
+  warningsCacheVersion = WARNINGS_CACHE_VERSION,
   warningsAdapters = {},
   readBoundaryFile = async (path) => {
     throw new Error(`This instance has no boundary files (asked for ${path})`);
@@ -210,7 +212,7 @@ export function createApp({
   const getPlace = createPlaceFetcher(cache);
   const getRadar = createRadarFetcher(cache);
   const getReverse = createReverseFetcher(cache);
-  const getWarnings = createWarningsFetcher(cache);
+  const getWarnings = createWarningsFetcher(cache, warningsCacheVersion);
   const allWarningsAdapters = { ...WARNINGS_ADAPTERS, ...warningsAdapters };
   const regionsAt = createRegionLookup(readBoundaryFile);
 

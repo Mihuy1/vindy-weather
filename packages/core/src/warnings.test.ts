@@ -5,28 +5,34 @@ import { warningsAt } from "./warnings.ts";
 const NOW = new Date("2026-11-26T12:00:00Z");
 const HELSINKI = { lat: 60.1699, lon: 24.9384 };
 
-const UUSIMAA: WarningPolygon = [
-  [60.0, 24.0],
-  [60.5, 24.0],
-  [60.5, 25.5],
-  [60.0, 25.5],
-  [60.0, 24.0],
-];
-const LAPLAND: WarningPolygon = [
-  [66.0, 23.0],
-  [68.0, 23.0],
-  [68.0, 28.0],
-  [66.0, 28.0],
-  [66.0, 23.0],
-];
-const GULF_OF_FINLAND: WarningPolygon = [
-  [59.6, 23.0],
-  [60.12, 23.0],
-  [60.15, 24.9],
-  [60.1, 26.5],
-  [59.6, 26.5],
-  [59.6, 23.0],
-];
+const UUSIMAA: WarningPolygon = {
+  outer: [
+    [60.0, 24.0],
+    [60.5, 24.0],
+    [60.5, 25.5],
+    [60.0, 25.5],
+    [60.0, 24.0],
+  ],
+};
+const LAPLAND: WarningPolygon = {
+  outer: [
+    [66.0, 23.0],
+    [68.0, 23.0],
+    [68.0, 28.0],
+    [66.0, 28.0],
+    [66.0, 23.0],
+  ],
+};
+const GULF_OF_FINLAND: WarningPolygon = {
+  outer: [
+    [59.6, 23.0],
+    [60.12, 23.0],
+    [60.15, 24.9],
+    [60.1, 26.5],
+    [59.6, 26.5],
+    [59.6, 23.0],
+  ],
+};
 
 let next = 0;
 function warning(extra: Partial<SourceWarning> = {}): SourceWarning {
@@ -72,6 +78,172 @@ describe("warningsAt: area", () => {
     const point = warning();
     delete point.polygons;
     expect(events([point], { lat: 40.7128, lon: -74.006 })).toEqual([point.id]);
+  });
+
+  it("matches every touching warning at an exact shared edge or vertex without snapping", () => {
+    const west = warning({
+      event: "Wind warning",
+      level: "yellow",
+      area: "West",
+      polygons: [
+        {
+          outer: [
+            [60.0, 24.0],
+            [60.0, 25.0],
+            [61.0, 25.0],
+            [61.0, 24.0],
+            [60.0, 24.0],
+          ],
+        },
+      ],
+    });
+    const east = warning({
+      event: "Snow warning",
+      level: "orange",
+      area: "East",
+      polygons: [
+        {
+          outer: [
+            [60.0, 25.0],
+            [61.0, 25.0],
+            [61.0, 26.0],
+            [60.0, 26.0],
+            [60.0, 25.0],
+          ],
+        },
+      ],
+    });
+    const both = [west, east];
+
+    expect(events(both, { lat: 60.5, lon: 25.0 })).toEqual([east.id, west.id]);
+    expect(events(both, { lat: 60.0, lon: 25.0 })).toEqual([east.id, west.id]);
+    expect(events(both, { lat: 60.5, lon: 24.999999 })).toEqual([west.id]);
+    expect(events(both, { lat: 60.5, lon: 25.000001 })).toEqual([east.id]);
+    expect(events(both, { lat: 59.999999, lon: 25.0 })).toEqual([]);
+  });
+
+  it("excludes a hole interior and synthetic ring connections while keeping the hole boundary and enclave", () => {
+    const surrounding = warning({
+      event: "Wind warning",
+      area: "Outer",
+      polygons: [
+        {
+          outer: [
+            [60.0, 24.0],
+            [60.0, 26.0],
+            [62.0, 26.0],
+            [62.0, 24.0],
+            [60.0, 24.0],
+          ],
+          holes: [
+            [
+              [61.5, 25.5],
+              [61.5, 24.5],
+              [60.5, 24.5],
+              [60.5, 25.5],
+              [61.5, 25.5],
+            ],
+          ],
+        },
+      ],
+    });
+    const enclave = warning({
+      event: "Fog warning",
+      area: "Enclave",
+      polygons: [
+        {
+          outer: [
+            [60.5, 24.5],
+            [60.5, 25.5],
+            [61.5, 25.5],
+            [61.5, 24.5],
+            [60.5, 24.5],
+          ],
+        },
+      ],
+    });
+    const both = [surrounding, enclave];
+
+    expect(events(both, { lat: 60.75, lon: 24.75 })).toEqual([enclave.id]);
+    expect(events([surrounding], { lat: 60.75, lon: 24.75 })).toEqual([]);
+    expect(events(both, { lat: 60.500001, lon: 25.0 })).toEqual([enclave.id]);
+    expect(events(both, { lat: 60.5, lon: 25.0 })).toEqual([surrounding.id, enclave.id]);
+    expect(events(both, { lat: 60.5, lon: 24.5 })).toEqual([surrounding.id, enclave.id]);
+    expect(events(both, { lat: 60.499999, lon: 25.0 })).toEqual([surrounding.id]);
+  });
+
+  it("matches overlapping warning areas independently before deduplication", () => {
+    const west = warning({
+      event: "Wind warning",
+      area: "West",
+      issued: "2026-11-26T08:00:00Z",
+      polygons: [
+        {
+          outer: [
+            [60.0, 24.0],
+            [60.0, 25.5],
+            [61.0, 25.5],
+            [61.0, 24.0],
+            [60.0, 24.0],
+          ],
+        },
+      ],
+    });
+    const eastSameEvent = warning({
+      event: "Wind warning",
+      area: "East",
+      issued: "2026-11-26T09:00:00Z",
+      polygons: [
+        {
+          outer: [
+            [60.0, 24.5],
+            [60.0, 26.0],
+            [61.0, 26.0],
+            [61.0, 24.5],
+            [60.0, 24.5],
+          ],
+        },
+      ],
+    });
+    const eastOtherEvent = warning({
+      event: "Rain warning",
+      area: "East",
+      polygons: eastSameEvent.polygons,
+    });
+
+    expect(events([west, eastSameEvent, eastOtherEvent], { lat: 60.5, lon: 25.0 })).toEqual([
+      eastSameEvent.id,
+      eastOtherEvent.id,
+    ]);
+    expect(events([west, eastSameEvent], { lat: 60.5, lon: 24.25 })).toEqual([west.id]);
+  });
+
+  it("uses even-odd containment on a self-intersecting polygon", () => {
+    const selfOverlapping = warning({
+      area: "Self-overlapping",
+      polygons: [
+        {
+          outer: [
+            [60.0, 24.0],
+            [60.0, 27.0],
+            [63.0, 27.0],
+            [63.0, 24.0],
+            [61.0, 24.0],
+            [61.0, 26.0],
+            [62.0, 26.0],
+            [62.0, 25.0],
+            [60.0, 24.0],
+          ],
+        },
+      ],
+    });
+
+    expect(events([selfOverlapping], { lat: 60.5, lon: 25.5 })).toEqual([selfOverlapping.id]);
+    expect(events([selfOverlapping], { lat: 61.5, lon: 25.5 })).toEqual([]);
+    expect(events([selfOverlapping], { lat: 61.5, lon: 26.0 })).toEqual([selfOverlapping.id]);
+    expect(events([selfOverlapping], { lat: 61.0, lon: 24.5 })).toEqual([selfOverlapping.id]);
+    expect(events([selfOverlapping], { lat: 61.5, lon: 25.999999 })).toEqual([]);
+    expect(events([selfOverlapping], { lat: 61.5, lon: 26.000001 })).toEqual([selfOverlapping.id]);
   });
 
 });

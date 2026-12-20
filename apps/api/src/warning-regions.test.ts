@@ -31,13 +31,15 @@ const INLINE_WARNING: SourceWarning = {
   area: "Dublin Bay",
   web: "https://www.met.ie/warnings",
   polygons: [
-    [
-      [53, -7],
-      [54, -7],
-      [54, -6],
-      [53, -6],
-      [53, -7],
-    ],
+    {
+      outer: [
+        [53, -7],
+        [54, -7],
+        [54, -6],
+        [53, -6],
+        [53, -7],
+      ],
+    },
   ],
 };
 
@@ -215,6 +217,171 @@ describe("GET /api/warnings: region codes matched with boundary tiles", () => {
     const before = setup({ adapter: metieWarnings });
     expect(await before.events(ISLAND)).toEqual([]);
     expect(await setup({ cache: before.cache }).events(ISLAND)).toHaveLength(2);
+  });
+
+  it("matches generated tiles on shared edges, vertices, enclave hole boundaries, overlaps and self-intersections without snapping", async () => {
+    const ring = (coords: [number, number][]): [number, number][] => [...coords, coords[0]!];
+    const files = boundaryFiles([
+      {
+        code: "EI06",
+        components: [
+          [
+            ring([
+              [-8.4, 54.6],
+              [-8.0, 54.6],
+              [-8.0, 55.0],
+              [-8.4, 55.0],
+            ]),
+            ring([
+              [-8.1, 54.9],
+              [-8.1, 54.7],
+              [-8.3, 54.7],
+              [-8.3, 54.9],
+            ]),
+          ],
+        ],
+      },
+      {
+        code: "EI07",
+        components: [
+          [
+            ring([
+              [-8.0, 54.6],
+              [-8.0, 55.0],
+              [-7.6, 55.0],
+              [-7.6, 54.6],
+            ]),
+          ],
+        ],
+      },
+      {
+        code: "EI04",
+        components: [
+          [
+            ring([
+              [-8.3, 54.7],
+              [-8.1, 54.7],
+              [-8.1, 54.9],
+              [-8.3, 54.9],
+            ]),
+          ],
+        ],
+      },
+      {
+        code: "EI11",
+        components: [
+          [
+            ring([
+              [-8.35, 54.62],
+              [-7.85, 54.62],
+              [-7.85, 54.68],
+              [-8.35, 54.68],
+            ]),
+          ],
+        ],
+      },
+      {
+        code: "EI12",
+        components: [
+          [
+            ring([
+              [-7.5, 54.6],
+              [-7.1, 54.6],
+              [-7.5, 55.0],
+              [-7.1, 55.0],
+            ]),
+          ],
+        ],
+      },
+    ]);
+    const feed = JSON.stringify([
+      {
+        id: 1,
+        capId: "w-outer",
+        type: "Wind",
+        headline: "Wind warning",
+        level: "Yellow",
+        status: "Warning",
+        onset: "2025-01-24T16:00:00Z",
+        expiry: "2025-01-24T23:00:00Z",
+        issued: "2025-01-24T14:00:00Z",
+        description: "Outer area.",
+        regions: ["EI06"],
+      },
+      {
+        id: 2,
+        capId: "w-east",
+        type: "Snow",
+        headline: "Snow warning",
+        level: "Orange",
+        status: "Warning",
+        onset: "2025-01-24T16:00:00Z",
+        expiry: "2025-01-24T23:00:00Z",
+        issued: "2025-01-24T14:00:00Z",
+        description: "East area.",
+        regions: ["EI07"],
+      },
+      {
+        id: 3,
+        capId: "w-enclave",
+        type: "Fog",
+        headline: "Fog warning",
+        level: "Yellow",
+        status: "Warning",
+        onset: "2025-01-24T16:00:00Z",
+        expiry: "2025-01-24T23:00:00Z",
+        issued: "2025-01-24T14:00:00Z",
+        description: "Enclave area.",
+        regions: ["EI04"],
+      },
+      {
+        id: 4,
+        capId: "w-overlap",
+        type: "Rain",
+        headline: "Rain warning",
+        level: "Red",
+        status: "Warning",
+        onset: "2025-01-24T16:00:00Z",
+        expiry: "2025-01-24T23:00:00Z",
+        issued: "2025-01-24T14:00:00Z",
+        description: "Overlapping band.",
+        regions: ["EI11"],
+      },
+      {
+        id: 5,
+        capId: "w-bowtie",
+        type: "Ice",
+        headline: "Ice warning",
+        level: "Yellow",
+        status: "Warning",
+        onset: "2025-01-24T16:00:00Z",
+        expiry: "2025-01-24T23:00:00Z",
+        issued: "2025-01-24T14:00:00Z",
+        description: "Self-intersecting area.",
+        regions: ["EI12"],
+      },
+    ]);
+    const { events } = setup({ files, feed });
+
+    expect(await events({ country: "IE", lat: "54.8", lon: "-8.0" })).toEqual(["Snow warning", "Wind warning"]);
+    expect(await events({ country: "IE", lat: "55.0", lon: "-8.0" })).toEqual(["Snow warning", "Wind warning"]);
+    expect(await events({ country: "IE", lat: "54.8", lon: "-8.000001" })).toEqual(["Wind warning"]);
+    expect(await events({ country: "IE", lat: "54.8", lon: "-7.999999" })).toEqual(["Snow warning"]);
+
+    expect(await events({ country: "IE", lat: "54.8", lon: "-8.2" })).toEqual(["Fog warning"]);
+    expect(await events({ country: "IE", lat: "54.7", lon: "-8.2" })).toEqual(["Wind warning", "Fog warning"]);
+    expect(await events({ country: "IE", lat: "54.700001", lon: "-8.2" })).toEqual(["Fog warning"]);
+    expect(await events({ country: "IE", lat: "54.699999", lon: "-8.2" })).toEqual(["Wind warning"]);
+
+    expect(await events({ country: "IE", lat: "54.65", lon: "-8.0" })).toEqual([
+      "Rain warning",
+      "Snow warning",
+      "Wind warning",
+    ]);
+
+    expect(await events({ country: "IE", lat: "54.65", lon: "-7.3" })).toEqual(["Ice warning"]);
+    expect(await events({ country: "IE", lat: "54.8", lon: "-7.3" })).toEqual(["Ice warning"]);
+    expect(await events({ country: "IE", lat: "54.8", lon: "-7.300001" })).toEqual([]);
   });
 });
 

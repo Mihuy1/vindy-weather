@@ -1,4 +1,4 @@
-import type { SourceWarning, WarningLevel, WarningPolygon } from "../types.ts";
+import type { SourceWarning, WarningLevel, WarningPolygon, WarningRing } from "../types.ts";
 
 const LEVELS: Readonly<Record<string, WarningLevel | null>> = {
   green: null,
@@ -107,7 +107,7 @@ function geocode(block: string): MeteoalarmGeocode {
 function polygon(text: string): WarningPolygon {
   const points = text.trim().split(/\s+/);
   if (points.length < 3) throw new Error("MeteoAlarm entry has a polygon with fewer than 3 points");
-  return points.map((point) => {
+  const outer: WarningRing = points.map((point) => {
     const comma = point.indexOf(",");
     const lat = Number(point.slice(0, comma));
     const lon = Number(point.slice(comma + 1));
@@ -116,6 +116,7 @@ function polygon(text: string): WarningPolygon {
     }
     return [lat, lon];
   });
+  return { outer };
 }
 
 function time(text: string, tag: string): string {
