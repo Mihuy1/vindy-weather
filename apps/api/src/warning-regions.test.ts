@@ -223,19 +223,30 @@ describe("GET /api/warnings: region codes matched with boundary tiles", () => {
     expect(after.reads).toEqual([]);
   });
 
-  it("matches Donegal up to and including the shared edge with Leitrim", async () => {
-    const edge: [number, number][] = [
+  it("matches both Donegal and Leitrim on their shared border, and only one of them just to either side", async () => {
+    const donegal: [number, number][] = [
       [-8.184949, 54.466129],
       [-8.185462, 54.466247],
       [-8.18538, 54.466704],
       [-8.184949, 54.466129],
     ];
-    const files = boundaryFiles([{ code: "EI06", components: [[edge]] }]);
-    const { events } = setup({ files });
+    const leitrim: [number, number][] = [
+      [-8.185462, 54.466247],
+      [-8.184949, 54.466129],
+      [-8.184589, 54.46609],
+      [-8.184783, 54.465798],
+      [-8.185462, 54.466247],
+    ];
+    const files = boundaryFiles([
+      { code: "EI06", components: [[donegal]] },
+      { code: "EI14", components: [[leitrim]] },
+    ]);
+    const [wind, snowIce] = JSON.parse(DONEGAL_FEED) as Record<string, unknown>[];
+    const { events } = setup({ files, feed: JSON.stringify([wind, { ...snowIce, regions: ["EI14"] }]) });
     const at = (lat: string) => events({ country: "IE", lat, lon: "-8.1852055" });
-    expect(await at("54.466188")).toHaveLength(2);
-    expect(await at("54.466189")).toHaveLength(2);
-    expect(await at("54.466187")).toEqual([]);
+    expect(await at("54.466188")).toEqual(["Wind warning for Donegal", "Snow-Ice warning for Donegal"]);
+    expect(await at("54.466189")).toEqual(["Wind warning for Donegal"]);
+    expect(await at("54.466187")).toEqual(["Snow-Ice warning for Donegal"]);
   });
 
   it("gives a nationwide warning to small islands across Ireland and leaves out the sea", async () => {
