@@ -5,4 +5,5 @@
 .env
 .env.*
 data
+apps/api/boundaries
 .git

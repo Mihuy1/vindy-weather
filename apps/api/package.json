@@ -10,7 +10,9 @@
     "start": "node --env-file-if-exists=../../.env src/node.ts",
     "typecheck": "tsc -p . && tsc -p tsconfig.worker.json",
     "worker:dev": "wrangler dev",
-    "worker:check": "wrangler deploy --dry-run --outdir dist-worker"
+    "worker:check": "wrangler deploy --dry-run --config wrangler.check.jsonc --outdir dist-worker",
+    "boundaries:prepare": "node ../../packages/core/scripts/prepare-boundaries.ts boundaries",
+    "boundaries:check": "node scripts/boundary-check/run.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

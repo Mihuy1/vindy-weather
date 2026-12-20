@@ -1,0 +1,85 @@
+name: Boundary packaging
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &paths
+      - .dockerignore
+      - .github/workflows/boundaries.yml
+      - Dockerfile
+      - apps/api/package.json
+      - apps/api/scripts/boundary-check/**
+      - apps/api/src/boundary-files-*.ts
+      - apps/api/src/node.ts
+      - apps/api/src/worker.ts
+      - apps/api/wrangler.jsonc
+      - apps/web/vite.config.ts
+      - packages/core/fixtures/boundaries/**
+      - packages/core/scripts/*boundar*.ts
+      - packages/core/src/boundaries/**
+      - pnpm-lock.yaml
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: actions/cache@v4
+        with:
+          path: packages/core/boundary-cache/*.tar
+          key: boundaries-${{ hashFiles('packages/core/src/boundaries/manifest.json') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @vindy/web build
+      - name: Package the pinned releases with the deploy configuration
+        run: pnpm --filter @vindy/api exec wrangler deploy --dry-run --outdir dist-worker
+      - name: Compare Node and the Worker on a representative archive
+        run: pnpm --filter @vindy/api boundaries:check
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MANIFEST: packages/core/src/boundaries/manifest.json
+      CACHE: packages/core/boundary-cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Look up places in images with version 2, then rolled back to version 1
+        run: |
+          for version in 2 1; do
+            node apps/api/scripts/boundary-check/seed.ts "$version" "$MANIFEST" "$CACHE"
+            docker build --tag "vindy:$version" .
+            docker run --rm --network none \
+              --volume "$PWD/apps/api/scripts:/app/apps/api/scripts:ro" \
+              --volume "$PWD/packages/core/fixtures:/app/packages/core/fixtures:ro" \
+              "vindy:$version" node scripts/boundary-check/node.ts "$version"
+          done
+      - name: Start the image and check that a browser can't download its boundary files
+        run: |
+          docker run --detach --name vindy --env CONTACT=https://example.com --env DATA_DIR=/tmp --publish 8787:8787 vindy:1
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors --output /dev/null http://localhost:8787/
+          docker exec vindy test -f boundaries/ie-counties/1/index.bin
+          docker exec --user root vindy cp -R boundaries ../web/dist/boundaries
+          docker exec vindy test -f ../web/dist/boundaries/ie-counties/1/index.bin
+          test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' http://localhost:8787/boundaries/ie-counties/1/index.bin)" = 404
+      - name: Refuse to build an image from a corrupt archive
+        run: |
+          echo corrupt > "$CACHE/ie-counties_1.tar"
+          if docker build . > build.log 2>&1; then
+            echo "The image was built from a corrupt archive" && exit 1
+          fi
+          grep "doesn't match its pinned SHA-256" build.log

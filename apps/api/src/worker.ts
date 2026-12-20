@@ -1,8 +1,10 @@
 import { createApp, type AppType } from "./app.ts";
+import { createAssetBoundaryReader } from "./boundary-files-cloudflare.ts";
 import { createCloudflareCache } from "./cache-cloudflare.ts";
 import { readConfig } from "./config.ts";
 
 interface Env {
+  ASSETS: Fetcher;
   CONTACT?: string;
   NOMINATIM_URL?: string;
 }
@@ -19,6 +21,7 @@ function getApp(env: Env): AppType {
         config,
         fetch: (input, init) => fetch(input, init),
         cache: createCloudflareCache(),
+        readBoundaryFile: createAssetBoundaryReader(env.ASSETS),
       }),
     };
   }

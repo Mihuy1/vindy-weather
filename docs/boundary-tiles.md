@@ -2,7 +2,7 @@
 
 The contract for the files that tell the backend which regions contain a place, following [ADR 0020](adr/0020-preserve-warning-area-boundaries.md). Terms follow [GLOSSARY.md](../GLOSSARY.md).
 
-> Status: **the lookup is built and tested, but no deployment uses it yet.** Met Éireann and MeteoAlarm warnings still match the simplified polygons bundled in core. `node.ts` and `worker.ts` don't supply boundary files, and no dataset has been released.
+> Status: **the lookup and packaging are built and tested, but no dataset is pinned yet.** Both deployments package the pinned releases and can read them. The [manifest](../packages/core/src/boundaries/manifest.json) is empty, and Met Éireann and MeteoAlarm warnings still match the simplified polygons bundled in core until [#146](https://github.com/Mihuy1/vindy-weather/issues/146) and [#147](https://github.com/Mihuy1/vindy-weather/issues/147).
 >
 > MeteoAlarm's area resolution is already delivered on those bundled polygons ([#144](https://github.com/Mihuy1/vindy-weather/issues/144)): resolution groups entries by warning and area and uses the entries current at fetch time. Marine codes exclude the whole group. Supplied polygons take precedence, followed by recognized explicit `EMMA_ID` codes and then aliases. A current land area that still cannot be resolved fails the feed. Moving it onto tiles is planned ([#147](https://github.com/Mihuy1/vindy-weather/issues/147)).
 
@@ -14,7 +14,10 @@ The contract for the files that tell the backend which regions contain a place, 
 | Format | `packages/core/src/boundaries/format.ts` | Paths, tile cells, checksums, decoding and tile containment |
 | Geometry | `packages/core/src/boundaries/geometry.ts` | Shared edge test and containment for supplied polygons |
 | Lookup | `packages/core/src/boundaries/lookup.ts` | `createRegionLookup(readFile)` returns `regionsAt(dataset, coordinates, requiredCodes?)`: the codes of every region containing the point |
-| Reader | `readBoundaryFile` in `createApp` | `(path) => Promise<Uint8Array>`, supplied by the entry point. It rejects when the file can't be read |
+| Reader | `readBoundaryFile` in `createApp` | `(path) => Promise<Uint8Array>`, supplied by the entry point. It rejects when the file can't be read. `boundary-files-node.ts` reads local files and `boundary-files-cloudflare.ts` reads the Worker's static assets |
+| Manifest | `packages/core/src/boundaries/manifest.json` | The pinned releases: dataset id and version, the archive's SHA-256, and each source's URL, retrieval date and SHA-256 |
+| Packing | `packages/core/scripts/pack-boundaries.ts` | Takes a reviewed GeoJSON source. `packAndPinBoundaryRelease` in `boundary-releases.ts` also accepts custom region mappings and multiple sources |
+| Preparation | `packages/core/scripts/prepare-boundaries.ts` | Verifies the pinned archives and extracts them into a deployment package |
 
 A dataset is `{ id, version }`. Its files are `{id}/{version}/index.bin` and `{id}/{version}/{latCell}_{lonCell}.bin`. Any change to the source data or region codes needs a new version.
 
@@ -67,6 +70,66 @@ A feed adapter with region codes sets `boundaries` to its dataset and puts `regi
 A `BoundariesUnavailableError` becomes the same 502 as a source that isn't responding, which the app shows as "Warnings unavailable".
 
 `metieRegionWarnings(dataset)` is the Met Éireann adapter in this form. The tests run it through the route with a saved feed and real Donegal coastline polygons. Production still registers `metieWarnings`.
+
+## Packaging
+
+The same preparation script packages the files for both deployments:
+
+1. It takes each pinned archive from `packages/core/boundary-cache/`, outside all build output. If the archive isn't there or its SHA-256 is wrong, it downloads it from the manifest repository's GitHub Release.
+2. It checks the SHA-256, then that the archive holds exactly the index and the tiles the index lists, with matching sizes and checksums. Any other path, link or file is refused.
+3. It stages the complete verified output beside the destination before replacing it. If promotion fails, it restores the previous output. A rollback leaves only the pinned files, and an output that is already right stays in place.
+
+Any failure stops the build.
+
+| | Cloudflare | Self-hosted |
+| --- | --- | --- |
+| Runs in | Wrangler's custom build (`build.command` in `wrangler.jsonc`), for `wrangler deploy` and `wrangler dev`. It needs the web build first and fails without it | The `boundaries` stage of the `Dockerfile`. Without Docker, run `pnpm --filter @vindy/api boundaries:prepare` |
+| Output | `apps/web/dist/boundaries/` | `apps/api/boundaries/` |
+| Read through | The `ASSETS` binding | The local filesystem |
+| Reuse | `packages/core/boundary-cache/` | The same folder when the host has it, then Docker's layer cache |
+
+Neither deployment contacts GitHub after it's built. Both return 404 on `/boundaries/*`, including when the Node server runs from a checkout with the Worker's boundary files in the web build. The web build creates the offline cache list before the files exist and includes only JS, CSS, HTML and SVG.
+
+An archive is an uncompressed tar with sorted paths and no timestamps, so the same source gives the same SHA-256 on any machine. Compressed output can differ between Node versions and platforms.
+
+`pnpm --filter @vindy/api worker:check` dry-runs the Worker bundle with `wrangler.check.jsonc`. It needs neither a web build nor any release archives. A dry run with the deploy configuration still packages and verifies every pinned archive.
+
+Wrangler's custom build replaces its own file watcher, so `watch_dir` lists every source folder the Worker is bundled from. Add new ones there.
+
+### Release a dataset
+
+1. Choose an unused version. Before packing, check the release repository for the tag `boundaries-{id}_{version}`. For example, run `git ls-remote --exit-code --tags <repository-url> refs/tags/boundaries-<id>_<version>`. Exit status 2 confirms that the tag is absent. If the tag exists, choose another version or use the existing release for a rollback.
+2. Pack the reviewed source, a GeoJSON file with one feature per region:
+
+   ```sh
+   pnpm --filter @vindy/core boundaries:pack --id <id> --version <version> \
+     --source <absolute path> --source-url <url> --retrieved <YYYY-MM-DD> --code-property <property>
+   ```
+
+   This writes `{id}_{version}.tar` to the cache and pins it in the manifest. IDs and versions use lowercase letters and digits, with dots and hyphens between them. The underscore separates the two in archive names and release tags. The manifest holds one pin per dataset and at least one source per pin. Each source records its HTTP(S) URL, retrieval date as `YYYY-MM-DD` and SHA-256.
+
+   For custom region codes or multiple sources, call `packAndPinBoundaryRelease({ dataset, regions, sources, tilesPerDegree? }, { manifestPath, cacheDir })` from `boundary-releases.ts`. Pass the reviewed regions and hashes of the original source bytes. The function verifies the packed archive, applies the version guards, writes the archive and pin, and prints the publish command.
+
+   Packing refuses different contents for the same version if that version is still pinned or cached locally. An older version missing from both places can only be caught by checking the public tags before packing.
+3. Review the source, the archive and the manifest diff. Anyone with the same source file can run the same command and compare the SHA-256.
+4. After approval, write the release notes with source credits, licence links, applicable source disclaimers and the archive SHA-256. Publish the archive with the `gh release create` command the script prints.
+5. Delete the local archive and run `pnpm --filter @vindy/api boundaries:prepare` to check the published copy. Then merge the pin.
+
+Published releases are permanent: never replace or delete their archives, because older commits need them for rollback. Until the release is published, a build needs the archive in its local cache.
+
+A feed adapter should take its dataset version from the manifest, so that changing the pin also changes the files it reads and its cache key. Land the first adapter switch to tiles and the dataset's first pin together.
+
+### Roll back
+
+Revert the pin change, then build and deploy as usual. The earlier archive comes from the cache or its GitHub Release. Revert any accompanying region mappings or adapter changes together with the pin, including the first switch to tiles.
+
+### Checks
+
+- The preparation tests cover a clean build, reuse without a network, corruption, unsafe archives and rollback.
+- `pnpm build && pnpm --filter @vindy/api boundaries:check` packages a small archive of four Donegal islands with the Worker's real configuration, then sends the same warning requests to Node and to a local Worker. It does this for version 2 and again after rolling back to version 1.
+- The `Boundary packaging` workflow runs that check, packages the pinned releases, and builds and queries the Docker image with no network. It runs only when packaging, boundary or dependency files change.
+
+These run in Cloudflare's local runtime, not on Cloudflare. CPU time, memory and reads of deployed assets are still to be measured on a preview Worker ([#152](https://github.com/Mihuy1/vindy-weather/issues/152)).
 
 ## Reuse for Spain's municipality forecasts
 

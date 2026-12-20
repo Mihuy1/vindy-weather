@@ -35,7 +35,9 @@ pnpm lint
 pnpm typecheck
 pnpm bench                               # parser speed, run after changing a parser
 pnpm --filter @vindy/api worker:dev      # run the Cloudflare Worker locally
-pnpm --filter @vindy/api worker:check    # dry-run the Cloudflare Worker bundle
+pnpm --filter @vindy/api worker:check    # dry-run the Cloudflare Worker bundle, without boundary files
+pnpm --filter @vindy/api boundaries:prepare   # fetch pinned boundary files for pnpm dev and pnpm start
+pnpm --filter @vindy/api boundaries:check     # same warning lookups on Node and the Worker, run after pnpm build
 ```
 
 License: [MIT](LICENSE)
