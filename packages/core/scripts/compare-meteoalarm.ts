@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { availableParallelism } from "node:os";
 import path from "node:path";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { createRegionLookup } from "../src/boundaries/lookup.ts";
@@ -10,10 +9,10 @@ import { isSea } from "../src/meteoalarm/sea.ts";
 import { readBoundaryArchive } from "./boundary-archive.ts";
 import type { Position } from "./boundary-files.ts";
 import { archiveName, sha256 } from "./boundary-releases.ts";
+import { parseCompareArgs, startCompare } from "./compare-options.ts";
 import { REVIEWED_SELF_INTERSECTIONS } from "./generate-meteoalarm.ts";
 
 const pin = manifest.datasets.find(({ id }) => id === "meteoalarm-regions")!;
-const workers = Math.min(8, availableParallelism());
 
 const SMALL_STATES = [
   { country: "MC", region: "FR029", file: "osm-1124039.geojson", sourceIndex: 2 },
@@ -270,7 +269,7 @@ function buildSpatialIndex(components: readonly SourceComponent[]) {
   return { cells, populatedCells };
 }
 
-async function compareShard(sourceDir: string, shard: number): Promise<Totals> {
+async function compareShard(sourceDir: string, shard: number, workers: number): Promise<Totals> {
   const archive = readFileSync(new URL("../boundary-cache/" + archiveName(pin), import.meta.url));
   if (sha256(archive) !== pin.sha256) throw new Error("Archive SHA-256 mismatch");
   const files = readBoundaryArchive(archive, pin);
@@ -393,14 +392,16 @@ async function compareShard(sourceDir: string, shard: number): Promise<Totals> {
 }
 
 if (isMainThread) {
-  const sourceDir = process.argv[2];
-  if (!sourceDir) throw new Error("Usage: compare-meteoalarm.ts <source-dir>");
+  const options = parseCompareArgs(process.argv.slice(2));
+  const sourceDir = options.positionals[0];
+  if (!sourceDir) throw new Error("Usage: compare-meteoalarm.ts [--fast] <source-dir>");
+  startCompare(options);
   const start = Date.now();
   const totals = emptyTotals();
   await Promise.all(
-    Array.from({ length: workers }, (_, shard) =>
+    Array.from({ length: options.workers }, (_, shard) =>
       new Promise<void>((resolve, reject) => {
-        const worker = new Worker(new URL(import.meta.url), { workerData: { sourceDir, shard } });
+        const worker = new Worker(new URL(import.meta.url), { workerData: { sourceDir, shard, workers: options.workers } });
         worker.on("message", (partial: Totals) => {
           for (const key of Object.keys(totals) as (keyof Totals)[]) {
             totals[key] += partial[key];
@@ -418,6 +419,6 @@ if (isMainThread) {
     process.exitCode = 1;
   }
 } else {
-  const { sourceDir, shard } = workerData as { sourceDir: string; shard: number };
-  parentPort!.postMessage(await compareShard(sourceDir, shard));
+  const { sourceDir, shard, workers } = workerData as { sourceDir: string; shard: number; workers: number };
+  parentPort!.postMessage(await compareShard(sourceDir, shard, workers));
 }

@@ -1,14 +1,13 @@
 import { readFileSync } from "node:fs";
-import { availableParallelism } from "node:os";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import manifest from "../src/boundaries/manifest.json" with { type: "json" };
 import { createRegionLookup } from "../src/boundaries/lookup.ts";
 import { readBoundaryArchive } from "./boundary-archive.ts";
 import { archiveName, sha256 } from "./boundary-releases.ts";
 import type { Position } from "./boundary-files.ts";
+import { parseCompareArgs, startCompare } from "./compare-options.ts";
 
 const pin = manifest.datasets.find(({ id }) => id === "ie-counties")!;
-const workers = Math.min(8, availableParallelism());
 const scale = 2_000_000;
 const fips = "– CARLOW CAVAN CLARE CORK – DONEGAL DUBLIN – – GALWAY KERRY KILDARE KILKENNY LEITRIM LAOIS LIMERICK – LONGFORD LOUTH MAYO MEATH MONAGHAN OFFALY ROSCOMMON SLIGO TIPPERARY WATERFORD – WESTMEATH WEXFORD WICKLOW".split(" ");
 
@@ -50,8 +49,8 @@ function covers(rings: Position[][], x: number, y: number) {
   return inside;
 }
 
-async function compare(shard: number) {
-  const source = readFileSync(process.argv[2]!);
+async function compare(sourcePath: string, shard: number, workers: number) {
+  const source = readFileSync(sourcePath);
   const archive = readFileSync(new URL("../boundary-cache/" + archiveName(pin), import.meta.url));
   if (sha256(source) !== pin.sources[0]!.sha256 || sha256(archive) !== pin.sha256) throw new Error("Pin mismatch");
   const files = readBoundaryArchive(archive, pin);
@@ -108,9 +107,13 @@ async function compare(shard: number) {
 }
 
 if (isMainThread) {
+  const options = parseCompareArgs(process.argv.slice(2));
+  const sourcePath = options.positionals[0];
+  if (!sourcePath) throw new Error("Usage: compare-ie-counties.ts [--fast] <counties.geojson>");
+  startCompare(options);
   const totals: Record<string, number> = {};
-  await Promise.all(Array.from({ length: workers }, (_, shard) => new Promise<void>((resolve, reject) => {
-    const worker = new Worker(new URL(import.meta.url), { workerData: shard, argv: process.argv.slice(2) });
+  await Promise.all(Array.from({ length: options.workers }, (_, shard) => new Promise<void>((resolve, reject) => {
+    const worker = new Worker(new URL(import.meta.url), { workerData: { sourcePath, shard, workers: options.workers } });
     worker.on("message", (counts: Record<string, number>) => {
       for (const [key, count] of Object.entries(counts)) totals[key] = (totals[key] ?? 0) + count;
     });
@@ -120,5 +123,6 @@ if (isMainThread) {
   console.log(totals);
   if (totals.misses || totals.extras) process.exitCode = 1;
 } else {
-  parentPort!.postMessage(await compare(workerData));
+  const { sourcePath, shard, workers } = workerData as { sourcePath: string; shard: number; workers: number };
+  parentPort!.postMessage(await compare(sourcePath, shard, workers));
 }
