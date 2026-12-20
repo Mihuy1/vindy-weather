@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CONDITION_ICONS } from "./conditions.ts";
 import { QUERY_CACHE_KEY } from "./query.ts";
 import { PLACES_KEY, type Place } from "./store/places.ts";
-import { FIXTURES, withFmiHour } from "./test/fixtures.ts";
+import { FIXTURES, withFmiHour, type Fixture } from "./test/fixtures.ts";
 import { PHONE_VIEWPORT, renderApp, type RenderAppOptions } from "./test/harness.tsx";
 
 const LARGER = 1024;
@@ -30,6 +30,18 @@ const STOCKHOLM_SMHI: Place = {
   timeZone: "Europe/Stockholm",
   source: "smhi",
   openMeteoId: "2673730",
+};
+
+const TROMSO: Place = {
+  id: "place-tromso",
+  name: "Tromsø",
+  region: "Troms",
+  country: "NO",
+  countryName: "Norway",
+  coordinates: { lat: 69.6492, lon: 18.9553 },
+  timeZone: "Europe/Oslo",
+  source: "metno",
+  openMeteoId: "3133895",
 };
 
 const NEW_YORK: Place = {
@@ -687,5 +699,72 @@ describe("day sheet", () => {
     expect(within(readout).getByText(/^0,1 mm · 11\s?%$/)).toBeTruthy();
     expect(readout.textContent).not.toMatch(/\b0 mm\b/);
     expect(readout.textContent).not.toContain("Dry");
+  });
+
+  it("spaces imperial precipitation range labels by estimated width and keeps edge labels inside the chart bounds", async () => {
+    const body = JSON.parse(FIXTURES.metnoTromso.body) as {
+      properties: {
+        timeseries: {
+          time: string;
+          data: {
+            next_1_hours?: {
+              details: {
+                precipitation_amount: number;
+                precipitation_amount_min: number;
+                precipitation_amount_max: number;
+                probability_of_precipitation: number;
+              };
+            };
+          };
+        }[];
+      };
+    };
+    const overrides = new Map([
+      ["2026-11-24T23:00:00Z", { amount: 1.0, min: 0.3, max: 1.2, chance: 85 }],
+      ["2026-11-25T01:00:00Z", { amount: 0.8, min: 0.3, max: 1.0, chance: 80 }],
+      ["2026-11-25T03:00:00Z", { amount: 1.1, min: 0.3, max: 1.3, chance: 90 }],
+      ["2026-11-25T05:00:00Z", { amount: 0.9, min: 0.3, max: 1.0, chance: 80 }],
+      ["2026-11-25T09:00:00Z", { amount: 0.6, min: 0.1, max: 0.6, chance: 75 }],
+    ]);
+    for (const entry of body.properties.timeseries) {
+      if (entry.time < "2026-11-24T23:00:00Z" || entry.time >= "2026-11-25T23:00:00Z") continue;
+      const details = entry.data.next_1_hours?.details;
+      if (!details) continue;
+      const override = overrides.get(entry.time);
+      details.precipitation_amount = override?.amount ?? 0;
+      details.precipitation_amount_min = override?.min ?? 0;
+      details.precipitation_amount_max = override?.max ?? 0;
+      details.probability_of_precipitation = override?.chance ?? 0;
+    }
+    const fixture: Fixture = { meta: FIXTURES.metnoTromso.meta, body: JSON.stringify(body) };
+
+    const { app, daily } = await openPlace([TROMSO], {
+      viewportWidth: LARGER,
+      now: "2026-11-24T12:00:00Z",
+      language: "en-US",
+      timeZone: "Europe/Oslo",
+      responses: { metno: fixture },
+      stored: {
+        [PLACES_KEY]: {
+          version: 3,
+          places: [TROMSO],
+          lastViewedPlaceId: TROMSO.id,
+          unitSystem: "imperial",
+          windSpeedUnit: "mph",
+          placeNavigation: "tabs",
+        },
+      },
+    });
+
+    await app.user.click(dayButton(daily, /^25 Wed/));
+    const panel = within(screen.getByRole("dialog")).getByRole("tabpanel");
+    const labels = [...panel.querySelectorAll(".day-chart-mm")].map((node) => ({
+      text: node.textContent,
+      x: Number(node.getAttribute("x")),
+    }));
+
+    expect(labels.map((label) => label.text)).toEqual(["0.01\u20130.05", "0.01\u20130.05", "0\u20130.02"]);
+    expect(labels[0]!.x).toBeGreaterThan(32);
+    expect(labels[1]!.x - labels[0]!.x).toBeGreaterThanOrEqual(68);
   });
 });

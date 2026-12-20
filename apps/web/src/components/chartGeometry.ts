@@ -18,6 +18,13 @@ export interface BarLabelCandidate {
   label: string;
 }
 
+export interface BarLabelLayoutOptions {
+  padding?: number;
+  minDy?: number;
+  minX?: number;
+  maxX?: number;
+}
+
 export interface TempLabelInput {
   key: number;
   x: number;
@@ -295,20 +302,47 @@ export function placeHourLabels(candidates: readonly HourLabel[], minGap: number
   return placed;
 }
 
+export function estimateBarLabelWidth(text: string): number {
+  let width = 0;
+  for (const ch of text) {
+    if (ch >= "0" && ch <= "9") width += 7.8;
+    else if (ch === "." || ch === "," || ch === " ") width += 3.8;
+    else if (ch === "\u2013" || ch === "-" || ch === "\u2212") width += 7.2;
+    else width += 8;
+  }
+  return Math.ceil(width);
+}
+
 export function placeBarLabels(
   candidates: readonly BarLabelCandidate[],
-  minDx = 28,
-  minDy = 14,
+  options: BarLabelLayoutOptions = {},
 ): BarLabelCandidate[] {
-  const ordered = [...candidates].sort((a, b) => b.mm - a.mm || a.index - b.index);
-  const placed: BarLabelCandidate[] = [];
-  for (const candidate of ordered) {
+  const { padding = 6, minDy = 14, minX, maxX } = options;
+  const ordered = [...candidates]
+    .map((candidate) => {
+      const width = estimateBarLabelWidth(candidate.label);
+      const halfWidth = width / 2;
+      let x = candidate.x;
+      if (minX !== undefined && maxX !== undefined && maxX - minX < width) {
+        x = (minX + maxX) / 2;
+      } else {
+        if (minX !== undefined) x = Math.max(minX + halfWidth, x);
+        if (maxX !== undefined) x = Math.min(maxX - halfWidth, x);
+      }
+      return { candidate: x === candidate.x ? candidate : { ...candidate, x }, width };
+    })
+    .sort((a, b) => b.candidate.mm - a.candidate.mm || a.candidate.index - b.candidate.index);
+
+  const placed: { candidate: BarLabelCandidate; width: number }[] = [];
+  for (const item of ordered) {
     const collides = placed.some(
-      (existing) => Math.abs(candidate.x - existing.x) < minDx && Math.abs(candidate.y - existing.y) < minDy,
+      (existing) =>
+        Math.abs(item.candidate.x - existing.candidate.x) < (item.width + existing.width) / 2 + padding &&
+        Math.abs(item.candidate.y - existing.candidate.y) < minDy,
     );
-    if (!collides) placed.push(candidate);
+    if (!collides) placed.push(item);
   }
-  return placed.sort((a, b) => a.index - b.index);
+  return placed.map((item) => item.candidate).sort((a, b) => a.index - b.index);
 }
 
 function canPlaceBelow(point: TempLabelInput, options: TempLabelLayoutOptions): boolean {

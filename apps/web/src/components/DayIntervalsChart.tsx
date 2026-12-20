@@ -558,7 +558,7 @@ export function DayIntervalsChart({
       }
     }
 
-    const placedBarLabels = placeBarLabels(barLabelCandidates);
+    const placedBarLabels = placeBarLabels(barLabelCandidates, { minX: 2, maxX: g.w - 2 });
     const crossesZero = hasTemperatures && domain.rawMin < 0 && domain.rawMax > 0;
     const zeroY = tempY(0);
     const tempLayoutOptions = {
