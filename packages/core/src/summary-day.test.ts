@@ -133,30 +133,137 @@ describe("describeDayForecast", () => {
     ]);
   });
 
-  it("uses only one-hour intervals inside the target local calendar day", () => {
+  it("summarizes 3-hour and 6-hour forecast intervals across day parts with thunder, fog and wind", () => {
+    const threeHourDay: ForecastInterval[] = Array.from({ length: 8 }, (_, i) => ({
+      time: new Date(Date.UTC(2026, 10, 25, i * 3 - 2)).toISOString(),
+      durationHours: 3,
+      condition: i === 2 ? "rain" : i === 3 ? "thundershowers" : i === 7 ? "fog" : "overcast",
+      temperature: i === 4 ? 14 : i === 0 ? 5 : 9,
+      windSpeed: i === 5 ? 12 : 4,
+      windGust: i === 5 ? 18 : 6,
+    }));
+
+    expect(describeDayForecast(threeHourDay, "2026-11-25", HELSINKI)).toEqual({
+      span: "day",
+      clauses: [
+        {
+          kind: "precipitation",
+          condition: "thundershowers",
+          chance: "plain",
+          before: { sky: "cloudy", during: { kind: "day-part", part: "overnight", tomorrow: false } },
+          start: { kind: "day-part", part: "morning", tomorrow: false },
+          end: { kind: "day-part", part: "morning", tomorrow: false },
+        },
+        {
+          kind: "fog",
+          start: { kind: "day-part", part: "evening", tomorrow: false },
+          end: { kind: "day-part", part: "evening", tomorrow: false },
+        },
+        { kind: "wind", band: "windy", gust: 18 },
+      ],
+      temperature: { kind: "range", highCelsius: 14, lowCelsius: 5 },
+    });
+
+    const sixHourDay: ForecastInterval[] = [
+      { time: "2026-11-24T19:00:00Z", durationHours: 6, condition: "overcast", temperature: -20 },
+      { time: "2026-11-25T01:00:00Z", durationHours: 6, condition: "overcast", temperature: 2 },
+      { time: "2026-11-25T07:00:00Z", durationHours: 6, condition: "rain", temperature: 8 },
+      { time: "2026-11-25T13:00:00Z", durationHours: 6, condition: "clear", isDaylight: false, temperature: 4 },
+      { time: "2026-11-25T19:00:00Z", durationHours: 6, condition: "clear", isDaylight: false, temperature: 1 },
+    ];
+
+    expect(describeDayForecast(sixHourDay, "2026-11-25", HELSINKI)).toEqual({
+      span: "day",
+      clauses: [
+        {
+          kind: "precipitation",
+          condition: "rain",
+          chance: "plain",
+          before: { sky: "cloudy", during: { kind: "day-part", part: "overnight", tomorrow: false } },
+          start: { kind: "day-part", part: "morning", tomorrow: false },
+          end: { kind: "day-part", part: "afternoon", tomorrow: false },
+          then: { sky: "clear", during: { kind: "day-part", part: "evening", tomorrow: false } },
+        },
+      ],
+      temperature: { kind: "range", highCelsius: 8, lowCelsius: 1 },
+    });
+  });
+
+  it("summarizes a mixed-cadence day transitioning from 1-hour to 3-hour and 6-hour intervals", () => {
+    const mixedDay: ForecastInterval[] = [
+      ...helsinkiDay("2026-11-25", 12, 2, () => "overcast", () => ({ temperature: 3 })),
+      { time: "2026-11-25T10:00:00Z", durationHours: 3, condition: "rain", temperature: 6 },
+      { time: "2026-11-25T13:00:00Z", durationHours: 3, condition: "rain", temperature: 7 },
+      { time: "2026-11-25T16:00:00Z", durationHours: 6, condition: "clear", isDaylight: false, temperature: 1 },
+    ];
+
+    expect(describeDayForecast(mixedDay, "2026-11-25", HELSINKI)).toEqual({
+      span: "day",
+      clauses: [
+        {
+          kind: "precipitation",
+          condition: "rain",
+          chance: "plain",
+          before: {
+            sky: "cloudy",
+            during: { kind: "day-part", part: "overnight", tomorrow: false },
+            through: { kind: "day-part", part: "morning", tomorrow: false },
+          },
+          start: { kind: "day-part", part: "afternoon", tomorrow: false },
+          end: { kind: "day-part", part: "afternoon", tomorrow: false },
+          then: { sky: "clear", during: { kind: "day-part", part: "evening", tomorrow: false } },
+        },
+      ],
+      temperature: { kind: "range", highCelsius: 7, lowCelsius: 1 },
+    });
+  });
+
+  it("ignores 12-hour intervals and returns undefined for a 12-hour-only day", () => {
+    const twelveHourOnly: ForecastInterval[] = [
+      { time: "2026-11-24T22:00:00Z", durationHours: 12, condition: "rain", temperature: 5 },
+      { time: "2026-11-25T10:00:00Z", durationHours: 12, condition: "clear", temperature: 9 },
+    ];
+    expect(describeDayForecast(twelveHourOnly, "2026-11-25", HELSINKI)).toBeUndefined();
+
     const multiDay = intervalsFrom("2026-11-24T12:00:00Z", 48, (i) => ({
       condition: i < 10 || i >= 34 ? "snow" : "clear",
       temperature: i < 10 || i >= 34 ? -20 : 5,
     }));
-    const withMultiHour: ForecastInterval[] = [
+    const withTwelveHour: ForecastInterval[] = [
       ...multiDay,
-      { time: "2026-11-25T10:00:00Z", durationHours: 3, condition: "heavy-rain", temperature: 30 },
-      { time: "2026-11-25T12:00:00Z", durationHours: 6, condition: "fog", temperature: -30 },
+      { time: "2026-11-25T10:00:00Z", durationHours: 12, condition: "heavy-rain", temperature: 30 },
     ];
 
-    expect(describeDayForecast(withMultiHour, "2026-11-25", HELSINKI)).toEqual({
+    expect(describeDayForecast(withTwelveHour, "2026-11-25", HELSINKI)).toEqual({
       span: "day",
       clauses: [{ kind: "steady-sky", sky: "clear" }],
       temperature: { kind: "range", highCelsius: 5, lowCelsius: 5 },
     });
   });
 
-  it("requires at least 6 one-hour intervals to emit a description", () => {
-    const five = helsinkiDay("2026-11-25", 5, 2, () => "clear");
-    const six = helsinkiDay("2026-11-25", 6, 2, () => "clear");
+  it("requires at least 6 covered hours of 1h, 3h or 6h intervals inside the target day", () => {
+    const fiveOneHour = helsinkiDay("2026-11-25", 5, 2, () => "clear");
+    const sixOneHour = helsinkiDay("2026-11-25", 6, 2, () => "clear");
+    const fiveMixed: ForecastInterval[] = [
+      ...helsinkiDay("2026-11-25", 2, 2, () => "clear"),
+      { time: "2026-11-25T00:00:00Z", durationHours: 3, condition: "clear" },
+    ];
+    const lateSixHourCrossingMidnight: ForecastInterval[] = [
+      { time: "2026-11-25T19:00:00Z", durationHours: 6, condition: "clear" },
+    ];
+    const twoThreeHour: ForecastInterval[] = [
+      { time: "2026-11-25T16:00:00Z", durationHours: 3, condition: "clear" },
+      { time: "2026-11-25T19:00:00Z", durationHours: 3, condition: "clear" },
+    ];
 
-    expect(describeDayForecast(five, "2026-11-25", HELSINKI)).toBeUndefined();
-    expect(describeDayForecast(six, "2026-11-25", HELSINKI)).toEqual({
+    expect(describeDayForecast(fiveOneHour, "2026-11-25", HELSINKI)).toBeUndefined();
+    expect(describeDayForecast(fiveMixed, "2026-11-25", HELSINKI)).toBeUndefined();
+    expect(describeDayForecast(lateSixHourCrossingMidnight, "2026-11-25", HELSINKI)).toBeUndefined();
+    expect(describeDayForecast(sixOneHour, "2026-11-25", HELSINKI)).toEqual({
+      span: "day",
+      clauses: [{ kind: "steady-sky", sky: "clear" }],
+    });
+    expect(describeDayForecast(twoThreeHour, "2026-11-25", HELSINKI)).toEqual({
       span: "day",
       clauses: [{ kind: "steady-sky", sky: "clear" }],
     });
