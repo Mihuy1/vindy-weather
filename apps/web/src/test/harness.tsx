@@ -32,17 +32,17 @@ export function createClock(start: Date | string = DEFAULT_NOW): TestClock {
   };
 }
 
-export type GeolocationSetting = { coordinates: Coordinates } | "denied" | "unavailable";
+export type GeolocationSetting = { coordinates: Coordinates; preciseOnly?: boolean } | "denied" | "unavailable";
 
 export interface FakeGeolocation extends Geolocation {
   setting: GeolocationSetting;
   requests: number;
 }
 
-function positionError(code: 1 | 2): GeolocationPositionError {
+function positionError(code: 1 | 2 | 3): GeolocationPositionError {
   return {
     code,
-    message: code === 1 ? "User denied Geolocation" : "Position unavailable",
+    message: { 1: "User denied Geolocation", 2: "Position unavailable", 3: "Timeout expired" }[code],
     PERMISSION_DENIED: 1,
     POSITION_UNAVAILABLE: 2,
     TIMEOUT: 3,
@@ -53,12 +53,13 @@ export function createFakeGeolocation(setting: GeolocationSetting = "denied", cl
   const geolocation: FakeGeolocation = {
     setting,
     requests: 0,
-    getCurrentPosition(success, error) {
+    getCurrentPosition(success, error, options) {
       geolocation.requests += 1;
       const current = geolocation.setting;
       queueMicrotask(() => {
         if (current === "denied") return error?.(positionError(1));
         if (current === "unavailable") return error?.(positionError(2));
+        if (current.preciseOnly && !options?.enableHighAccuracy) return error?.(positionError(3));
         const { lat, lon } = current.coordinates;
         const coords = {
           latitude: lat,
@@ -76,8 +77,8 @@ export function createFakeGeolocation(setting: GeolocationSetting = "denied", cl
         });
       });
     },
-    watchPosition(success, error) {
-      geolocation.getCurrentPosition(success, error);
+    watchPosition(success, error, options) {
+      geolocation.getCurrentPosition(success, error, options);
       return 0;
     },
     clearWatch() {},

@@ -222,6 +222,14 @@ describe("current location", () => {
     expect(screen.getByRole("button", { name: "Use my location" })).toBeTruthy();
   });
 
+  it("finds the position with a precise request when the normal one times out", async () => {
+    const app = await renderApp({ geolocation: { coordinates: VALLIKALLIO_RAW, preciseOnly: true } });
+
+    await addCurrentLocation(app);
+
+    expect(screen.getByRole("button", { name: "Current location, Vallikallio, Espoo" })).toBeTruthy();
+  });
+
   it("says when no place is found at the position", async () => {
     const app = await renderApp({ geolocation: { coordinates: BALTIC_SEA } });
 
