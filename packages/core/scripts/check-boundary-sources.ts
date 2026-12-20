@@ -6,8 +6,7 @@ import { type BoundaryManifest, type BoundaryPin, parseManifest, releaseTag, sha
 
 const USER_AGENT = "boundary-source-check/1.0";
 const BOT_LOGIN = "github-actions[bot]";
-const BOT_START_MARKER = "<!-- boundary-source-check:start -->";
-const BOT_END_MARKER = "<!-- boundary-source-check:end -->";
+const FINGERPRINT_PATTERN = /<!-- boundary-source-fingerprint:(ie-counties|meteoalarm-regions):([0-9a-f]{64}) -->/;
 const REQUEST_TIMEOUT_MS = 30_000;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/i;
 const REPOSITORY_PATTERN = /^[a-z\d]+(?:-[a-z\d]+)*\/(?!\.{1,2}$)[\w.-]+$/i;
@@ -59,12 +58,14 @@ export interface SourceCheckReport {
   bytesDownloaded: number;
 }
 
-export interface IssueSyncResult {
-  action: "none" | "dry-run" | "skipped" | "created" | "updated";
+export interface IssueResult {
+  source: SourceId;
+  action: "dry-run" | "skipped" | "created" | "failed";
   issueNumber?: number;
-  fingerprints?: Partial<Record<SourceId, string>>;
-  title?: string;
-  body?: string;
+  fingerprint: string;
+  title: string;
+  body: string;
+  summary: string;
 }
 
 export interface CheckDependencies {
@@ -95,6 +96,10 @@ function isAllowedUrl(value: string, expectedHost: string, expectedPrefix: strin
   } catch {
     return false;
   }
+}
+
+function isAllowedGitHubUrl(value: string): boolean {
+  return isAllowedUrl(value, "api.github.com", "/repos/") || isAllowedUrl(value, "api.github.com", "/repositories/");
 }
 
 function isValidUnderscoreDate(value: string): boolean {
@@ -519,61 +524,28 @@ async function checkIreland(
   };
 }
 
-function sourceFingerprint(report: SourceCheckReport, id: SourceId): string | undefined {
-  if (id === "ie-counties" && report.ireland?.changed) {
-    const ie = report.ireland;
-    return sha256(
-      Buffer.from(
-        JSON.stringify({
-          pinnedVersion: ie.pinnedVersion,
-          added: ie.added,
-          removed: ie.removed,
-          changedCounties: ie.changedCounties,
-          liveDigest: ie.liveDigest,
-        }),
-        "utf8",
-      ),
-    );
-  }
-  if (id === "meteoalarm-regions" && report.meteoalarm?.changed) {
-    const ma = report.meteoalarm;
-    return sha256(
-      Buffer.from(
-        JSON.stringify({
-          pinnedVersion: ma.pinnedVersion,
-          newerGeocodes: ma.newerGeocodes,
-          newerAliases: ma.newerAliases,
-          modifiedPinned: ma.modifiedPinned.map(({ file, expectedSha256, actualSha256 }) => ({
-            file,
-            expectedSha256,
-            actualSha256,
-          })),
-          unexpectedFiles: ma.unexpectedFiles.map(({ fingerprintKey }) => fingerprintKey),
-        }),
-        "utf8",
-      ),
-    );
-  }
-  return undefined;
-}
+function buildIrelandIssue(ie: IrelandCheckResult, repository: string) {
+  const fingerprint = sha256(
+    Buffer.from(
+      JSON.stringify({
+        pinnedVersion: ie.pinnedVersion,
+        added: ie.added,
+        removed: ie.removed,
+        changedCounties: ie.changedCounties,
+        liveDigest: ie.liveDigest,
+      }),
+      "utf8",
+    ),
+  );
+  const summaryParts: string[] = [];
+  if (ie.added.length > 0) summaryParts.push(`added ${ie.added.join(", ")}`);
+  if (ie.removed.length > 0) summaryParts.push(`removed ${ie.removed.join(", ")}`);
+  if (ie.changedCounties.length > 0) summaryParts.push(`changed ${ie.changedCounties.join(", ")}`);
 
-function sectionStartMarker(id: SourceId): string {
-  return `<!-- boundary-source:${id}:start -->`;
-}
-
-function sectionEndMarker(id: SourceId): string {
-  return `<!-- boundary-source:${id}:end -->`;
-}
-
-function sectionFingerprintMarker(id: SourceId, fingerprint: string): string {
-  return `<!-- boundary-source-fingerprint:${id}:${fingerprint} -->`;
-}
-
-function buildIrelandSection(ie: IrelandCheckResult, fingerprint: string, repository: string): string {
   const lines: string[] = [
-    sectionStartMarker("ie-counties"),
-    sectionFingerprintMarker("ie-counties", fingerprint),
-    "## Irish counties (`ie-counties`)",
+    `<!-- boundary-source-fingerprint:ie-counties:${fingerprint} -->`,
+    "",
+    "The weekly boundary source check found upstream changes to Irish counties compared with `packages/core/src/boundaries/manifest.json`.",
     "",
     `Pinned version: \`${ie.pinnedVersion}\` (retrieved ${ie.pinnedRetrieved}).`,
     `Compared normalised county names and geometry against the reviewed [counties.geojson](${ie.baselineUrl}) and the [Tailte Éireann ArcGIS query](${ie.sourceUrl}).`,
@@ -591,16 +563,50 @@ function buildIrelandSection(ie: IrelandCheckResult, fingerprint: string, reposi
     "2. Download the new GeoJSON and run `pnpm --filter @vindy/core generate:ie-counties <counties.geojson> <YYYY-MM-DD> <version>`.",
     "3. Review the differences, then run `node packages/core/scripts/compare-ie-counties.ts <counties.geojson>`.",
     "4. Publish the archive and reviewed `counties.geojson` to the GitHub Release, then merge the pin.",
-    sectionEndMarker("ie-counties"),
+    "",
+    "Closing this issue silences this exact upstream state until it changes again.",
   );
-  return lines.join("\n");
+
+  return {
+    source: "ie-counties" as const,
+    fingerprint,
+    title: "Boundary source update: Irish counties",
+    body: `${lines.join("\n")}\n`,
+    summary: `ie-counties: ${summaryParts.join("; ")}`,
+  };
 }
 
-function buildMeteoAlarmSection(ma: MeteoAlarmCheckResult, fingerprint: string, repository: string): string {
+function buildMeteoAlarmIssue(ma: MeteoAlarmCheckResult, repository: string) {
+  const fingerprint = sha256(
+    Buffer.from(
+      JSON.stringify({
+        pinnedVersion: ma.pinnedVersion,
+        newerGeocodes: ma.newerGeocodes,
+        newerAliases: ma.newerAliases,
+        modifiedPinned: ma.modifiedPinned.map(({ file, expectedSha256, actualSha256 }) => ({
+          file,
+          expectedSha256,
+          actualSha256,
+        })),
+        unexpectedFiles: ma.unexpectedFiles.map(({ fingerprintKey }) => fingerprintKey),
+      }),
+      "utf8",
+    ),
+  );
+  const summaryParts: string[] = [];
+  if (ma.newerGeocodes.length > 0) summaryParts.push(`newer geocodes ${ma.newerGeocodes.join(", ")}`);
+  if (ma.newerAliases.length > 0) summaryParts.push(`newer aliases ${ma.newerAliases.join(", ")}`);
+  if (ma.modifiedPinned.length > 0) {
+    summaryParts.push(`modified pinned ${ma.modifiedPinned.map(({ file }) => file).join(", ")}`);
+  }
+  if (ma.unexpectedFiles.length > 0) {
+    summaryParts.push(`unexpected ${ma.unexpectedFiles.map(({ display }) => display).join(", ")}`);
+  }
+
   const lines: string[] = [
-    sectionStartMarker("meteoalarm-regions"),
-    sectionFingerprintMarker("meteoalarm-regions", fingerprint),
-    "## MeteoAlarm regions (`meteoalarm-regions`)",
+    `<!-- boundary-source-fingerprint:meteoalarm-regions:${fingerprint} -->`,
+    "",
+    "The weekly boundary source check found upstream changes to MeteoAlarm regions compared with `packages/core/src/boundaries/manifest.json`.",
     "",
     `Pinned version: \`${ma.pinnedVersion}\`.`,
     `Pinned files: \`${ma.pinnedGeocodes}\`, \`${ma.pinnedAliases}\`.`,
@@ -635,115 +641,19 @@ function buildMeteoAlarmSection(ma: MeteoAlarmCheckResult, fingerprint: string, 
     "3. Run `pnpm --filter @vindy/core generate:meteoalarm --source-dir <dir> --retrieved <YYYY-MM-DD> --snapshot <YYYY_MM_DD> --version <version>`.",
     "4. Review any new self-intersections, then run `node packages/core/scripts/compare-meteoalarm.ts <dir>`.",
     "5. Publish the archive and all five source files to the GitHub Release, then merge the pin.",
-    sectionEndMarker("meteoalarm-regions"),
-  );
-  return lines.join("\n");
-}
-
-function buildBotBlock(sections: Partial<Record<SourceId, string>>): { title: string; block: string } {
-  const orderedIds: SourceId[] = [];
-  const renderedSections: string[] = [];
-  if (sections["ie-counties"]) {
-    orderedIds.push("ie-counties");
-    renderedSections.push(sections["ie-counties"]);
-  }
-  if (sections["meteoalarm-regions"]) {
-    orderedIds.push("meteoalarm-regions");
-    renderedSections.push(sections["meteoalarm-regions"]);
-  }
-  const names = orderedIds.map((id) => (id === "ie-counties" ? "Irish counties" : "MeteoAlarm regions"));
-  const title = `Boundary source update: ${names.join(" and ")}`;
-  const block = [
-    BOT_START_MARKER,
-    "The weekly boundary source check found upstream changes compared with the versions pinned in `packages/core/src/boundaries/manifest.json`.",
-    "",
-    renderedSections.join("\n\n"),
     "",
     "OpenStreetMap outlines for Monaco, San Marino and Vatican City are not checked automatically.",
     "",
-    "Closing this issue silences these exact upstream states until they change again.",
-    BOT_END_MARKER,
-  ].join("\n");
-  return { title, block };
-}
+    "Closing this issue silences this exact upstream state until it changes again.",
+  );
 
-function countOccurrences(text: string, needle: string): number {
-  let count = 0;
-  let from = 0;
-  while (true) {
-    const idx = text.indexOf(needle, from);
-    if (idx === -1) return count;
-    count += 1;
-    from = idx + needle.length;
-  }
-}
-
-function locateBotBlock(
-  body: string,
-): { state: "valid"; start: number; end: number } | { state: "absent" } | { state: "damaged" } {
-  const starts = countOccurrences(body, BOT_START_MARKER);
-  const ends = countOccurrences(body, BOT_END_MARKER);
-  if (starts === 0 && ends === 0) return { state: "absent" };
-  if (starts !== 1 || ends !== 1) return { state: "damaged" };
-  const start = body.indexOf(BOT_START_MARKER);
-  const endMarkerStart = body.indexOf(BOT_END_MARKER);
-  if (endMarkerStart <= start) return { state: "damaged" };
-  return { state: "valid", start, end: endMarkerStart + BOT_END_MARKER.length };
-}
-
-function parseIssueSources(body: string): Map<SourceId, { fingerprint: string; section: string }> {
-  const sources = new Map<SourceId, { fingerprint: string; section: string }>();
-  const located = locateBotBlock(body);
-  const scope = located.state === "valid" ? body.slice(located.start, located.end) : body;
-  for (const id of ["ie-counties", "meteoalarm-regions"] as const) {
-    const startMarker = sectionStartMarker(id);
-    const endMarker = sectionEndMarker(id);
-    const fpPattern = new RegExp(`<!-- boundary-source-fingerprint:${id}:([0-9a-f]{64}) -->`);
-    if (countOccurrences(scope, startMarker) === 1 && countOccurrences(scope, endMarker) === 1) {
-      const start = scope.indexOf(startMarker);
-      const endStart = scope.indexOf(endMarker);
-      if (endStart > start) {
-        const section = scope.slice(start, endStart + endMarker.length);
-        const match = fpPattern.exec(section);
-        if (match) sources.set(id, { fingerprint: match[1]!, section });
-      }
-    }
-  }
-  return sources;
-}
-
-function mergeBotBlock(existingBody: string, newBlock: string): string {
-  const located = locateBotBlock(existingBody);
-  if (located.state === "damaged") {
-    throw new Error("Existing bot issue has damaged update markers; refusing to overwrite it");
-  }
-  if (located.state === "absent") {
-    return existingBody.length > 0 ? `${existingBody}\n\n${newBlock}\n` : `${newBlock}\n`;
-  }
-  return `${existingBody.slice(0, located.start)}${newBlock}${existingBody.slice(located.end)}`;
-}
-
-function buildCurrentContent(
-  report: SourceCheckReport,
-  repository: string,
-): {
-  fingerprints: Partial<Record<SourceId, string>>;
-  sections: Partial<Record<SourceId, string>>;
-} {
-  if (!REPOSITORY_PATTERN.test(repository)) throw new Error("Invalid GitHub repository name");
-  const fingerprints: Partial<Record<SourceId, string>> = {};
-  const sections: Partial<Record<SourceId, string>> = {};
-  const ieFp = sourceFingerprint(report, "ie-counties");
-  if (ieFp && report.ireland) {
-    fingerprints["ie-counties"] = ieFp;
-    sections["ie-counties"] = buildIrelandSection(report.ireland, ieFp, repository);
-  }
-  const maFp = sourceFingerprint(report, "meteoalarm-regions");
-  if (maFp && report.meteoalarm) {
-    fingerprints["meteoalarm-regions"] = maFp;
-    sections["meteoalarm-regions"] = buildMeteoAlarmSection(report.meteoalarm, maFp, repository);
-  }
-  return { fingerprints, sections };
+  return {
+    source: "meteoalarm-regions" as const,
+    fingerprint,
+    title: "Boundary source update: MeteoAlarm regions",
+    body: `${lines.join("\n")}\n`,
+    summary: `meteoalarm-regions: ${summaryParts.join("; ")}`,
+  };
 }
 
 function githubHeaders(token: string): Record<string, string> {
@@ -758,31 +668,23 @@ function githubHeaders(token: string): Record<string, string> {
 
 interface GitHubIssue {
   number: number;
-  state: string;
   body: string | null;
   user?: { login?: unknown } | null;
   pull_request?: unknown;
 }
 
-interface TrackedIssue {
-  number: number;
-  state: string;
-  body: string;
-  sources: Map<SourceId, { fingerprint: string; section: string }>;
-}
-
-async function listTrackedIssues(
+async function listTrackedFingerprints(
   fetchFn: typeof globalThis.fetch,
   repository: string,
   token: string,
-): Promise<TrackedIssue[]> {
-  const tracked: TrackedIssue[] = [];
+): Promise<Map<string, number>> {
+  const covered = new Map<string, number>();
   let url: string | undefined =
     `https://api.github.com/repos/${repository}/issues?creator=${encodeURIComponent(BOT_LOGIN)}&state=all&per_page=100`;
   let pages = 0;
 
   while (url) {
-    if (!isAllowedUrl(url, "api.github.com", "/")) {
+    if (!isAllowedGitHubUrl(url)) {
       throw new Error("GitHub issues pagination returned an unexpected URL");
     }
     if (pages >= MAX_PAGES) throw new Error("GitHub issues listing exceeded maximum page limit");
@@ -796,86 +698,27 @@ async function listTrackedIssues(
     if (!Array.isArray(payload)) throw new Error("GitHub issues response was not an array");
 
     for (const item of payload as GitHubIssue[]) {
-      if (!isRecord(item) || typeof item.number !== "number" || typeof item.state !== "string") {
+      if (!isRecord(item) || typeof item.number !== "number") {
         throw new Error("GitHub issues response contained an invalid issue");
       }
       if (item.pull_request) continue;
       if (!isRecord(item.user) || item.user.login !== BOT_LOGIN) continue;
       if (typeof item.body !== "string") continue;
-      const sources = parseIssueSources(item.body);
-      if (!item.body.includes(BOT_START_MARKER) && sources.size === 0) continue;
-      tracked.push({ number: item.number, state: item.state, body: item.body, sources });
+      const match = FINGERPRINT_PATTERN.exec(item.body);
+      if (match) {
+        const key = `${match[1]}:${match[2]}`;
+        if (!covered.has(key)) covered.set(key, item.number);
+      }
     }
 
     url = parseLinkRel(response.headers.get("link"), "next");
   }
-  return tracked;
-}
-
-async function syncIssue(
-  fetchFn: typeof globalThis.fetch,
-  repository: string,
-  token: string,
-  report: SourceCheckReport,
-  fingerprints: Partial<Record<SourceId, string>>,
-  sections: Partial<Record<SourceId, string>>,
-): Promise<IssueSyncResult> {
-  if (!REPOSITORY_PATTERN.test(repository)) throw new Error("Invalid GitHub repository name");
-  const tracked = await listTrackedIssues(fetchFn, repository, token);
-  const changedIds = (Object.keys(fingerprints) as SourceId[]).filter((id) => Boolean(fingerprints[id]));
-
-  const covering = changedIds.map((id) =>
-    tracked.find((issue) => issue.sources.get(id)?.fingerprint === fingerprints[id]),
-  );
-  if (covering.every(Boolean)) {
-    const first = covering[0]!;
-    const { title, block } = buildBotBlock(sections);
-    return { action: "skipped", issueNumber: first.number, fingerprints, title, body: `${block}\n` };
-  }
-
-  const open = tracked.filter((issue) => issue.state === "open").sort((a, b) => b.number - a.number)[0];
-  if (open) {
-    const mergedSections: Partial<Record<SourceId, string>> = { ...sections };
-    const mergedFingerprints: Partial<Record<SourceId, string>> = { ...fingerprints };
-    const failedIds: SourceId[] = [];
-    if (!report.ireland) failedIds.push("ie-counties");
-    if (!report.meteoalarm) failedIds.push("meteoalarm-regions");
-    for (const id of failedIds) {
-      const existing = open.sources.get(id);
-      if (existing) {
-        mergedSections[id] = existing.section;
-        mergedFingerprints[id] = existing.fingerprint;
-      }
-    }
-    const { title, block } = buildBotBlock(mergedSections);
-    const body = mergeBotBlock(open.body, block);
-    const response = await fetchFn(`https://api.github.com/repos/${repository}/issues/${open.number}`, {
-      method: "PATCH",
-      headers: githubHeaders(token),
-      body: JSON.stringify({ title, body }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-    if (!response.ok) throw new Error(`Updating GitHub issue #${open.number} failed with HTTP ${response.status}`);
-    return { action: "updated", issueNumber: open.number, fingerprints: mergedFingerprints, title, body };
-  }
-
-  const { title, block } = buildBotBlock(sections);
-  const body = `${block}\n`;
-  const response = await fetchFn(`https://api.github.com/repos/${repository}/issues`, {
-    method: "POST",
-    headers: githubHeaders(token),
-    body: JSON.stringify({ title, body }),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  if (!response.ok) throw new Error(`Creating GitHub issue failed with HTTP ${response.status}`);
-  const created: unknown = await response.json();
-  const issueNumber = isRecord(created) && typeof created.number === "number" ? created.number : undefined;
-  return { action: "created", issueNumber, fingerprints, title, body };
+  return covered;
 }
 
 export async function runBoundarySourceCheck(deps: CheckDependencies = {}): Promise<{
   report: SourceCheckReport;
-  issue: IssueSyncResult;
+  issues: IssueResult[];
   exitCode: 0 | 1;
 }> {
   const fetchFn = deps.fetch ?? globalThis.fetch;
@@ -909,31 +752,64 @@ export async function runBoundarySourceCheck(deps: CheckDependencies = {}): Prom
 
   report.bytesDownloaded = fetcher.bytesDownloaded;
 
-  const hasChange = Boolean(report.ireland?.changed || report.meteoalarm?.changed);
-  let issue: IssueSyncResult = { action: "none" };
-  if (hasChange) {
-    if (dryRun) {
-      const repository = deps.githubRepository || manifest.repository;
-      const { fingerprints, sections } = buildCurrentContent(report, repository);
-      const { title, block } = buildBotBlock(sections);
-      issue = { action: "dry-run", fingerprints, title, body: `${block}\n` };
+  const repository = deps.githubRepository || manifest.repository;
+  const pending: Omit<IssueResult, "action">[] = [];
+  if (report.ireland?.changed || report.meteoalarm?.changed) {
+    if (!REPOSITORY_PATTERN.test(repository)) {
+      report.errors.push("Invalid GitHub repository name");
     } else {
-      const token = deps.githubToken;
-      const repository = deps.githubRepository;
-      if (!token || !repository) {
-        report.errors.push("GITHUB_TOKEN and GITHUB_REPOSITORY are required unless --dry-run is set");
+      if (report.ireland?.changed) pending.push(buildIrelandIssue(report.ireland, repository));
+      if (report.meteoalarm?.changed) pending.push(buildMeteoAlarmIssue(report.meteoalarm, repository));
+    }
+  }
+
+  const issues: IssueResult[] = [];
+  if (pending.length > 0) {
+    if (dryRun) {
+      for (const item of pending) issues.push({ ...item, action: "dry-run" });
+    } else if (!deps.githubToken || !deps.githubRepository) {
+      report.errors.push("GITHUB_TOKEN and GITHUB_REPOSITORY are required unless --dry-run is set");
+      for (const item of pending) issues.push({ ...item, action: "failed" });
+    } else {
+      let covered: Map<string, number> | undefined;
+      try {
+        covered = await listTrackedFingerprints(fetchFn, deps.githubRepository, deps.githubToken);
+      } catch (error) {
+        report.errors.push(`Issue listing failed: ${error instanceof Error ? error.message : String(error)}`);
+      }
+
+      if (!covered) {
+        for (const item of pending) issues.push({ ...item, action: "failed" });
       } else {
-        try {
-          const { fingerprints, sections } = buildCurrentContent(report, repository);
-          issue = await syncIssue(fetchFn, repository, token, report, fingerprints, sections);
-        } catch (error) {
-          report.errors.push(`Issue sync failed: ${error instanceof Error ? error.message : String(error)}`);
+        for (const item of pending) {
+          const existing = covered.get(`${item.source}:${item.fingerprint}`);
+          if (existing !== undefined) {
+            issues.push({ ...item, action: "skipped", issueNumber: existing });
+            continue;
+          }
+          try {
+            const response = await fetchFn(`https://api.github.com/repos/${deps.githubRepository}/issues`, {
+              method: "POST",
+              headers: githubHeaders(deps.githubToken),
+              body: JSON.stringify({ title: item.title, body: item.body }),
+              signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+            });
+            if (!response.ok) throw new Error(`Creating GitHub issue failed with HTTP ${response.status}`);
+            const created: unknown = await response.json();
+            const issueNumber = isRecord(created) && typeof created.number === "number" ? created.number : undefined;
+            issues.push({ ...item, action: "created", issueNumber });
+          } catch (error) {
+            report.errors.push(
+              `Creating issue for ${item.source} failed: ${error instanceof Error ? error.message : String(error)}`,
+            );
+            issues.push({ ...item, action: "failed" });
+          }
         }
       }
     }
   }
 
-  return { report, issue, exitCode: report.errors.length > 0 ? 1 : 0 };
+  return { report, issues, exitCode: report.errors.length > 0 ? 1 : 0 };
 }
 
 function formatBytes(bytes: number): string {
@@ -949,26 +825,30 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "dry-run": { type: "boolean", default: false },
     },
   });
-  const { report, issue, exitCode } = await runBoundarySourceCheck({
+  const { report, issues, exitCode } = await runBoundarySourceCheck({
     dryRun: values["dry-run"],
     githubToken: process.env.GITHUB_TOKEN,
     githubRepository: process.env.GITHUB_REPOSITORY,
   });
 
-  if (issue.action === "dry-run") {
-    console.log(`Dry run: change detected (${formatBytes(report.bytesDownloaded)} downloaded).`);
-    console.log(`Title: ${issue.title}\n`);
-    console.log(issue.body);
-  } else if (issue.action === "created") {
-    console.log(`Opened issue #${issue.issueNumber} for boundary source update (${formatBytes(report.bytesDownloaded)} downloaded).`);
-  } else if (issue.action === "updated") {
-    console.log(`Updated issue #${issue.issueNumber} for boundary source update (${formatBytes(report.bytesDownloaded)} downloaded).`);
-  } else if (issue.action === "skipped") {
-    console.log(`Issue #${issue.issueNumber} already covers this boundary source state (${formatBytes(report.bytesDownloaded)} downloaded).`);
-  } else if (report.errors.length === 0) {
+  if (issues.length === 0 && report.errors.length === 0) {
     console.log(
       `Boundary sources unchanged (ie-counties ${report.ireland?.pinnedVersion}, meteoalarm-regions ${report.meteoalarm?.pinnedVersion}; ${formatBytes(report.bytesDownloaded)} downloaded).`,
     );
+  } else {
+    for (const item of issues) {
+      if (item.action === "dry-run") {
+        console.log(`Dry run change detected — ${item.summary} (${formatBytes(report.bytesDownloaded)} downloaded).`);
+        console.log(`Title: ${item.title}\n`);
+        console.log(item.body);
+      } else if (item.action === "created") {
+        console.log(`Change detected — ${item.summary}. Opened issue #${item.issueNumber}.`);
+      } else if (item.action === "skipped") {
+        console.log(`Change detected — ${item.summary}. Covered by issue #${item.issueNumber}.`);
+      } else {
+        console.log(`Change detected — ${item.summary}. Issue creation failed.`);
+      }
+    }
   }
 
   for (const error of report.errors) console.error(error);

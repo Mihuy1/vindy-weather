@@ -145,6 +145,7 @@ interface FakeWorld {
   geocodesSha?: string | null;
   aliasesSha?: string | null;
   issues?: FakeIssue[];
+  paginateIssuesViaRepositoriesId?: boolean;
 }
 
 function makeFetch(world: FakeWorld = {}) {
@@ -197,8 +198,17 @@ function makeFetch(world: FakeWorld = {}) {
       if (digest !== null) resHeaders.set("x-gitlab-content-sha256", digest);
       return new Response(null, { status: 200, headers: resHeaders });
     }
-    if (url.startsWith(`https://api.github.com/repos/${REPO}/issues`)) {
+    if (
+      url.startsWith(`https://api.github.com/repos/${REPO}/issues`) ||
+      url.startsWith("https://api.github.com/repositories/123/issues")
+    ) {
       if (method === "GET") {
+        if (world.paginateIssuesViaRepositoriesId && url.startsWith(`https://api.github.com/repos/${REPO}/issues`)) {
+          return new Response(JSON.stringify([]), {
+            status: 200,
+            headers: { link: `<https://api.github.com/repositories/123/issues?page=2>; rel="next"` },
+          });
+        }
         return new Response(JSON.stringify(issues), { status: 200 });
       }
       if (method === "POST") {
@@ -211,15 +221,6 @@ function makeFetch(world: FakeWorld = {}) {
         };
         issues.push(created);
         return new Response(JSON.stringify(created), { status: 201 });
-      }
-      if (method === "PATCH") {
-        const number = Number(url.split("/").pop());
-        const target = issues.find((i) => i.number === number);
-        if (!target) return new Response("not found", { status: 404 });
-        const payload = JSON.parse(String(init?.body)) as { title: string; body: string };
-        target.title = payload.title;
-        target.body = payload.body;
-        return new Response(JSON.stringify(target), { status: 200 });
       }
     }
     return new Response(`unexpected ${method} ${url}`, { status: 500 });
@@ -247,7 +248,7 @@ describe("boundary source check", () => {
     });
 
     expect(result.exitCode).toBe(0);
-    expect(result.issue.action).toBe("none");
+    expect(result.issues).toEqual([]);
     expect(result.report.errors).toEqual([]);
     expect(requests.some((r) => r.url.includes("api.github.com"))).toBe(false);
     expect(requests.every((r) => r.userAgent && !/vindy|@/i.test(r.userAgent))).toBe(true);
@@ -287,7 +288,7 @@ describe("boundary source check", () => {
 
     expect(result.exitCode).toBe(0);
     expect(result.report.ireland?.changed).toBe(false);
-    expect(result.issue.action).toBe("none");
+    expect(result.issues).toEqual([]);
   });
 
   it("detects newer MeteoAlarm geocodes across paginated listings with absolute doc links", async () => {
@@ -313,7 +314,7 @@ describe("boundary source check", () => {
     });
 
     expect(result.exitCode).toBe(0);
-    expect(result.issue.action).toBe("created");
+    expect(result.issues[0]?.action).toBe("created");
     expect(issues[0]!.body).toContain("MeteoAlarm_Geocodes_2027_01_15.json");
     expect(issues[0]!.body).not.toContain("MeteoAlarm_Geocodes_2026_02_20.json");
     expect(issues[0]!.body).toContain(`https://github.com/${REPO}/blob/main/docs/boundary-tiles.md#meteoalarm-regions`);
@@ -339,7 +340,7 @@ describe("boundary source check", () => {
     });
 
     expect(result.exitCode).toBe(0);
-    expect(result.issue.action).toBe("created");
+    expect(result.issues[0]?.action).toBe("created");
     expect(issues[0]!.body).toContain("MeteoAlarm_Geocodes-Aliases_2027_01_20.csv");
   });
 
@@ -355,7 +356,7 @@ describe("boundary source check", () => {
     });
 
     expect(result.exitCode).toBe(0);
-    expect(result.issue.action).toBe("created");
+    expect(result.issues[0]?.action).toBe("created");
     expect(issues[0]!.body).toContain(ALIASES_PINNED);
     expect(issues[0]!.body).toContain("9".repeat(64));
   });
@@ -382,7 +383,7 @@ describe("boundary source check", () => {
     });
 
     expect(result.exitCode).toBe(0);
-    expect(result.issue.action).toBe("created");
+    expect(result.issues[0]?.action).toBe("created");
     expect(issues[0]!.body).toContain("MeteoAlarm_Geocodes_v2.geojson");
     expect(issues[0]!.body).toContain("disallowed characters");
     expect(issues[0]!.body).not.toContain("evil.example");
@@ -408,7 +409,7 @@ describe("boundary source check", () => {
         githubRepository: REPO,
       });
       expect(result.exitCode).toBe(1);
-      expect(result.issue.action).toBe("none");
+      expect(result.issues).toEqual([]);
       expect(issues).toHaveLength(0);
     }
   });
@@ -435,7 +436,79 @@ describe("boundary source check", () => {
     }
   });
 
-  it("ignores non-bot issues containing our markers and queries only bot-authored issues", async () => {
+  it("opens two separate issues when both sources change", async () => {
+    const manifestPath = await writeTempManifest();
+    const { fetchFn, issues } = makeFetch({
+      liveIe: CHANGED_IE_GEOJSON,
+      treePages: [
+        [
+          { name: GEOCODES_PINNED, type: "blob" },
+          { name: ALIASES_PINNED, type: "blob" },
+          { name: "MeteoAlarm_Geocodes_2027_02_01.json", type: "blob" },
+        ],
+      ],
+    });
+
+    const result = await runBoundarySourceCheck({
+      fetch: fetchFn,
+      manifestPath,
+      githubToken: "token",
+      githubRepository: REPO,
+    });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.issues.map((i) => ({ source: i.source, action: i.action }))).toEqual([
+      { source: "ie-counties", action: "created" },
+      { source: "meteoalarm-regions", action: "created" },
+    ]);
+    expect(issues).toHaveLength(2);
+    expect(issues[0]!.title).toBe("Boundary source update: Irish counties");
+    expect(issues[1]!.title).toBe("Boundary source update: MeteoAlarm regions");
+  });
+
+  it("skips a source covered by an open or closed bot issue while opening the other", async () => {
+    const manifestPath = await writeTempManifest();
+    const world: FakeWorld = {
+      liveIe: CHANGED_IE_GEOJSON,
+      treePages: [
+        [
+          { name: GEOCODES_PINNED, type: "blob" },
+          { name: ALIASES_PINNED, type: "blob" },
+          { name: "MeteoAlarm_Geocodes_2027_02_01.json", type: "blob" },
+        ],
+      ],
+    };
+    const dryRun = await runBoundarySourceCheck({
+      fetch: makeFetch(world).fetchFn,
+      manifestPath,
+      dryRun: true,
+    });
+    const ieIssue = dryRun.issues.find((i) => i.source === "ie-counties")!;
+
+    for (const state of ["open", "closed"] as const) {
+      const { fetchFn, issues } = makeFetch({
+        ...world,
+        paginateIssuesViaRepositoriesId: true,
+        issues: [{ number: 7, state, title: ieIssue.title, body: ieIssue.body }],
+      });
+      const result = await runBoundarySourceCheck({
+        fetch: fetchFn,
+        manifestPath,
+        githubToken: "token",
+        githubRepository: REPO,
+      });
+
+      expect(result.exitCode).toBe(0);
+      expect(result.issues.find((i) => i.source === "ie-counties")).toMatchObject({
+        action: "skipped",
+        issueNumber: 7,
+      });
+      expect(result.issues.find((i) => i.source === "meteoalarm-regions")?.action).toBe("created");
+      expect(issues).toHaveLength(2);
+    }
+  });
+
+  it("ignores non-bot issues with the same fingerprint and queries only bot-authored issues", async () => {
     const manifestPath = await writeTempManifest();
     const world: FakeWorld = {
       treePages: [
@@ -454,7 +527,7 @@ describe("boundary source check", () => {
           number: 5,
           state: "closed",
           title: "Spoof",
-          body: dryRun.issue.body!,
+          body: dryRun.issues[0]!.body,
           user: { login: "someone-else" },
         },
       ],
@@ -467,125 +540,29 @@ describe("boundary source check", () => {
       githubRepository: REPO,
     });
 
-    expect(result.issue.action).toBe("created");
+    expect(result.issues[0]?.action).toBe("created");
     expect(spoofed.issues).toHaveLength(2);
     expect(
       spoofed.requests.some((r) => r.method === "GET" && r.url.includes("creator=github-actions%5Bbot%5D")),
     ).toBe(true);
   });
 
-  it("preserves human text and the failed source section when updating an open two-source issue", async () => {
+  it("reports a changed source when the other fails, then exits non-zero", async () => {
     const manifestPath = await writeTempManifest();
-    const initialWorld: FakeWorld = {
-      liveIe: CHANGED_IE_GEOJSON,
-      treePages: [
-        [
-          { name: GEOCODES_PINNED, type: "blob" },
-          { name: ALIASES_PINNED, type: "blob" },
-          { name: "MeteoAlarm_Geocodes_2027_02_01.json", type: "blob" },
-        ],
-      ],
-    };
-    const initial = await runBoundarySourceCheck({
-      fetch: makeFetch(initialWorld).fetchFn,
-      manifestPath,
-      dryRun: true,
-    });
-    const maFp = initial.issue.fingerprints!["meteoalarm-regions"]!;
-
-    const secondIe = JSON.stringify({
-      type: "FeatureCollection",
-      features: [
-        {
-          type: "Feature",
-          properties: { ENGLISH: "CLARE" },
-          geometry: { type: "MultiPolygon", coordinates: [[SQUARE_A, HOLE_1, HOLE_2], [SQUARE_B]] },
-        },
-        {
-          type: "Feature",
-          properties: { ENGLISH: "CORK" },
-          geometry: { type: "Polygon", coordinates: [SQUARE_B_CHANGED] },
-        },
-        {
-          type: "Feature",
-          properties: { ENGLISH: "KERRY" },
-          geometry: { type: "Polygon", coordinates: [SQUARE_B] },
-        },
-      ],
-    });
-    const partial = makeFetch({
-      liveIe: secondIe,
-      treeStatus: 503,
-      issues: [
-        {
-          number: 9,
-          state: "open",
-          title: initial.issue.title!,
-          body: `Header note from maintainer.\n\n${initial.issue.body!}\nFooter note from maintainer.\n`,
-        },
-      ],
-    });
+    const { fetchFn, issues } = makeFetch({ liveIe: CHANGED_IE_GEOJSON, treeStatus: 503 });
 
     const result = await runBoundarySourceCheck({
-      fetch: partial.fetchFn,
+      fetch: fetchFn,
       manifestPath,
       githubToken: "token",
       githubRepository: REPO,
     });
 
     expect(result.exitCode).toBe(1);
-    expect(result.issue.action).toBe("updated");
-    expect(result.issue.issueNumber).toBe(9);
-    expect(partial.issues).toHaveLength(1);
-    const updatedBody = partial.issues[0]!.body;
-    expect(updatedBody).toContain("Header note from maintainer.");
-    expect(updatedBody).toContain("Footer note from maintainer.");
-    expect(updatedBody).toContain("KERRY");
-    expect(updatedBody).toContain("MeteoAlarm_Geocodes_2027_02_01.json");
-    expect(updatedBody).toContain(`<!-- boundary-source-fingerprint:meteoalarm-regions:${maFp} -->`);
-  });
-
-  it("does not duplicate a closed two-source issue when one source fails and the other still matches", async () => {
-    const manifestPath = await writeTempManifest();
-    const initialWorld: FakeWorld = {
-      liveIe: CHANGED_IE_GEOJSON,
-      treePages: [
-        [
-          { name: GEOCODES_PINNED, type: "blob" },
-          { name: ALIASES_PINNED, type: "blob" },
-          { name: "MeteoAlarm_Geocodes_2027_02_01.json", type: "blob" },
-        ],
-      ],
-    };
-    const initial = await runBoundarySourceCheck({
-      fetch: makeFetch(initialWorld).fetchFn,
-      manifestPath,
-      dryRun: true,
-    });
-    const partial = makeFetch({
-      liveIe: CHANGED_IE_GEOJSON,
-      treeStatus: 503,
-      issues: [
-        {
-          number: 11,
-          state: "closed",
-          title: initial.issue.title!,
-          body: initial.issue.body!,
-        },
-      ],
-    });
-
-    const result = await runBoundarySourceCheck({
-      fetch: partial.fetchFn,
-      manifestPath,
-      githubToken: "token",
-      githubRepository: REPO,
-    });
-
-    expect(result.exitCode).toBe(1);
-    expect(result.issue.action).toBe("skipped");
-    expect(partial.issues).toHaveLength(1);
-    expect(partial.requests.some((r) => r.method === "POST" || r.method === "PATCH")).toBe(false);
+    expect(result.report.errors).toHaveLength(1);
+    expect(result.issues).toHaveLength(1);
+    expect(result.issues[0]).toMatchObject({ source: "ie-counties", action: "created" });
+    expect(issues[0]!.body).toContain("CORK");
   });
 
   it("caps gentle mode at four threads and half the cores, and fast mode at eight", () => {
