@@ -3,8 +3,6 @@ import { ALIASES, REGIONS } from "./regions.ts";
 import { isSea } from "./sea.ts";
 import type { MeteoalarmGeocode } from "./warnings-parse.ts";
 
-declare const console: { warn(message: string, detail: unknown): void };
-
 const decoded = new Map<string, WarningPolygon[]>();
 
 function points(deltas: number[]): WarningRing {
@@ -25,10 +23,12 @@ function polygon([exterior, ...holes]: number[][]): WarningPolygon {
 }
 
 export function regionPolygons(geocodes: readonly MeteoalarmGeocode[]): WarningPolygon[] | "sea" | undefined {
-  for (const { name, value } of geocodes) {
+  const codes = geocodes.flatMap(({ name, value }) => {
     const code = name === "EMMA_ID" ? value : ALIASES.get(`${name}:${value}`);
-    if (!code) continue;
-    if (isSea(code)) return "sea";
+    return code ? [code] : [];
+  });
+  if (codes.some(isSea)) return "sea";
+  for (const code of codes) {
     const encoded = REGIONS.get(code);
     if (!encoded) continue;
     let polygons = decoded.get(code);
@@ -38,6 +38,5 @@ export function regionPolygons(geocodes: readonly MeteoalarmGeocode[]): WarningP
     }
     return [...polygons];
   }
-  console.warn("Unknown MeteoAlarm region", geocodes);
   return undefined;
 }

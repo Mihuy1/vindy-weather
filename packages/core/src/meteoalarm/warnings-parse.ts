@@ -13,77 +13,115 @@ export interface MeteoalarmGeocode {
 }
 
 export interface MeteoalarmParseOptions {
+  now: Date;
   isLand?: ((areaDesc: string) => boolean) | undefined;
   regionPolygons?: ((geocodes: readonly MeteoalarmGeocode[]) => WarningPolygon[] | "sea" | undefined) | undefined;
 }
 
-interface Area {
-  warning: SourceWarning & { polygons: WarningPolygon[] };
-  fromPolygon: boolean;
+export interface UnresolvedMeteoalarmArea {
+  area: string;
+  geocodes: MeteoalarmGeocode[];
 }
 
-export function parseMeteoalarmWarnings(xml: string, options: MeteoalarmParseOptions = {}): SourceWarning[] {
+export class UnresolvedMeteoalarmAreasError extends Error {
+  override name = "UnresolvedMeteoalarmAreasError";
+  readonly areas: readonly UnresolvedMeteoalarmArea[];
+  constructor(areas: readonly UnresolvedMeteoalarmArea[]) {
+    const codes = areas.map(({ area, geocodes }) => `${area} (${geocodes.map((g) => `${g.name}:${g.value}`).join(", ")})`);
+    super(`MeteoAlarm warnings for land areas without a known region: ${codes.join("; ")}`);
+    this.areas = areas;
+  }
+}
+
+interface Group {
+  id: string;
+  area: string;
+  withPolygons: { entry: string; polygons: WarningPolygon[] }[];
+  withGeocodes: { entry: string; geocodes: MeteoalarmGeocode[] }[];
+}
+
+export function parseMeteoalarmWarnings(xml: string, options: MeteoalarmParseOptions): SourceWarning[] {
   const feed = element(xml, "feed", 0);
   if (!feed) throw new Error("MeteoAlarm's response is not an Atom feed");
-  const areas = new Map<string, Area | "sea">();
-  for (const entry of blocks(xml.slice(feed.start, feed.end), "entry")) readEntry(entry, options, areas);
-  return [...areas.values()].flatMap((area) => area === "sea" ? [] : [area.warning]);
+  const groups = new Map<string, Group>();
+  for (const entry of blocks(xml.slice(feed.start, feed.end), "entry")) readEntry(entry, groups);
+
+  const warnings: SourceWarning[] = [];
+  const unresolved = new Map<string, UnresolvedMeteoalarmArea>();
+  for (const group of groups.values()) {
+    const resolved = resolve(group, options);
+    if (resolved === "sea") continue;
+    if (resolved) warnings.push(resolved);
+    else if (!endedBy(group, options.now)) {
+      for (const { geocodes } of group.withGeocodes) {
+        unresolved.set(`${group.area}\u0000${JSON.stringify(geocodes)}`, { area: group.area, geocodes });
+      }
+    }
+  }
+  if (unresolved.size > 0) throw new UnresolvedMeteoalarmAreasError([...unresolved.values()]);
+  return warnings;
 }
 
-function readEntry(entry: string, { isLand, regionPolygons }: MeteoalarmParseOptions, areas: Map<string, Area | "sea">): void {
+function readEntry(entry: string, groups: Map<string, Group>): void {
   if (required(entry, "cap:status") !== "Actual") return;
   if (required(entry, "cap:message_type") === "Cancel") return;
-  const warningLevel = level(required(entry, "title"));
-  if (warningLevel === null) return;
+  if (level(required(entry, "title")) === null) return;
 
   const area = required(entry, "cap:areaDesc");
   const id = required(entry, "cap:identifier");
   const key = `${id}\u0000${area}`;
-  const kept = areas.get(key);
-  if (kept === "sea") return;
-  const inlinePolygons = blocks(entry, "cap:polygon").map((block) => polygon(text(block)));
-  const fromPolygon = inlinePolygons.length > 0;
-  let polygons: WarningPolygon[] | undefined;
-  if (fromPolygon) {
-    if (isLand && !isLand(area)) return;
-    polygons = inlinePolygons;
+  let group = groups.get(key);
+  if (!group) {
+    group = { id, area, withPolygons: [], withGeocodes: [] };
+    groups.set(key, group);
+  }
+
+  const polygons = blocks(entry, "cap:polygon").map((block) => polygon(text(block)));
+  if (polygons.length > 0) {
+    group.withPolygons.push({ entry, polygons });
+    return;
+  }
+  const geocodes = blocks(entry, "cap:geocode").map(geocode);
+  if (geocodes.length === 0) throw new Error(`MeteoAlarm entry for ${area} has neither a polygon nor a geocode`);
+  group.withGeocodes.push({ entry, geocodes });
+}
+
+function resolve(group: Group, { isLand, regionPolygons }: MeteoalarmParseOptions): SourceWarning | "sea" | undefined {
+  if (group.withPolygons.length > 0 && isLand && !isLand(group.area)) return "sea";
+  const fromCodes = group.withGeocodes.map(({ geocodes }) => regionPolygons?.(geocodes));
+  if (fromCodes.includes("sea")) return "sea";
+
+  let first: string;
+  let polygons: WarningPolygon[];
+  if (group.withPolygons.length > 0) {
+    first = group.withPolygons[0]!.entry;
+    polygons = group.withPolygons.flatMap((entry) => entry.polygons);
   } else {
-    const geocodes = blocks(entry, "cap:geocode").map(geocode);
-    if (geocodes.length === 0) throw new Error(`MeteoAlarm entry for ${area} has neither a polygon nor a geocode`);
-    const resolved = regionPolygons?.(geocodes);
-    if (resolved === "sea") {
-      areas.set(key, "sea");
-      return;
-    }
-    polygons = resolved;
-    if (polygons === undefined || polygons.length === 0) return;
+    const known = new Set(fromCodes.flatMap((codes) => (Array.isArray(codes) ? codes : [])));
+    if (known.size === 0) return undefined;
+    first = group.withGeocodes[0]!.entry;
+    polygons = [...known];
   }
 
-  if (kept) {
-    if (kept.fromPolygon && !fromPolygon) return;
-    if (kept.fromPolygon === fromPolygon) {
-      kept.warning.polygons.push(...polygons);
-      return;
-    }
-  }
+  const issued = time(required(first, "cap:sent"), "cap:sent");
+  const onset = optional(first, "cap:onset");
+  const expires = optional(first, "cap:expires");
+  return {
+    id: group.id,
+    event: required(first, "cap:event"),
+    level: level(required(first, "title"))!,
+    onset: onset ? time(onset, "cap:onset") : issued,
+    ...(expires ? { ends: time(expires, "cap:expires") } : {}),
+    issued,
+    area: group.area,
+    web: areaLink(first, group.area),
+    polygons,
+  };
+}
 
-  const issued = time(required(entry, "cap:sent"), "cap:sent");
-  const onset = optional(entry, "cap:onset");
-  const expires = optional(entry, "cap:expires");
-  areas.set(key, {
-    fromPolygon,
-    warning: {
-      id,
-      event: required(entry, "cap:event"),
-      level: warningLevel,
-      onset: onset ? time(onset, "cap:onset") : issued,
-      ...(expires ? { ends: time(expires, "cap:expires") } : {}),
-      issued,
-      area,
-      web: areaLink(entry, area),
-      polygons,
-    },
-  });
+function endedBy({ withGeocodes }: Group, now: Date): boolean {
+  const expires = optional(withGeocodes[0]!.entry, "cap:expires");
+  return expires !== undefined && expires !== "" && Date.parse(time(expires, "cap:expires")) <= now.getTime();
 }
 
 function level(title: string): WarningLevel | null {

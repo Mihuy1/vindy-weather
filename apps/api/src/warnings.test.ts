@@ -229,6 +229,27 @@ describe("GET /api/warnings: MeteoAlarm", () => {
     expect(calls).toEqual(["https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-france"]);
   });
 
+  it("answers 502 for every place on the feed while a current land area can't be located, without caching it, and recovers once the feed is complete", async () => {
+    const MONTPELLIER = { country: "FR", lat: "43.61", lon: "3.88" };
+    const MONACO = { country: "MC", lat: "43.7384", lon: "7.4246" };
+    const complete = readFileSync(new URL("atom-france.xml", meteoalarmDir), "utf8");
+    let body = complete.replaceAll("FR813", "FR999");
+    const { fetch, calls } = upstream(() => new Response(body));
+    const app = createApp({ config, fetch, now: () => new Date("2026-12-16T14:20:00Z") });
+
+    const failed = await app.request(warningsPath(MONTPELLIER));
+    const alsoFailed = await app.request(warningsPath(MONACO));
+    body = complete;
+    const recovered = await app.request(warningsPath(MONTPELLIER));
+
+    expect(failed.status).toBe(502);
+    expect(await failed.json()).toEqual({ error: "Météo-France isn't responding", source: "meteoalarm-fr" } satisfies ErrorBody);
+    expect(alsoFailed.status).toBe(502);
+    expect(recovered.status).toBe(200);
+    expect(((await recovered.json()) as WarningsResponse).warnings.map((w) => w.area)).toContain("Hérault");
+    expect(calls).toHaveLength(3);
+  });
+
   it("gives a San Marino place the Italian service's Emilia-Romagna warnings", async () => {
     const body = readFileSync(new URL("atom-italy.xml", meteoalarmDir), "utf8");
     const recordedAt = new Date(

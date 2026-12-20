@@ -3,6 +3,8 @@
 The contract for the files that tell the backend which regions contain a place, following [ADR 0020](adr/0020-preserve-warning-area-boundaries.md). Terms follow [GLOSSARY.md](../GLOSSARY.md).
 
 > Status: **the lookup is built and tested, but no deployment uses it yet.** Met Éireann and MeteoAlarm warnings still match the simplified polygons bundled in core. `node.ts` and `worker.ts` don't supply boundary files, and no dataset has been released.
+>
+> MeteoAlarm's area resolution is already delivered on those bundled polygons ([#144](https://github.com/Mihuy1/vindy-weather/issues/144)): entries are grouped by warning and area, supplied polygons win over codes, alternative codes are tried, and a current land area that still can't be resolved fails the feed. Moving it onto tiles is planned ([#147](https://github.com/Mihuy1/vindy-weather/issues/147)).
 
 ## Parts
 

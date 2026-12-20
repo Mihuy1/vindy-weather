@@ -9,7 +9,7 @@ import {
 } from "@vindy/core";
 import type { CacheEntry, ForecastCache } from "./cache.ts";
 
-export const WARNINGS_CACHE_VERSION = 2;
+export const WARNINGS_CACHE_VERSION = 3;
 
 export function warningsCacheKey(
   adapter: WarningsAdapter,
