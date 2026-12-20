@@ -210,8 +210,10 @@ Revert the pin change, then build and deploy as usual. The earlier archive comes
 ### Checks
 
 - The preparation tests cover a clean build, reuse without a network, corruption, unsafe archives and rollback.
+- `packages/core/scripts/boundary-comparison.test.ts` compares the real tile lookup against an independent vertical-ray containment check on the Donegal and MeteoAlarm fixtures (small islands, border sides, exact edges and vertices, a hole, an overlap, and negative-longitude tile seams), and verifies that a dropped island reports a missing area while a shifted boundary reports missing and extra areas.
 - `pnpm build && pnpm --filter @vindy/api boundaries:check` packages a small archive of four Donegal islands with the Worker's real configuration, then sends the same warning requests to Node and to a local Worker. It does this for version 2 and again after rolling back to version 1.
 - The `Boundary packaging` workflow runs that check, packages the pinned releases, and builds the Docker image with the representative Irish archive beside the other pinned releases, then queries it with no network. It runs only when packaging, boundary or dependency files change.
+- Full source comparisons (`compare-ie-counties.ts` and `compare-meteoalarm.ts`) are run by hand, not in CI. Run them before publishing new boundary data and after changing the tile format, generator, lookup, containment rules or region mappings. The MeteoAlarm comparison takes about 12 minutes on 8 threads.
 
 These run in Cloudflare's local runtime, not on Cloudflare. CPU time, memory and reads of deployed assets are still to be measured on a preview Worker ([#152](https://github.com/Mihuy1/vindy-weather/issues/152)).
 
