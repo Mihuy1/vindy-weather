@@ -80,6 +80,9 @@ export interface Formatter {
   time(isoTime: string, timeZone: string): string;
   clockHour(isoTime: string, timeZone: string): string;
   day(isoDateOrTime: string, timeZone: string): string;
+  dayWeekday(isoDate: string): string;
+  dayNumber(isoDate: string): string;
+  dayHeading(isoDate: string): string;
   weekday(isoTime: string, timeZone: string): string;
   timeZoneName(timeZone: string): string;
   ago(fetchedAt: string, now: Date): string | undefined;
@@ -455,6 +458,25 @@ export function formatDay(isoDateOrTime: string, timeZone: string, locale: strin
   );
 }
 
+export function formatDayWeekday(isoDate: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(
+    new Date(`${isoDate}T12:00:00Z`),
+  );
+}
+
+export function formatDayNumber(isoDate: string, locale: string): string {
+  const parts = new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: "UTC" }).formatToParts(
+    new Date(`${isoDate}T12:00:00Z`),
+  );
+  return parts.find((part) => part.type === "day")?.value ?? isoDate.slice(8, 10);
+}
+
+export function formatDayHeading(isoDate: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
+    new Date(`${isoDate}T12:00:00Z`),
+  );
+}
+
 export function formatWeekday(isoTime: string, timeZone: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { weekday: "short", timeZone }).format(new Date(isoTime));
 }
@@ -538,6 +560,9 @@ export function createFormatter({
     time: (isoTime, timeZone) => formatTime(isoTime, timeZone, locale),
     clockHour: (isoTime, timeZone) => formatClockHour(isoTime, timeZone, locale),
     day: (isoDateOrTime, timeZone) => formatDay(isoDateOrTime, timeZone, locale),
+    dayWeekday: (isoDate) => formatDayWeekday(isoDate, locale),
+    dayNumber: (isoDate) => formatDayNumber(isoDate, locale),
+    dayHeading: (isoDate) => formatDayHeading(isoDate, locale),
     weekday: (isoTime, timeZone) => formatWeekday(isoTime, timeZone, locale),
     timeZoneName: (timeZone) => formatTimeZoneName(timeZone),
     ago: (fetchedAt, now) => formatAgo(fetchedAt, now, locale),

@@ -172,6 +172,7 @@ export interface RenderAppOptions {
   timeZone?: string;
   nominatimUrl?: string | null;
   viewportWidth?: number;
+  reducedMotion?: boolean;
 }
 
 export interface AppHarness {
@@ -306,7 +307,7 @@ interface TrackedMediaQuery {
   wrapper: MediaQueryList;
 }
 
-function stubViewport(width: number) {
+function stubViewport(width: number, reducedMotion = false) {
   const originalViewport = { width: window.innerWidth, height: window.innerHeight };
   const originalMatchMedia = window.matchMedia;
   const tracked = new Set<TrackedMediaQuery>();
@@ -348,6 +349,7 @@ function stubViewport(width: number) {
     };
     const wrapper = {
       get matches() {
+        if (reducedMotion && query === "(prefers-reduced-motion: reduce)") return true;
         return real.matches;
       },
       get media() {
@@ -466,7 +468,7 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
 
   stubLanguage(options.language ?? "en");
   const observerStub = stubIntersectionObserver();
-  const viewport = stubViewport(options.viewportWidth ?? PHONE_VIEWPORT.width);
+  const viewport = stubViewport(options.viewportWidth ?? PHONE_VIEWPORT.width, options.reducedMotion);
   const scrolling = stubScrollIntoView();
   window.history.replaceState(null, "");
   restorers.push(() => {

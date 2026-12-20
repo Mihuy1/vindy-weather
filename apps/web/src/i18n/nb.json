@@ -76,6 +76,11 @@
     "intervalEveryHours": "Hver {{hours}}. time",
     "intervalsRegion": "Varselintervaller for {{day}}"
   },
+  "daySheet": {
+    "chooseDay": "Velg dag",
+    "close": "Lukk dagsvarsel",
+    "todayTitle": "I dag · {{date}}"
+  },
   "radar": {
     "title": "Nedbørsradar",
     "play": "Spill av radaranimasjonen",

@@ -76,6 +76,11 @@
     "intervalEveryHours": "{{hours}} tunnin välein",
     "intervalsRegion": "Ennusteen aikavälit, {{day}}"
   },
+  "daySheet": {
+    "chooseDay": "Valitse päivä",
+    "close": "Sulje päiväennuste",
+    "todayTitle": "Tänään · {{date}}"
+  },
   "radar": {
     "title": "Sadetutka",
     "play": "Toista tutka-animaatio",

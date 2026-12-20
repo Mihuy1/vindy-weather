@@ -76,6 +76,11 @@
     "intervalEveryHours": "Var {{hours}}:e timme",
     "intervalsRegion": "Prognosintervall för {{day}}"
   },
+  "daySheet": {
+    "chooseDay": "Välj dag",
+    "close": "Stäng dagsprognos",
+    "todayTitle": "Idag · {{date}}"
+  },
   "radar": {
     "title": "Nederbördsradar",
     "play": "Spela upp radaranimationen",

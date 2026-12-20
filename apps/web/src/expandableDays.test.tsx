@@ -1,10 +1,10 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CONDITION_ICONS } from "./conditions.ts";
 import { QUERY_CACHE_KEY } from "./query.ts";
 import { PLACES_KEY, type Place } from "./store/places.ts";
 import { FIXTURES, withFmiHour } from "./test/fixtures.ts";
-import { renderApp, type RenderAppOptions } from "./test/harness.tsx";
+import { PHONE_VIEWPORT, renderApp, type RenderAppOptions } from "./test/harness.tsx";
 
 const LARGER = 1024;
 
@@ -36,22 +36,17 @@ function stored(places: Place[], lastViewedPlaceId = places[0]!.id) {
   return { [PLACES_KEY]: { version: 2, places, lastViewedPlaceId, unitSystem: null, windSpeedUnit: null } };
 }
 
-async function openLarger(places: Place[], options: RenderAppOptions = {}) {
+async function openPlace(places: Place[], options: RenderAppOptions = {}) {
   const app = await renderApp({
-    viewportWidth: LARGER,
     ...options,
     stored: options.stored ?? stored(places),
   });
-  const daily = await screen.findByRole("region", { name: /^\d+ days?$/ });
+  const daily = await screen.findByRole("region", { name: /^\d+ days?$|^\d+ päivän ennuste$/ });
   return { app, daily };
 }
 
 function dayButton(daily: HTMLElement, prefix: RegExp) {
   return within(daily).getByRole("button", { name: prefix });
-}
-
-function dayRegion(daily: HTMLElement, prefix: RegExp) {
-  return within(daily).getByRole("region", { name: prefix });
 }
 
 function dryFmiWithSampleHours() {
@@ -80,13 +75,22 @@ function dryFmiWithSampleHours() {
   return fixture;
 }
 
+function dragGrabHandle(dialog: HTMLElement, deltaY: number) {
+  const grab = dialog.querySelector<HTMLElement>(".day-sheet-grab-zone");
+  if (!grab) throw new Error("Expected mobile grab handle inside day sheet");
+  fireEvent.pointerDown(grab, { pointerId: 1, pointerType: "touch", button: 0, clientY: 100 });
+  fireEvent.pointerMove(window, { pointerId: 1, pointerType: "touch", clientY: 100 + deltaY });
+  fireEvent.pointerUp(window, { pointerId: 1, pointerType: "touch", clientY: 100 + deltaY });
+}
+
 afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("expandable days", () => {
-  it("starts every day closed, and expands and collapses with click, Enter and Space", async () => {
-    const { app, daily } = await openLarger([HELSINKI], {
+describe("day sheet", () => {
+  it("opens as a bottom sheet on phones and a centred modal on larger screens without inline accordion", async () => {
+    const { app, daily } = await openPlace([HELSINKI], {
+      viewportWidth: PHONE_VIEWPORT.width,
       language: "en-FI",
       timeZone: "Europe/Helsinki",
       responses: { fmi: dryFmiWithSampleHours() },
@@ -94,32 +98,83 @@ describe("expandable days", () => {
 
     const buttons = within(daily).getAllByRole("button");
     expect(buttons.length).toBeGreaterThan(1);
-    for (const button of buttons) {
-      expect(button.getAttribute("aria-expanded")).toBe("false");
-    }
-    expect(within(daily).queryByRole("region")).toBeNull();
+    expect(daily.querySelector("[aria-expanded]")).toBeNull();
 
     const todayBtn = dayButton(daily, /^Today/);
     await app.user.click(todayBtn);
-    expect(todayBtn.getAttribute("aria-expanded")).toBe("true");
-    expect(dayRegion(daily, /^Today/)).toBeTruthy();
 
-    await app.user.click(todayBtn);
-    expect(todayBtn.getAttribute("aria-expanded")).toBe("false");
+    const phoneDialog = screen.getByRole("dialog");
+    expect(phoneDialog.getAttribute("data-layout")).toBe("sheet");
+    expect(phoneDialog.querySelector(".day-sheet-grab-zone")).not.toBeNull();
+    expect(within(phoneDialog).getByRole("heading", { level: 2, name: /^Today/ })).toBeTruthy();
+    expect(within(phoneDialog).getByRole("button", { name: "Close day forecast" })).toBeTruthy();
     expect(within(daily).queryByRole("region")).toBeNull();
 
-    todayBtn.focus();
+    await app.user.click(within(phoneDialog).getByRole("button", { name: "Close day forecast" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    app.resizeTo(LARGER);
+    const largerDaily = await screen.findByRole("region", { name: /^\d+ days?$/ });
+    const largerTodayBtn = dayButton(largerDaily, /^Today/);
+    largerTodayBtn.focus();
     await app.user.keyboard("{Enter}");
-    expect(todayBtn.getAttribute("aria-expanded")).toBe("true");
-    expect(dayRegion(daily, /^Today/)).toBeTruthy();
 
-    await app.user.keyboard(" ");
-    expect(todayBtn.getAttribute("aria-expanded")).toBe("false");
-    expect(within(daily).queryByRole("region")).toBeNull();
+    const modalDialog = screen.getByRole("dialog");
+    expect(modalDialog.getAttribute("data-layout")).toBe("modal");
+    expect(modalDialog.querySelector(".day-sheet-grab-zone")).toBeNull();
+    expect(within(largerDaily).queryByRole("region")).toBeNull();
   });
 
-  it("shows today's intervals from the current hour onward with daylight icons, temperature, shared precipitation rule and wind", async () => {
-    const { app, daily } = await openLarger([HELSINKI], {
+  it("switches days via the calendar day switcher by click and ArrowLeft/ArrowRight/Home/End while preserving focus", async () => {
+    const { app, daily } = await openPlace([STOCKHOLM_SMHI], {
+      viewportWidth: LARGER,
+      language: "en-GB",
+      timeZone: "Europe/Stockholm",
+    });
+
+    const dailyButtons = within(daily).getAllByRole("button");
+    await app.user.click(dayButton(daily, /^Wed 25/));
+
+    const dialog = screen.getByRole("dialog");
+    const switcher = within(dialog).getByRole("tablist", { name: "Choose day" });
+    const tabs = within(switcher).getAllByRole("tab");
+    expect(tabs).toHaveLength(dailyButtons.length);
+    expect(tabs.length).toBeLessThanOrEqual(10);
+
+    expect(tabs[0]!.getAttribute("data-today")).toBe("true");
+    expect(tabs[1]!.getAttribute("data-today")).toBeNull();
+
+    expect(tabs[1]!.getAttribute("aria-selected")).toBe("true");
+    expect(tabs[1]!.tabIndex).toBe(0);
+    expect(tabs[0]!.tabIndex).toBe(-1);
+    expect(document.activeElement).toBe(tabs[1]);
+
+    await app.user.keyboard("{ArrowRight}");
+    expect(tabs[2]!.getAttribute("aria-selected")).toBe("true");
+    expect(tabs[2]!.tabIndex).toBe(0);
+    expect(tabs[1]!.tabIndex).toBe(-1);
+    expect(document.activeElement).toBe(tabs[2]);
+    expect(within(dialog).getByRole("heading", { level: 2, name: /Thu.*26/ })).toBeTruthy();
+
+    await app.user.keyboard("{End}");
+    const lastTab = tabs[tabs.length - 1]!;
+    expect(lastTab.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(lastTab);
+    expect(app.lastScrolledIntoView()).toBe(lastTab);
+
+    await app.user.keyboard("{Home}");
+    expect(tabs[0]!.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(tabs[0]);
+    expect(within(dialog).getByRole("heading", { level: 2, name: /^Today/ })).toBeTruthy();
+
+    await app.user.click(tabs[3]!);
+    expect(tabs[3]!.getAttribute("aria-selected")).toBe("true");
+    expect(within(dialog).getByRole("heading", { level: 2, name: /Fri.*27/ })).toBeTruthy();
+  });
+
+  it("shows today's unelapsed forecast intervals with daylight icons, temperature, shared precipitation rule and wind", async () => {
+    const { app, daily } = await openPlace([HELSINKI], {
+      viewportWidth: PHONE_VIEWPORT.width,
       now: "2026-11-24T04:30:00Z",
       language: "en-FI",
       timeZone: "Europe/Helsinki",
@@ -127,7 +182,8 @@ describe("expandable days", () => {
     });
 
     await app.user.click(dayButton(daily, /^Today/));
-    const panel = dayRegion(daily, /^Today/);
+    const dialog = screen.getByRole("dialog");
+    const panel = within(dialog).getByRole("tabpanel");
     expect(within(panel).getByText("Hourly")).toBeTruthy();
     expect(within(panel).getByText("Precipitation · mm")).toBeTruthy();
 
@@ -161,35 +217,40 @@ describe("expandable days", () => {
   });
 
   it("labels each day's real interval lengths across hourly, 3-hour, 6-hour and 12-hour days", async () => {
-    const { app, daily } = await openLarger([STOCKHOLM_SMHI], {
+    const { app, daily } = await openPlace([STOCKHOLM_SMHI], {
+      viewportWidth: LARGER,
       language: "en-GB",
       timeZone: "Europe/Stockholm",
     });
 
     await app.user.click(dayButton(daily, /^Wed 25/));
-    const wedPanel = dayRegion(daily, /^Wed 25/);
-    expect(within(wedPanel).getByText("Hourly")).toBeTruthy();
-    expect(within(wedPanel).getAllByRole("listitem")).toHaveLength(24);
+    const dialog = screen.getByRole("dialog");
+    const switcher = within(dialog).getByRole("tablist", { name: "Choose day" });
 
-    await app.user.click(dayButton(daily, /^Thu 26/));
-    const thuPanel = dayRegion(daily, /^Thu 26/);
-    expect(within(thuPanel).getByText("Hourly")).toBeTruthy();
-    expect(within(thuPanel).getByText("Every 3 hours")).toBeTruthy();
-    expect(within(thuPanel).getByText("Every 6 hours")).toBeTruthy();
+    let panel = within(dialog).getByRole("tabpanel");
+    expect(within(panel).getByText("Hourly")).toBeTruthy();
+    expect(within(panel).getAllByRole("listitem")).toHaveLength(24);
 
-    await app.user.click(dayButton(daily, /^Fri 27/));
-    const friPanel = dayRegion(daily, /^Fri 27/);
-    expect(within(friPanel).getByText("Every 6 hours")).toBeTruthy();
-    expect(within(friPanel).getAllByRole("listitem")).toHaveLength(4);
+    await app.user.click(within(switcher).getByRole("tab", { name: /Thu.*26/ }));
+    panel = within(dialog).getByRole("tabpanel");
+    expect(within(panel).getByText("Hourly")).toBeTruthy();
+    expect(within(panel).getByText("Every 3 hours")).toBeTruthy();
+    expect(within(panel).getByText("Every 6 hours")).toBeTruthy();
 
-    await app.user.click(dayButton(daily, /^Mon 30/));
-    const monPanel = dayRegion(daily, /^Mon 30/);
-    expect(within(monPanel).getByText("Every 12 hours")).toBeTruthy();
-    expect(within(monPanel).getAllByRole("listitem")).toHaveLength(2);
+    await app.user.click(within(switcher).getByRole("tab", { name: /Fri.*27/ }));
+    panel = within(dialog).getByRole("tabpanel");
+    expect(within(panel).getByText("Every 6 hours")).toBeTruthy();
+    expect(within(panel).getAllByRole("listitem")).toHaveLength(4);
+
+    await app.user.click(within(switcher).getByRole("tab", { name: /Mon.*30/ }));
+    panel = within(dialog).getByRole("tabpanel");
+    expect(within(panel).getByText("Every 12 hours")).toBeTruthy();
+    expect(within(panel).getAllByRole("listitem")).toHaveLength(2);
   });
 
-  it("drops intervals that ended before the current hour when showing a cached forecast later, leaving future days unchanged", async () => {
-    const first = await openLarger([HELSINKI], {
+  it("drops elapsed forecast intervals for today when showing a cached forecast offline, leaving future days unchanged", async () => {
+    const first = await openPlace([HELSINKI], {
+      viewportWidth: PHONE_VIEWPORT.width,
       now: "2026-11-24T04:30:00Z",
       language: "en-FI",
       timeZone: "Europe/Helsinki",
@@ -197,7 +258,8 @@ describe("expandable days", () => {
     const persisted = await first.app.stored(QUERY_CACHE_KEY);
     first.app.unmount();
 
-    const later = await openLarger([HELSINKI], {
+    const later = await openPlace([HELSINKI], {
+      viewportWidth: PHONE_VIEWPORT.width,
       now: "2026-11-24T10:30:00Z",
       offline: true,
       language: "en-FI",
@@ -206,7 +268,8 @@ describe("expandable days", () => {
     });
 
     await later.app.user.click(dayButton(later.daily, /^Today/));
-    const todayPanel = dayRegion(later.daily, /^Today/);
+    const dialog = screen.getByRole("dialog");
+    const todayPanel = within(dialog).getByRole("tabpanel");
     const todayItems = within(todayPanel).getAllByRole("listitem");
     expect(todayItems).toHaveLength(12);
     expect(within(todayItems[0]!).getByText("12")).toBeTruthy();
@@ -214,8 +277,9 @@ describe("expandable days", () => {
     expect(within(todayPanel).queryByText("06")).toBeNull();
     expect(within(todayPanel).queryByText("11")).toBeNull();
 
-    await later.app.user.click(dayButton(later.daily, /^Wed 25/));
-    const tomorrowPanel = dayRegion(later.daily, /^Wed 25/);
+    const switcher = within(dialog).getByRole("tablist", { name: "Choose day" });
+    await later.app.user.click(within(switcher).getByRole("tab", { name: /Wed.*25/ }));
+    const tomorrowPanel = within(dialog).getByRole("tabpanel");
     const tomorrowItems = within(tomorrowPanel).getAllByRole("listitem");
     expect(tomorrowItems).toHaveLength(24);
     expect(within(tomorrowItems[0]!).getByText("00")).toBeTruthy();
@@ -223,7 +287,8 @@ describe("expandable days", () => {
   });
 
   it("keeps daily rows plain when a persisted cached forecast has no intervals", async () => {
-    const first = await openLarger([HELSINKI], {
+    const first = await openPlace([HELSINKI], {
+      viewportWidth: LARGER,
       language: "en-FI",
       timeZone: "Europe/Helsinki",
     });
@@ -235,17 +300,103 @@ describe("expandable days", () => {
     }
     first.app.unmount();
 
-    await renderApp({
-      viewportWidth: LARGER,
+    const { daily } = await openPlace([HELSINKI], {
+      viewportWidth: PHONE_VIEWPORT.width,
       offline: true,
       language: "en-FI",
       timeZone: "Europe/Helsinki",
       stored: { ...stored([HELSINKI]), [QUERY_CACHE_KEY]: persisted },
     });
 
-    const daily = await screen.findByRole("region", { name: /^\d+ days?$/ });
     expect(within(daily).getByText("Today")).toBeTruthy();
     expect(within(daily).queryAllByRole("button")).toHaveLength(0);
-    expect(daily.querySelector("[aria-expanded]")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("closes via close button, Escape, backdrop click, and mobile grab-handle drag, trapping and returning focus", async () => {
+    const { app, daily } = await openPlace([HELSINKI], {
+      viewportWidth: PHONE_VIEWPORT.width,
+      language: "en-FI",
+      timeZone: "Europe/Helsinki",
+    });
+
+    const todayBtn = dayButton(daily, /^Today/);
+
+    await app.user.click(todayBtn);
+    let dialog = screen.getByRole("dialog");
+    const activeTab = within(dialog).getByRole("tab", { selected: true });
+    const closeBtn = within(dialog).getByRole("button", { name: "Close day forecast" });
+    expect(document.activeElement).toBe(activeTab);
+
+    await app.user.tab();
+    expect(document.activeElement).toBe(closeBtn);
+    await app.user.tab();
+    expect(document.activeElement).toBe(activeTab);
+    await app.user.tab({ shift: true });
+    expect(document.activeElement).toBe(closeBtn);
+
+    await app.user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(todayBtn);
+
+    const wedBtn = dayButton(daily, /^Wed 25/);
+    await app.user.click(wedBtn);
+    dialog = screen.getByRole("dialog");
+    fireEvent.click(dialog);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(wedBtn);
+
+    await app.user.click(todayBtn);
+    dialog = screen.getByRole("dialog");
+    expect(dialog.classList.contains("is-entering")).toBe(true);
+    fireEvent.animationEnd(dialog);
+    expect(dialog.classList.contains("is-entering")).toBe(false);
+
+    dragGrabHandle(dialog, 20);
+    expect(screen.getByRole("dialog")).toBe(dialog);
+
+    dragGrabHandle(dialog, 90);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(todayBtn);
+
+    await app.user.click(todayBtn);
+    dialog = screen.getByRole("dialog");
+    fireEvent.animationEnd(dialog);
+    dragGrabHandle(dialog, 90);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(todayBtn);
+  });
+
+  it("cleans up entrance state immediately under prefers-reduced-motion", async () => {
+    const { app, daily } = await openPlace([HELSINKI], {
+      viewportWidth: PHONE_VIEWPORT.width,
+      reducedMotion: true,
+      language: "en-FI",
+      timeZone: "Europe/Helsinki",
+    });
+
+    const todayBtn = dayButton(daily, /^Today/);
+    await app.user.click(todayBtn);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.classList.contains("is-entering")).toBe(false);
+
+    dragGrabHandle(dialog, 90);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(todayBtn);
+  });
+
+  it("renders translated day sheet labels in Finnish", async () => {
+    const { app, daily } = await openPlace([HELSINKI], {
+      viewportWidth: PHONE_VIEWPORT.width,
+      language: "fi-FI",
+      timeZone: "Europe/Helsinki",
+    });
+
+    await app.user.click(dayButton(daily, /^Tänään/));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("tablist", { name: "Valitse päivä" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Sulje päiväennuste" })).toBeTruthy();
+    expect(within(dialog).getByRole("heading", { level: 2, name: /^Tänään/ })).toBeTruthy();
+    expect(within(dialog).getByText("Tunneittain")).toBeTruthy();
   });
 });

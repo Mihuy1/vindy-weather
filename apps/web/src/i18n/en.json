@@ -76,6 +76,11 @@
     "intervalEveryHours": "Every {{hours}} hours",
     "intervalsRegion": "{{day}} forecast intervals"
   },
+  "daySheet": {
+    "chooseDay": "Choose day",
+    "close": "Close day forecast",
+    "todayTitle": "Today · {{date}}"
+  },
   "radar": {
     "title": "Rain radar",
     "play": "Play radar loop",
