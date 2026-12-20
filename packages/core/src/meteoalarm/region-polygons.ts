@@ -1,4 +1,4 @@
-import type { WarningPolygon } from "../types.ts";
+import type { WarningPolygon, WarningRing } from "../types.ts";
 import { ALIASES, REGIONS } from "./regions.ts";
 import { isSea } from "./sea.ts";
 import type { MeteoalarmGeocode } from "./warnings-parse.ts";
@@ -7,8 +7,8 @@ declare const console: { warn(message: string, detail: unknown): void };
 
 const decoded = new Map<string, WarningPolygon[]>();
 
-function points(deltas: number[]): WarningPolygon {
-  const ring: WarningPolygon = [];
+function points(deltas: number[]): WarningRing {
+  const ring: WarningRing = [];
   let lat = 0;
   let lon = 0;
   for (let i = 0; i < deltas.length; i += 2) {
@@ -19,14 +19,9 @@ function points(deltas: number[]): WarningPolygon {
   return ring;
 }
 
-function outlineBridgedToHoles([exterior, ...holes]: number[][]): WarningPolygon {
-  const outline = points(exterior!);
-  const start = outline[0]!;
-  for (const hole of holes) {
-    const inner = points(hole);
-    outline.push(start, ...inner, inner[0]!);
-  }
-  return outline;
+function polygon([exterior, ...holes]: number[][]): WarningPolygon {
+  const outer = points(exterior!);
+  return holes.length > 0 ? { outer, holes: holes.map(points) } : { outer };
 }
 
 export function regionPolygons(geocodes: readonly MeteoalarmGeocode[]): WarningPolygon[] | "sea" | undefined {
@@ -38,7 +33,7 @@ export function regionPolygons(geocodes: readonly MeteoalarmGeocode[]): WarningP
     if (!encoded) continue;
     let polygons = decoded.get(code);
     if (!polygons) {
-      polygons = (JSON.parse(encoded) as number[][][]).map(outlineBridgedToHoles);
+      polygons = (JSON.parse(encoded) as number[][][]).map(polygon);
       decoded.set(code, polygons);
     }
     return [...polygons];

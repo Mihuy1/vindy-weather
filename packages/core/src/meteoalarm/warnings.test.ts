@@ -90,7 +90,7 @@ describe("MeteoAlarm warnings for Estonia", () => {
       issued: "2026-12-16T01:32:33.000Z",
       area: "Hiiu county",
       web: "https://meteoalarm.org?polygon=9eb98927-167f-47d5-83b5-2b5680adfd6d,0,0,1",
-      polygons: [expect.any(Array), expect.any(Array)],
+      polygons: [{ outer: expect.any(Array) }, { outer: expect.any(Array) }],
     });
   });
 

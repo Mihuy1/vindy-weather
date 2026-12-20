@@ -63,7 +63,7 @@ describe("FMI warnings feed", () => {
       description:
         "Traffic weather warning: From Saturday noon to the night between Saturday and Sunday, probability for bad road conditions is 20% because of freezing drizzle and rising temperature.",
       web: "https://en.ilmatieteenlaitos.fi/warnings",
-      polygons: [expect.any(Array)],
+      polygons: [{ outer: expect.any(Array) }],
     });
   });
 

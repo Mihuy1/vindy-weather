@@ -143,8 +143,10 @@ function polygon(rings: unknown[]): WarningPolygon {
   const points = rings.map((ring) => list(ring, "ring").map(point));
   const [outer, ...holes] = points;
   if (!outer || outer.length < 3) throw new Error("SMHI warning has a polygon with fewer than 3 points");
-  const start = outer[0]!;
-  return [...outer, ...holes.flatMap((hole) => [...hole, start])];
+  for (const hole of holes) {
+    if (hole.length < 3) throw new Error("SMHI warning has a hole with fewer than 3 points");
+  }
+  return holes.length > 0 ? { outer, holes } : { outer };
 }
 
 function point(value: unknown): [lat: number, lon: number] {

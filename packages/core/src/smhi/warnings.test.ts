@@ -75,7 +75,7 @@ describe("SMHI warnings feed", () => {
       description: "Gusts of 21-25 m/s.\n\nWhat happens?: Trees may fall and cause power outages.",
       instruction: "Secure loose objects outdoors.",
       web: "https://www.smhi.se/en/weather/warnings-and-forecasts/warnings-and-advisories",
-      polygons: [expect.any(Array)],
+      polygons: [{ outer: expect.any(Array) }],
     });
   });
 
@@ -161,18 +161,29 @@ describe("SMHI warnings feed", () => {
     expect(await warningsFor(body, KALMAR)).toHaveLength(1);
   });
 
-  it("leaves out a place inside a hole of the area's polygon", async () => {
+  it("excludes a hole's interior including any line between outer and hole rings, while keeping its boundary", async () => {
+    const outer = [
+      [16.0, 58.0],
+      [18.0, 58.0],
+      [18.0, 59.0],
+      [16.0, 59.0],
+      [16.0, 58.0],
+    ];
     const hole = [
-      [16.9, 58.7],
-      [17.1, 58.7],
-      [17.1, 58.8],
-      [16.9, 58.8],
-      [16.9, 58.7],
+      [17.5, 58.75],
+      [17.5, 58.25],
+      [16.5, 58.25],
+      [16.5, 58.75],
+      [17.5, 58.75],
     ];
     const body = edited(SODERMANLAND_WIND, (_warning, area) => {
-      area.area.geometry.coordinates.push(hole);
+      area.area.geometry = { type: "Polygon", coordinates: [outer, hole] };
     });
-    expect(await warningsFor(body, NYKOPING)).toEqual([]);
+    expect(await warningsFor(body, { lat: 58.375, lon: 16.75 })).toEqual([]);
+    expect(await warningsFor(body, { lat: 58.250001, lon: 17.0 })).toEqual([]);
+    expect((await warningsFor(body, { lat: 58.25, lon: 17.0 })).map((w) => w.event)).toEqual(["Wind"]);
+    expect((await warningsFor(body, { lat: 58.25, lon: 16.5 })).map((w) => w.event)).toEqual(["Wind"]);
+    expect((await warningsFor(body, { lat: 58.249999, lon: 17.0 })).map((w) => w.event)).toEqual(["Wind"]);
     expect(await warningsFor(body, KATRINEHOLM)).toHaveLength(1);
   });
 
@@ -198,6 +209,13 @@ describe("SMHI warnings feed: failures", () => {
     ["a response cut off", EDITED.slice(0, EDITED.length / 2)],
     ["an unknown level", edited(SODERMANLAND_WIND, (_w, area) => void (area.warningLevel.code = "PURPLE"))],
     ["a garbled time", edited(SODERMANLAND_WIND, (_w, area) => void (area.approximateStart = "Friday"))],
+    [
+      "a two-point hole",
+      edited(SODERMANLAND_WIND, (_w, area) => {
+        const rings = area.area.geometry.coordinates;
+        rings.push(rings[0].slice(0, 2));
+      }),
+    ],
   ])("throws SourceUnavailableError for %s", async (_case, body) => {
     await expect(smhiWarnings.fetchWarnings(feed(body).ctx)).rejects.toMatchObject({
       name: "SourceUnavailableError",

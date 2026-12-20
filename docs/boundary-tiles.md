@@ -9,7 +9,8 @@ The contract for the files that tell the backend which regions contain a place, 
 | Part | Where | Job |
 | --- | --- | --- |
 | Generator | `packages/core/scripts/boundary-files.ts` | `generateBoundaryFiles({ dataset, regions, tilesPerDegree? })` turns source rings into a map from path to bytes |
-| Format | `packages/core/src/boundaries/format.ts` | Paths, tile cells, checksums, decoding and the containment check |
+| Format | `packages/core/src/boundaries/format.ts` | Paths, tile cells, checksums, decoding and tile containment |
+| Geometry | `packages/core/src/boundaries/geometry.ts` | Shared edge test and containment for supplied polygons |
 | Lookup | `packages/core/src/boundaries/lookup.ts` | `createRegionLookup(readFile)` returns `regionsAt(dataset, coordinates, requiredCodes?)`: the codes of every region containing the point |
 | Reader | `readBoundaryFile` in `createApp` | `(path) => Promise<Uint8Array>`, supplied by the entry point. It rejects when the file can't be read |
 
@@ -37,7 +38,9 @@ The byte length lets the lookup skip a component whose bounding box doesn't cont
 
 ## Matching
 
-Even-odd containment across all of a component's rings: a hole's interior is outside, and a point exactly on a ring, a hole's included, belongs to the region. An edge is always evaluated in the same direction, so two regions sharing it get the same answer. The lookup returns every match and never picks a nearest region.
+Tile lookup checks edges as it reads them from the binary file. FMI, SMHI and MeteoAlarm polygons use the same edge test on rings in memory. Both use even-odd containment and keep outer rings and holes separate, without synthetic bridges. A point inside a hole is outside the region. A point exactly on any ring, including a hole boundary, belongs to the region without snapping. An edge is always evaluated in the same canonical endpoint direction, so two regions sharing it get the same answer. Self-intersections follow even-odd parity. The lookup returns every match and never picks a nearest region, and overlapping areas are matched independently before deduplication.
+
+Each coordinate means the shortest decimal that round-trips to its stored number, including scientific notation. For a sloped edge, the lookup trusts the floating-point sign when the computed determinant lies outside a conservative error bound around zero. The bound covers decimal-to-binary conversion and rounding in the differences, products and subtraction. It allows each difference an error of four times machine epsilon times the largest absolute coordinate, plus room for subnormal values, then propagates those errors through both products. Inside the bound, the lookup computes the determinant exactly with integers after scaling the decimals to a common exponent on each axis. Only an exact zero is on the edge. A point off the edge stays on its side however close it is.
 
 ## Results and failures
 
@@ -54,7 +57,7 @@ A usable index is kept in memory for the life of the app. A failed read is never
 
 A feed adapter with region codes sets `boundaries` to its dataset and puts `regionCodes` on its warnings instead of `polygons`. The [warnings route](architecture.md#warnings-route) then:
 
-1. Gets the national feed from the shared cache. The key includes the boundary format and the dataset's id and version. This separates region-code entries from the old polygon cache. If the cached warning shape changes, bump the dataset version manually.
+1. Gets the national feed from the shared cache. The key includes `WARNINGS_CACHE_VERSION`, the boundary format and the dataset's id and version. This separates region-code entries and updated polygon representations from older cached feeds. Bump `WARNINGS_CACHE_VERSION` (or the dataset version) when the cached warning shape changes.
 2. Drops ended and replaced warnings. If none of the rest has region codes, it reads no boundary files.
 3. Looks up the place's regions, reading at most one tile.
 4. Keeps a warning when a supplied polygon or one of its region codes contains the place, then removes duplicates. Codes and geometry never reach the response.

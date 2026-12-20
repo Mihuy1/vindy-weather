@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WARNINGS_MAX_AGE } from "@vindy/core";
 import { createApp, type ErrorBody, type WarningsResponse } from "./app.ts";
+import { createMemoryCache } from "./cache.ts";
 
 const config = { contact: "test@example.com" };
 const dir = new URL("../../../packages/core/fixtures/fmi-warnings/", import.meta.url);
@@ -361,6 +362,20 @@ describe("GET /api/warnings: cache", () => {
     advance(WARNINGS_MAX_AGE);
     const res = await app.request(warningsPath(YLIVIESKA));
     expect(res.status).toBe(502);
+  });
+
+  it("bypasses a fresh cached feed when the warnings cache version changes", async () => {
+    const bodies = ["[]", SMHI_FEED];
+    const { fetch } = upstream(() => new Response(bodies.shift()));
+    const { now } = clock();
+    const cache = createMemoryCache(now);
+    const eventsWithVersion = async (warningsCacheVersion: number) => {
+      const app = createApp({ config, fetch, cache, now, warningsCacheVersion });
+      const res = await app.request(warningsPath({ country: "SE", lat: "59.8586", lon: "17.6389" }));
+      return ((await res.json()) as WarningsResponse).warnings.map((w) => w.event);
+    };
+    expect(await eventsWithVersion(1)).toEqual([]);
+    expect(await eventsWithVersion(2)).toEqual(["Snow"]);
   });
 });
 

@@ -86,7 +86,7 @@ const counties = features
 const lines = counties.map(
   ({ code, name, polygons }) => `  ["${code}", "${name}", [${polygons.map((flat) => `[${flat.join(",")}]`).join(",")}]],`,
 );
-const source = `import type { WarningPolygon } from "../types.ts";
+const source = `import type { WarningPolygon, WarningRing } from "../types.ts";
 
 export interface IrishCounty {
   code: string;
@@ -101,15 +101,15 @@ ${lines.join("\n")}
 let decoded: ReadonlyMap<string, IrishCounty> | undefined;
 
 function polygon(deltas: number[]): WarningPolygon {
-  const points: WarningPolygon = [];
+  const outer: WarningRing = [];
   let lat = 0;
   let lon = 0;
   for (let i = 0; i < deltas.length; i += 2) {
     lat += deltas[i]!;
     lon += deltas[i + 1]!;
-    points.push([lat / ${SCALE}, lon / ${SCALE}]);
+    outer.push([lat / ${SCALE}, lon / ${SCALE}]);
   }
-  return points;
+  return { outer };
 }
 
 export function irishCounties(): ReadonlyMap<string, IrishCounty> {

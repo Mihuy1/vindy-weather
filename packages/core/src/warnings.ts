@@ -1,4 +1,5 @@
-import type { Coordinates, SourceWarning, UiLanguage, Warning, WarningLevel, WarningPolygon } from "./types.ts";
+import { polygonContains } from "./boundaries/geometry.ts";
+import type { Coordinates, SourceWarning, UiLanguage, Warning, WarningLevel } from "./types.ts";
 
 export const WARNINGS_MAX_AGE = 10 * 60 * 1000;
 
@@ -75,7 +76,7 @@ function appliesAt(
   if (!polygons && !regionCodes) return true;
   if (regionCodes && !regionsHere) throw new Error(`Warning ${id} needs a region lookup`);
   return (
-    (polygons?.some((polygon) => contains(polygon, coordinates)) ?? false) ||
+    (polygons?.some((polygon) => polygonContains(polygon, coordinates)) ?? false) ||
     (regionCodes?.some((code) => regionsHere?.has(code)) ?? false)
   );
 }
@@ -83,16 +84,4 @@ function appliesAt(
 function withoutArea(warning: SourceWarning): Warning {
   const { polygons: _polygons, regionCodes: _regionCodes, translations: _translations, ...rest } = warning;
   return rest;
-}
-
-function contains(polygon: WarningPolygon, { lat, lon }: Coordinates): boolean {
-  let inside = false;
-  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const [latI, lonI] = polygon[i]!;
-    const [latJ, lonJ] = polygon[j]!;
-    if (latI > lat !== latJ > lat && lon < ((lonJ - lonI) * (lat - latI)) / (latJ - latI) + lonI) {
-      inside = !inside;
-    }
-  }
-  return inside;
 }

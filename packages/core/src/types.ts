@@ -144,7 +144,12 @@ export interface SourceAdapter {
 
 export type WarningLevel = "yellow" | "orange" | "red";
 
-export type WarningPolygon = [lat: number, lon: number][];
+export type WarningRing = [lat: number, lon: number][];
+
+export interface WarningPolygon {
+  outer: WarningRing;
+  holes?: WarningRing[];
+}
 
 export interface WarningText {
   event: string;

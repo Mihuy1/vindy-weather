@@ -31,13 +31,15 @@ const INLINE_WARNING: SourceWarning = {
   area: "Dublin Bay",
   web: "https://www.met.ie/warnings",
   polygons: [
-    [
-      [53, -7],
-      [54, -7],
-      [54, -6],
-      [53, -6],
-      [53, -7],
-    ],
+    {
+      outer: [
+        [53, -7],
+        [54, -7],
+        [54, -6],
+        [53, -6],
+        [53, -7],
+      ],
+    },
   ],
 };
 
@@ -215,6 +217,35 @@ describe("GET /api/warnings: region codes matched with boundary tiles", () => {
     const before = setup({ adapter: metieWarnings });
     expect(await before.events(ISLAND)).toEqual([]);
     expect(await setup({ cache: before.cache }).events(ISLAND)).toHaveLength(2);
+  });
+
+  it("matches the county and its enclave on the hole's boundary, and only one of them just to either side", async () => {
+    const hole: [number, number][] = [
+      [-8.3, 54.7],
+      [-8.1, 54.7],
+      [-8.1, 54.9],
+      [-8.3, 54.9],
+      [-8.3, 54.7],
+    ];
+    const outer: [number, number][] = [
+      [-8.4, 54.6],
+      [-8.0, 54.6],
+      [-8.0, 55.0],
+      [-8.4, 55.0],
+      [-8.4, 54.6],
+    ];
+    const files = boundaryFiles([
+      { code: "EI06", components: [[outer, hole]] },
+      { code: "EI04", components: [[hole]] },
+    ]);
+    const [wind, snowIce] = JSON.parse(DONEGAL_FEED) as Record<string, unknown>[];
+    const { events } = setup({ files, feed: JSON.stringify([wind, { ...snowIce, regions: ["EI04"] }]) });
+    const both = ["Wind warning for Donegal", "Snow-Ice warning for Donegal"];
+
+    expect(await events({ country: "IE", lat: "54.7", lon: "-8.2" })).toEqual(both);
+    expect(await events({ country: "IE", lat: "54.7", lon: "-8.3" })).toEqual(both);
+    expect(await events({ country: "IE", lat: "54.700001", lon: "-8.2" })).toEqual(["Snow-Ice warning for Donegal"]);
+    expect(await events({ country: "IE", lat: "54.699999", lon: "-8.2" })).toEqual(["Wind warning for Donegal"]);
   });
 });
 

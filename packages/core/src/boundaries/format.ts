@@ -1,4 +1,5 @@
 import type { Coordinates } from "../types.ts";
+import { relativeToEdge } from "./geometry.ts";
 
 export interface BoundaryDataset {
   id: string;
@@ -176,21 +177,4 @@ function componentContains(reader: Reader, lat: number, lon: number): boolean {
     }
   }
   return onBoundary || inside;
-}
-
-function relativeToEdge(
-  fromLat: number,
-  fromLon: number,
-  toLat: number,
-  toLon: number,
-  lat: number,
-  lon: number,
-): "on" | "west" | "elsewhere" {
-  if (fromLat > toLat || (fromLat === toLat && fromLon > toLon)) {
-    return relativeToEdge(toLat, toLon, fromLat, fromLon, lat, lon);
-  }
-  if (lat < fromLat || lat > toLat) return "elsewhere";
-  const side = (toLon - fromLon) * (lat - fromLat) - (toLat - fromLat) * (lon - fromLon);
-  if (side === 0 && lon >= Math.min(fromLon, toLon) && lon <= Math.max(fromLon, toLon)) return "on";
-  return lat < toLat && side > 0 ? "west" : "elsewhere";
 }
