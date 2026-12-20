@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { useFormatter } from "../AppContext.tsx";
 import { useLargerScreen } from "../viewport.ts";
 import { ConditionIcon } from "./ConditionIcon.tsx";
+import { DayIntervalsChart } from "./DayIntervalsChart.tsx";
 import { WindArrow } from "./WindArrow.tsx";
 
 export interface DaySheetProps {
@@ -27,6 +28,7 @@ export interface DaySheetProps {
 }
 
 const MIN_INTERVAL_COLUMNS = 8;
+const MIN_CHART_INTERVALS = 3;
 const ENTER_FALLBACK_MS = 300;
 const DRAG_DISMISS_DISTANCE_PX = 55;
 const DRAG_FLICK_DISTANCE_PX = 24;
@@ -361,6 +363,8 @@ export function DaySheet({
   const selectedTabId = `${id}-tab-${selectedDay.date}`;
   const selectedTitle = dayTitle(selectedDay, selectedIndex);
   const selectedIntervals = intervalsByDate.get(selectedDay.date) ?? [];
+  const nextDay = days[selectedIndex + 1];
+  const nextDayFirstTemp = nextDay ? intervalsByDate.get(nextDay.date)?.[0]?.temperature : undefined;
 
   return (
     <dialog
@@ -460,7 +464,19 @@ export function DaySheet({
             </div>
           </div>
           <div id={panelId} role="tabpanel" aria-labelledby={selectedTabId} className="day-sheet-intervals">
-            <DayIntervals intervals={selectedIntervals} timeZone={timeZone} />
+            {selectedIntervals.length >= MIN_CHART_INTERVALS ? (
+              <DayIntervalsChart
+                key={selectedDay.date}
+                intervals={selectedIntervals}
+                nextDayFirstTemp={nextDayFirstTemp}
+                isToday={selectedIndex === 0}
+                dayTitle={selectedTitle}
+                timeZone={timeZone}
+                largerScreen={largerScreen}
+              />
+            ) : (
+              <DayIntervals intervals={selectedIntervals} timeZone={timeZone} />
+            )}
           </div>
         </div>
       </div>

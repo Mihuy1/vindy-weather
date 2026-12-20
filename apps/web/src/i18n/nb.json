@@ -79,7 +79,15 @@
   "daySheet": {
     "chooseDay": "Velg dag",
     "close": "Lukk dagsvarsel",
-    "todayTitle": "I dag · {{date}}"
+    "todayTitle": "I dag · {{date}}",
+    "chartLabel": "Varselgraf for {{day}}",
+    "precipUnitHeader": "Nedbør ({{unit}})",
+    "windUnitHeader": "Vind ({{unit}})",
+    "unitPerHours": "{{unit}} / {{hours}} t",
+    "dry": "Opphold",
+    "readoutPrecip": "Nedbør {{amount}}",
+    "readoutPrecipWithChance": "Nedbør {{amount}} ({{chance}})",
+    "readoutWind": "vind {{speed}}"
   },
   "radar": {
     "title": "Nedbørsradar",

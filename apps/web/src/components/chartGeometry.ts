@@ -1,0 +1,266 @@
+export interface Point2D {
+  x: number;
+  y: number;
+}
+
+export interface TemperatureDomain {
+  min: number;
+  max: number;
+  rawMin: number;
+  rawMax: number;
+}
+
+export interface BarLabelCandidate {
+  index: number;
+  x: number;
+  y: number;
+  mm: number;
+  label: string;
+}
+
+export interface TempLabelInput {
+  key: number;
+  x: number;
+  y: number;
+  tempCelsius: number;
+}
+
+export interface TempLabelLayoutOptions {
+  minTempLabelY: number;
+  baseline: number;
+  crossesZero: boolean;
+  zeroY: number;
+  barTopByKey: ReadonlyMap<number, number>;
+  placedBarLabels: readonly BarLabelCandidate[];
+}
+
+export interface GuideBounds {
+  guideTop: number;
+  guideBot: number;
+  visible: boolean;
+}
+
+export const COLD_SCALE_C = 0;
+export const WARM_SCALE_C = 20;
+export const BAR_LABEL_FROM_MM = 0.5;
+
+const localHourFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function localHourFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = localHourFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hour: "numeric",
+      minute: "numeric",
+      hourCycle: "h23",
+    });
+    localHourFormatters.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
+export function localHourOfDay(isoTime: string, timeZone: string): number {
+  const parts = localHourFormatter(timeZone).formatToParts(new Date(isoTime));
+  let hour = 0;
+  let minute = 0;
+  for (const part of parts) {
+    if (part.type === "hour") hour = Number(part.value);
+    else if (part.type === "minute") minute = Number(part.value);
+  }
+  if (hour === 24) hour = 0;
+  return hour + minute / 60;
+}
+
+export function temperatureDomain(
+  temperatures: readonly number[],
+  pad = 0.3,
+  minSpan = 5,
+): TemperatureDomain {
+  if (temperatures.length === 0) {
+    return { min: COLD_SCALE_C, max: WARM_SCALE_C, rawMin: COLD_SCALE_C, rawMax: WARM_SCALE_C };
+  }
+  const rawMin = Math.min(...temperatures);
+  const rawMax = Math.max(...temperatures);
+  let min = rawMin - pad;
+  let max = rawMax + pad;
+  if (max - min < minSpan) {
+    const mid = (rawMin + rawMax) / 2;
+    min = mid - minSpan / 2;
+    max = mid + minSpan / 2;
+  }
+  return { min, max, rawMin, rawMax };
+}
+
+export function monotoneCubicPath(coords: readonly Point2D[]): string {
+  const n = coords.length;
+  if (n === 0) return "";
+  if (n === 1) return `M${coords[0]!.x.toFixed(1)},${coords[0]!.y.toFixed(1)}`;
+  if (n === 2) {
+    return `M${coords[0]!.x.toFixed(1)},${coords[0]!.y.toFixed(1)} L${coords[1]!.x.toFixed(1)},${coords[1]!.y.toFixed(1)}`;
+  }
+
+  const dx: number[] = [];
+  const m: number[] = [];
+  for (let i = 0; i < n - 1; i += 1) {
+    const d = coords[i + 1]!.x - coords[i]!.x;
+    dx.push(d);
+    m.push(d === 0 ? 0 : (coords[i + 1]!.y - coords[i]!.y) / d);
+  }
+
+  const tangents = new Array<number>(n).fill(0);
+  tangents[0] = m[0]!;
+  tangents[n - 1] = m[n - 2]!;
+  for (let i = 1; i < n - 1; i += 1) {
+    if (m[i - 1]! * m[i]! <= 0) {
+      tangents[i] = 0;
+    } else {
+      const w1 = 2 * dx[i]! + dx[i - 1]!;
+      const w2 = dx[i]! + 2 * dx[i - 1]!;
+      tangents[i] = (w1 + w2) / (w1 / m[i - 1]! + w2 / m[i]!);
+    }
+  }
+
+  for (let i = 0; i < n - 1; i += 1) {
+    if (m[i] === 0) {
+      tangents[i] = 0;
+      tangents[i + 1] = 0;
+    } else {
+      const a = tangents[i]! / m[i]!;
+      const b = tangents[i + 1]! / m[i]!;
+      const h = Math.hypot(a, b);
+      if (h > 3) {
+        const tau = 3 / h;
+        tangents[i] = tau * a * m[i]!;
+        tangents[i + 1] = tau * b * m[i]!;
+      }
+    }
+  }
+
+  let d = `M${coords[0]!.x.toFixed(1)},${coords[0]!.y.toFixed(1)}`;
+  for (let i = 0; i < n - 1; i += 1) {
+    const segDx = dx[i]!;
+    const p0 = coords[i]!;
+    const p1 = coords[i + 1]!;
+    const c1x = p0.x + segDx / 3;
+    const c1y = p0.y + (tangents[i]! * segDx) / 3;
+    const c2x = p1.x - segDx / 3;
+    const c2y = p1.y - (tangents[i + 1]! * segDx) / 3;
+    d += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${p1.x.toFixed(1)},${p1.y.toFixed(1)}`;
+  }
+  return d;
+}
+
+export function precipitationBarHeight(
+  mm: number | undefined,
+  maxBar: number,
+  minBar: number,
+  scale: number,
+): number {
+  if (mm === undefined || !Number.isFinite(mm) || mm <= 0) return minBar;
+  return Math.max(minBar, maxBar * (1 - Math.exp(-mm / scale)));
+}
+
+export function precipitationBarOpacity(chance: number | undefined, maxOpacity = 0.92): number {
+  const effectiveChance = chance !== undefined && Number.isFinite(chance) ? chance : 60;
+  return Math.min(maxOpacity, 0.36 + effectiveChance / 155);
+}
+
+export function estimateTempLabelWidth(text: string): number {
+  let width = 0;
+  for (const ch of text) {
+    if (ch === "°") width += 5.5;
+    else if (ch === "\u2212" || ch === "-") width += 8.5;
+    else width += 7.6;
+  }
+  return Math.ceil(width);
+}
+
+export function placeBarLabels(
+  candidates: readonly BarLabelCandidate[],
+  minDx = 28,
+  minDy = 14,
+): BarLabelCandidate[] {
+  const ordered = [...candidates].sort((a, b) => b.mm - a.mm || a.index - b.index);
+  const placed: BarLabelCandidate[] = [];
+  for (const candidate of ordered) {
+    const collides = placed.some(
+      (existing) => Math.abs(candidate.x - existing.x) < minDx && Math.abs(candidate.y - existing.y) < minDy,
+    );
+    if (!collides) placed.push(candidate);
+  }
+  return placed.sort((a, b) => a.index - b.index);
+}
+
+function canPlaceBelow(point: TempLabelInput, options: TempLabelLayoutOptions): boolean {
+  const belowY = point.y + 18;
+  const barTop = options.barTopByKey.get(point.key);
+  const clearsBaseline = belowY <= options.baseline - 5;
+  const clearsBar = barTop === undefined || belowY <= barTop - 4;
+  const clearsBarLabels = !options.placedBarLabels.some(
+    (label) => Math.abs(label.x - point.x) < 26 && Math.abs(label.y - belowY) < 16,
+  );
+  return clearsBaseline && clearsBar && clearsBarLabels;
+}
+
+function hitsZeroLineAbove(aboveY: number, options: TempLabelLayoutOptions): boolean {
+  return options.zeroY >= aboveY - 10 && options.zeroY <= aboveY + 7;
+}
+
+export function resolveSingleTempLabelY(point: TempLabelInput, options: TempLabelLayoutOptions): number {
+  const aboveY = Math.max(options.minTempLabelY, point.y - 9);
+  if (!options.crossesZero || point.tempCelsius >= 0) return aboveY;
+  if (!hitsZeroLineAbove(aboveY, options)) return aboveY;
+  return canPlaceBelow(point, options) ? point.y + 18 : aboveY;
+}
+
+export function resolveTempLabelPositions(
+  points: readonly TempLabelInput[],
+  options: TempLabelLayoutOptions,
+): number[] {
+  const below = points.map((point) => {
+    const aboveY = Math.max(options.minTempLabelY, point.y - 9);
+    if (!options.crossesZero || point.tempCelsius >= 0) return false;
+    return hitsZeroLineAbove(aboveY, options) && canPlaceBelow(point, options);
+  });
+
+  if (options.crossesZero) {
+    for (let i = 1; i < points.length; i += 1) {
+      if (!below[i] && below[i - 1] && points[i]!.tempCelsius < 0 && canPlaceBelow(points[i]!, options)) {
+        below[i] = true;
+      }
+    }
+    for (let i = points.length - 2; i >= 0; i -= 1) {
+      if (!below[i] && below[i + 1] && points[i]!.tempCelsius < 0 && canPlaceBelow(points[i]!, options)) {
+        below[i] = true;
+      }
+    }
+  }
+
+  return points.map((point, index) =>
+    below[index] ? point.y + 18 : Math.max(options.minTempLabelY, point.y - 9),
+  );
+}
+
+export function computeGuideBounds(
+  selX: number,
+  selDotY: number,
+  baseline: number,
+  placedBarLabels: readonly BarLabelCandidate[],
+  selBarTop?: number,
+): GuideBounds {
+  const guideTop = selDotY + 6;
+  let guideBot = baseline;
+
+  for (const label of placedBarLabels) {
+    if (Math.abs(label.x - selX) < 18) {
+      guideBot = Math.min(guideBot, label.y - 16);
+    }
+  }
+
+  if (selBarTop !== undefined) {
+    guideBot = Math.min(guideBot, selBarTop - 4);
+  }
+
+  return { guideTop, guideBot, visible: guideBot > guideTop + 4 };
+}

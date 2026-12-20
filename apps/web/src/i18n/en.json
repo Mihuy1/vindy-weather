@@ -79,7 +79,15 @@
   "daySheet": {
     "chooseDay": "Choose day",
     "close": "Close day forecast",
-    "todayTitle": "Today · {{date}}"
+    "todayTitle": "Today · {{date}}",
+    "chartLabel": "{{day}} forecast chart",
+    "precipUnitHeader": "Precip ({{unit}})",
+    "windUnitHeader": "Wind ({{unit}})",
+    "unitPerHours": "{{unit}} / {{hours}}h",
+    "dry": "Dry",
+    "readoutPrecip": "{{amount}} precipitation",
+    "readoutPrecipWithChance": "{{amount}} precipitation ({{chance}})",
+    "readoutWind": "wind {{speed}}"
   },
   "radar": {
     "title": "Rain radar",

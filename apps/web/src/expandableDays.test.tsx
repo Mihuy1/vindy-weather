@@ -59,16 +59,24 @@ function dryFmiWithSampleHours() {
   fixture = withFmiHour(fixture, "2026-11-24T04:00:00Z", {
     SmartSymbol: 104,
     Temperature: -1.4,
-    Precipitation1h: 0.4,
+    Precipitation1h: 0.6,
     PoP: 60,
     WindSpeedMS: 4,
     WindDirection: 180,
   });
+  fixture = withFmiHour(fixture, "2026-11-24T05:00:00Z", {
+    SmartSymbol: 4,
+    Temperature: -0.6,
+    Precipitation1h: 0,
+    PoP: 25,
+    WindSpeedMS: 5,
+    WindDirection: 225,
+  });
   fixture = withFmiHour(fixture, "2026-11-24T10:00:00Z", {
     SmartSymbol: 1,
     Temperature: 2.2,
-    Precipitation1h: 0.8,
-    PoP: 8,
+    Precipitation1h: 0,
+    PoP: 0,
     WindSpeedMS: 6,
     WindDirection: 90,
   });
@@ -172,9 +180,9 @@ describe("day sheet", () => {
     expect(within(dialog).getByRole("heading", { level: 2, name: /Fri.*27/ })).toBeTruthy();
   });
 
-  it("shows today's unelapsed forecast intervals with daylight icons, temperature, shared precipitation rule and wind", async () => {
+  it("renders Today's remaining unelapsed intervals as an interactive chart with scrubbing, 0 mm chance readout, Dry state, freezing line and desktop/mobile density", async () => {
     const { app, daily } = await openPlace([HELSINKI], {
-      viewportWidth: PHONE_VIEWPORT.width,
+      viewportWidth: LARGER,
       now: "2026-11-24T04:30:00Z",
       language: "en-FI",
       timeZone: "Europe/Helsinki",
@@ -185,38 +193,64 @@ describe("day sheet", () => {
     const dialog = screen.getByRole("dialog");
     const panel = within(dialog).getByRole("tabpanel");
     expect(within(panel).getByText("Hourly")).toBeTruthy();
-    expect(within(panel).getByText("Precipitation · mm")).toBeTruthy();
+    expect(within(panel).getByText("Precip (mm) · Wind (m/s)")).toBeTruthy();
 
-    const intervals = within(panel).getAllByRole("listitem");
-    expect(intervals).toHaveLength(18);
-    expect(within(panel).queryByText("00")).toBeNull();
-    expect(within(panel).queryByText("05")).toBeNull();
-    expect(within(intervals[17]!).getByText("23")).toBeTruthy();
+    const slider = within(panel).getByRole("slider", { name: /Today.*forecast chart/ });
+    expect(slider.getAttribute("aria-valuemin")).toBe("0");
+    expect(slider.getAttribute("aria-valuemax")).toBe("17");
+    expect(slider.getAttribute("aria-valuenow")).toBe("0");
+    expect(slider.getAttribute("aria-valuetext")).toMatch(/6\.00.*Partly cloudy.*-1°.*0,6 mm.*60\s?%.*4 m\/s/);
 
-    const currentWetHour = intervals[0]!;
-    expect(within(currentWetHour).getByText("06")).toBeTruthy();
-    expect(within(currentWetHour).getByRole("img", { name: "Partly cloudy" }).getAttribute("src")).toBe(
-      CONDITION_ICONS["partly-cloudy"].night,
-    );
-    expect(within(currentWetHour).getByText("-1°")).toBeTruthy();
-    expect(within(currentWetHour).getByText(/^60\s?%$/)).toBeTruthy();
-    expect(within(currentWetHour).getByText("0,4")).toBeTruthy();
-    expect(within(currentWetHour).getByText(/^60\s?% chance, 0,4 millimetres$/)).toBeTruthy();
-    expect(within(currentWetHour).getByRole("img", { name: "from south" })).toBeTruthy();
-    expect(within(currentWetHour).getByText("4 m/s")).toBeTruthy();
+    expect(panel.querySelector('[data-hour-tick="24"]')).toBeNull();
+    expect(panel.querySelector(".day-chart-zero-label")?.textContent).toBe("0°");
+    expect(panel.querySelector("mask")).not.toBeNull();
+    expect(panel.querySelector(".day-chart-mm")?.textContent).toBe("0,6");
 
-    const unlikelyDayHour = intervals[6]!;
-    expect(within(unlikelyDayHour).getByText("12")).toBeTruthy();
-    expect(within(unlikelyDayHour).getByRole("img", { name: "Clear" }).getAttribute("src")).toBe(
-      CONDITION_ICONS.clear.day,
-    );
-    expect(within(unlikelyDayHour).getByText("2°")).toBeTruthy();
-    expect(within(unlikelyDayHour).queryByText(/millimetres|chance/)).toBeNull();
-    expect(within(unlikelyDayHour).getByRole("img", { name: "from east" })).toBeTruthy();
-    expect(within(unlikelyDayHour).getByText("6 m/s")).toBeTruthy();
+    const readout = panel.querySelector<HTMLElement>(".day-chart-readout")!;
+    expect(within(readout).getByText("6.00")).toBeTruthy();
+    expect(within(readout).getByText("Partly cloudy")).toBeTruthy();
+    expect(within(readout).getByText("-1°")).toBeTruthy();
+    expect(within(readout).getByText(/^0,6 mm · 60\s?%$/)).toBeTruthy();
+    expect(within(readout).getByText("4 m/s")).toBeTruthy();
+    expect(readout.querySelector("img")?.getAttribute("src")).toBe(CONDITION_ICONS["partly-cloudy"].night);
+
+    slider.focus();
+    await app.user.keyboard("{ArrowRight}");
+    expect(slider.getAttribute("aria-valuenow")).toBe("1");
+    expect(within(readout).getByText("7.00")).toBeTruthy();
+    expect(within(readout).getByText(/^0 mm · 25\s?%$/)).toBeTruthy();
+    expect(within(readout).queryByText("Dry")).toBeNull();
+    expect(slider.getAttribute("aria-valuetext")).toMatch(/7\.00.*0 mm.*25\s?%/);
+
+    for (let step = 0; step < 5; step += 1) {
+      await app.user.keyboard("{ArrowRight}");
+    }
+    expect(slider.getAttribute("aria-valuenow")).toBe("6");
+    expect(within(readout).getByText("12.00")).toBeTruthy();
+    expect(within(readout).getByText("Clear")).toBeTruthy();
+    expect(within(readout).getByText("2°")).toBeTruthy();
+    expect(within(readout).getByText("Dry")).toBeTruthy();
+    expect(readout.querySelector("img")?.getAttribute("src")).toBe(CONDITION_ICONS.clear.day);
+    expect(slider.getAttribute("aria-valuetext")).toMatch(/12\.00.*Clear.*2°.*Dry.*6 m\/s/);
+
+    await app.user.keyboard("{End}");
+    expect(slider.getAttribute("aria-valuenow")).toBe("17");
+    expect(within(readout).getByText("23.00")).toBeTruthy();
+    await app.user.keyboard("{Home}");
+    expect(slider.getAttribute("aria-valuenow")).toBe("0");
+
+    app.resizeTo(PHONE_VIEWPORT.width);
+    const phoneDaily = await screen.findByRole("region", { name: /^\d+ days?$/ });
+    await app.user.click(dayButton(phoneDaily, /^Today/));
+    const phonePanel = within(screen.getByRole("dialog")).getByRole("tabpanel");
+    expect(within(phonePanel).getByText("Precip (mm) · Wind (m/s)")).toBeTruthy();
+    expect(phonePanel.querySelector(".day-chart-mm")).toBeNull();
+    const phoneReadout = phonePanel.querySelector<HTMLElement>(".day-chart-readout")!;
+    expect(within(phoneReadout).queryByText("Partly cloudy")).toBeNull();
+    expect(within(phoneReadout).getByText("6.00")).toBeTruthy();
   });
 
-  it("labels each day's real interval lengths across hourly, 3-hour, 6-hour and 12-hour days", async () => {
+  it("renders interactive charts for 1h, mixed and 6h days and falls back to compact rows for 12h-only days", async () => {
     const { app, daily } = await openPlace([STOCKHOLM_SMHI], {
       viewportWidth: LARGER,
       language: "en-GB",
@@ -229,21 +263,28 @@ describe("day sheet", () => {
 
     let panel = within(dialog).getByRole("tabpanel");
     expect(within(panel).getByText("Hourly")).toBeTruthy();
-    expect(within(panel).getAllByRole("listitem")).toHaveLength(24);
+    const wedSlider = within(panel).getByRole("slider");
+    expect(wedSlider.getAttribute("aria-valuemax")).toBe("23");
+    expect(panel.querySelector('[data-hour-tick="24"]')?.textContent).toBe("24");
+    expect(panel.querySelector(".day-chart-curve-tail")).not.toBeNull();
 
     await app.user.click(within(switcher).getByRole("tab", { name: /Thu.*26/ }));
     panel = within(dialog).getByRole("tabpanel");
-    expect(within(panel).getByText("Hourly")).toBeTruthy();
-    expect(within(panel).getByText("Every 3 hours")).toBeTruthy();
-    expect(within(panel).getByText("Every 6 hours")).toBeTruthy();
+    expect(within(panel).getByRole("slider")).toBeTruthy();
 
     await app.user.click(within(switcher).getByRole("tab", { name: /Fri.*27/ }));
     panel = within(dialog).getByRole("tabpanel");
     expect(within(panel).getByText("Every 6 hours")).toBeTruthy();
-    expect(within(panel).getAllByRole("listitem")).toHaveLength(4);
+    const friSlider = within(panel).getByRole("slider");
+    expect(friSlider.getAttribute("aria-valuemax")).toBe("3");
+    expect(panel.querySelector('[data-hour-tick="24"]')?.textContent).toBe("24");
+    expect(panel.querySelector(".day-chart-sel-band")).not.toBeNull();
+    expect(panel.querySelector(".day-chart-readout-time")?.textContent).toMatch(/^\d{2}–\d{2}$/);
+    expect(within(panel).getByText("Wind (mph)")).toBeTruthy();
 
     await app.user.click(within(switcher).getByRole("tab", { name: /Mon.*30/ }));
     panel = within(dialog).getByRole("tabpanel");
+    expect(within(panel).queryByRole("slider")).toBeNull();
     expect(within(panel).getByText("Every 12 hours")).toBeTruthy();
     expect(within(panel).getAllByRole("listitem")).toHaveLength(2);
   });
@@ -270,20 +311,93 @@ describe("day sheet", () => {
     await later.app.user.click(dayButton(later.daily, /^Today/));
     const dialog = screen.getByRole("dialog");
     const todayPanel = within(dialog).getByRole("tabpanel");
-    const todayItems = within(todayPanel).getAllByRole("listitem");
-    expect(todayItems).toHaveLength(12);
-    expect(within(todayItems[0]!).getByText("12")).toBeTruthy();
-    expect(within(todayItems[11]!).getByText("23")).toBeTruthy();
-    expect(within(todayPanel).queryByText("06")).toBeNull();
-    expect(within(todayPanel).queryByText("11")).toBeNull();
+    const todaySlider = within(todayPanel).getByRole("slider");
+    expect(todaySlider.getAttribute("aria-valuemax")).toBe("11");
+    expect(todayPanel.querySelector(".day-chart-readout-time")?.textContent).toBe("12.00");
+    await later.app.user.click(todaySlider);
+    todaySlider.focus();
+    await later.app.user.keyboard("{End}");
+    expect(todayPanel.querySelector(".day-chart-readout-time")?.textContent).toBe("23.00");
 
     const switcher = within(dialog).getByRole("tablist", { name: "Choose day" });
     await later.app.user.click(within(switcher).getByRole("tab", { name: /Wed.*25/ }));
     const tomorrowPanel = within(dialog).getByRole("tabpanel");
-    const tomorrowItems = within(tomorrowPanel).getAllByRole("listitem");
-    expect(tomorrowItems).toHaveLength(24);
-    expect(within(tomorrowItems[0]!).getByText("00")).toBeTruthy();
-    expect(within(tomorrowItems[23]!).getByText("23")).toBeTruthy();
+    const tomorrowSlider = within(tomorrowPanel).getByRole("slider");
+    expect(tomorrowSlider.getAttribute("aria-valuemax")).toBe("23");
+    tomorrowSlider.focus();
+    await later.app.user.keyboard("{Home}");
+    expect(tomorrowPanel.querySelector(".day-chart-readout-time")?.textContent).toBe("0.00");
+    await later.app.user.keyboard("{End}");
+    expect(tomorrowPanel.querySelector(".day-chart-readout-time")?.textContent).toBe("23.00");
+  });
+
+  it("updates selection in place on pointer drag/tap while cancelling touch vertical scroll gestures, omits precip units on dry days and respects imperial units", async () => {
+    const dryOnly = (() => {
+      const startMs = Date.parse("2026-11-23T22:00:00Z");
+      let fixture = FIXTURES.fmi;
+      for (let hour = 0; hour < 48; hour += 1) {
+        const iso = new Date(startMs + hour * 60 * 60 * 1000).toISOString().replace(".000Z", "Z");
+        fixture = withFmiHour(fixture, iso, { Precipitation1h: 0, PoP: 0, Temperature: 5, WindSpeedMS: 5 });
+      }
+      return fixture;
+    })();
+
+    const { app, daily } = await openPlace([HELSINKI], {
+      viewportWidth: PHONE_VIEWPORT.width,
+      now: "2026-11-24T04:30:00Z",
+      language: "en-US",
+      timeZone: "Europe/Helsinki",
+      responses: { fmi: dryOnly },
+      stored: {
+        [PLACES_KEY]: {
+          version: 2,
+          places: [HELSINKI],
+          lastViewedPlaceId: HELSINKI.id,
+          unitSystem: "imperial",
+          windSpeedUnit: "mph",
+        },
+      },
+    });
+
+    await app.user.click(dayButton(daily, /^Today/));
+    const panel = within(screen.getByRole("dialog")).getByRole("tabpanel");
+    expect(within(panel).getByText("Wind (mph)")).toBeTruthy();
+    expect(within(panel).queryByText(/Precip/)).toBeNull();
+    const readout = panel.querySelector<HTMLElement>(".day-chart-readout")!;
+    expect(within(readout).getByText("41°")).toBeTruthy();
+    expect(within(readout).getByText("11 mph")).toBeTruthy();
+    expect(within(readout).getByText("Dry")).toBeTruthy();
+
+    const stage = panel.querySelector<HTMLElement>(".day-chart-stage")!;
+    vi.spyOn(stage, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 334,
+      bottom: 216,
+      width: 334,
+      height: 216,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    const slider = within(panel).getByRole("slider");
+    expect(slider.getAttribute("aria-valuenow")).toBe("0");
+
+    fireEvent.pointerDown(stage, { pointerId: 1, pointerType: "touch", button: 0, clientX: 40, clientY: 100 });
+    fireEvent.pointerMove(window, { pointerId: 1, pointerType: "touch", clientX: 42, clientY: 130 });
+    fireEvent.pointerMove(window, { pointerId: 1, pointerType: "touch", clientX: 280, clientY: 132 });
+    fireEvent.pointerUp(window, { pointerId: 1, pointerType: "touch", clientX: 280, clientY: 132 });
+    expect(slider.getAttribute("aria-valuenow")).toBe("0");
+
+    fireEvent.pointerDown(stage, { pointerId: 2, pointerType: "touch", button: 0, clientX: 40, clientY: 100 });
+    fireEvent.pointerMove(window, { pointerId: 2, pointerType: "touch", clientX: 280, clientY: 102 });
+    fireEvent.pointerUp(window, { pointerId: 2, pointerType: "touch", clientX: 280, clientY: 102 });
+    expect(Number(slider.getAttribute("aria-valuenow"))).toBeGreaterThan(10);
+
+    fireEvent.pointerDown(stage, { pointerId: 3, pointerType: "mouse", button: 0, clientX: 30, clientY: 100 });
+    fireEvent.pointerUp(window, { pointerId: 3, pointerType: "mouse", clientX: 30, clientY: 100 });
+    expect(slider.getAttribute("aria-valuenow")).toBe("0");
   });
 
   it("keeps daily rows plain when a persisted cached forecast has no intervals", async () => {
@@ -326,14 +440,17 @@ describe("day sheet", () => {
     let dialog = screen.getByRole("dialog");
     const activeTab = within(dialog).getByRole("tab", { selected: true });
     const closeBtn = within(dialog).getByRole("button", { name: "Close day forecast" });
+    const chartSlider = within(dialog).getByRole("slider");
     expect(document.activeElement).toBe(activeTab);
 
     await app.user.tab();
     expect(document.activeElement).toBe(closeBtn);
     await app.user.tab();
+    expect(document.activeElement).toBe(chartSlider);
+    await app.user.tab();
     expect(document.activeElement).toBe(activeTab);
     await app.user.tab({ shift: true });
-    expect(document.activeElement).toBe(closeBtn);
+    expect(document.activeElement).toBe(chartSlider);
 
     await app.user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -398,5 +515,6 @@ describe("day sheet", () => {
     expect(within(dialog).getByRole("button", { name: "Sulje päiväennuste" })).toBeTruthy();
     expect(within(dialog).getByRole("heading", { level: 2, name: /^Tänään/ })).toBeTruthy();
     expect(within(dialog).getByText("Tunneittain")).toBeTruthy();
+    expect(within(dialog).getByRole("slider", { name: /^Ennustekaavio: Tänään/ })).toBeTruthy();
   });
 });

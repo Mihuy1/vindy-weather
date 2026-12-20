@@ -79,7 +79,15 @@
   "daySheet": {
     "chooseDay": "Välj dag",
     "close": "Stäng dagsprognos",
-    "todayTitle": "Idag · {{date}}"
+    "todayTitle": "Idag · {{date}}",
+    "chartLabel": "Prognosdiagram för {{day}}",
+    "precipUnitHeader": "Nederbörd ({{unit}})",
+    "windUnitHeader": "Vind ({{unit}})",
+    "unitPerHours": "{{unit}} / {{hours}} h",
+    "dry": "Uppehåll",
+    "readoutPrecip": "Nederbörd {{amount}}",
+    "readoutPrecipWithChance": "Nederbörd {{amount}} ({{chance}})",
+    "readoutWind": "vind {{speed}}"
   },
   "radar": {
     "title": "Nederbördsradar",
