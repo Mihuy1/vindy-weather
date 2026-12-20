@@ -262,6 +262,31 @@ describe("day sheet", () => {
     expect(within(phoneReadout).getByText("6.00")).toBeTruthy();
   });
 
+  it("spaces hours evenly on a phone in the locale's clock and gives a selected in-between hour its own icon and wind", async () => {
+    const { app, daily } = await openPlace([HELSINKI], {
+      viewportWidth: PHONE_VIEWPORT.width,
+      now: "2026-11-24T08:40:00Z",
+      language: "en-US",
+      timeZone: "Europe/Helsinki",
+    });
+    await app.user.click(dayButton(daily, /^Today/));
+    const dialog = screen.getByRole("dialog");
+    const panel = () => within(dialog).getByRole("tabpanel");
+    const hourLabels = () =>
+      [...panel().querySelectorAll("[data-hour-tick]")].map((tick) => tick.textContent?.replace(/\s/g, " "));
+    const columnCounts = () => [".day-chart-ico", ".day-chart-wind"].map((q) => panel().querySelectorAll(q).length);
+
+    expect(hourLabels()).toEqual(["10 AM", "1 PM", "4 PM", "7 PM", "10 PM"]);
+    expect(columnCounts()).toEqual([5, 5]);
+
+    within(panel()).getByRole("slider").focus();
+    await app.user.keyboard("{ArrowRight}");
+    expect(columnCounts()).toEqual([6, 6]);
+
+    await app.user.click(within(dialog).getByRole("tab", { name: /Wed.*25/ }));
+    expect(hourLabels()).toEqual(["12 AM", "4 AM", "8 AM", "12 PM", "4 PM", "8 PM", "12 AM"]);
+  });
+
   it("renders interactive charts for 1h, mixed and 6h days and falls back to compact rows for 12h-only days", async () => {
     const { app, daily } = await openPlace([STOCKHOLM_SMHI], {
       viewportWidth: LARGER,

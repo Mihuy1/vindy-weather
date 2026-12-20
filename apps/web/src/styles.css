@@ -2605,7 +2605,7 @@ h1 {
 }
 
 .day-sheet-intervals {
-  min-height: 294px;
+  min-height: 258px;
 }
 
 .day-sheet[data-layout="modal"] .day-sheet-intervals {

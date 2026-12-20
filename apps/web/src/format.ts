@@ -474,10 +474,13 @@ export function formatTime(isoTime: string, timeZone: string, locale: string): s
   return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone }).format(new Date(isoTime));
 }
 
-export function formatClockHour(isoTime: string, timeZone: string, locale: string): string {
+export function usesTwelveHourClock(locale: string): boolean {
   const { hourCycle } = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions();
-  const twelveHour = hourCycle === "h11" || hourCycle === "h12";
-  return twelveHour ? formatHour(isoTime, timeZone, locale) : formatTime(isoTime, timeZone, locale);
+  return hourCycle === "h11" || hourCycle === "h12";
+}
+
+export function formatClockHour(isoTime: string, timeZone: string, locale: string): string {
+  return usesTwelveHourClock(locale) ? formatHour(isoTime, timeZone, locale) : formatTime(isoTime, timeZone, locale);
 }
 
 export function formatDay(isoDateOrTime: string, timeZone: string, locale: string): string {

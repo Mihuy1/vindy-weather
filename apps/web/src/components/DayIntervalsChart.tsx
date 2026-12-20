@@ -10,24 +10,28 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useFormatter } from "../AppContext.tsx";
-import type { Formatter } from "../format.ts";
+import { usesTwelveHourClock, type Formatter } from "../format.ts";
 import { ConditionIcon } from "./ConditionIcon.tsx";
 import {
   BAR_LABEL_FROM_MM,
   COLD_SCALE_C,
   WARM_SCALE_C,
   computeGuideBounds,
+  estimateHourLabelWidth,
   estimateTempLabelWidth,
   localDayBounds,
   localHourOfDay,
   monotoneCubicPath,
+  pickHourTickStep,
   placeBarLabels,
+  placeHourLabels,
   precipitationBarHeight,
   precipitationBarOpacity,
   resolveSingleTempLabelY,
   resolveTempLabelPositions,
   temperatureDomain,
   type BarLabelCandidate,
+  type HourLabel,
   type Point2D,
 } from "./chartGeometry.ts";
 import { WindArrow } from "./WindArrow.tsx";
@@ -60,7 +64,8 @@ interface ChartMetrics {
   maxBar: number;
   windArrowY: number;
   windTextY: number;
-  tickEvery: number;
+  maxHourColumns: number;
+  minColumnGap: number;
   barInset: number;
 }
 
@@ -106,8 +111,11 @@ const DEFAULT_DESKTOP_WIDTH = 540;
 const DEFAULT_PHONE_WIDTH = 334;
 const MIN_OBSERVED_WIDTH = 240;
 const TOUCH_INTENT_THRESHOLD_PX = 6;
-const TICK_FADE_DISTANCE_PX = 24;
-const TEMP_FADE_DISTANCE_PX = 26;
+const HOUR_LABEL_GAP_PX = 7;
+const PILL_GAP_PX = 4;
+const MIXED_COLUMN_GAP_PX = 26;
+const PILL_PADDING_PX = 12;
+const COLUMN_FADE_DISTANCE_PX = 28;
 
 function chartMetrics(
   width: number,
@@ -129,30 +137,33 @@ function chartMetrics(
       maxBar: 38,
       windArrowY: 176,
       windTextY: 208,
-      tickEvery: 3,
+      maxHourColumns: 8,
+      minColumnGap: 44,
       barInset: 2.5,
     };
   }
   const isPhone3h = primaryDurationHours === 3;
   return {
     w: width,
-    h: 216,
-    padX: 30,
+    h: 180,
+    padX: 22,
     hourY: 13,
     iconTop: isPhone3h ? 21 : 20,
     iconSize: isPhone3h ? 18 : 20,
-    tempTop: 68,
-    tempBot: hasPrecip ? 118 : 132,
-    baseline: 166,
-    maxBar: 30,
-    windArrowY: 174,
-    windTextY: 204,
-    tickEvery: 6,
+    tempTop: 62,
+    tempBot: hasPrecip ? 98 : 112,
+    baseline: 138,
+    maxBar: 28,
+    windArrowY: 145,
+    windTextY: 172,
+    maxHourColumns: 6,
+    minColumnGap: 36,
     barInset: 2,
   };
 }
 
 function axisBoundsMs(
+  intervals: readonly ForecastInterval[],
   intervalStartsMs: readonly number[],
   date: string,
   timeZone: string,
@@ -161,7 +172,8 @@ function axisBoundsMs(
   const dayBounds = localDayBounds(date, timeZone);
   if (isToday && intervalStartsMs.length > 0) {
     const startMs = intervalStartsMs[0]!;
-    return { startMs, endMs: Math.max(startMs + HOUR_MS, dayBounds.endMs) };
+    const endMs = intervals.at(-1)!.durationHours === 1 ? intervalStartsMs.at(-1)! : dayBounds.endMs;
+    return { startMs, endMs: Math.max(startMs + HOUR_MS, endMs) };
   }
   return { startMs: dayBounds.startMs, endMs: Math.max(dayBounds.startMs + HOUR_MS, dayBounds.endMs) };
 }
@@ -184,8 +196,19 @@ function defaultSelectedIndex(
   return bestIndex;
 }
 
-function formatHourNumber(hour: number): string {
-  return String(Math.round(hour)).padStart(2, "0");
+function formatDayEnd(endMs: number, timeZone: string, format: Formatter): string {
+  const text = format.hour(new Date(endMs).toISOString(), timeZone);
+  return usesTwelveHourClock(format.locale) ? text : text.replace(/(?<!\d)0{1,2}(?!\d)/, "24");
+}
+
+function intervalColumn(
+  idx: number,
+  interval: ForecastInterval,
+  startX: number,
+  endX: number,
+): IntervalColumn {
+  const isMulti = interval.durationHours > 1;
+  return { idx, interval, cx: isMulti ? (startX + endX) / 2 : startX, isMulti };
 }
 
 function barMillimetres(interval: ForecastInterval): number | undefined {
@@ -331,7 +354,6 @@ export function DayIntervalsChart({
         uniqueDurations.push(interval.durationHours);
       }
     }
-    const isPureHourly = uniqueDurations.length === 1 && uniqueDurations[0] === 1;
     const isUniformMulti = uniqueDurations.length === 1 && uniqueDurations[0]! > 1;
     const primaryDurationHours = uniqueDurations[0] ?? 1;
 
@@ -354,7 +376,7 @@ export function DayIntervalsChart({
     );
 
     const g = chartMetrics(chartWidth, largerScreen, hasPrecip, primaryDurationHours);
-    const bounds = axisBoundsMs(intervalStartsMs, date, timeZone, isToday);
+    const bounds = axisBoundsMs(intervals, intervalStartsMs, date, timeZone, isToday);
     const innerW = g.w - g.padX * 2;
     const spanMs = Math.max(HOUR_MS, bounds.endMs - bounds.startMs);
     const xForMs = (ms: number) => g.padX + ((ms - bounds.startMs) / spanMs) * innerW;
@@ -395,33 +417,61 @@ export function DayIntervalsChart({
     const tempY = (celsius: number) =>
       g.tempTop + ((domain.max - celsius) / tempSpan) * (g.tempBot - g.tempTop);
 
+    const columns = intervals.map((interval, i) =>
+      intervalColumn(i, interval, Math.max(xLeft, intervalXs[i]!), intervalEndXs[i]!),
+    );
+    const hourTexts = intervals.map((interval) => format.hour(interval.time, timeZone));
+    const widestHourText = Math.max(0, ...hourTexts.map(estimateHourLabelWidth));
+    const pxPerHour = (innerW * HOUR_MS) / spanMs;
+    const tickStep = pickHourTickStep({
+      hours: isToday ? Math.min(24, Math.floor((bounds.endMs - bounds.startMs) / HOUR_MS) + 1) : 24,
+      pxPerHour,
+      maxColumns: g.maxHourColumns,
+      minGap: Math.max(g.minColumnGap, widestHourText + HOUR_LABEL_GAP_PX),
+    });
+    const isHourTick = (i: number) =>
+      (isToday ? Math.round((intervalStartsMs[i]! - bounds.startMs) / HOUR_MS) : Math.round(hours[i]!)) %
+        tickStep ===
+      0;
+
     const shownIndices: number[] = [];
-    if (isUniformMulti) {
-      for (let i = 0; i < intervals.length; i += 1) shownIndices.push(i);
-    } else if (isPureHourly) {
-      const showAllToday = isToday && intervals.length <= (largerScreen ? 8 : 6);
-      for (let i = 0; i < intervals.length; i += 1) {
-        if (showAllToday || Math.round(hours[i]!) % g.tickEvery === 0) {
-          shownIndices.push(i);
-        }
+    for (let i = 0; i < intervals.length; i += 1) {
+      const isMulti = intervals[i]!.durationHours > 1;
+      if (!isMulti && !isHourTick(i)) continue;
+      const previous = shownIndices.at(-1);
+      if (!isUniformMulti && previous !== undefined && intervalXs[i]! - intervalXs[previous]! < MIXED_COLUMN_GAP_PX) {
+        if (!isMulti || intervals[previous]!.durationHours > 1) continue;
+        shownIndices.pop();
       }
-      if (shownIndices.length === 0 && intervals.length > 0) {
-        shownIndices.push(0);
-        if (intervals.length > 1) shownIndices.push(intervals.length - 1);
-      }
-    } else {
-      let lastShownX = Number.NEGATIVE_INFINITY;
-      for (let i = 0; i < intervals.length; i += 1) {
-        const interval = intervals[i]!;
-        const isCandidate = interval.durationHours > 1 || Math.round(hours[i]!) % g.tickEvery === 0;
-        if (!isCandidate) continue;
-        const cx = intervalXs[i]!;
-        if (cx - lastShownX >= 26) {
-          shownIndices.push(i);
-          lastShownX = cx;
-        }
-      }
+      shownIndices.push(i);
     }
+    if (shownIndices.length === 0 && intervals.length > 0) {
+      shownIndices.push(0);
+      if (intervals.length > 1) shownIndices.push(intervals.length - 1);
+    }
+
+    const labelStride = isUniformMulti
+      ? Math.ceil((widestHourText + HOUR_LABEL_GAP_PX) / (primaryDurationHours * pxPerHour))
+      : 1;
+    const hourCandidates: HourLabel[] = shownIndices
+      .filter((_, position) => position % labelStride === 0)
+      .map((i) => ({
+        key: intervals[i]!.time,
+        ms: intervalStartsMs[i]!,
+        hour: Math.round(hours[i]!),
+        x: intervalXs[i]!,
+        text: hourTexts[i]!,
+      }));
+    if (!isToday || (intervals.at(-1)?.durationHours ?? 1) > 1) {
+      hourCandidates.push({
+        key: "day-end",
+        ms: bounds.endMs,
+        hour: 24,
+        x: xRight,
+        text: formatDayEnd(bounds.endMs, timeZone, format),
+      });
+    }
+    const hourLabels = placeHourLabels(hourCandidates, HOUR_LABEL_GAP_PX);
 
     const rawSegments: { startIdx: number; endIdx: number; pts: Point2D[] }[] = [];
     let currentPts: Point2D[] = [];
@@ -538,22 +588,6 @@ export function DayIntervalsChart({
       text: format.degrees(input.tempCelsius),
     }));
 
-    const intervalColumns: IntervalColumn[] = (isUniformMulti ? intervals.map((_, idx) => idx) : shownIndices).map(
-      (idx) => {
-        const interval = intervals[idx]!;
-        const isMulti = interval.durationHours > 1;
-        const cx = isMulti
-          ? (Math.max(xLeft, intervalXs[idx]!) + intervalEndXs[idx]!) / 2
-          : intervalXs[idx]!;
-        return {
-          idx,
-          interval,
-          cx,
-          isMulti,
-        };
-      },
-    );
-
     const boundaryMs = new Set<number>();
     for (let i = 0; i < intervals.length; i += 1) {
       const interval = intervals[i]!;
@@ -566,7 +600,9 @@ export function DayIntervalsChart({
 
     return {
       intervalStartsMs,
-      hours,
+      hourTexts,
+      hourLabels,
+      columns,
       uniqueDurations,
       isUniformMulti,
       precipitations,
@@ -589,7 +625,6 @@ export function DayIntervalsChart({
       zeroY,
       tempLayoutOptions,
       tickTemps,
-      intervalColumns,
       boundaryXs,
     };
   }, [intervals, nextDayFirst, date, isToday, timeZone, largerScreen, chartWidth, format]);
@@ -664,8 +699,10 @@ export function DayIntervalsChart({
   const rangeTag = selIsMulti
     ? `${format.hour(selInterval.time, timeZone)}\u2013${format.hour(selEndIso, timeZone)}`
     : format.time(selInterval.time, timeZone);
-  const selPillText = format.hour(selInterval.time, timeZone);
-  const selPillWidth = Math.max(26, Math.ceil(selPillText.length * 7.2 + 10));
+  const selPillText = geometry.hourTexts[sel]!;
+  const selPillWidth = Math.max(26, estimateHourLabelWidth(selPillText) + PILL_PADDING_PX);
+  const shownColumns = geometry.shownIndices.map((idx) => geometry.columns[idx]!);
+  if (!selIsMulti && !geometry.shownIndices.includes(sel)) shownColumns.push(geometry.columns[sel]!);
   const condLabel = t(`conditions.${selInterval.condition}`);
   const ariaValueText = [
     rangeTag,
@@ -868,7 +905,7 @@ export function DayIntervalsChart({
                 <rect x={0} y={0} width={g.w} height={g.h} fill="#fff" />
                 {geometry.tickTemps.map((tp) => {
                   const mw = estimateTempLabelWidth(tp.text) + 14;
-                  const isFaded = Math.abs(tp.cx - selX) < TEMP_FADE_DISTANCE_PX;
+                  const isFaded = Math.abs(tp.cx - selX) < COLUMN_FADE_DISTANCE_PX;
                   return (
                     <rect
                       key={`zmask-${tp.idx}`}
@@ -936,16 +973,16 @@ export function DayIntervalsChart({
             <>
               <line
                 className="day-chart-zero-line"
-                x1={xLeft - 10}
+                x1={xLeft - 6}
                 y1={geometry.zeroY}
                 x2={xRight + 2}
                 y2={geometry.zeroY}
                 mask={`url(#${zeroMaskId})`}
               />
               <text
-                x={1}
+                x={xLeft - 9}
                 y={geometry.zeroY + 3.5}
-                textAnchor="start"
+                textAnchor="end"
                 className="day-chart-zero-label day-chart-halo"
               >
                 {format.degrees(0)}
@@ -1020,7 +1057,7 @@ export function DayIntervalsChart({
           )}
 
           {geometry.tickTemps.map((tp) => {
-            const faded = !selIsMulti && tp.idx !== sel && Math.abs(tp.cx - selX) < TICK_FADE_DISTANCE_PX;
+            const faded = !selIsMulti && tp.idx !== sel && Math.abs(tp.cx - selX) < COLUMN_FADE_DISTANCE_PX;
             return (
               <circle
                 key={`dot-${tp.idx}`}
@@ -1055,7 +1092,7 @@ export function DayIntervalsChart({
           ))}
 
           {geometry.tickTemps.map((tp) => {
-            const isFaded = Math.abs(tp.cx - selX) < TEMP_FADE_DISTANCE_PX;
+            const isFaded = Math.abs(tp.cx - selX) < COLUMN_FADE_DISTANCE_PX;
             return (
               <text
                 key={`temp-${tp.idx}`}
@@ -1084,12 +1121,12 @@ export function DayIntervalsChart({
             </g>
           )}
 
-          {geometry.shownIndices.map((idx) => {
-            const h = geometry.hours[idx]!;
-            const tickMs = geometry.intervalStartsMs[idx]!;
-            const cx = geometry.intervalXs[idx]!;
-            const faded = !selIsMulti && Math.abs(cx - selX) < TICK_FADE_DISTANCE_PX;
-            const isEdge = selIsMulti && (tickMs === selStartMs || tickMs === selEndMs);
+          {geometry.hourLabels.map((label) => {
+            const faded =
+              !selIsMulti &&
+              Math.abs(label.x - selX) <
+                (selPillWidth + estimateHourLabelWidth(label.text)) / 2 + PILL_GAP_PX;
+            const isEdge = selIsMulti && (label.ms === selStartMs || label.ms === selEndMs);
             const cls = faded
               ? "day-chart-hour is-faded"
               : isEdge
@@ -1097,35 +1134,17 @@ export function DayIntervalsChart({
                 : "day-chart-hour";
             return (
               <text
-                key={`hour-${intervals[idx]!.time}`}
-                data-hour-tick={Math.round(h)}
-                x={cx}
+                key={`hour-${label.key}`}
+                data-hour-tick={label.hour}
+                x={label.x}
                 y={g.hourY}
                 textAnchor="middle"
                 className={cls}
               >
-                {formatHourNumber(h)}
+                {label.text}
               </text>
             );
           })}
-
-          {!isToday && (
-            <text
-              data-hour-tick="24"
-              x={xRight}
-              y={g.hourY}
-              textAnchor="middle"
-              className={
-                !selIsMulti && Math.abs(xRight - selX) < TICK_FADE_DISTANCE_PX
-                  ? "day-chart-hour is-faded"
-                  : selIsMulti && selEndMs >= geometry.bounds.endMs
-                    ? "day-chart-hour selected"
-                    : "day-chart-hour"
-              }
-            >
-              24
-            </text>
-          )}
 
           {!selIsMulti && (
             <g
@@ -1146,11 +1165,11 @@ export function DayIntervalsChart({
             </g>
           )}
 
-          {geometry.intervalColumns.map((item) => {
+          {shownColumns.map((item) => {
             const isSel = item.idx === sel;
             const active = item.isMulti && isSel;
             const faded =
-              !selIsMulti && !isSel && Math.abs(item.cx - selX) < TICK_FADE_DISTANCE_PX;
+              !selIsMulti && !isSel && Math.abs(item.cx - selX) < COLUMN_FADE_DISTANCE_PX;
             const cls = `${active ? " selected" : ""}${faded ? " is-faded" : ""}`;
             return (
               <g key={`wind-${item.interval.time}`}>
@@ -1178,10 +1197,10 @@ export function DayIntervalsChart({
         </svg>
 
         <div className="day-chart-icons-layer" aria-hidden="true">
-          {geometry.intervalColumns.map((item) => {
+          {shownColumns.map((item) => {
             const isSel = item.idx === sel;
             const faded =
-              !selIsMulti && !isSel && Math.abs(item.cx - selX) < TICK_FADE_DISTANCE_PX;
+              !selIsMulti && !isSel && Math.abs(item.cx - selX) < COLUMN_FADE_DISTANCE_PX;
             return (
               <div
                 key={`ico-${item.interval.time}`}

@@ -34,6 +34,21 @@ export interface TempLabelLayoutOptions {
   placedBarLabels: readonly BarLabelCandidate[];
 }
 
+export interface HourLabel {
+  key: string;
+  ms: number;
+  hour: number;
+  x: number;
+  text: string;
+}
+
+export interface HourTickOptions {
+  hours: number;
+  pxPerHour: number;
+  maxColumns: number;
+  minGap: number;
+}
+
 export interface GuideBounds {
   guideTop: number;
   guideBot: number;
@@ -43,6 +58,8 @@ export interface GuideBounds {
 export const COLD_SCALE_C = 0;
 export const WARM_SCALE_C = 20;
 export const BAR_LABEL_FROM_MM = 0.5;
+
+const HOUR_TICK_STEPS = [1, 2, 3, 4, 6, 12] as const;
 
 const localHourFormatters = new Map<string, Intl.DateTimeFormat>();
 
@@ -247,6 +264,35 @@ export function estimateTempLabelWidth(text: string): number {
     else width += 7.6;
   }
   return Math.ceil(width);
+}
+
+export function estimateHourLabelWidth(text: string): number {
+  let width = 0;
+  for (const ch of text) {
+    if (ch >= "0" && ch <= "9") width += 7.2;
+    else if (/[\s.:]/.test(ch)) width += 3.6;
+    else width += 9;
+  }
+  return Math.ceil(width);
+}
+
+export function pickHourTickStep({ hours, pxPerHour, maxColumns, minGap }: HourTickOptions): number {
+  const step = HOUR_TICK_STEPS.find(
+    (candidate) => Math.ceil(hours / candidate) <= maxColumns && candidate * pxPerHour >= minGap,
+  );
+  return step ?? HOUR_TICK_STEPS.at(-1)!;
+}
+
+export function placeHourLabels(candidates: readonly HourLabel[], minGap: number): HourLabel[] {
+  const placed: HourLabel[] = [];
+  for (const candidate of candidates) {
+    const previous = placed.at(-1);
+    const needed = previous
+      ? (estimateHourLabelWidth(previous.text) + estimateHourLabelWidth(candidate.text)) / 2 + minGap
+      : 0;
+    if (!previous || candidate.x - previous.x >= needed) placed.push(candidate);
+  }
+  return placed;
 }
 
 export function placeBarLabels(
