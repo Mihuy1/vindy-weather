@@ -215,7 +215,27 @@ Revert the pin change, then build and deploy as usual. The earlier archive comes
 - `pnpm build && pnpm --filter @vindy/api boundaries:check` packages a small archive of four Donegal islands with the Worker's real configuration, then sends the same warning requests to Node and to a local Worker. It does this for version 2 and again after rolling back to version 1.
 - The `Boundary packaging` workflow runs that check, packages the pinned releases, and builds the Docker image with the representative Irish archive beside the other pinned releases, then queries it with no network. It runs only when packaging, boundary or dependency files change.
 
-The `boundaries:check` and packaging checks run in Cloudflare's local runtime, not on Cloudflare. CPU time, memory and reads of deployed assets are still to be measured on a preview Worker ([#152](https://github.com/Mihuy1/vindy-weather/issues/152)).
+The `boundaries:check` and packaging checks run in Cloudflare's local runtime, not on Cloudflare. The next section covers a real deployment.
+
+### Measured on Cloudflare
+
+Measured on 2026-12-20 on a temporary Worker with both datasets at version 1, then deleted. CPU times come from `wrangler tail`, in whole milliseconds, one request at a time.
+
+| Request | Logged | Median | 95th percentile | Highest |
+| --- | --- | --- | --- | --- |
+| Lookup in the largest tiles, index read again | 30 | 5 ms | 15 ms | 17 ms |
+| Lookup in the largest tiles, index in memory | 25 | 3 ms | 9 ms | 14 ms |
+| Warnings route, feed not cached | 29 | 3 ms | 12 ms | 30 ms (Finland) |
+| Warnings route, feed cached | 56 | 1 ms | 8 ms | 14 ms (Finland) |
+
+- The free plan allows 10 ms of CPU per request. Most requests stay below it, but some go over. None was stopped, in these runs or with 24 requests at once. That doesn't guarantee Cloudflare will always allow it.
+- The slowest requests read Finland's 700 KB feed, not boundary files. An earlier, partly logged run reached 74 ms for it.
+- Warnings in 31 countries matched Node. So did 23 direct lookups, including tile seams, shared borders, a vertex, an overlap and a small state.
+- `/boundaries/*` returned 404, and the Cache API worked on `workers.dev`.
+- Memory wasn't measured. No request was stopped for using too much. A lookup reads the index (37 KB at most) and one tile (825 KB at most).
+- The log missed 16 of 194 requests. Few countries had active warnings, so the direct lookups cover the largest tiles.
+
+Repeat this before deploying a larger dataset or a change to the lookup. Deploy under a different Worker name with `CONTACT` set to a placeholder URL and `NOMINATIM_URL` empty, follow it with `wrangler tail --format json`, and delete it afterwards. Send requests one at a time, because the log drops events under load.
 
 ## Reuse for Spain's municipality forecasts
 
