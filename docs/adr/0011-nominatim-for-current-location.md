@@ -1,5 +1,7 @@
 # Nominatim names the current location
 
+> The planned [reverse lookup change](../architecture.md#reverse-route) in #149 revises rounding and name selection.
+
 The current location needs a name and a country (the country picks its default source), but the device gives only coordinates, and Open-Meteo's geocoding can't look up a place from coordinates. The backend's `/api/reverse` route asks OpenStreetMap's Nominatim, with coordinates rounded to about 1 km and cached for 30 days. The time zone comes from the device. Nominatim is a second geocoding service next to Open-Meteo, chosen because it's free and its policy allows user-triggered lookups through a caching proxy.
 
 ## Considered Options
