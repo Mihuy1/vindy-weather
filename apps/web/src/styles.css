@@ -2017,9 +2017,10 @@ h1 {
   }
 }
 
-/* 48-hour chart (larger screens) */
+/* Hourly chart (larger screens). The plot shares the .day-chart-* styles with the day sheet. */
 
 .hourly-chart {
+  --chart-surface: var(--card);
   padding: 10px 0 12px;
 }
 
@@ -2028,33 +2029,16 @@ h1 {
   margin: 4px 20px 0;
 }
 
-.chart-plot {
-  position: relative;
+.hourly-chart .day-chart-stage {
+  width: auto;
   margin: 0 6px;
 }
 
-.chart-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-  font-family: inherit;
+.hourly-chart .day-chart-svg {
   touch-action: pan-y;
-  -webkit-tap-highlight-color: transparent;
 }
 
-.chart-svg:focus {
-  outline: none;
-}
-
-.chart-svg:focus-visible {
-  outline: 2px solid var(--acc);
-  outline-offset: 4px;
-  border-radius: 6px;
-}
-
-.chart-day-line,
-.chart-baseline {
+.chart-day-line {
   stroke: var(--line);
   stroke-width: 1;
 }
@@ -2065,74 +2049,9 @@ h1 {
   font-weight: 600;
 }
 
-.chart-cold {
-  stop-color: var(--cold);
-}
-
-.chart-warm {
-  stop-color: var(--warm);
-}
-
-.chart-temp-line {
-  fill: none;
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-.chart-temp-dot {
-  fill: var(--fg);
-}
-
-.chart-temp-label {
-  fill: var(--fg);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.chart-temp-selected {
-  fill: var(--acc);
-  stroke: var(--card);
-  stroke-width: 2;
-}
-
-.chart-highlight-line {
-  stroke: var(--acc);
-  stroke-width: 1.5;
-  opacity: 0.55;
-}
-
-.chart-bar {
-  fill: var(--acc);
-}
-
-.chart-bar-label {
-  fill: var(--acc);
-  font-size: 10.5px;
-}
-
-.chart-hour {
-  fill: var(--fg);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.chart-wind-arrow path {
-  fill: none;
-  stroke: var(--mut);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.chart-wind {
-  fill: var(--fg);
-  font-size: 11.5px;
-}
-
 .chart-gust {
-  fill: var(--mut);
-  font-size: 10.5px;
+  font-size: 11px;
+  font-weight: 400;
 }
 
 .chart-hit {
@@ -2150,6 +2069,7 @@ h1 {
   box-shadow: 0 6px 20px #0003;
   padding: 10px 12px;
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
   pointer-events: none;
   z-index: 2;
 }
@@ -2897,7 +2817,7 @@ h1 {
 
 .day-chart-halo {
   paint-order: stroke fill;
-  stroke: var(--bg);
+  stroke: var(--chart-surface, var(--bg));
   stroke-width: 4px;
   stroke-linejoin: round;
   stroke-linecap: round;

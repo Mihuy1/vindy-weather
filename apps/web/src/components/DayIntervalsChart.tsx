@@ -11,14 +11,30 @@ import {
 import { useTranslation } from "react-i18next";
 import { useFormatter } from "../AppContext.tsx";
 import { usesTwelveHourClock, type Formatter } from "../format.ts";
+import {
+  ChartGradients,
+  ChartIcons,
+  ChartWind,
+  FreezingLine,
+  FreezingLineMask,
+  SelectedDot,
+  SelectedGuide,
+  SelectedHourPill,
+  SelectedTemperatureLabel,
+  TickDots,
+  TickTemperatureLabels,
+  collidesWithHourPill,
+  type SelectedTemperature,
+} from "./ChartParts.tsx";
 import { ConditionIcon } from "./ConditionIcon.tsx";
 import {
-  BAR_LABEL_FROM_MM,
-  COLD_SCALE_C,
-  WARM_SCALE_C,
+  HOURLY_BAR_SCALE,
+  areaPath,
+  barMillimetres,
   computeGuideBounds,
+  curveSegments,
   estimateHourLabelWidth,
-  estimateTempLabelWidth,
+  hasBarLabel,
   localDayBounds,
   localHourOfDay,
   monotoneCubicPath,
@@ -32,9 +48,9 @@ import {
   temperatureDomain,
   type BarLabelCandidate,
   type HourLabel,
-  type Point2D,
 } from "./chartGeometry.ts";
 import { intervalLengthsTitle, intervalPrecipReadout, intervalTimeLabel } from "./intervalReadout.ts";
+import { useChartScrub } from "./useChartScrub.ts";
 import { WindArrow } from "./WindArrow.tsx";
 
 export interface NextDayFirstPoint {
@@ -103,12 +119,8 @@ const HOUR_MS = 3_600_000;
 const DEFAULT_DESKTOP_WIDTH = 540;
 const DEFAULT_PHONE_WIDTH = 334;
 const MIN_OBSERVED_WIDTH = 240;
-const TOUCH_INTENT_THRESHOLD_PX = 6;
 const HOUR_LABEL_GAP_PX = 7;
-const PILL_GAP_PX = 4;
 const MIXED_COLUMN_GAP_PX = 26;
-const PILL_PADDING_PX = 12;
-const TEMP_LABEL_GAP_PX = 4;
 
 function chartMetrics(
   width: number,
@@ -202,13 +214,6 @@ function intervalColumn(
   return { interval, cx: interval.durationHours > 1 ? (startX + endX) / 2 : startX };
 }
 
-function barMillimetres(interval: ForecastInterval): number | undefined {
-  if (Number.isFinite(interval.precipitation) && interval.precipitation! > 0) return interval.precipitation;
-  if (Number.isFinite(interval.precipitationMax) && interval.precipitationMax! > 0) return interval.precipitationMax;
-  if (Number.isFinite(interval.precipitation)) return interval.precipitation;
-  return undefined;
-}
-
 export function DayIntervalsChart({
   intervals,
   nextDayFirst,
@@ -228,13 +233,13 @@ export function DayIntervalsChart({
   });
   const [observedWidth, setObservedWidth] = useState<number | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const dragCleanupRef = useRef<(() => void) | null>(null);
+  const scrub = useChartScrub((clientX) => selectIndex(pickNearestIndex(clientX)));
+  const stopScrub = scrub.stop;
 
   const stageCallbackRef = useCallback((node: HTMLDivElement | null) => {
     stageRef.current = node;
     if (!node) {
-      dragCleanupRef.current?.();
-      dragCleanupRef.current = null;
+      stopScrub();
       return;
     }
     if (typeof ResizeObserver !== "function") return;
@@ -248,10 +253,9 @@ export function DayIntervalsChart({
     observer.observe(node);
     return () => {
       observer.disconnect();
-      dragCleanupRef.current?.();
-      dragCleanupRef.current = null;
+      stopScrub();
     };
-  }, []);
+  }, [stopScrub]);
 
   const fallbackWidth = largerScreen ? DEFAULT_DESKTOP_WIDTH : DEFAULT_PHONE_WIDTH;
   const chartWidth = observedWidth ?? fallbackWidth;
@@ -385,41 +389,24 @@ export function DayIntervalsChart({
     }
     const hourLabels = placeHourLabels(hourCandidates, HOUR_LABEL_GAP_PX);
 
-    const rawSegments: { startIdx: number; endIdx: number; pts: Point2D[] }[] = [];
-    let currentPts: Point2D[] = [];
-    let currentStart = -1;
-    for (let i = 0; i < intervals.length; i += 1) {
-      const temp = intervals[i]!.temperature;
-      if (temp !== undefined && Number.isFinite(temp)) {
-        if (currentPts.length === 0) currentStart = i;
-        currentPts.push({ x: intervalXs[i]!, y: tempY(temp) });
-      } else if (currentPts.length > 0) {
-        rawSegments.push({ startIdx: currentStart, endIdx: i - 1, pts: currentPts });
-        currentPts = [];
-      }
-    }
-    if (currentPts.length > 0) {
-      rawSegments.push({ startIdx: currentStart, endIdx: intervals.length - 1, pts: currentPts });
-    }
-
-    const curveSegments: CurveSegmentSpec[] = rawSegments.map((seg) => {
-      const attachesTail = hasTailExtension && seg.endIdx === intervals.length - 1 && nextDayFirst !== undefined;
+    const segments: CurveSegmentSpec[] = curveSegments(
+      intervals.map((interval, i) =>
+        interval.temperature !== undefined && Number.isFinite(interval.temperature)
+          ? { x: intervalXs[i]!, y: tempY(interval.temperature) }
+          : undefined,
+      ),
+    ).map((seg) => {
+      const attachesTail = hasTailExtension && seg.endIndex === intervals.length - 1 && nextDayFirst !== undefined;
       const pts = attachesTail
-        ? [...seg.pts, { x: xForMs(nextMs), y: tempY(nextDayFirst.temperature) }]
-        : seg.pts;
+        ? [...seg.points, { x: xForMs(nextMs), y: tempY(nextDayFirst.temperature) }]
+        : seg.points;
       const d = monotoneCubicPath(pts);
-      const firstPt = pts[0];
-      const lastPt = pts.at(-1);
-      const areaD =
-        firstPt && lastPt && pts.length > 1
-          ? `${d} L${lastPt.x.toFixed(1)},${g.baseline} L${firstPt.x.toFixed(1)},${g.baseline} Z`
-          : "";
       return {
-        key: `${seg.startIdx}-${seg.endIdx}`,
+        key: `${seg.startIndex}-${seg.endIndex}`,
         d,
-        areaD,
+        areaD: areaPath(d, pts, g.baseline),
         hasTail: attachesTail,
-        ...(attachesTail && { tailStartX: seg.pts.at(-1)!.x }),
+        ...(attachesTail && { tailStartX: seg.points.at(-1)!.x }),
       };
     });
 
@@ -446,7 +433,7 @@ export function DayIntervalsChart({
         barX = Math.max(xLeft - barW / 2, Math.min(xRight - barW / 2, intervalXs[i]! - barW / 2));
       }
 
-      const barScale = interval.durationHours === 6 ? 2.5 : 1.6;
+      const barScale = interval.durationHours === 6 ? 2.5 : HOURLY_BAR_SCALE;
       const bh = precipitationBarHeight(mm, g.maxBar, 4, barScale);
       const baseOpacity = precipitationBarOpacity(interval.precipitationChance);
       const barTop = g.baseline - bh;
@@ -463,7 +450,7 @@ export function DayIntervalsChart({
         isMulti,
       });
 
-      if (largerScreen && Math.round(mm * 10) / 10 >= BAR_LABEL_FROM_MM) {
+      if (largerScreen && hasBarLabel(mm)) {
         barLabelCandidates.push({
           index: i,
           x: barX + barW / 2,
@@ -529,7 +516,7 @@ export function DayIntervalsChart({
       hasTemperatures,
       tempY,
       shownIndices,
-      curveSegments,
+      segments,
       barTopByIndex,
       barGeometries,
       placedBarLabels,
@@ -565,12 +552,23 @@ export function DayIntervalsChart({
         )
       : undefined;
 
+  const selTemperature: SelectedTemperature | undefined =
+    selTempText !== undefined && selDotY !== undefined && selTempLabelY !== undefined
+      ? { x: selX, dotY: selDotY, labelY: selTempLabelY, text: selTempText }
+      : undefined;
   const selIsMulti = selInterval.durationHours > 1;
   const selBandStart = Math.max(xLeft, selX);
   const selBandW = selIsMulti ? Math.max(4, geometry.intervalEndXs[sel]! - selBandStart) : 0;
   const guideBounds =
     !selIsMulti && selDotY !== undefined
-      ? computeGuideBounds(selX, selDotY, g.baseline, geometry.placedBarLabels, geometry.barTopByIndex.get(sel))
+      ? computeGuideBounds(
+          selX,
+          selDotY,
+          g.baseline,
+          geometry.placedBarLabels,
+          geometry.barTopByIndex.get(sel),
+          selTempLabelY,
+        )
       : undefined;
 
   const isMixedLengths = geometry.uniqueDurations.length > 1;
@@ -594,12 +592,7 @@ export function DayIntervalsChart({
   const selPrecipReadout = intervalPrecipReadout(selInterval, isMixedLengths, format, t);
   const rangeTag = intervalTimeLabel(selInterval, timeZone, format);
   const selPillText = geometry.hourTexts[sel]!;
-  const selPillWidth = Math.max(26, estimateHourLabelWidth(selPillText) + PILL_PADDING_PX);
   const shownColumns = geometry.shownIndices.map((idx) => geometry.columns[idx]!);
-  const selTempWidth = selTempText ? estimateTempLabelWidth(selTempText) : 0;
-  const collidesWithSelTemp = (label: { cx: number; text: string }) =>
-    selTempText !== undefined &&
-    Math.abs(label.cx - selX) < (selTempWidth + estimateTempLabelWidth(label.text)) / 2 + TEMP_LABEL_GAP_PX;
   const condLabel = t(`conditions.${selInterval.condition}`);
   const ariaValueText = [
     rangeTag,
@@ -646,61 +639,13 @@ export function DayIntervalsChart({
   }
 
   function onStagePointerMove(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== "mouse" || dragCleanupRef.current !== null) return;
+    if (event.pointerType !== "mouse" || scrub.isActive()) return;
     selectIndex(pickNearestIndex(event.clientX));
   }
 
   function onStagePointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    dragCleanupRef.current?.();
-
-    const pointerId = event.pointerId;
-    const isMouse = event.pointerType === "mouse";
-    const startX = event.clientX;
-    const startY = event.clientY;
-    let engaged = isMouse;
-    let cancelled = false;
-
-    if (isMouse) {
-      event.preventDefault();
-      selectIndex(pickNearestIndex(event.clientX));
-    }
-
-    const onWindowMove = (moveEvent: globalThis.PointerEvent) => {
-      if (moveEvent.pointerId !== pointerId || cancelled) return;
-      if (!engaged) {
-        const dx = Math.abs(moveEvent.clientX - startX);
-        const dy = Math.abs(moveEvent.clientY - startY);
-        if (Math.max(dx, dy) < TOUCH_INTENT_THRESHOLD_PX) return;
-        if (dy > dx) {
-          cancelled = true;
-          return;
-        }
-        engaged = true;
-      }
-      moveEvent.preventDefault();
-      selectIndex(pickNearestIndex(moveEvent.clientX));
-    };
-
-    const cleanup = () => {
-      window.removeEventListener("pointermove", onWindowMove);
-      window.removeEventListener("pointerup", onWindowEnd);
-      window.removeEventListener("pointercancel", onWindowEnd);
-      dragCleanupRef.current = null;
-    };
-
-    const onWindowEnd = (endEvent: globalThis.PointerEvent) => {
-      if (endEvent.pointerId !== pointerId) return;
-      cleanup();
-      if (!isMouse && !engaged && !cancelled && endEvent.type === "pointerup") {
-        selectIndex(pickNearestIndex(endEvent.clientX));
-      }
-    };
-
-    dragCleanupRef.current = cleanup;
-    window.addEventListener("pointermove", onWindowMove, { passive: false });
-    window.addEventListener("pointerup", onWindowEnd);
-    window.addEventListener("pointercancel", onWindowEnd);
+    if (event.pointerType === "mouse" && event.button === 0) event.preventDefault();
+    scrub.start(event);
   }
 
   function onSliderKeyDown(event: KeyboardEvent<SVGSVGElement>) {
@@ -724,7 +669,7 @@ export function DayIntervalsChart({
   const tailClipId = `dc-tail-${uid}`;
   const bandTop = g.iconTop - 2;
   const bandH = g.windTextY + 6 - bandTop;
-  const tailSeg = geometry.curveSegments.find((seg) => seg.hasTail);
+  const tailSeg = geometry.segments.find((seg) => seg.hasTail);
 
   return (
     <div className="day-chart-card">
@@ -753,31 +698,13 @@ export function DayIntervalsChart({
         >
           <defs>
             {geometry.hasTemperatures && (
-              <>
-                <linearGradient
-                  id={gradId}
-                  gradientUnits="userSpaceOnUse"
-                  x1={0}
-                  x2={0}
-                  y1={geometry.tempY(COLD_SCALE_C)}
-                  y2={geometry.tempY(WARM_SCALE_C)}
-                >
-                  <stop offset="0%" className="day-chart-stop-cold" />
-                  <stop offset="100%" className="day-chart-stop-warm" />
-                </linearGradient>
-                <linearGradient
-                  id={areaGradId}
-                  gradientUnits="userSpaceOnUse"
-                  x1={0}
-                  x2={0}
-                  y1={g.tempTop}
-                  y2={g.baseline}
-                >
-                  <stop offset="0%" className="day-chart-area-top" />
-                  <stop offset="68%" className="day-chart-area-mid" />
-                  <stop offset="100%" className="day-chart-area-bot" />
-                </linearGradient>
-              </>
+              <ChartGradients
+                curveId={gradId}
+                areaId={areaGradId}
+                tempY={geometry.tempY}
+                top={g.tempTop}
+                baseline={g.baseline}
+              />
             )}
             <clipPath id={axisClipId}>
               <rect x={xLeft} y={0} width={Math.max(0, xRight - xLeft)} height={g.h} />
@@ -798,35 +725,13 @@ export function DayIntervalsChart({
               </>
             )}
             {geometry.crossesZero && (
-              <mask id={zeroMaskId} maskUnits="userSpaceOnUse" x={0} y={0} width={g.w} height={g.h}>
-                <rect x={0} y={0} width={g.w} height={g.h} fill="#fff" />
-                {geometry.tickTemps.map((tp) => {
-                  const mw = estimateTempLabelWidth(tp.text) + 14;
-                  const isFaded = collidesWithSelTemp(tp);
-                  return (
-                    <rect
-                      key={`zmask-${tp.idx}`}
-                      x={tp.cx - mw / 2}
-                      y={tp.labelY - 13}
-                      width={mw}
-                      height={17}
-                      rx={3}
-                      fill="#000"
-                      opacity={isFaded ? 0 : 1}
-                    />
-                  );
-                })}
-                {selTempText && selTempLabelY !== undefined && (
-                  <rect
-                    x={selX - (selTempWidth + 14) / 2}
-                    y={selTempLabelY - 13}
-                    width={selTempWidth + 14}
-                    height={17}
-                    rx={3}
-                    fill="#000"
-                  />
-                )}
-              </mask>
+              <FreezingLineMask
+                id={zeroMaskId}
+                width={g.w}
+                height={g.h}
+                ticks={geometry.tickTemps}
+                selected={selTemperature}
+              />
             )}
           </defs>
 
@@ -841,20 +746,10 @@ export function DayIntervalsChart({
               style={{ transform: `translateX(${selBandStart.toFixed(1)}px)` }}
             />
           ) : (
-            guideBounds && (
-              <line
-                className="day-chart-sel-guide"
-                x1={0}
-                y1={guideBounds.guideTop}
-                x2={0}
-                y2={guideBounds.guideBot}
-                opacity={guideBounds.visible ? 0.65 : 0}
-                style={{ transform: `translateX(${selX.toFixed(1)}px)` }}
-              />
-            )
+            guideBounds && <SelectedGuide x={selX} bounds={guideBounds} />
           )}
 
-          {geometry.curveSegments.map(
+          {geometry.segments.map(
             (seg) =>
               seg.areaD && (
                 <path
@@ -867,24 +762,7 @@ export function DayIntervalsChart({
           )}
 
           {geometry.crossesZero && (
-            <>
-              <line
-                className="day-chart-zero-line"
-                x1={xLeft - 6}
-                y1={geometry.zeroY}
-                x2={xRight + 2}
-                y2={geometry.zeroY}
-                mask={`url(#${zeroMaskId})`}
-              />
-              <text
-                x={xLeft - 9}
-                y={geometry.zeroY + 3.5}
-                textAnchor="end"
-                className="day-chart-zero-label day-chart-halo"
-              >
-                {format.degrees(0)}
-              </text>
-            </>
+            <FreezingLine maskId={zeroMaskId} xLeft={xLeft} xRight={xRight} y={geometry.zeroY} />
           )}
 
           <line
@@ -925,7 +803,7 @@ export function DayIntervalsChart({
             );
           })}
 
-          {geometry.curveSegments.map((seg) =>
+          {geometry.segments.map((seg) =>
             seg.d ? (
               seg.hasTail ? (
                 <g key={`curve-${seg.key}`}>
@@ -953,28 +831,13 @@ export function DayIntervalsChart({
             ) : null,
           )}
 
-          {geometry.tickTemps.map((tp) => {
-            const faded = !selIsMulti && tp.idx !== sel && collidesWithSelTemp(tp);
-            return (
-              <circle
-                key={`dot-${tp.idx}`}
-                className={faded ? "day-chart-dot is-faded" : "day-chart-dot"}
-                cx={tp.cx}
-                cy={tp.ty}
-                r={2.4}
-              />
-            );
-          })}
+          <TickDots
+            ticks={geometry.tickTemps}
+            selected={selIsMulti ? undefined : selTemperature}
+            selectedIndex={sel}
+          />
 
-          {selDotY !== undefined && (
-            <circle
-              className="day-chart-sel-dot"
-              cx={0}
-              cy={0}
-              r={4.5}
-              style={{ transform: `translate(${selX.toFixed(1)}px, ${selDotY.toFixed(1)}px)` }}
-            />
-          )}
+          {selTemperature && <SelectedDot {...selTemperature} />}
 
           {geometry.placedBarLabels.map((label) => (
             <text
@@ -988,41 +851,12 @@ export function DayIntervalsChart({
             </text>
           ))}
 
-          {geometry.tickTemps.map((tp) => {
-            const isFaded = collidesWithSelTemp(tp);
-            return (
-              <text
-                key={`temp-${tp.idx}`}
-                x={tp.cx}
-                y={tp.labelY}
-                textAnchor="middle"
-                className={
-                  isFaded ? "day-chart-temp day-chart-halo is-faded" : "day-chart-temp day-chart-halo"
-                }
-              >
-                {tp.text}
-              </text>
-            );
-          })}
+          <TickTemperatureLabels ticks={geometry.tickTemps} selected={selTemperature} />
 
-          {selTempText && selTempLabelY !== undefined && (
-            <g
-              className="day-chart-sel-temp-group"
-              style={{
-                transform: `translate(${selX.toFixed(1)}px, ${selTempLabelY.toFixed(1)}px)`,
-              }}
-            >
-              <text className="day-chart-sel-temp day-chart-halo" x={0} y={0} textAnchor="middle">
-                {selTempText}
-              </text>
-            </g>
-          )}
+          {selTemperature && <SelectedTemperatureLabel {...selTemperature} />}
 
           {geometry.hourLabels.map((label) => {
-            const faded =
-              !selIsMulti &&
-              Math.abs(label.x - selX) <
-                (selPillWidth + estimateHourLabelWidth(label.text)) / 2 + PILL_GAP_PX;
+            const faded = !selIsMulti && collidesWithHourPill(label, { x: selX, text: selPillText });
             const isEdge = selIsMulti && (label.ms === selStartMs || label.ms === selEndMs);
             const cls = faded
               ? "day-chart-hour is-faded"
@@ -1043,68 +877,25 @@ export function DayIntervalsChart({
             );
           })}
 
-          {!selIsMulti && (
-            <g
-              className="day-chart-sel-hour-group"
-              style={{ transform: `translate(${selX.toFixed(1)}px, ${g.hourY}px)` }}
-            >
-              <rect
-                className="day-chart-sel-hour-bg"
-                x={-selPillWidth / 2}
-                y={-11.5}
-                width={selPillWidth}
-                height={15}
-                rx={5}
-              />
-              <text className="day-chart-sel-hour-txt" x={0} y={0} textAnchor="middle">
-                {selPillText}
-              </text>
-            </g>
-          )}
+          {!selIsMulti && <SelectedHourPill x={selX} y={g.hourY} text={selPillText} />}
 
           {shownColumns.map((item) => (
-            <g key={`wind-${item.interval.time}`}>
-              {item.interval.windDirection !== undefined && (
-                <g
-                  className="day-chart-wind-arrow"
-                  transform={`translate(${(item.cx - 6).toFixed(1)} ${g.windArrowY}) rotate(${item.interval.windDirection} 6 6)`}
-                >
-                  <path d="M6 1v10M6 11 3 8M6 11l3-3" />
-                </g>
-              )}
-              {item.interval.windSpeed !== undefined && (
-                <text
-                  x={item.cx}
-                  y={g.windTextY}
-                  textAnchor="middle"
-                  className="day-chart-wind"
-                >
-                  {format.windSpeedValue(item.interval.windSpeed)}
-                </text>
-              )}
-            </g>
+            <ChartWind
+              key={`wind-${item.interval.time}`}
+              point={item.interval}
+              x={item.cx}
+              arrowY={g.windArrowY}
+              textY={g.windTextY}
+            />
           ))}
         </svg>
 
-        <div className="day-chart-icons-layer" aria-hidden="true">
-          {shownColumns.map((item) => (
-            <div
-              key={`ico-${item.interval.time}`}
-              className="day-chart-ico"
-              style={{
-                left: `${((item.cx / g.w) * 100).toFixed(3)}%`,
-                top: `${g.iconTop}px`,
-              }}
-            >
-              <ConditionIcon
-                condition={item.interval.condition}
-                isDaylight={item.interval.isDaylight}
-                size={g.iconSize}
-                decorative
-              />
-            </div>
-          ))}
-        </div>
+        <ChartIcons
+          columns={shownColumns.map((item) => ({ point: item.interval, cx: item.cx }))}
+          chartWidth={g.w}
+          top={g.iconTop}
+          size={g.iconSize}
+        />
       </div>
 
       <div className="day-chart-readout">

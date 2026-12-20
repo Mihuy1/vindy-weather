@@ -577,7 +577,10 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
     expect(within(fallItems[24]!).getByText("23")).toBeTruthy();
     act(() => fall.app.resizeTo(1024));
     await fall.app.user.click(await screen.findByRole("button", { name: "Tomorrow \u2192" }));
-    expect(hourlyRegion(/^Tomorrow hourly forecast$/).querySelectorAll("[data-hour-index]")).toHaveLength(25);
+    const columns = [...hourlyRegion(/^Tomorrow hourly forecast$/).querySelectorAll("[data-hour-index]")];
+    expect(columns).toHaveLength(25);
+    const gaps = columns.slice(1).map((column, i) => Number(column.getAttribute("x")) - Number(columns[i]!.getAttribute("x")));
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(0.01);
   });
 
   it("drops elapsed hours from the Next 24 hours strip when an offline cached forecast ages", async () => {
