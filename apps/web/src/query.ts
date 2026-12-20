@@ -49,7 +49,6 @@ function normalizePersistedClient(client: PersistedClient): PersistedClient {
                 fetchFailureCount: 0,
                 fetchFailureReason: null,
                 fetchStatus: "idle",
-                isInvalidated: false,
               },
             }
           : query,

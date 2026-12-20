@@ -589,7 +589,7 @@ describe("current location recovery and expiry", () => {
     await vi.waitFor(() => expect(app.geolocation.requests).toBe(3));
   });
 
-  it("persists a carried-over forecast as usable offline after its refresh fails", async () => {
+  it("persists a carried-over forecast as usable offline and refreshes it after restart", async () => {
     const app = await renderApp({ geolocation: { coordinates: VALLIKALLIO_RAW } });
     await addCurrentLocation(app);
 
@@ -600,7 +600,31 @@ describe("current location recovery and expiry", () => {
 
     await app.remount();
     expect(await screen.findByLabelText("Current temperature")).toBeTruthy();
+    const callsBeforeOnline = app.apiCallsTo("/api/forecast").filter((url) => url.includes("lat=60.2263&lon=24.8161")).length;
+
+    app.setOffline(false);
+    await app.remount();
+    expect(await screen.findByLabelText("Current temperature")).toBeTruthy();
+    await vi.waitFor(() =>
+      expect(app.apiCallsTo("/api/forecast").filter((url) => url.includes("lat=60.2263&lon=24.8161")).length).toBeGreaterThan(
+        callsBeforeOnline,
+      ),
+    );
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("consumes the relocation guard on an uncached move so a pull-to-refresh two minutes later reads again", async () => {
+    const app = await renderApp({ geolocation: { coordinates: VALLIKALLIO_RAW } });
+    await addCurrentLocation(app);
+
+    await moveTo(app, HELSINKI);
+    expect(await screen.findByRole("heading", { level: 1, name: "City Centre, Helsinki" })).toBeTruthy();
+    await screen.findByLabelText("Current temperature");
+    expect(app.geolocation.requests).toBe(2);
+
+    app.clock.advance(2 * MINUTE_MS);
+    pullDown(screen.getByRole("article", { name: "City Centre, Helsinki" }));
+    await vi.waitFor(() => expect(app.geolocation.requests).toBe(3));
   });
 
   it("keeps the whole old place when renaming fails outside the last verified two-decimal area", async () => {

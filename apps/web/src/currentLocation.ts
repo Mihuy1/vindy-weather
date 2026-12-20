@@ -1,11 +1,12 @@
 import { hashKey, type QueryClient } from "@tanstack/react-query";
-import { roundCoordinates, type Coordinates, type UiLanguage } from "@vindy/core";
+import { roundCoordinates, type Coordinates, type Forecast, type UiLanguage } from "@vindy/core";
 import type { Api } from "./api.ts";
 import { currentUiLanguage } from "./i18n/index.ts";
 import {
   carryOverForecastQuery,
   carryOverWarningsQueries,
   forecastKey,
+  forecastStaleTime,
   removeUnusedForecastQuery,
   reverseQuery,
   roundToNamingArea,
@@ -225,9 +226,17 @@ export function createCurrentLocation({
     }
 
     const oldForecastHash = hashKey(forecastKey(latest.source, latest.coordinates, latest.timeZone));
-    const nextForecastHash = hashKey(forecastKey(next.source, next.coordinates, next.timeZone));
+    const nextForecastKey = forecastKey(next.source, next.coordinates, next.timeZone);
+    const nextForecastHash = hashKey(nextForecastKey);
     if (oldForecastHash !== nextForecastHash) {
-      relocatedForecast = { id: latest.id, hash: nextForecastHash, at: now().getTime() };
+      const targetQuery = queryClient.getQueryCache().find<Forecast>({ queryKey: nextForecastKey, exact: true });
+      const willFetch =
+        !targetQuery ||
+        (targetQuery.state.fetchStatus !== "fetching" &&
+          (targetQuery.state.isInvalidated || forecastStaleTime(targetQuery.state.data?.expiresAt, now()) === 0));
+      if (willFetch) {
+        relocatedForecast = { id: latest.id, hash: nextForecastHash, at: now().getTime() };
+      }
     }
 
     places.updatePlace(latest.id, next);
@@ -255,7 +264,6 @@ export function createCurrentLocation({
 
   queryClient.getQueryCache().subscribe((event) => {
     if (event.type !== "updated" || event.action.type !== "fetch") return;
-    if (event.query.state.data === undefined) return;
     const place = places.currentLocation();
     if (!place) return;
     const forecastHash = hashKey(forecastKey(place.source, place.coordinates, place.timeZone));
@@ -265,6 +273,7 @@ export function createCurrentLocation({
       relocatedForecast = null;
       if (fresh) return;
     }
+    if (event.query.state.data === undefined) return;
     void refresh();
   });
 
