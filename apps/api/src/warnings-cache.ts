@@ -33,21 +33,9 @@ function forSource(result: SourceWarnings, source: WarningsAdapter["id"]): Sourc
   return result.source === source ? result : { ...result, source };
 }
 
-function isWarningPolygon(value: unknown): boolean {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const polygon = value as { outer?: unknown; holes?: unknown };
-  return Array.isArray(polygon.outer) && (polygon.holes === undefined || Array.isArray(polygon.holes));
-}
-
 function isSourceWarnings(value: unknown): value is SourceWarnings {
   if (typeof value !== "object" || value === null) return false;
-  const warnings = (value as { warnings?: unknown }).warnings;
-  if (!Array.isArray(warnings)) return false;
-  return warnings.every((warning) => {
-    if (typeof warning !== "object" || warning === null) return false;
-    const polygons = (warning as { polygons?: unknown }).polygons;
-    return polygons === undefined || (Array.isArray(polygons) && polygons.every(isWarningPolygon));
-  });
+  return Array.isArray((value as { warnings?: unknown }).warnings);
 }
 
 async function fetchAndStore(

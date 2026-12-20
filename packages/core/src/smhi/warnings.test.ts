@@ -209,6 +209,13 @@ describe("SMHI warnings feed: failures", () => {
     ["a response cut off", EDITED.slice(0, EDITED.length / 2)],
     ["an unknown level", edited(SODERMANLAND_WIND, (_w, area) => void (area.warningLevel.code = "PURPLE"))],
     ["a garbled time", edited(SODERMANLAND_WIND, (_w, area) => void (area.approximateStart = "Friday"))],
+    [
+      "a two-point hole",
+      edited(SODERMANLAND_WIND, (_w, area) => {
+        const rings = area.area.geometry.coordinates;
+        rings.push(rings[0].slice(0, 2));
+      }),
+    ],
   ])("throws SourceUnavailableError for %s", async (_case, body) => {
     await expect(smhiWarnings.fetchWarnings(feed(body).ctx)).rejects.toMatchObject({
       name: "SourceUnavailableError",

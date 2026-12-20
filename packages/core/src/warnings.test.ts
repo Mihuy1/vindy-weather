@@ -115,10 +115,11 @@ describe("warningsAt: area", () => {
     });
     const both = [west, east];
 
-    expect(events(both, { lat: 60.646, lon: 24.7814 })).toEqual([east.id, west.id]);
+    expect(events(both, { lat: 60.5, lon: 24.65 })).toEqual([east.id, west.id]);
+    expect(events(both, { lat: 60.3, lon: 24.47 })).toEqual([east.id, west.id]);
     expect(events(both, { lat: 60.0, lon: 24.2 })).toEqual([east.id, west.id]);
     expect(events(both, { lat: 60.646, lon: 24.781399 })).toEqual([west.id]);
-    expect(events(both, { lat: 60.646, lon: 24.781401 })).toEqual([east.id]);
+    expect(events(both, { lat: 60.322, lon: 24.489800000000002 })).toEqual([east.id]);
     expect(events(both, { lat: 59.999999, lon: 24.2 })).toEqual([]);
   });
 

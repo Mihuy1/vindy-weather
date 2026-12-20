@@ -1,5 +1,16 @@
 import type { Coordinates, WarningPolygon, WarningRing } from "../types.ts";
 
+function decimalOffsets(from: number, to: number, point: number): [bigint, bigint] {
+  const decimals = [from, to, point].map((coordinate) => {
+    const [significand, exponent = "0"] = String(coordinate).split("e");
+    const [integer, fraction = ""] = significand!.split(".");
+    return { coefficient: BigInt(integer + fraction), exponent: Number(exponent) - fraction.length };
+  });
+  const scale = Math.min(...decimals.map(({ exponent }) => exponent));
+  const [start, end, position] = decimals.map(({ coefficient, exponent }) => coefficient * 10n ** BigInt(exponent - scale));
+  return [end! - start!, position! - start!];
+}
+
 export function relativeToEdge(
   fromLat: number,
   fromLon: number,
@@ -12,9 +23,37 @@ export function relativeToEdge(
     return relativeToEdge(toLat, toLon, fromLat, fromLon, lat, lon);
   }
   if (lat < fromLat || lat > toLat) return "elsewhere";
-  const side = (toLon - fromLon) * (lat - fromLat) - (toLat - fromLat) * (lon - fromLon);
-  if (side === 0 && lon >= Math.min(fromLon, toLon) && lon <= Math.max(fromLon, toLon)) return "on";
-  return lat < toLat && side > 0 ? "west" : "elsewhere";
+  if (fromLat === toLat) return lon >= fromLon && lon <= toLon ? "on" : "elsewhere";
+  if (lat === toLat) return lon === toLon ? "on" : "elsewhere";
+  if (lat === fromLat || fromLon === toLon) {
+    if (lon === fromLon) return "on";
+    return lon < fromLon ? "west" : "elsewhere";
+  }
+  if (lon <= Math.min(fromLon, toLon)) return "west";
+  if (lon >= Math.max(fromLon, toLon)) return "elsewhere";
+
+  const edgeLat = toLat - fromLat;
+  const edgeLon = toLon - fromLon;
+  const pointLat = lat - fromLat;
+  const pointLon = lon - fromLon;
+  const left = edgeLon * pointLat;
+  const right = edgeLat * pointLon;
+  const side = left - right;
+  const coordinateScale = Math.max(
+    Math.abs(fromLat), Math.abs(toLat), Math.abs(lat),
+    Math.abs(fromLon), Math.abs(toLon), Math.abs(lon),
+  );
+  const differenceError = 4 * (Number.EPSILON * coordinateScale + Number.MIN_VALUE);
+  const productError = differenceError * (edgeLat + pointLat + Math.abs(edgeLon) + Math.abs(pointLon) + 2 * differenceError);
+  const arithmeticError = Number.EPSILON * (Math.abs(left) + Math.abs(right));
+  const uncertainty = 2 * (productError + arithmeticError) + 4 * Number.MIN_VALUE;
+  if (Math.abs(side) > uncertainty) return side > 0 ? "west" : "elsewhere";
+
+  const [exactEdgeLat, exactPointLat] = decimalOffsets(fromLat, toLat, lat);
+  const [exactEdgeLon, exactPointLon] = decimalOffsets(fromLon, toLon, lon);
+  const exactSide = exactEdgeLon * exactPointLat - exactEdgeLat * exactPointLon;
+  if (exactSide === 0n) return "on";
+  return exactSide > 0n ? "west" : "elsewhere";
 }
 
 function ringContainment(ring: WarningRing, lat: number, lon: number): "on" | "inside" | "outside" {

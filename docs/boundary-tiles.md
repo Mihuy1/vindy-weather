@@ -40,6 +40,8 @@ The byte length lets the lookup skip a component whose bounding box doesn't cont
 
 Tile lookup checks edges as it reads them from the binary file. FMI, SMHI and MeteoAlarm polygons use the same edge test on rings in memory. Both use even-odd containment and keep outer rings and holes separate, without synthetic bridges. A point inside a hole is outside the region. A point exactly on any ring, including a hole boundary, belongs to the region without snapping. An edge is always evaluated in the same canonical endpoint direction, so two regions sharing it get the same answer. Self-intersections follow even-odd parity. The lookup returns every match and never picks a nearest region, and overlapping areas are matched independently before deduplication.
 
+Each coordinate means the shortest decimal that round-trips to its stored number, including scientific notation. For a sloped edge, the lookup trusts the floating-point sign when the computed determinant lies outside a conservative error bound around zero. The bound covers decimal-to-binary conversion and rounding in the differences, products and subtraction. It allows each difference an error of four times machine epsilon times the largest absolute coordinate, plus room for subnormal values, then propagates those errors through both products. Inside the bound, the lookup computes the determinant exactly with integers after scaling the decimals to a common exponent on each axis. Only an exact zero is on the edge. A point off the edge stays on its side however close it is.
+
 ## Results and failures
 
 | Situation | Result |
