@@ -26,7 +26,7 @@ git checkout <version>
 docker compose up -d --build
 ```
 
-For a clean build that reuses no Docker layers, run `docker compose build --no-cache` first.
+For a clean build, move any `.tar` files from `packages/core/boundary-cache/` to a backup folder outside the checkout, then run `docker compose build --no-cache` before starting the container. Docker copies that folder from the host even when layer caching is disabled. With an empty archive cache, the build downloads and verifies each pinned GitHub Release again.
 
 ## Exposing it
 
