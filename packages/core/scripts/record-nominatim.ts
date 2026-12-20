@@ -5,9 +5,10 @@ import { userAgent } from "../src/etiquette.ts";
 import { DEFAULT_NOMINATIM_URL, nominatimReverseUrl } from "../src/nominatim/nominatim.ts";
 import type { Coordinates } from "../src/types.ts";
 
-const REQUEST_DELAY_MS = 1_100;
+const REQUEST_DELAY_MS = 2_100;
 
 const PLACES: Record<string, Coordinates> = {
+  vallikallio: { lat: 60.226, lon: 24.816 },
   helsinki: { lat: 60.17, lon: 24.94 },
   utsjoki: { lat: 69.91, lon: 27.03 },
   "new-york": { lat: 40.71, lon: -74.01 },

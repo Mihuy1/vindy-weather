@@ -1,6 +1,7 @@
 import { act, screen, within } from "@testing-library/react";
 import type { Coordinates } from "@vindy/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { applyUiLanguage } from "./i18n/index.ts";
 import { CURRENT_VERSION, PLACES_KEY, type Place, type StoredPlaces } from "./store/places.ts";
 import { FIXTURES, withFmiWarnings } from "./test/fixtures.ts";
 import { pullDown, renderApp, type AppHarness } from "./test/harness.tsx";
@@ -166,28 +167,31 @@ describe("current location", () => {
 
     await openSettings(app);
     await useMyLocation(app);
-    await screen.findByRole("heading", { level: 1, name: "Helsinki" });
+    await screen.findByRole("heading", { level: 1, name: "City Centre, Helsinki" });
 
     const dots = within(screen.getByRole("navigation", { name: "Places" })).getAllByRole("button");
-    expect(dots.map((dot) => dot.getAttribute("aria-label"))).toEqual(["Current location, Helsinki", "Springfield"]);
+    expect(dots.map((dot) => dot.getAttribute("aria-label"))).toEqual([
+      "Current location, City Centre, Helsinki",
+      "Springfield",
+    ]);
 
     app.swipeTo(SPRINGFIELD.id);
     await openSettings(app);
     const list = screen.getByRole("list", { name: "Places" });
     expect(within(list).getAllByRole("listitem")[0]!.textContent).toContain("Current location");
-    expect(within(list).getAllByRole("listitem")[0]!.textContent).toContain("Helsinki · FMI");
+    expect(within(list).getAllByRole("listitem")[0]!.textContent).toContain("City Centre, Helsinki · FMI");
     expect(screen.getByRole("link", { name: "© OpenStreetMap contributors" })).toBeTruthy();
 
     await useMyLocation(app);
     await screen.findByRole("navigation", { name: "Places" });
 
-    expect(screen.getByRole("button", { name: "Current location, Helsinki" }).getAttribute("aria-current")).toBe(
-      "true",
-    );
+    expect(
+      screen.getByRole("button", { name: "Current location, City Centre, Helsinki" }).getAttribute("aria-current"),
+    ).toBe("true");
     expect(app.geolocation.requests).toBe(1);
     expect(app.apiCallsTo("/api/reverse")).toHaveLength(1);
     const places = await storedPlaces(app);
-    expect(places.map((place) => place.name)).toEqual(["Helsinki", "Springfield"]);
+    expect(places.map((place) => place.name)).toEqual(["City Centre, Helsinki", "Springfield"]);
     expect(places.filter((place) => place.isCurrentLocation)).toHaveLength(1);
   });
 
@@ -199,7 +203,7 @@ describe("current location", () => {
       button.click();
       button.click();
     });
-    await screen.findByRole("heading", { level: 1, name: "Helsinki" });
+    await screen.findByRole("heading", { level: 1, name: "City Centre, Helsinki" });
 
     expect(app.geolocation.requests).toBe(1);
     expect(await storedPlaces(app)).toHaveLength(1);
@@ -287,7 +291,7 @@ describe("current location", () => {
     });
     pullDown(article);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Helsinki" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "City Centre, Helsinki" })).toBeTruthy();
     expect(await screen.findByText("Warnings unavailable · FMI")).toBeTruthy();
     expect(screen.queryByLabelText("Current temperature")).toBeNull();
     expect(app.apiCallsTo("/api/reverse")).toEqual([
@@ -298,7 +302,7 @@ describe("current location", () => {
     expect(app.apiCallsTo("/api/sources")).toHaveLength(1);
     const [place] = await storedPlaces(app);
     expect(place).toMatchObject({
-      name: "Helsinki",
+      name: "City Centre, Helsinki",
       country: "FI",
       coordinates: HELSINKI,
       namedAt: { lat: 60.17, lon: 24.94 },
@@ -495,14 +499,18 @@ describe("current location", () => {
 
   it("switches an untouched place source to the new country's default source", async () => {
     const app = await renderApp({ geolocation: { coordinates: HELSINKI } });
-    await addCurrentLocation(app, "Helsinki");
+    await addCurrentLocation(app, "City Centre, Helsinki");
 
     await moveTo(app, NEW_YORK);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Manhattan, New York" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Financial District, New York" })).toBeTruthy();
     expect(await screen.findByText("NWS · Official · United States")).toBeTruthy();
     await screen.findByLabelText("Current temperature");
-    expect((await storedPlaces(app))[0]).toMatchObject({ name: "Manhattan, New York", country: "US", source: "nws" });
+    expect((await storedPlaces(app))[0]).toMatchObject({
+      name: "Financial District, New York",
+      country: "US",
+      source: "nws",
+    });
     expect(app.apiCallsTo("/api/forecast").at(-1)).toContain("source=nws");
   });
 
@@ -519,27 +527,180 @@ describe("current location", () => {
 
   it("keeps a picked place source that still covers the new position", async () => {
     const app = await renderApp({ geolocation: { coordinates: HELSINKI } });
-    await addCurrentLocation(app, "Helsinki");
+    await addCurrentLocation(app, "City Centre, Helsinki");
     await pickSource(app, /^MET Norway/);
 
     await moveTo(app, NEW_YORK);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Manhattan, New York" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Financial District, New York" })).toBeTruthy();
     expect(screen.getByText("MET Norway · Official · Norway")).toBeTruthy();
     expect((await storedPlaces(app))[0]).toMatchObject({ country: "US", source: "metno", sourcePicked: true });
   });
 
   it("falls back to the new default when a picked place source doesn't cover the new position", async () => {
     const app = await renderApp({ geolocation: { coordinates: HELSINKI } });
-    await addCurrentLocation(app, "Helsinki");
+    await addCurrentLocation(app, "City Centre, Helsinki");
     await pickSource(app, /^SMHI/);
 
     await moveTo(app, NEW_YORK);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Manhattan, New York" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Financial District, New York" })).toBeTruthy();
     expect(await screen.findByText("NWS · Official · United States")).toBeTruthy();
     const [place] = await storedPlaces(app);
     expect(place).toMatchObject({ country: "US", source: "nws" });
     expect(place!.sourcePicked).toBeUndefined();
+  });
+});
+
+describe("current location recovery and expiry", () => {
+  it("expires the skipped relocation read after five minutes", async () => {
+    const pendingReverse = createDeferred<ReturnType<typeof editedVallikallio>>();
+    const app = await renderApp({
+      geolocation: { coordinates: VALLIKALLIO_RAW },
+      responses: {
+        nominatim: (url) => {
+          if (url.searchParams.get("lat") === "60.227") return pendingReverse.promise;
+          return editedVallikallio(url, () => {});
+        },
+      },
+    });
+    await addCurrentLocation(app);
+
+    app.geolocation.setting = { coordinates: VALLIKALLIO_OTHER_NAME };
+    pullDown(screen.getByRole("article", { name: "Vallikallio, Espoo" }));
+    await vi.waitFor(() => expect(app.apiCallsTo("/api/reverse")).toHaveLength(2));
+
+    await openSettings(app);
+    pendingReverse.resolve(
+      editedVallikallio(new URL("https://nominatim.openstreetmap.org/reverse?lat=60.227&lon=24.816"), (address) => {
+        address.quarter = "Leppävaara";
+      }),
+    );
+    await vi.waitFor(async () => {
+      expect((await storedPlaces(app))[0]).toMatchObject({
+        name: "Leppävaara, Espoo",
+        coordinates: VALLIKALLIO_OTHER_NAME,
+      });
+    });
+
+    app.clock.advance(6 * MINUTE_MS);
+    await app.user.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Leppävaara, Espoo" })).toBeTruthy();
+    await vi.waitFor(() => expect(app.geolocation.requests).toBe(3));
+  });
+
+  it("persists a carried-over forecast as usable offline after its refresh fails", async () => {
+    const app = await renderApp({ geolocation: { coordinates: VALLIKALLIO_RAW } });
+    await addCurrentLocation(app);
+
+    app.setOffline(true);
+    app.geolocation.setting = { coordinates: VALLIKALLIO_SAME_NAME };
+    pullDown(screen.getByRole("article", { name: "Vallikallio, Espoo" }));
+    expect(await screen.findByText("Couldn't refresh the forecast.")).toBeTruthy();
+
+    await app.remount();
+    expect(await screen.findByLabelText("Current temperature")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps the whole old place when renaming fails outside the last verified two-decimal area", async () => {
+    const OUTSIDE_AREA: Coordinates = { lat: 60.24123, lon: 24.81636 };
+    const app = await renderApp({ geolocation: { coordinates: VALLIKALLIO_RAW } });
+    await addCurrentLocation(app);
+
+    app.upstream.fail("nominatim", 1);
+    await moveTo(app, OUTSIDE_AREA);
+
+    await vi.waitFor(() =>
+      expect(app.apiCallsTo("/api/reverse")).toEqual([
+        "/api/reverse?lat=60.226&lon=24.816&lang=en",
+        "/api/reverse?lat=60.241&lon=24.816&lang=en",
+      ]),
+    );
+    expect((await storedPlaces(app))[0]).toMatchObject({
+      name: "Vallikallio, Espoo",
+      country: "FI",
+      coordinates: VALLIKALLIO,
+      namedAt: { lat: 60.226, lon: 24.816 },
+    });
+    expect(app.apiCallsTo("/api/warnings").some((url) => url.includes("60.24123"))).toBe(false);
+  });
+
+  it("clears namedAt when the UI language changes during a same-country lookup so the new point is renamed in that language", async () => {
+    const pendingReverse = createDeferred<ReturnType<typeof editedVallikallio>>();
+    const app = await renderApp({
+      geolocation: { coordinates: VALLIKALLIO_RAW },
+      responses: {
+        nominatim: (url) => {
+          const lat = url.searchParams.get("lat");
+          const acceptLanguage = url.searchParams.get("accept-language");
+          if (lat === "60.227" && acceptLanguage === "en") return pendingReverse.promise;
+          return editedVallikallio(url, (address) => {
+            if (lat === "60.227" && acceptLanguage === "sv,en") address.quarter = "Alberga";
+          });
+        },
+      },
+    });
+    await addCurrentLocation(app);
+
+    app.geolocation.setting = { coordinates: VALLIKALLIO_OTHER_NAME };
+    pullDown(screen.getByRole("article", { name: "Vallikallio, Espoo" }));
+    await vi.waitFor(() => expect(app.apiCallsTo("/api/reverse")).toContain("/api/reverse?lat=60.227&lon=24.816&lang=en"));
+
+    await act(async () => {
+      await applyUiLanguage("sv");
+    });
+    pendingReverse.resolve(
+      editedVallikallio(new URL("https://nominatim.openstreetmap.org/reverse?lat=60.227&lon=24.816"), (address) => {
+        address.quarter = "Leppävaara";
+      }),
+    );
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Alberga, Espoo" })).toBeTruthy();
+    await vi.waitFor(async () => {
+      const [place] = await storedPlaces(app);
+      expect(place?.namedAt).toBeUndefined();
+      expect(place?.name).toBe("Leppävaara, Espoo");
+    });
+    expect(app.apiCallsTo("/api/reverse")).toContain("/api/reverse?lat=60.227&lon=24.816&lang=sv");
+  });
+
+  it("ignores one fetch when relocating to a key that already holds expired data from a saved place", async () => {
+    const SAVED_HELSINKI: Place = {
+      id: "place-helsinki",
+      name: "Helsinki",
+      country: "FI",
+      coordinates: HELSINKI,
+      timeZone: "Europe/Helsinki",
+      source: "fmi",
+      openMeteoId: "658225",
+    };
+    const app = await renderApp({
+      geolocation: { coordinates: VALLIKALLIO_RAW },
+      stored: {
+        [PLACES_KEY]: {
+          version: CURRENT_VERSION,
+          places: [SAVED_HELSINKI],
+          lastViewedPlaceId: SAVED_HELSINKI.id,
+          unitSystem: null,
+          windSpeedUnit: null,
+          placeNavigation: null,
+          uiLanguage: null,
+        },
+      },
+    });
+    await screen.findByLabelText("Current temperature");
+
+    await openSettings(app);
+    await useMyLocation(app);
+    const currentArticle = await screen.findByRole("article", { name: "Vallikallio, Espoo" });
+    await within(currentArticle).findByLabelText("Current temperature");
+
+    await moveTo(app, HELSINKI);
+    await screen.findByRole("heading", { level: 1, name: "City Centre, Helsinki" });
+    await vi.waitFor(() =>
+      expect(app.apiCallsTo("/api/forecast").filter((url) => url.includes("lat=60.1704&lon=24.9403")).length).toBeGreaterThanOrEqual(2),
+    );
+    expect(app.geolocation.requests).toBe(2);
   });
 });

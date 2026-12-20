@@ -118,9 +118,10 @@ describe("GET /api/reverse: upstream request and configuration", () => {
       const url = new URL(String(input));
       calls.push(url);
       const acceptLanguage = url.searchParams.get("accept-language") ?? "";
-      const parsed = JSON.parse(fixtures.helsinki.body) as { name: string; address: { city: string } };
+      const parsed = JSON.parse(fixtures.helsinki.body) as { name: string; address: { city: string; suburb?: string } };
       const localized = localizedNames[acceptLanguage] ?? parsed.address.city;
       parsed.name = localized;
+      delete parsed.address.suburb;
       parsed.address.city = localized;
       return new Response(JSON.stringify(parsed), {
         status: 200,
@@ -221,11 +222,15 @@ describe("GET /api/reverse: response parsing and fixtures", () => {
     expect(stored).toHaveLength(1);
 
     const svalbardRes = await client.api.reverse.$get({ query: { lat: "78.22", lon: "15.63" } });
-    expect(svalbardRes.status).toBe(422);
-    expect(await svalbardRes.json()).toEqual({ error: "No place found here" });
+    expect(svalbardRes.status).toBe(200);
+    expect((await svalbardRes.json()) as ReverseGeocodeResponse).toEqual({
+      name: "Elvsletta Nord, Longyearbyen",
+      country: "NO",
+      attribution: NOMINATIM_ATTRIBUTION,
+    });
   });
 
-  it("prefers neighbourhood, quarter, suburb with distinct city, town, village or municipality and excludes city_district and top-level name", async () => {
+  it("prefers neighbourhood, quarter, suburb with distinct city, town, village, hamlet or municipality, falls back to county then state, and excludes city_district and top-level name", async () => {
     const cases: [string, Record<string, unknown>, { name: string; region?: string; country: string }][] = [
       [
         "neighbourhood over quarter, suburb, city_district and top-level name",
@@ -265,7 +270,35 @@ describe("GET /api/reverse: response parsing and fixtures", () => {
         { name: "North End, VillageName", country: "NO" },
       ],
       [
-        "municipality alone when no local name, city, town or village exists",
+        "hamlet before municipality",
+        {
+          address: { hamlet: "HamletName", municipality: "MunicipalityName", country_code: "ie" },
+        },
+        { name: "HamletName", country: "IE" },
+      ],
+      [
+        "county alone when no local name or settlement exists, omitting matching region",
+        {
+          address: { county: "County Clare", state: "Munster", country_code: "ie" },
+        },
+        { name: "County Clare", region: "Munster", country: "IE" },
+      ],
+      [
+        "state alone when no local name, settlement or county exists, omitting matching region",
+        {
+          address: { state: "Alaska", country_code: "us" },
+        },
+        { name: "Alaska", country: "US" },
+      ],
+      [
+        "omits region when county fallback matches region ignoring case",
+        {
+          address: { county: "Essex County", country_code: "us" },
+        },
+        { name: "Essex County", country: "US" },
+      ],
+      [
+        "municipality alone when no local name, city, town, village or hamlet exists",
         {
           name: "Some Building",
           address: { municipality: "MunicipalityName", country_code: "dk" },

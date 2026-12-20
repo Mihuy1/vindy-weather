@@ -28,13 +28,14 @@ export class LocationError extends Error {
 }
 
 const PERMISSION_DENIED = 1;
+const POSITION_MAX_AGE_MS = 5 * 60 * 1000;
 
 export function readPosition(geolocation: Geolocation): Promise<Coordinates> {
   return new Promise((resolve, reject) => {
     geolocation.getCurrentPosition(
       (position) => resolve(roundCoordinates({ lat: position.coords.latitude, lon: position.coords.longitude }, 5)),
       (error) => reject(new LocationError(error.code === PERMISSION_DENIED ? "denied" : "unavailable")),
-      { maximumAge: 5 * 60 * 1000, timeout: 20 * 1000 },
+      { maximumAge: POSITION_MAX_AGE_MS, timeout: 20 * 1000 },
     );
   });
 }
@@ -59,6 +60,7 @@ export interface CurrentLocationDeps {
   geolocation: Geolocation;
   places: PlacesStore;
   queryClient: QueryClient;
+  now: () => Date;
   timeZone: () => string;
 }
 
@@ -67,13 +69,14 @@ export function createCurrentLocation({
   geolocation,
   places,
   queryClient,
+  now,
   timeZone,
 }: CurrentLocationDeps): CurrentLocation {
   let status: CurrentLocationStatus = { accessOff: false };
   const listeners = new Set<() => void>();
   let refreshing: Promise<void> | null = null;
   let adding: Promise<Place> | null = null;
-  let skipNextFetchHash: string | null = null;
+  let relocatedForecast: { id: string; hash: string; at: number } | null = null;
 
   function setAccessOff(accessOff: boolean) {
     if (status.accessOff === accessOff) return;
@@ -167,31 +170,24 @@ export function createCurrentLocation({
     let namedAt = latest.namedAt;
 
     if (named) {
-      if (named.country !== latest.country) {
-        if (!covering) {
-          try {
-            covering = await fetchSources(named.country, coordinates);
-          } catch {
-            named = undefined;
-          }
+      if (named.country !== latest.country && covering) {
+        country = named.country;
+        if (!sourcePicked || !covering.sources.some((entry) => entry.id === source)) {
+          source = covering.defaultSource;
+          sourcePicked = false;
         }
-        if (named && covering) {
-          country = named.country;
-          if (!sourcePicked || !covering.sources.some((entry) => entry.id === source)) {
-            source = covering.defaultSource;
-            sourcePicked = false;
-          }
-          placeName = named.name;
-          region = named.region;
-          nameAttribution = named.nameAttribution;
-          namedAt = languageChanged ? undefined : roundToNamingArea(coordinates);
-        }
-      } else if (!languageChanged) {
         placeName = named.name;
         region = named.region;
         nameAttribution = named.nameAttribution;
-        namedAt = roundToNamingArea(coordinates);
+        namedAt = languageChanged ? undefined : roundToNamingArea(coordinates);
+      } else if (named.country === latest.country) {
+        placeName = named.name;
+        region = named.region;
+        nameAttribution = named.nameAttribution;
+        namedAt = languageChanged ? undefined : roundToNamingArea(coordinates);
       }
+    } else if (needsRename && !sameArea(latest.namedAt ?? latest.coordinates, coordinates)) {
+      return;
     }
 
     const nextTimeZone = timeZone();
@@ -225,9 +221,13 @@ export function createCurrentLocation({
 
     if (country === latest.country && sameArea(latest.coordinates, coordinates)) {
       carryOverWarningsQueries(queryClient, country, latest.coordinates, coordinates);
-      if (carryOverForecastQuery(queryClient, latest, next)) {
-        skipNextFetchHash = hashKey(forecastKey(next.source, next.coordinates, next.timeZone));
-      }
+      carryOverForecastQuery(queryClient, latest, next);
+    }
+
+    const oldForecastHash = hashKey(forecastKey(latest.source, latest.coordinates, latest.timeZone));
+    const nextForecastHash = hashKey(forecastKey(next.source, next.coordinates, next.timeZone));
+    if (oldForecastHash !== nextForecastHash) {
+      relocatedForecast = { id: latest.id, hash: nextForecastHash, at: now().getTime() };
     }
 
     places.updatePlace(latest.id, next);
@@ -241,6 +241,18 @@ export function createCurrentLocation({
     return refreshing;
   }
 
+  places.subscribe(() => {
+    if (!relocatedForecast) return;
+    const place = places.currentLocation();
+    if (!place || place.id !== relocatedForecast.id) {
+      relocatedForecast = null;
+      return;
+    }
+    if (hashKey(forecastKey(place.source, place.coordinates, place.timeZone)) !== relocatedForecast.hash) {
+      relocatedForecast = null;
+    }
+  });
+
   queryClient.getQueryCache().subscribe((event) => {
     if (event.type !== "updated" || event.action.type !== "fetch") return;
     if (event.query.state.data === undefined) return;
@@ -248,9 +260,10 @@ export function createCurrentLocation({
     if (!place) return;
     const forecastHash = hashKey(forecastKey(place.source, place.coordinates, place.timeZone));
     if (event.query.queryHash !== forecastHash) return;
-    if (skipNextFetchHash === forecastHash) {
-      skipNextFetchHash = null;
-      return;
+    if (relocatedForecast && relocatedForecast.hash === forecastHash) {
+      const fresh = now().getTime() - relocatedForecast.at < POSITION_MAX_AGE_MS;
+      relocatedForecast = null;
+      if (fresh) return;
     }
     void refresh();
   });

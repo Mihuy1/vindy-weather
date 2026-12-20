@@ -31,16 +31,43 @@ export function createQueryClient(): QueryClient {
   return client;
 }
 
+function normalizePersistedClient(client: PersistedClient): PersistedClient {
+  return {
+    ...client,
+    clientState: {
+      ...client.clientState,
+      queries: client.clientState.queries.map((query) =>
+        query.queryKey[0] === "forecast" && query.state.data !== undefined && query.state.status !== "success"
+          ? {
+              ...query,
+              state: {
+                ...query.state,
+                status: "success",
+                error: null,
+                errorUpdateCount: 0,
+                errorUpdatedAt: 0,
+                fetchFailureCount: 0,
+                fetchFailureReason: null,
+                fetchStatus: "idle",
+                isInvalidated: false,
+              },
+            }
+          : query,
+      ),
+    },
+  };
+}
+
 export function createQueryPersister(storage: KeyValueStorage): Persister {
   return {
-    persistClient: (client) => storage.set(QUERY_CACHE_KEY, client),
+    persistClient: (client) => storage.set(QUERY_CACHE_KEY, normalizePersistedClient(client)),
     restoreClient: async () => (await storage.get(QUERY_CACHE_KEY)) as PersistedClient | undefined,
     removeClient: () => storage.del(QUERY_CACHE_KEY),
   };
 }
 
 export function isPersistedQuery(query: Pick<Query, "queryKey" | "state">): boolean {
-  return query.queryKey[0] === "forecast" && query.state.status === "success";
+  return query.queryKey[0] === "forecast" && query.state.data !== undefined;
 }
 
 export function roundCoordinate(value: number): number {

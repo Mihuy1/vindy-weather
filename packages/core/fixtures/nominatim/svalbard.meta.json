@@ -3,7 +3,7 @@
     "lat": 78.22,
     "lon": 15.63
   },
-  "url": "https://nominatim.openstreetmap.org/reverse?lat=78.22&lon=15.63&format=jsonv2&zoom=10&layer=address&accept-language=en",
+  "url": "https://nominatim.openstreetmap.org/reverse?lat=78.22&lon=15.63&format=jsonv2&zoom=18&layer=address&accept-language=en",
   "status": 200,
   "headers": {
     "content-type": "application/json; charset=utf-8",
@@ -12,5 +12,5 @@
     "last-modified": null,
     "etag": null
   },
-  "recordedAt": "2026-11-24T14:41:23.753Z"
+  "recordedAt": "2026-12-20T14:46:14.667Z"
 }
