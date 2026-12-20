@@ -31,14 +31,23 @@ export class LocationError extends Error {
 const PERMISSION_DENIED = 1;
 const POSITION_MAX_AGE_MS = 5 * 60 * 1000;
 
-export function readPosition(geolocation: Geolocation): Promise<Coordinates> {
+function requestPosition(geolocation: Geolocation, options: PositionOptions): Promise<Coordinates> {
   return new Promise((resolve, reject) => {
     geolocation.getCurrentPosition(
       (position) => resolve(roundCoordinates({ lat: position.coords.latitude, lon: position.coords.longitude }, 5)),
       (error) => reject(new LocationError(error.code === PERMISSION_DENIED ? "denied" : "unavailable")),
-      { maximumAge: POSITION_MAX_AGE_MS, timeout: 20 * 1000 },
+      { maximumAge: POSITION_MAX_AGE_MS, ...options },
     );
   });
+}
+
+export async function readPosition(geolocation: Geolocation): Promise<Coordinates> {
+  try {
+    return await requestPosition(geolocation, { timeout: 5 * 1000 });
+  } catch (error) {
+    if (error instanceof LocationError && error.problem === "denied") throw error;
+    return requestPosition(geolocation, { timeout: 20 * 1000, enableHighAccuracy: true });
+  }
 }
 
 export function deviceTimeZone(): string {
