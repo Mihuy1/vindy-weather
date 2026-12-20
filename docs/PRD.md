@@ -89,7 +89,7 @@ A free, ad-free, simple weather app that installs on iOS, Android and desktop an
 
 **Behaviour**
 - The unit system (metric or imperial) defaults from the browser's region setting, with a manual switch. The wind speed unit (m/s, km/h or mph) is a separate setting: it follows the unit system's default until the user picks one
-- Precipitation is shown only when some is expected, never as "0 mm" or "5%" on a sunny hour — except in the day sheet, where the selected interval's readout (and each interval of a day with fewer than 3) reports `0 mm · <chance>%` when accumulation is known zero with a nonzero chance (or `Dry` when both are known zero) and the day highlights precipitation tile shows `0 mm` on dry days when the source provides precipitation
+- Precipitation is shown only when some is expected, never as "0 mm" or "5%" on a sunny hour — except in the day sheet and larger-screen hourly chart readouts, where the selected interval (and each interval of a day sheet day with fewer than 3) reports raw source amounts (or `<0.1 mm` / `<0.01 in` when nonzero rounds to zero), `0 mm · <chance>%` when accumulation is known zero with a nonzero chance, or `Dry` when both are known zero, and in the day highlights precipitation tile, which shows `0 mm` on dry days when the source provides precipitation
 - Light or dark follows the system setting
 - Offline, the app shows the cached forecast, labelled "updated X ago"
 - A forecast refreshes when the app or the place is opened, but only after the cached forecast's expiry. Pull-to-refresh is also available. Nothing refreshes in the background.

@@ -1,4 +1,4 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PLACES_KEY, type Place } from "./store/places.ts";
 import { FIXTURES, withFmiHour } from "./test/fixtures.ts";
@@ -110,8 +110,7 @@ describe("hourly chart", () => {
     expect(shown.textContent).toContain("Light rain");
     expect(readoutValues(region)).toEqual({
       "Feels like": "-1°",
-      Precipitation: "0,6 mm",
-      Chance: expect.stringMatching(/^70\s%$/),
+      Precipitation: expect.stringMatching(/^0,6 mm · 70\s%$/),
       Wind: "6 m/s SW",
       Gusts: "11 m/s",
     });
@@ -142,7 +141,7 @@ describe("hourly chart", () => {
     await app.user.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
 
     expect(readout(region).textContent).toMatch(/^Tue 12[.:]00/);
-    expect(readoutValues(region).Precipitation).toBe("0,6 mm");
+    expect(readoutValues(region).Precipitation).toMatch(/^0,6 mm · 70\s%$/);
 
     await app.user.keyboard("{ArrowRight}");
 
@@ -151,6 +150,35 @@ describe("hourly chart", () => {
     await app.user.keyboard("{Escape}");
 
     expect(readout(region).textContent).toBe("");
+  });
+
+  it("gives the source's own precipitation in the readout, and says dry only when none is forecast", async () => {
+    let fmi = fmiFixture();
+    fmi = withFmiHour(fmi, "2026-11-24T12:00:00Z", { Precipitation1h: 0, PoP: 20 });
+    fmi = withFmiHour(fmi, "2026-11-24T13:00:00Z", { Precipitation1h: 0.04, PoP: 0 });
+    const { app, region, chart } = await openChart({ responses: { fmi } });
+
+    const shown: (string | undefined)[] = [];
+    for (const index of [1, 3, 4, 5]) {
+      await app.user.hover(hourColumn(chart, index));
+      shown.push(readoutValues(region).Precipitation?.replace(/\s/g, " "));
+    }
+
+    expect(shown).toEqual(["Dry", "0,8 mm · 9 %", "0 mm · 20 %", "<0,1 mm"]);
+  });
+
+  it("follows a finger dragged sideways across the chart and keeps the hour it stopped on", async () => {
+    const { region, chart } = await openChart();
+    vi.spyOn(chart.parentElement!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 960, 276));
+    const touch = { pointerId: 1, pointerType: "touch" };
+
+    fireEvent.pointerDown(hourColumn(chart, 2), { ...touch, clientX: 120, clientY: 100 });
+    fireEvent.pointerMove(window, { ...touch, clientX: 500, clientY: 104 });
+    expect(readout(region).textContent).toMatch(/^Tue 22[.:]00/);
+
+    fireEvent.pointerMove(window, { ...touch, clientX: 955, clientY: 104 });
+    fireEvent.pointerUp(window, { ...touch, clientX: 955, clientY: 104 });
+    expect(readout(region).textContent).toMatch(/^Wed 9[.:]00/);
   });
 
   it("prioritizes the precipitation peak and keeps adjacent labels with enough vertical space", async () => {
@@ -165,7 +193,7 @@ describe("hourly chart", () => {
       /^48 tunnin ennustekaavio/,
     );
 
-    const labels = [...chart.querySelectorAll(".chart-bar-label")].map((node) => node.textContent);
+    const labels = [...chart.querySelectorAll(".day-chart-mm")].map((node) => node.textContent);
     expect(labels).toEqual(["0,6", "2,3", "14,7", "0,5"]);
   });
 
@@ -180,7 +208,7 @@ describe("hourly chart", () => {
       /^48 tunnin ennustekaavio/,
     );
 
-    const labels = [...chart.querySelectorAll(".chart-bar-label")].map((node) => node.textContent);
+    const labels = [...chart.querySelectorAll(".day-chart-mm")].map((node) => node.textContent);
     expect(labels).toEqual(["0,02", "0,59"]);
   });
 });

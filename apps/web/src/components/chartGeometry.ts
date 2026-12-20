@@ -18,7 +18,26 @@ export interface BarLabelCandidate {
   label: string;
 }
 
+export interface BarRect {
+  index: number;
+  left: number;
+  right: number;
+  top: number;
+}
+
+export interface PrecipitationFields {
+  precipitation?: number;
+  precipitationMax?: number;
+}
+
+export interface CurveSegment {
+  startIndex: number;
+  endIndex: number;
+  points: Point2D[];
+}
+
 export interface BarLabelLayoutOptions {
+  bars?: readonly BarRect[];
   padding?: number;
   minDy?: number;
   minX?: number;
@@ -64,7 +83,11 @@ export interface GuideBounds {
 
 export const COLD_SCALE_C = 0;
 export const WARM_SCALE_C = 20;
-export const BAR_LABEL_FROM_MM = 0.5;
+export const HOURLY_BAR_SCALE = 1.6;
+
+const BAR_LABEL_FROM_MM = 0.5;
+const BAR_LABEL_GAP = 1.5;
+const BAR_LABEL_DESCENDER = 2;
 
 const HOUR_TICK_STEPS = [1, 2, 3, 4, 6, 12] as const;
 
@@ -248,6 +271,43 @@ export function monotoneCubicPath(coords: readonly Point2D[]): string {
   return d;
 }
 
+export function curveSegments(points: readonly (Point2D | undefined)[]): CurveSegment[] {
+  const segments: CurveSegment[] = [];
+  let current: CurveSegment | undefined;
+  points.forEach((point, index) => {
+    if (!point) {
+      current = undefined;
+      return;
+    }
+    if (!current) {
+      current = { startIndex: index, endIndex: index, points: [] };
+      segments.push(current);
+    }
+    current.points.push(point);
+    current.endIndex = index;
+  });
+  return segments;
+}
+
+export function areaPath(curve: string, points: readonly Point2D[], baseline: number): string {
+  const first = points[0];
+  const last = points.at(-1);
+  if (!first || !last || points.length < 2) return "";
+  return `${curve} L${last.x.toFixed(1)},${baseline} L${first.x.toFixed(1)},${baseline} Z`;
+}
+
+export function barMillimetres(fields: PrecipitationFields): number | undefined {
+  const { precipitation, precipitationMax } = fields;
+  if (Number.isFinite(precipitation) && precipitation! > 0) return precipitation;
+  if (Number.isFinite(precipitationMax) && precipitationMax! > 0) return precipitationMax;
+  if (Number.isFinite(precipitation)) return precipitation;
+  return undefined;
+}
+
+export function hasBarLabel(mm: number): boolean {
+  return Math.round(mm * 10) / 10 >= BAR_LABEL_FROM_MM;
+}
+
 export function precipitationBarHeight(
   mm: number | undefined,
   maxBar: number,
@@ -313,11 +373,22 @@ export function estimateBarLabelWidth(text: string): number {
   return Math.ceil(width);
 }
 
+function hitsOtherBar(label: BarLabelCandidate, width: number, bars: readonly BarRect[]): boolean {
+  const reach = width / 2 + BAR_LABEL_GAP;
+  return bars.some(
+    (bar) =>
+      bar.index !== label.index &&
+      label.x - reach < bar.right &&
+      bar.left < label.x + reach &&
+      bar.top < label.y + BAR_LABEL_DESCENDER,
+  );
+}
+
 export function placeBarLabels(
   candidates: readonly BarLabelCandidate[],
   options: BarLabelLayoutOptions = {},
 ): BarLabelCandidate[] {
-  const { padding = 6, minDy = 14, minX, maxX } = options;
+  const { bars = [], padding = 6, minDy = 14, minX, maxX } = options;
   const ordered = [...candidates]
     .map((candidate) => {
       const width = estimateBarLabelWidth(candidate.label);
@@ -335,6 +406,7 @@ export function placeBarLabels(
 
   const placed: { candidate: BarLabelCandidate; width: number }[] = [];
   for (const item of ordered) {
+    if (hitsOtherBar(item.candidate, item.width, bars)) continue;
     const collides = placed.some(
       (existing) =>
         Math.abs(item.candidate.x - existing.candidate.x) < (item.width + existing.width) / 2 + padding &&
@@ -351,7 +423,9 @@ function canPlaceBelow(point: TempLabelInput, options: TempLabelLayoutOptions): 
   const clearsBaseline = belowY <= options.baseline - 5;
   const clearsBar = barTop === undefined || belowY <= barTop - 4;
   const clearsBarLabels = !options.placedBarLabels.some(
-    (label) => Math.abs(label.x - point.x) < 26 && Math.abs(label.y - belowY) < 16,
+    (label) =>
+      Math.abs(label.x - point.x) < Math.max(26, estimateBarLabelWidth(label.label) / 2 + 14) &&
+      Math.abs(label.y - belowY) < 16,
   );
   return clearsBaseline && clearsBar && clearsBarLabels;
 }
@@ -401,12 +475,13 @@ export function computeGuideBounds(
   baseline: number,
   placedBarLabels: readonly BarLabelCandidate[],
   selBarTop?: number,
+  selLabelY = 0,
 ): GuideBounds {
-  const guideTop = selDotY + 6;
+  const guideTop = Math.max(selDotY + 6, selLabelY > selDotY ? selLabelY + 5 : 0);
   let guideBot = baseline;
 
   for (const label of placedBarLabels) {
-    if (Math.abs(label.x - selX) < 18) {
+    if (Math.abs(label.x - selX) < Math.max(18, estimateBarLabelWidth(label.label) / 2 + 4)) {
       guideBot = Math.min(guideBot, label.y - 16);
     }
   }

@@ -80,8 +80,3 @@ export function conditionIconPair(condition: Condition, isDaylight: boolean | un
   const ids = CONDITION_ICON_IDS[condition];
   return iconPair(isDaylight === false ? ids.night : ids.day);
 }
-
-export function conditionIconUrl(condition: Condition, isDaylight: boolean | undefined, dark: boolean): string {
-  const pair = conditionIconPair(condition, isDaylight);
-  return dark ? pair.dark : pair.light;
-}
