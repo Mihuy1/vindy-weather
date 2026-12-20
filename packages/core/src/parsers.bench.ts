@@ -104,8 +104,9 @@ describe("warnings parsers", () => {
 
   test("Met Éireann", async ({ bench }) => {
     const now = new Date("2020-06-10T19:00:00Z");
-    await bench("nationwide warning, filtered for Belfast outside all 26 counties", () => {
-      warningsAt(parseMetieWarnings(metieNationwideFeed), { lat: 54.5973, lon: -5.9301 }, now);
+    const belfastCounties = new Set<string>();
+    await bench("nationwide warning, filtered for Belfast with county lookup excluded", () => {
+      warningsAt(parseMetieWarnings(metieNationwideFeed), { lat: 54.5973, lon: -5.9301 }, now, "en", belfastCounties);
     }).run();
   });
 });

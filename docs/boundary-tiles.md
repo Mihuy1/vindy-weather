@@ -2,9 +2,9 @@
 
 The contract for the files that tell the backend which regions contain a place, following [ADR 0020](adr/0020-preserve-warning-area-boundaries.md). Terms follow [GLOSSARY.md](../GLOSSARY.md).
 
-> Status: **the lookup and packaging are built and tested, but no dataset is pinned yet.** Both deployments package the pinned releases and can read them. The [manifest](../packages/core/src/boundaries/manifest.json) is empty, and Met Éireann and MeteoAlarm warnings still match the simplified polygons bundled in core until [#146](https://github.com/Mihuy1/vindy-weather/issues/146) and [#147](https://github.com/Mihuy1/vindy-weather/issues/147).
+> Met Éireann uses the [pinned Irish counties](../packages/core/src/boundaries/manifest.json) on both deployments.
 >
-> MeteoAlarm's area resolution is already delivered on those bundled polygons ([#144](https://github.com/Mihuy1/vindy-weather/issues/144)): resolution groups entries by warning and area and uses the entries current at fetch time. Marine codes exclude the whole group. Supplied polygons take precedence, followed by recognized explicit `EMMA_ID` codes and then aliases. A current land area that still cannot be resolved fails the feed. Moving it onto tiles is planned ([#147](https://github.com/Mihuy1/vindy-weather/issues/147)).
+> MeteoAlarm's area resolution is delivered on bundled polygons ([#144](https://github.com/Mihuy1/vindy-weather/issues/144)): resolution groups entries by warning and area and uses the entries current at fetch time. Marine codes exclude the whole group. Supplied polygons take precedence, followed by recognized explicit `EMMA_ID` codes and then aliases. A current land area that still cannot be resolved fails the feed. Moving it onto tiles is planned ([#147](https://github.com/Mihuy1/vindy-weather/issues/147)).
 
 ## Parts
 
@@ -69,7 +69,38 @@ A feed adapter with region codes sets `boundaries` to its dataset and puts `regi
 
 A `BoundariesUnavailableError` becomes the same 502 as a source that isn't responding, which the app shows as "Warnings unavailable".
 
-`metieRegionWarnings(dataset)` is the Met Éireann adapter in this form. The tests run it through the route with a saved feed and real Donegal coastline polygons. Production still registers `metieWarnings`.
+### Irish counties
+
+`metieWarnings` reads the `ie-counties` version from the manifest. The same [FIPS mapping](../packages/core/src/metie/counties.ts) supplies English names to the parser and identifies the GeoJSON features by `ENGLISH`. A mapping or geometry change requires a new dataset version. The cache key also includes the warning schema and binary format versions.
+
+Keep the reviewed 2026-12-20 [source](sources.md) as a release asset named `counties.geojson` alongside `ie-counties_1.tar` on GitHub Release [`boundaries-ie-counties_1`](https://github.com/Mihuy1/vindy-weather/releases/tag/boundaries-ie-counties_1). The manifest records the live ArcGIS URL for provenance. Use the archived source bytes to reproduce version 1, since ArcGIS can return different bytes over time.
+
+From a checkout pinned to version 1, download both assets and verify their SHA-256 digests against the manifest before packing. Compare the rebuilt archive with the downloaded copy, then run the standalone comparison.
+
+```sh
+release=https://github.com/Mihuy1/vindy-weather/releases/download/boundaries-ie-counties_1
+downloads=$(mktemp -d)
+pin="require('./packages/core/src/boundaries/manifest.json').datasets.find(d => d.id === 'ie-counties' && d.version === '1')"
+source_sha=$(node -p "($pin).sources[0].sha256")
+archive_sha=$(node -p "($pin).sha256")
+curl -fL "$release/counties.geojson" -o "$downloads/counties.geojson" &&
+  curl -fL "$release/ie-counties_1.tar" -o "$downloads/ie-counties_1.tar" &&
+  printf '%s  %s\n' "$source_sha" "$downloads/counties.geojson" "$archive_sha" "$downloads/ie-counties_1.tar" | shasum -a 256 -c &&
+  pnpm --filter @vindy/core generate:ie-counties "$downloads/counties.geojson" 2026-12-20 1 &&
+  cmp "$downloads/ie-counties_1.tar" packages/core/boundary-cache/ie-counties_1.tar &&
+  node packages/core/scripts/compare-ie-counties.ts "$downloads/counties.geojson"
+```
+
+The standalone comparison needs the pinned tar in the local archive cache. It verifies both hashes, then compares complete county sets from the runtime reader with a separate FIPS list and a vertical ray test on the source. Half-microdegree integer units represent all source vertices and midpoints exactly. At Ireland’s extent the cross products fit within the safe integer range. The run covers a 0.02° grid including tile seams, every ring vertex and edge midpoint, and samples approximately 1, 10, 25, 50 and 100 metres along both normals to every nonzero edge, including small islands. It reports missed and extra memberships separately and fails on either. Ordinary tests use small local fixtures.
+
+For a new release, check the tag first and pass the new retrieval date and unused version to the generator. Inspect geometry validity and any differences before approval. Include both SHA-256 digests, the credit, [licence](https://creativecommons.org/licenses/by/4.0/) and full disclaimer from [Sources](sources.md) in the release notes. After approval, add the exact reviewed `counties.geojson` to the publish command printed by the generator. For version 1 the command takes both assets:
+
+```sh
+gh release create boundaries-ie-counties_1 \
+  packages/core/boundary-cache/ie-counties_1.tar /path/to/reviewed/counties.geojson \
+  --repo Mihuy1/vindy-weather --latest=false --title "Boundaries: ie-counties 1" \
+  --notes-file release-notes.md
+```
 
 ## Packaging
 
@@ -112,10 +143,10 @@ Wrangler's custom build replaces its own file watcher, so `watch_dir` lists ever
 
    Packing refuses different contents for the same version if that version is still pinned or cached locally. An older version missing from both places can only be caught by checking the public tags before packing.
 3. Review the source, the archive and the manifest diff. Anyone with the same source file can run the same command and compare the SHA-256.
-4. After approval, write the release notes with source credits, licence links, applicable source disclaimers and the archive SHA-256. Publish the archive with the `gh release create` command the script prints.
+4. After approval, write the release notes with source credits, licence links, applicable source disclaimers and the archive SHA-256. Publish the archive with the `gh release create` command the script prints. For Irish counties, add the reviewed `counties.geojson` to the same release as shown above.
 5. Delete the local archive and run `pnpm --filter @vindy/api boundaries:prepare` to check the published copy. Then merge the pin.
 
-Published releases are permanent: never replace or delete their archives, because older commits need them for rollback. Until the release is published, a build needs the archive in its local cache.
+Published releases are permanent. Keep the archives for rollback and the reviewed source assets for reproduction. Until the release is published, a build needs the archive in its local cache.
 
 A feed adapter should take its dataset version from the manifest, so that changing the pin also changes the files it reads and its cache key. Land the first adapter switch to tiles and the dataset's first pin together.
 
@@ -143,6 +174,6 @@ These run in Cloudflare's local runtime, not on Cloudflare. CPU time, memory and
 
 Measured on 2026-12-20 with Node 26 on a laptop, using all 26 counties from the [Tailte Éireann source](sources.md) and no rounding beyond the six decimals requested from it. They don't predict Cloudflare CPU time.
 
-- 73 tiles and one index, 16.4 MB uncompressed. The largest tile is 472 KB.
+- 73 tiles and one index, 16.4 MB uncompressed. The largest tile is 470,176 bytes.
 - A lookup in the largest tile took 1.15 ms (median) and 1.27 ms (95th percentile), including its checksum, with the file already in memory.
-- 40,000 points, three quarters of them near a boundary, gave the same counties as a separate even-odd check of the source. All 16,178 sampled boundary vertices matched their own county.
+- The standalone version 1 comparison found zero missed and zero extra memberships across 1,570,655 queries. It checked 75,551 grid points, 124,597 vertices, 124,597 midpoints and 1,245,910 offsets. Six zero-length edges retain their repeated vertices and have no normal to sample.

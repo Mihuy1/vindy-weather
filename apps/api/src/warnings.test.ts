@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readCountySample } from "../../../packages/core/fixtures/boundaries/counties.ts";
 import { WARNINGS_MAX_AGE } from "@vindy/core";
 import { createApp, type ErrorBody, type WarningsResponse } from "./app.ts";
 import { createMemoryCache } from "./cache.ts";
@@ -387,7 +388,7 @@ describe("GET /api/warnings: Met Éireann", () => {
   it("returns Met Éireann's English county warnings for an Irish place in any UI language, with one feed fetch for every Irish place", async () => {
     const { fetch, calls } = upstream(() => new Response(CORK_KERRY_FEED, { status: 200 }));
     const { now, advance } = clock(CORK_KERRY_AT);
-    const app = createApp({ config, fetch, now });
+    const app = createApp({ config, fetch, now, readBoundaryFile: readCountySample });
 
     const cork = (await (await app.request(warningsPath({ ...CORK, lang: "fi" }))).json()) as WarningsResponse;
     advance(WARNINGS_MAX_AGE - 1);

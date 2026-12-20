@@ -115,7 +115,7 @@ export const CREDITED: readonly Credited[] = [
     kind: "service",
     id: "tailte",
     use: "irishCountyBoundaries",
-    credits: [TAILTE_EIREANN_ATTRIBUTION],
+    credits: [TAILTE_EIREANN_ATTRIBUTION, CC_BY_4_0_ATTRIBUTION],
     notes: [TAILTE_EIREANN_DISCLAIMER],
   },
   {

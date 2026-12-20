@@ -1,5 +1,6 @@
 import { act, fireEvent, render, type RenderResult } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { readCountySample } from "../../../../packages/core/fixtures/boundaries/counties.ts";
 import { createApp } from "@vindy/api";
 import type { Coordinates, RadarFrame } from "@vindy/core";
 import { PULL_THRESHOLD_PX } from "../pullToRefresh.ts";
@@ -456,7 +457,7 @@ export async function renderApp(options: RenderAppOptions = {}): Promise<AppHarn
     contact: "test@example.com",
     ...(options.nominatimUrl !== undefined && { nominatimUrl: options.nominatimUrl }),
   };
-  const backend = createApp({ config, fetch: upstream.fetch, now: clock.now });
+  const backend = createApp({ config, fetch: upstream.fetch, now: clock.now, readBoundaryFile: readCountySample });
   const timeZone = options.timeZone ?? "Europe/Helsinki";
   const geolocation = createFakeGeolocation(options.geolocation, clock);
   const storage = createTrackedStorage();

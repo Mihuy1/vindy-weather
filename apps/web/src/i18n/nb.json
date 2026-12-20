@@ -297,7 +297,7 @@
       "currentLocation": "Navn for posisjonen din",
       "weatherIcons": "Værikoner",
       "warningRegions": "Grenser for varslingsområder, forenklet fra originalen",
-      "irishCountyBoundaries": "Fylkesgrenser for farevarsler i Irland, forenklet fra originalen",
+      "irishCountyBoundaries": "Fylkesgrenser for farevarsler i Irland",
       "radarComposite": "Nedbørsradar utenfor Finland, satt sammen fra offisielle radarnettverk som EUMETNET OPERA og NOAA MRMS",
       "mapTiles": "Bakgrunnskart for nedbørsradaren"
     }

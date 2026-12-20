@@ -297,7 +297,7 @@
       "currentLocation": "Nykyisen sijainnin nimet",
       "weatherIcons": "Sääkuvakkeet",
       "warningRegions": "Varoitusalueiden rajat, yksinkertaistettu alkuperäisestä",
-      "irishCountyBoundaries": "Irlannin kreivikuntien rajat varoituksiin, alkuperäisestä yksinkertaistettuina",
+      "irishCountyBoundaries": "Irlannin kreivikuntien rajat varoituksiin",
       "radarComposite": "Sadetutka Suomen ulkopuolella, koottu virallisista tutkaverkoista, kuten EUMETNET OPERA ja NOAA MRMS",
       "mapTiles": "Sadetutkan taustakartta"
     }
