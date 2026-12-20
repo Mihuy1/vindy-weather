@@ -29,7 +29,7 @@ const regions = features.map(({ properties, geometry }): RegionBoundary => {
 });
 await packAndPinBoundaryRelease({
   dataset: { id: "ie-counties", version },
-  regions: regions.sort((a, b) => a.code.localeCompare(b.code)),
+  regions: regions.sort((a, b) => (a.code < b.code ? -1 : 1)),
   sources: [{ url: TAILTE_EIREANN_COUNTIES_URL, retrieved, sha256: sha256(bytes) }],
 }, {
   manifestPath: fileURLToPath(new URL("../src/boundaries/manifest.json", import.meta.url)),

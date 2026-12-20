@@ -27,26 +27,23 @@ export function hasSeaGeocode(
   });
 }
 
-export function resolveMeteoalarmRegionCode(
+export function resolveMeteoalarmRegionCodes(
   geocodes: readonly MeteoalarmGeocode[],
-  mappings: MeteoalarmRegionMappings = DEFAULT_METEOALARM_MAPPINGS,
-): string | undefined {
-  for (const geocode of geocodes) {
-    if (geocode.name === "EMMA_ID" && mappings.codes.has(geocode.value)) return geocode.value;
-  }
-  for (const geocode of geocodes) {
-    if (geocode.name === "EMMA_ID") continue;
-    const code = mappings.aliases.get(`${geocode.name}:${geocode.value}`);
-    if (code !== undefined && mappings.codes.has(code)) return code;
-  }
-  return undefined;
+  { codes, aliases }: MeteoalarmRegionMappings,
+): string[] {
+  const explicit = geocodes.filter(({ name, value }) => name === "EMMA_ID" && codes.has(value)).map(({ value }) => value);
+  if (explicit.length > 0) return explicit;
+  return geocodes.flatMap((geocode) => {
+    const code = geocode.name === "EMMA_ID" ? undefined : geocodeTarget(geocode, aliases);
+    return code !== undefined && codes.has(code) ? [code] : [];
+  });
 }
 
 export function meteoalarmMappingsVersion({ codes, aliases }: MeteoalarmRegionMappings): string {
   const parts = [
     ...[...codes].sort(),
     "",
-    ...[...aliases.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, code]) => `${key}=${code}`),
+    ...[...aliases.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, code]) => `${key}=${code}`),
   ];
   const text = parts.join("\n");
   const bytes = new Uint8Array(text.length * 2);

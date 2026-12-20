@@ -298,6 +298,13 @@ function ringFindings(ring: Position[], ringIndex: number): string[] {
   return details;
 }
 
+function strictlyInside([lon, lat]: Position, ring: Position[]): boolean {
+  const outer = ring.map(([x, y]): [number, number] => [y, x]);
+  return polygonContains({ outer }, { lat, lon }) && !ring.slice(1).some((end, i) =>
+    onSegmentBox([lon, lat], ring[i]!, end) && orient2d(ring[i]!, end, [lon, lat]) === 0,
+  );
+}
+
 function ringToRingFindings(rings: Position[][]): string[] {
   if (rings.length <= 1) return [];
   const details: string[] = [];
@@ -338,6 +345,9 @@ function ringToRingFindings(rings: Position[][]): string[] {
       if (overlap > 0) details.push(`rings ${r1}-${r2}: ${overlap} collinear overlap(s)`);
       if (r1 === 0 && touchPoints.size > 0) details.push(`outer ring touches hole ${r2} at ${touchPoints.size} point(s)`);
       if (r1 > 0 && touchPoints.size > 1) details.push(`holes ${r1}-${r2} touch at ${touchPoints.size} points`);
+      if (r1 > 0 && (ring1.some((p) => strictlyInside(p, ring2)) || ring2.some((p) => strictlyInside(p, ring1)))) {
+        details.push(`holes ${r1}-${r2} are nested or overlap`);
+      }
     }
   }
   return details;
@@ -473,7 +483,7 @@ async function main(): Promise<void> {
   }
 
   const regions: RegionBoundary[] = [...regionMap.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([code, components]) => ({ code, components }));
 
   const findings = verifyReviewedSelfIntersections(regions);
@@ -486,7 +496,7 @@ async function main(): Promise<void> {
       aliasEntries.push([`${name}:${value}`, code]);
     }
   }
-  const aliases = new Map(aliasEntries.sort(([a], [b]) => a.localeCompare(b)));
+  const aliases = new Map(aliasEntries.sort(([a], [b]) => (a < b ? -1 : 1)));
 
   await packAndPinBoundaryRelease(
     {

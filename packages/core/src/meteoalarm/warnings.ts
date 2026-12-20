@@ -7,7 +7,7 @@ import { METEOALARM_COUNTRIES, meteoalarmWarningsSource, type MeteoalarmCountry 
 import {
   DEFAULT_METEOALARM_MAPPINGS,
   meteoalarmMappingsVersion,
-  resolveMeteoalarmRegionCode,
+  resolveMeteoalarmRegionCodes,
   type MeteoalarmRegionMappings,
 } from "./region-lookup.ts";
 import { parseMeteoalarmWarnings, UnresolvedMeteoalarmAreasError } from "./warnings-parse.ts";
@@ -15,6 +15,8 @@ import { parseMeteoalarmWarnings, UnresolvedMeteoalarmAreasError } from "./warni
 declare const console: { warn(message: string, detail: unknown): void };
 
 const TIMEOUT_MS = 10_000;
+
+const DEFAULT_MAPPINGS_VERSION = meteoalarmMappingsVersion(DEFAULT_METEOALARM_MAPPINGS);
 
 const regionsDataset = manifest.datasets.find(({ id }) => id === "meteoalarm-regions");
 if (!regionsDataset) throw new Error("Missing MeteoAlarm region boundary pin");
@@ -58,7 +60,7 @@ async function fetchMeteoalarmWarnings(
       isLand,
       ...(mappings && {
         aliases: mappings.aliases,
-        regionCode: (geocodes) => resolveMeteoalarmRegionCode(geocodes, mappings),
+        regionCodes: (geocodes) => resolveMeteoalarmRegionCodes(geocodes, mappings),
       }),
     });
   } catch (cause) {
@@ -87,7 +89,7 @@ export function meteoalarmRegionWarnings(
     kind: "feed",
     cacheKey: `meteoalarm:${country.feed}`,
     boundaries,
-    mappingsVersion: meteoalarmMappingsVersion(mappings),
+    mappingsVersion: mappings === DEFAULT_METEOALARM_MAPPINGS ? DEFAULT_MAPPINGS_VERSION : meteoalarmMappingsVersion(mappings),
     fetchWarnings: (ctx) => fetchMeteoalarmWarnings(country, id, ctx, mappings),
   };
 }

@@ -269,6 +269,21 @@ describe("MeteoAlarm warning regions", () => {
     });
   });
 
+  it.each([
+    ["separate geocodes", "</cap:geocode><cap:geocode>"],
+    ["one geocode", ""],
+  ])("keeps every region an entry names in %s", async (_case, between) => {
+    const body = entriesEdited(frenchFeed, (entry) =>
+      entry.includes("<cap:areaDesc>Hérault</cap:areaDesc>") && entry.includes("757023")
+        ? entry.replace("</cap:geocode>", `${between}<valueName>NUTS3</valueName><value>FR812</value></cap:geocode>`)
+        : entry,
+    );
+
+    const { warnings } = await france.fetchWarnings(feed(body).ctx);
+    const warning = warnings.find((w) => w.area === "Hérault" && w.event === "Moderate thunderstorm warning");
+    expect(warning?.regionCodes).toEqual(["FR020", "FR022"]);
+  });
+
   it("prefers an explicit known EMMA_ID over an earlier alias for a different area", async () => {
     const body = entriesEdited(frenchFeed, (entry) =>
       entry.includes("<cap:areaDesc>Hérault</cap:areaDesc>") && entry.includes("757023")

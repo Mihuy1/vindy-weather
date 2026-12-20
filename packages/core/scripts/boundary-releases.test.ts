@@ -249,6 +249,18 @@ it("packs the same files into the same archive in any order", () => {
   expect(sha256(packBoundaryArchive(new Map([...files].reverse())))).toBe(complete.pin.sha256);
 });
 
+it("stops MeteoAlarm generation when a hole lies inside another hole", () => {
+  const square = (from: number, to: number): RegionBoundary["components"][number][number] =>
+    [[from, from], [to, from], [to, to], [from, to], [from, from]];
+  const region = (...holes: RegionBoundary["components"][number]): RegionBoundary =>
+    ({ code: "XX001", components: [[square(0, 9), ...holes]] });
+
+  expect(verifyReviewedSelfIntersections([region(square(1, 3), square(4, 5))], [])).toEqual([]);
+  for (const holes of [[square(1, 6), square(2, 3)], [square(2, 3), square(1, 6)]]) {
+    expect(() => verifyReviewedSelfIntersections([region(...holes)], [])).toThrow(/holes 1-2/);
+  }
+});
+
 it("stops MeteoAlarm generation when an unreviewed or changed self-intersecting component appears", () => {
   const bowtie: RegionBoundary = {
     code: "XX001",

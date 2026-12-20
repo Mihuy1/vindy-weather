@@ -143,11 +143,10 @@ export async function packAndPinBoundaryRelease(
   ) {
     throw new Error(`${id} ${version} is already pinned with other contents. Use a new version`);
   }
-  const updated = JSON.stringify(
-    { ...manifest, datasets: [...manifest.datasets.filter((dataset) => dataset.id !== id), pin] },
-    null,
-    2,
-  );
+  const datasets = pinned
+    ? manifest.datasets.map((dataset) => (dataset.id === id ? pin : dataset))
+    : [...manifest.datasets, pin];
+  const updated = JSON.stringify({ ...manifest, datasets }, null, 2);
   parseManifest(updated);
 
   const archivePath = path.join(cacheDir, archiveName(pin));

@@ -16,7 +16,7 @@ export interface MeteoalarmParseOptions {
   now: Date;
   isLand?: ((areaDesc: string) => boolean) | undefined;
   aliases?: ReadonlyMap<string, string> | undefined;
-  regionCode?: ((geocodes: readonly MeteoalarmGeocode[]) => string | undefined) | undefined;
+  regionCodes?: ((geocodes: readonly MeteoalarmGeocode[]) => string[]) | undefined;
 }
 
 export interface UnresolvedMeteoalarmArea {
@@ -63,7 +63,7 @@ export function parseMeteoalarmWarnings(
   let resolutionExpiresAt = Infinity;
   for (const group of groups.values()) {
     if (group.sea || group.entries.length === 0) continue;
-    const resolved = resolve(group, options.regionCode);
+    const resolved = resolve(group, options.regionCodes);
     if (resolved) {
       warnings.push(resolved.warning);
       resolutionExpiresAt = Math.min(resolutionExpiresAt, resolved.expiresAt);
@@ -97,7 +97,7 @@ function readEntry(xml: string, groups: Map<string, Group>, { now, isLand, alias
     groups.set(key, group);
   }
 
-  const geocodes = blocks(xml, "cap:geocode").map(geocode);
+  const geocodes = blocks(xml, "cap:geocode").flatMap(geocodePairs);
   if (hasSeaGeocode(geocodes, aliases)) group.sea = true;
   if (group.sea) return;
 
@@ -116,7 +116,7 @@ function readEntry(xml: string, groups: Map<string, Group>, { now, isLand, alias
 
 function resolve(
   group: Group,
-  regionCode: MeteoalarmParseOptions["regionCode"],
+  regionCodes: MeteoalarmParseOptions["regionCodes"],
 ): { warning: SourceWarning; expiresAt: number } | undefined {
   const polygonEntries = group.entries.filter(({ polygons }) => polygons.length > 0);
   if (polygonEntries.length > 0) {
@@ -126,12 +126,12 @@ function resolve(
     });
   }
   const resolved = group.entries.flatMap((entry) => {
-    const code = regionCode?.(entry.geocodes);
-    return code === undefined ? [] : [{ entry, code }];
+    const codes = regionCodes?.(entry.geocodes) ?? [];
+    return codes.length === 0 ? [] : [{ entry, codes }];
   });
   if (resolved.length === 0) return undefined;
   return buildResolvedWarning(group, resolved.map(({ entry }) => entry), {
-    regionCodes: [...new Set(resolved.map(({ code }) => code))],
+    regionCodes: [...new Set(resolved.flatMap(({ codes }) => codes))],
   });
 }
 
@@ -169,8 +169,13 @@ function areaLink(entry: string, area: string): string {
   throw new Error(`MeteoAlarm entry for ${area} has no link to its area`);
 }
 
-function geocode(block: string): MeteoalarmGeocode {
-  return { name: required(block, "valueName"), value: required(block, "value") };
+function geocodePairs(block: string): MeteoalarmGeocode[] {
+  const names = blocks(block, "valueName").map((name) => text(name).trim());
+  const values = blocks(block, "value").map((value) => text(value).trim());
+  if (names.length === 0 || names.length !== values.length || [...names, ...values].includes("")) {
+    throw new Error("MeteoAlarm entry has a garbled geocode");
+  }
+  return names.map((name, i) => ({ name, value: values[i]! }));
 }
 
 function polygon(text: string): WarningPolygon {
