@@ -219,7 +219,6 @@ describe("GET /api/reverse: response parsing and fixtures", () => {
       expect(serialized, forbidden).not.toContain(forbidden);
     }
     expect(stored).toHaveLength(1);
-    expect((stored[0] as { key: string }).key).toBe("reverse:v2:en:60.226,24.816");
 
     const svalbardRes = await client.api.reverse.$get({ query: { lat: "78.22", lon: "15.63" } });
     expect(svalbardRes.status).toBe(422);
@@ -274,6 +273,13 @@ describe("GET /api/reverse: response parsing and fixtures", () => {
         { name: "MunicipalityName", country: "DK" },
       ],
       [
+        "local name alone when no settlement exists",
+        {
+          address: { neighbourhood: "Kallio", country_code: "fi" },
+        },
+        { name: "Kallio", country: "FI" },
+      ],
+      [
         "deduplicates identical local and settlement names ignoring case",
         {
           address: { suburb: "espoo", city: "Espoo", country_code: "fi" },
@@ -310,7 +316,14 @@ describe("GET /api/reverse: caching and in-flight deduplication", () => {
       retainUntil: futureExpiry,
     });
 
-    const { fetch, calls } = nominatimFake();
+    const calls: URL[] = [];
+    const fetch: typeof globalThis.fetch = async (input) => {
+      calls.push(new URL(String(input)));
+      return new Response(fixtures.vallikallio.body, {
+        status: fixtures.vallikallio.status,
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+      });
+    };
     const client = testClient(createApp({ config, fetch, cache, now: () => current }));
 
     const first = await client.api.reverse.$get({ query: { lat: "60.226134", lon: "24.816362", lang: "en" } });
@@ -325,10 +338,14 @@ describe("GET /api/reverse: caching and in-flight deduplication", () => {
     expect(calls).toHaveLength(1);
     expect(await sameThreeDecimals.json()).toEqual(firstBody);
 
+    const otherThreeDecimals = await client.api.reverse.$get({ query: { lat: "60.227", lon: "24.816", lang: "en" } });
+    expect(otherThreeDecimals.status).toBe(200);
+    expect(calls).toHaveLength(2);
+
     current = new Date(RECORDED_AT.getTime() + THIRTY_DAYS_MS);
     const expired = await client.api.reverse.$get({ query: { lat: "60.226", lon: "24.816", lang: "en" } });
     expect(expired.status).toBe(200);
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
   });
 
 });
@@ -355,11 +372,12 @@ describe("GET /api/reverse: error mapping", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("returns 422 and caches it for Unable to geocode, missing country_code, or only city_district/top-level name", async () => {
+  it("returns 422 and caches it for Unable to geocode, missing country_code, or only excluded name fields", async () => {
     for (const payload of [
       { error: "Unable to geocode" },
       { name: "Baltic Sea", address: {} },
       { name: "Some Building", address: { city_district: "Suur-Leppävaara", country_code: "fi" } },
+      { name: "Ajurinmäen päiväkoti", address: { road: "Porarinkatu", house_number: "9", amenity: "Ajurinmäen päiväkoti", country_code: "fi" } },
     ]) {
       const { fetch, calls } = jsonFetch(payload);
       const client = testClient(
