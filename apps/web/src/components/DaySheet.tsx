@@ -1,4 +1,4 @@
-import type { DailyPoint, ForecastInterval, IntervalDurationHours } from "@vindy/core";
+import { describeDayForecast, type DailyPoint, type ForecastInterval, type IntervalDurationHours } from "@vindy/core";
 import {
   useCallback,
   useId,
@@ -11,9 +11,11 @@ import {
   type SyntheticEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useFormatter } from "../AppContext.tsx";
+import { useFormatter, useUiLanguage } from "../AppContext.tsx";
+import { SUMMARY_RENDERERS } from "../summary/renderer.ts";
 import { useLargerScreen } from "../viewport.ts";
 import { ConditionIcon } from "./ConditionIcon.tsx";
+import { DayHighlights } from "./DayHighlights.tsx";
 import { DayIntervalsChart } from "./DayIntervalsChart.tsx";
 import { WindArrow } from "./WindArrow.tsx";
 
@@ -169,6 +171,7 @@ export function DaySheet({
 }: DaySheetProps) {
   const { t } = useTranslation();
   const format = useFormatter();
+  const lang = useUiLanguage();
   const largerScreen = useLargerScreen();
   const id = useId();
   const closingRef = useRef(false);
@@ -365,6 +368,22 @@ export function DaySheet({
   const selectedIntervals = intervalsByDate.get(selectedDay.date) ?? [];
   const nextDay = days[selectedIndex + 1];
   const nextDayFirstTemp = nextDay ? intervalsByDate.get(nextDay.date)?.[0]?.temperature : undefined;
+  const renderSummary = SUMMARY_RENDERERS[lang];
+  const summaryDescription = renderSummary
+    ? describeDayForecast(selectedIntervals, selectedDay.date, timeZone)
+    : undefined;
+  const summaryText =
+    renderSummary && summaryDescription
+      ? renderSummary(
+          summaryDescription,
+          {
+            clockHour: (isoTime) => format.clockHour(isoTime, timeZone),
+            degrees: format.degrees,
+            windSpeed: format.windSpeed,
+          },
+          { omitTemperature: true },
+        )
+      : undefined;
 
   return (
     <dialog
@@ -463,6 +482,11 @@ export function DaySheet({
               </button>
             </div>
           </div>
+          {renderSummary && (
+            <p className="day-sheet-summary" aria-hidden={!summaryText || undefined}>
+              {summaryText ?? ""}
+            </p>
+          )}
           <div id={panelId} role="tabpanel" aria-labelledby={selectedTabId} className="day-sheet-intervals">
             {selectedIntervals.length >= MIN_CHART_INTERVALS ? (
               <DayIntervalsChart
@@ -478,6 +502,7 @@ export function DaySheet({
               <DayIntervals intervals={selectedIntervals} timeZone={timeZone} />
             )}
           </div>
+          <DayHighlights intervals={selectedIntervals} />
         </div>
       </div>
     </dialog>

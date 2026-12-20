@@ -87,7 +87,17 @@
     "dry": "Poutaa",
     "readoutPrecip": "Sademäärä {{amount}}",
     "readoutPrecipWithChance": "Sademäärä {{amount}} ({{chance}})",
-    "readoutWind": "tuuli {{speed}}"
+    "readoutWind": "tuuli {{speed}}",
+    "highlights": {
+      "title": "Päivän yhteenveto",
+      "precipitation": "Sade",
+      "peakHourly": "Enintään {{value}}/h",
+      "peakInterval": "Enintään {{value}}/{{hours}} h",
+      "wind": "Tuuli",
+      "gusts": "Puuskat {{value}}",
+      "feelsLike": "Tuntuu kuin",
+      "humidity": "Ilmankosteus"
+    }
   },
   "radar": {
     "title": "Sadetutka",

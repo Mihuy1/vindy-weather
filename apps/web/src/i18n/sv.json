@@ -87,7 +87,17 @@
     "dry": "Uppehåll",
     "readoutPrecip": "Nederbörd {{amount}}",
     "readoutPrecipWithChance": "Nederbörd {{amount}} ({{chance}})",
-    "readoutWind": "vind {{speed}}"
+    "readoutWind": "vind {{speed}}",
+    "highlights": {
+      "title": "Dagens översikt",
+      "precipitation": "Nederbörd",
+      "peakHourly": "Högst {{value}}/h",
+      "peakInterval": "Högst {{value}}/{{hours}} h",
+      "wind": "Vind",
+      "gusts": "Byvind {{value}}",
+      "feelsLike": "Känns som",
+      "humidity": "Luftfuktighet"
+    }
   },
   "radar": {
     "title": "Nederbördsradar",

@@ -73,9 +73,11 @@ export interface Formatter {
   windDirectionShort(degrees: number): string;
   precipitation(input: PrecipitationInput): FormattedPrecipitation | null;
   precipitationAmount(mm: number): string;
+  precipitationTotal(mm: number): string;
   precipitationUnit(): string;
   pressure(hpa: number): string;
   percent(value: number): string;
+  percentRange(min: number, max: number): string;
   hour(isoTime: string, timeZone: string): string;
   time(isoTime: string, timeZone: string): string;
   clockHour(isoTime: string, timeZone: string): string;
@@ -263,6 +265,18 @@ export function formatPrecipitationAmount(mm: number, unitSystem: UnitSystem, lo
   }).format(value);
 }
 
+export function formatPrecipitationTotal(mm: number, unitSystem: UnitSystem, locale: string): string {
+  const decimals = precipitationDecimals(unitSystem);
+  const value = roundTo(convertPrecipitation(mm, unitSystem), decimals);
+  const shownDecimals = value === 0 ? 0 : decimals;
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: precipitationUnit(unitSystem),
+    minimumFractionDigits: shownDecimals,
+    maximumFractionDigits: shownDecimals,
+  }).format(value);
+}
+
 export function formatPrecipitationValue(mm: number, unitSystem: UnitSystem, locale: string): string {
   const decimals = precipitationDecimals(unitSystem);
   const value = roundTo(convertPrecipitation(mm, unitSystem), decimals);
@@ -275,6 +289,25 @@ export function formatPrecipitationValue(mm: number, unitSystem: UnitSystem, loc
 export function formatPercent(percent: number, locale: string): string {
   const value = roundTo(percent, 0);
   return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(value / 100);
+}
+
+export function formatPercentRange(min: number, max: number, locale: string): string {
+  const low = roundTo(min, 0);
+  const high = roundTo(max, 0);
+  if (low === high) return formatPercent(high, locale);
+  const lowText = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(low);
+  const highText = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(high);
+  const rangeText = `${lowText}\u2013${highText}`;
+  const parts = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).formatToParts(high / 100);
+  let replaced = false;
+  return parts
+    .map((part) => {
+      if (!NUMBER_PARTS.has(part.type)) return part.value;
+      if (replaced) return "";
+      replaced = true;
+      return rangeText;
+    })
+    .join("");
 }
 
 export const MIN_SHOWN_PRECIPITATION_CHANCE = 10;
@@ -553,9 +586,11 @@ export function createFormatter({
     windDirectionShort: (degrees) => formatWindDirectionShort(degrees, windShortDirections),
     precipitation: (input) => formatPrecipitation(input, unitSystem, locale, spokenRange),
     precipitationAmount: (mm) => formatPrecipitationAmount(mm, unitSystem, locale),
+    precipitationTotal: (mm) => formatPrecipitationTotal(mm, unitSystem, locale),
     precipitationUnit: () => formatPrecipitationUnit(unitSystem, locale),
     pressure: (hpa) => formatPressure(hpa, unitSystem, locale, pressureLabels),
     percent: (value) => formatPercent(value, locale),
+    percentRange: (min, max) => formatPercentRange(min, max, locale),
     hour: (isoTime, timeZone) => formatHour(isoTime, timeZone, locale),
     time: (isoTime, timeZone) => formatTime(isoTime, timeZone, locale),
     clockHour: (isoTime, timeZone) => formatClockHour(isoTime, timeZone, locale),

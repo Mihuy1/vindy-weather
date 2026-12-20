@@ -32,6 +32,18 @@ const STOCKHOLM_SMHI: Place = {
   openMeteoId: "2673730",
 };
 
+const NEW_YORK: Place = {
+  id: "place-new-york",
+  name: "New York",
+  region: "New York",
+  country: "US",
+  countryName: "United States",
+  coordinates: { lat: 40.7128, lon: -74.006 },
+  timeZone: "America/New_York",
+  source: "nws",
+  openMeteoId: "5128581",
+};
+
 function stored(places: Place[], lastViewedPlaceId = places[0]!.id) {
   return { [PLACES_KEY]: { version: 2, places, lastViewedPlaceId, unitSystem: null, windSpeedUnit: null } };
 }
@@ -502,7 +514,7 @@ describe("day sheet", () => {
     expect(document.activeElement).toBe(todayBtn);
   });
 
-  it("renders translated day sheet labels in Finnish", async () => {
+  it("renders translated day sheet labels and highlights in Finnish without an English forecast summary", async () => {
     const { app, daily } = await openPlace([HELSINKI], {
       viewportWidth: PHONE_VIEWPORT.width,
       language: "fi-FI",
@@ -516,5 +528,152 @@ describe("day sheet", () => {
     expect(within(dialog).getByRole("heading", { level: 2, name: /^Tänään/ })).toBeTruthy();
     expect(within(dialog).getByText("Tunneittain")).toBeTruthy();
     expect(within(dialog).getByRole("slider", { name: /^Ennustekaavio: Tänään/ })).toBeTruthy();
+    expect(dialog.querySelector(".day-sheet-summary")).toBeNull();
+
+    const highlights = within(dialog).getByRole("group", { name: "Päivän yhteenveto" });
+    expect(within(highlights).getByRole("listitem", { name: "Sade" })).toBeTruthy();
+    expect(within(highlights).getByRole("listitem", { name: "Tuuli" })).toBeTruthy();
+    expect(within(highlights).getByRole("listitem", { name: "Tuntuu kuin" })).toBeTruthy();
+    expect(within(highlights).getByRole("listitem", { name: "Ilmankosteus" })).toBeTruthy();
+  });
+
+  it("shows a single-day forecast summary without high/low for 1h, 3h and 6h days and hides it on 12h-only days", async () => {
+    const { app, daily } = await openPlace([STOCKHOLM_SMHI], {
+      viewportWidth: LARGER,
+      language: "en-GB",
+      timeZone: "Europe/Stockholm",
+    });
+
+    await app.user.click(dayButton(daily, /^Wed 25/));
+    const dialog = screen.getByRole("dialog");
+    const switcher = within(dialog).getByRole("tablist", { name: "Choose day" });
+
+    for (const tabPattern of [/^Wed.*25/, /^Thu.*26/, /^Fri.*27/]) {
+      await app.user.click(within(switcher).getByRole("tab", { name: tabPattern }));
+      const summary = dialog.querySelector<HTMLElement>(".day-sheet-summary");
+      expect(summary).not.toBeNull();
+      expect(summary!.getAttribute("aria-hidden")).toBeNull();
+      expect(summary!.textContent!.trim().length).toBeGreaterThan(0);
+      expect(summary!.textContent).not.toMatch(/\b(High|Low)\b/);
+    }
+
+    await app.user.click(within(switcher).getByRole("tab", { name: /^Mon.*30/ }));
+    const summary12h = dialog.querySelector<HTMLElement>(".day-sheet-summary");
+    expect(summary12h).not.toBeNull();
+    expect(summary12h!.textContent).toBe("");
+    expect(summary12h!.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("hides the forecast summary when today has fewer than 6 hours of forecast intervals remaining", async () => {
+    const { app, daily } = await openPlace([HELSINKI], {
+      viewportWidth: PHONE_VIEWPORT.width,
+      now: "2026-11-24T17:30:00Z",
+      language: "en-FI",
+      timeZone: "Europe/Helsinki",
+    });
+
+    await app.user.click(dayButton(daily, /^Today/));
+    const dialog = screen.getByRole("dialog");
+    const todaySummary = dialog.querySelector<HTMLElement>(".day-sheet-summary");
+    expect(todaySummary).not.toBeNull();
+    expect(todaySummary!.textContent).toBe("");
+    expect(todaySummary!.getAttribute("aria-hidden")).toBe("true");
+
+    const switcher = within(dialog).getByRole("tablist", { name: "Choose day" });
+    await app.user.click(within(switcher).getByRole("tab", { name: /^Wed.*25/ }));
+    const tomorrowSummary = dialog.querySelector<HTMLElement>(".day-sheet-summary");
+    expect(tomorrowSummary!.getAttribute("aria-hidden")).toBeNull();
+    expect(tomorrowSummary!.textContent!.trim().length).toBeGreaterThan(0);
+    expect(tomorrowSummary!.textContent).not.toMatch(/\b(High|Low)\b/);
+  });
+
+  it("computes day highlights from the selected day's intervals using the user's units and omits peak rate on dry days", async () => {
+    let fixture = dryFmiWithSampleHours();
+    fixture = withFmiHour(fixture, "2026-11-24T04:00:00Z", {
+      Precipitation1h: 1.5,
+      WindSpeedMS: 7,
+      HourlyMaximumGust: 12,
+      FeelsLike: -6,
+      Humidity: 72,
+    });
+    fixture = withFmiHour(fixture, "2026-11-24T10:00:00Z", {
+      Precipitation1h: 0.5,
+      WindSpeedMS: 9,
+      HourlyMaximumGust: 15,
+      FeelsLike: -1,
+      Humidity: 95,
+    });
+    const wedStartMs = Date.parse("2026-11-24T22:00:00Z");
+    for (let hour = 0; hour < 24; hour += 1) {
+      const iso = new Date(wedStartMs + hour * 60 * 60 * 1000).toISOString().replace(".000Z", "Z");
+      fixture = withFmiHour(fixture, iso, { Precipitation1h: 0, PoP: 0 });
+    }
+
+    const { app, daily } = await openPlace([HELSINKI], {
+      viewportWidth: LARGER,
+      now: "2026-11-24T04:30:00Z",
+      language: "en-GB",
+      timeZone: "Europe/Helsinki",
+      stored: {
+        [PLACES_KEY]: {
+          version: 3,
+          places: [HELSINKI],
+          lastViewedPlaceId: HELSINKI.id,
+          unitSystem: "imperial",
+          windSpeedUnit: "km/h",
+          placeNavigation: "tabs",
+        },
+      },
+      responses: { fmi: fixture },
+    });
+
+    await app.user.click(dayButton(daily, /^Today/));
+    const dialog = screen.getByRole("dialog");
+    const highlights = within(dialog).getByRole("group", { name: "Day highlights" });
+
+    const precipTile = within(highlights).getByRole("listitem", { name: "Precipitation" });
+    expect(within(precipTile).getByText("0.08 in")).toBeTruthy();
+    expect(within(precipTile).getByText("Peak 0.06 in/h")).toBeTruthy();
+
+    const windTile = within(highlights).getByRole("listitem", { name: "Wind" });
+    expect(within(windTile).getByText("32 km/h")).toBeTruthy();
+    expect(within(windTile).getByText("Gusts 54 km/h")).toBeTruthy();
+
+    const feelsTile = within(highlights).getByRole("listitem", { name: "Feels like" });
+    expect(within(feelsTile).getByText("21° – 30°")).toBeTruthy();
+
+    const humidityTile = within(highlights).getByRole("listitem", { name: "Humidity" });
+    expect(within(humidityTile).getByText("72–95%")).toBeTruthy();
+
+    const switcher = within(dialog).getByRole("tablist", { name: "Choose day" });
+    await app.user.click(within(switcher).getByRole("tab", { name: /^Wed.*25/ }));
+    const dryPrecipTile = within(within(dialog).getByRole("group", { name: "Day highlights" })).getByRole(
+      "listitem",
+      { name: "Precipitation" },
+    );
+    expect(within(dryPrecipTile).getByText("0 in")).toBeTruthy();
+    expect(dryPrecipTile.textContent).not.toContain("Peak");
+  });
+
+  it("omits day highlight tiles and gusts that the place source does not provide", async () => {
+    const { app, daily } = await openPlace([NEW_YORK], {
+      viewportWidth: PHONE_VIEWPORT.width,
+      language: "en-US",
+      timeZone: "America/New_York",
+    });
+
+    await app.user.click(dayButton(daily, /^Today/));
+    const dialog = screen.getByRole("dialog");
+    const highlights = within(dialog).getByRole("group", { name: "Day highlights" });
+    const items = within(highlights).getAllByRole("listitem");
+
+    expect(items).toHaveLength(2);
+    const windTile = within(highlights).getByRole("listitem", { name: "Wind" });
+    expect(windTile.textContent).toMatch(/\d+\s*mph/);
+    expect(windTile.textContent).not.toContain("Gusts");
+    expect(within(highlights).getByRole("listitem", { name: "Humidity" }).textContent).toMatch(/\d+.*%/);
+    expect(within(highlights).queryByRole("listitem", { name: "Precipitation" })).toBeNull();
+    expect(within(highlights).queryByRole("listitem", { name: "Feels like" })).toBeNull();
+    expect(highlights.textContent).not.toContain("—");
   });
 });

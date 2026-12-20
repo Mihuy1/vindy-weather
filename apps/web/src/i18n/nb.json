@@ -87,7 +87,17 @@
     "dry": "Opphold",
     "readoutPrecip": "Nedbør {{amount}}",
     "readoutPrecipWithChance": "Nedbør {{amount}} ({{chance}})",
-    "readoutWind": "vind {{speed}}"
+    "readoutWind": "vind {{speed}}",
+    "highlights": {
+      "title": "Dagens høydepunkter",
+      "precipitation": "Nedbør",
+      "peakHourly": "Maks {{value}}/t",
+      "peakInterval": "Maks {{value}}/{{hours}} t",
+      "wind": "Vind",
+      "gusts": "Vindkast {{value}}",
+      "feelsLike": "Føles som",
+      "humidity": "Luftfuktighet"
+    }
   },
   "radar": {
     "title": "Nedbørsradar",
