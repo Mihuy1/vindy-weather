@@ -393,8 +393,8 @@ async function compareShard(sourceDir: string, shard: number, workers: number): 
 
 if (isMainThread) {
   const options = parseCompareArgs(process.argv.slice(2));
-  const sourceDir = options.positionals[0];
-  if (!sourceDir) throw new Error("Usage: compare-meteoalarm.ts [--fast] <source-dir>");
+  if (options.positionals.length !== 1) throw new Error("Usage: compare-meteoalarm.ts [--fast] <source-dir>");
+  const sourceDir = options.positionals[0]!;
   startCompare(options);
   const start = Date.now();
   const totals = emptyTotals();

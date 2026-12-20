@@ -108,8 +108,8 @@ async function compare(sourcePath: string, shard: number, workers: number) {
 
 if (isMainThread) {
   const options = parseCompareArgs(process.argv.slice(2));
-  const sourcePath = options.positionals[0];
-  if (!sourcePath) throw new Error("Usage: compare-ie-counties.ts [--fast] <counties.geojson>");
+  if (options.positionals.length !== 1) throw new Error("Usage: compare-ie-counties.ts [--fast] <counties.geojson>");
+  const sourcePath = options.positionals[0]!;
   startCompare(options);
   const totals: Record<string, number> = {};
   await Promise.all(Array.from({ length: options.workers }, (_, shard) => new Promise<void>((resolve, reject) => {
