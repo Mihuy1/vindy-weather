@@ -7,7 +7,7 @@ Source of truth for what we're building and why.
 | [PRD.md](PRD.md) | What the product is, who it's for, what's in scope and what's **out of scope** | Agreed |
 | [architecture.md](architecture.md) | How it's built: repo layout, adapters, API, runtimes, deployment, risks | Agreed |
 | [../GLOSSARY.md](../GLOSSARY.md) | The agreed terms: what each word means and which words to avoid. | Agreed |
-| [boundary-tiles.md](boundary-tiles.md) | The boundary tile format, lookup and failure rules, and how another dataset can reuse them | Agreed, 2026-12-20 |
+| [boundary-tiles.md](boundary-tiles.md) | The boundary tile format, lookup, failure rules, packaging and releases, and how another dataset can reuse them | Agreed, 2026-12-20 |
 | [sources.md](sources.md) | Facts about each weather and radar source: API, coverage, terms, attribution, quirks | Research, 2026-11-23 |
 | [translations.md](translations.md) | Where the Finnish, Swedish and Norwegian wording comes from, and the rules for changing it | Research, 2026-12-12 |
 | [self-hosting.md](self-hosting.md) | Running your own copy and exposing it | Agreed |

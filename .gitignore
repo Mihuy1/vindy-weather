@@ -6,6 +6,7 @@ dist/
 .env.*
 !.env.example
 data/
+apps/api/boundaries/
 *.sqlite
 *.sqlite-*
 .DS_Store
