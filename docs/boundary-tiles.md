@@ -211,7 +211,7 @@ Revert the pin change, then build and deploy as usual. The earlier archive comes
 
 - The preparation tests cover a clean build, reuse without a network, corruption, unsafe archives and rollback.
 - `pnpm build && pnpm --filter @vindy/api boundaries:check` packages a small archive of four Donegal islands with the Worker's real configuration, then sends the same warning requests to Node and to a local Worker. It does this for version 2 and again after rolling back to version 1.
-- The `Boundary packaging` workflow runs that check, packages the pinned releases, and builds and queries the Docker image with no network. It runs only when packaging, boundary or dependency files change.
+- The `Boundary packaging` workflow runs that check, packages the pinned releases, and builds the Docker image with the representative Irish archive beside the other pinned releases, then queries it with no network. It runs only when packaging, boundary or dependency files change.
 
 These run in Cloudflare's local runtime, not on Cloudflare. CPU time, memory and reads of deployed assets are still to be measured on a preview Worker ([#152](https://github.com/Mihuy1/vindy-weather/issues/152)).
 
