@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readCountySample } from "../../../packages/core/fixtures/boundaries/counties.ts";
+import { readMeteoalarmSample } from "../../../packages/core/fixtures/boundaries/meteoalarm.ts";
 import { WARNINGS_MAX_AGE } from "@vindy/core";
 import { createApp, type ErrorBody, type WarningsResponse } from "./app.ts";
 import { createMemoryCache } from "./cache.ts";
@@ -214,7 +215,7 @@ describe("GET /api/warnings: MeteoAlarm", () => {
       .replaceAll(">Var<", ">Alpes-Maritimes<");
     const { fetch, calls } = upstream(() => new Response(body));
     const { now, advance } = clock(new Date("2026-12-16T14:20:00Z"));
-    const app = createApp({ config, fetch, now });
+    const app = createApp({ config, fetch, now, readBoundaryFile: readMeteoalarmSample });
 
     const montpellier = (await (await app.request(warningsPath(MONTPELLIER))).json()) as WarningsResponse;
     advance(WARNINGS_MAX_AGE - 1);
@@ -236,7 +237,12 @@ describe("GET /api/warnings: MeteoAlarm", () => {
     const complete = readFileSync(new URL("atom-france.xml", meteoalarmDir), "utf8");
     let body = complete.replaceAll("FR813", "FR999");
     const { fetch, calls } = upstream(() => new Response(body));
-    const app = createApp({ config, fetch, now: () => new Date("2026-12-16T14:20:00Z") });
+    const app = createApp({
+      config,
+      fetch,
+      now: () => new Date("2026-12-16T14:20:00Z"),
+      readBoundaryFile: readMeteoalarmSample,
+    });
 
     const failed = await app.request(warningsPath(MONTPELLIER));
     const alsoFailed = await app.request(warningsPath(MONACO));
@@ -265,7 +271,7 @@ describe("GET /api/warnings: MeteoAlarm", () => {
       });
     const { now, advance } = clock(new Date("2026-12-16T14:20:00Z"));
     const { fetch, calls } = upstream(() => new Response(body));
-    const app = createApp({ config, fetch, now });
+    const app = createApp({ config, fetch, now, readBoundaryFile: readMeteoalarmSample });
     const lake = warningsPath({ country: "NL", lat: "52.75", lon: "5.4" });
     const groningen = warningsPath({ country: "NL", lat: "53.22", lon: "6.57" });
 
@@ -326,7 +332,7 @@ describe("GET /api/warnings: MeteoAlarm", () => {
       (JSON.parse(readFileSync(new URL("atom-italy.meta.json", meteoalarmDir), "utf8")) as { recordedAt: string }).recordedAt,
     );
     const { fetch, calls } = upstream(() => new Response(body));
-    const app = createApp({ config, fetch, now: () => recordedAt });
+    const app = createApp({ config, fetch, now: () => recordedAt, readBoundaryFile: readMeteoalarmSample });
 
     const response = await app.request(warningsPath({ country: "SM", lat: "43.9356", lon: "12.4473" }));
 

@@ -137,7 +137,10 @@ export async function packAndPinBoundaryRelease(
 
   const manifest = parseManifest(await readFile(manifestPath, "utf8"));
   const pinned = manifest.datasets.find((dataset) => dataset.id === id);
-  if (pinned?.version === version && pinned.sha256 !== pin.sha256) {
+  if (
+    pinned?.version === version &&
+    (pinned.sha256 !== pin.sha256 || JSON.stringify(pinned.sources) !== JSON.stringify(pin.sources))
+  ) {
     throw new Error(`${id} ${version} is already pinned with other contents. Use a new version`);
   }
   const updated = JSON.stringify(

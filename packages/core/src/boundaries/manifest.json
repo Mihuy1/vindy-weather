@@ -12,6 +12,38 @@
           "sha256": "67e663e60427188f4b617b477263ded2f696dea683155fbdfa1758a0eb4de4b9"
         }
       ]
+    },
+    {
+      "id": "meteoalarm-regions",
+      "version": "1",
+      "sha256": "c3fc9f94f26325ac5d1333f111e74cbe40ee0befb14508472d8af4846441bee6",
+      "sources": [
+        {
+          "url": "https://gitlab.com/api/v4/projects/72863924/repository/files/MeteoAlarm_Geocodes_2026_11_13.json/raw?ref=master",
+          "retrieved": "2026-12-20",
+          "sha256": "28a09e1193b55b036c52226b91f225e6fbddb578d8505a1dad5e8991b34c53a6"
+        },
+        {
+          "url": "https://gitlab.com/api/v4/projects/72863924/repository/files/MeteoAlarm_Geocodes-Aliases_2026_11_13.csv/raw?ref=master",
+          "retrieved": "2026-12-20",
+          "sha256": "0a9f7cec4e525118fee2101f453b185359ab08e4747a60c872497ded7e631ff7"
+        },
+        {
+          "url": "https://polygons.openstreetmap.fr/get_geojson.py?id=1124039&params=0",
+          "retrieved": "2026-12-20",
+          "sha256": "f7bec5b143c38a8985305bafe851fad30bbb8bffacf3c4c9389ea98a3581e024"
+        },
+        {
+          "url": "https://polygons.openstreetmap.fr/get_geojson.py?id=54624&params=0",
+          "retrieved": "2026-12-20",
+          "sha256": "36a4c33a095fc26cf2239e094811d5eb334f922e43da74141d5668dc27528da5"
+        },
+        {
+          "url": "https://polygons.openstreetmap.fr/get_geojson.py?id=36989&params=0",
+          "retrieved": "2026-12-20",
+          "sha256": "b12cc13bdcba3dfbfa883d88de644e014eff1b2150db2378b4047b7bcc84309a"
+        }
+      ]
     }
   ]
 }

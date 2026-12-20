@@ -1,13 +1,28 @@
-import { regionPolygons } from "./region-polygons.ts";
+import type { BoundaryDataset } from "../boundaries/format.ts";
+import manifest from "../boundaries/manifest.json" with { type: "json" };
 import { SourceUnavailableError } from "../errors.ts";
 import type { FeedWarningsAdapter, FetchContext, SourceWarnings, WarningsSourceId } from "../types.ts";
 import { warningsExpiry } from "../warnings.ts";
 import { METEOALARM_COUNTRIES, meteoalarmWarningsSource, type MeteoalarmCountry } from "./countries.ts";
+import {
+  DEFAULT_METEOALARM_MAPPINGS,
+  meteoalarmMappingsVersion,
+  resolveMeteoalarmRegionCode,
+  type MeteoalarmRegionMappings,
+} from "./region-lookup.ts";
 import { parseMeteoalarmWarnings, UnresolvedMeteoalarmAreasError } from "./warnings-parse.ts";
 
 declare const console: { warn(message: string, detail: unknown): void };
 
 const TIMEOUT_MS = 10_000;
+
+const regionsDataset = manifest.datasets.find(({ id }) => id === "meteoalarm-regions");
+if (!regionsDataset) throw new Error("Missing MeteoAlarm region boundary pin");
+
+export const METEOALARM_REGIONS_DATASET: BoundaryDataset = {
+  id: regionsDataset.id,
+  version: regionsDataset.version,
+};
 
 export function meteoalarmFeedUrl(feed: string): string {
   return `https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-${feed}`;
@@ -17,6 +32,7 @@ async function fetchMeteoalarmWarnings(
   { feed, isLand }: MeteoalarmCountry,
   source: WarningsSourceId,
   ctx: FetchContext,
+  mappings?: MeteoalarmRegionMappings,
 ): Promise<SourceWarnings> {
   const fetchedAt = ctx.now();
   let status: number;
@@ -37,7 +53,14 @@ async function fetchMeteoalarmWarnings(
 
   let parsed: ReturnType<typeof parseMeteoalarmWarnings>;
   try {
-    parsed = parseMeteoalarmWarnings(body, { now: fetchedAt, isLand, regionPolygons });
+    parsed = parseMeteoalarmWarnings(body, {
+      now: fetchedAt,
+      isLand,
+      ...(mappings && {
+        aliases: mappings.aliases,
+        regionCode: (geocodes) => resolveMeteoalarmRegionCode(geocodes, mappings),
+      }),
+    });
   } catch (cause) {
     if (cause instanceof UnresolvedMeteoalarmAreasError) {
       console.warn("Unknown MeteoAlarm land regions", cause.areas);
@@ -53,7 +76,24 @@ async function fetchMeteoalarmWarnings(
   };
 }
 
+export function meteoalarmRegionWarnings(
+  country: MeteoalarmCountry,
+  boundaries: BoundaryDataset = METEOALARM_REGIONS_DATASET,
+  mappings: MeteoalarmRegionMappings = DEFAULT_METEOALARM_MAPPINGS,
+): FeedWarningsAdapter {
+  const { id } = meteoalarmWarningsSource(country);
+  return {
+    id,
+    kind: "feed",
+    cacheKey: `meteoalarm:${country.feed}`,
+    boundaries,
+    mappingsVersion: meteoalarmMappingsVersion(mappings),
+    fetchWarnings: (ctx) => fetchMeteoalarmWarnings(country, id, ctx, mappings),
+  };
+}
+
 function meteoalarmWarnings(country: MeteoalarmCountry): FeedWarningsAdapter {
+  if (!country.polygonOnly) return meteoalarmRegionWarnings(country);
   const { id } = meteoalarmWarningsSource(country);
   return {
     id,

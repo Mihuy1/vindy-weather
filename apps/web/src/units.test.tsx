@@ -152,6 +152,7 @@ describe("sources and attributions", () => {
     ["Tailte Éireann", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
     ["EUMETNET – MeteoAlarm", "EUMETNET – MeteoAlarm", "https://gitlab.com/meteoalarm-pm-group/documents"],
     ["EUMETNET – MeteoAlarm", "CC BY 4.0", "https://meteoalarm.org/en/terms-and-conditions"],
+    ["EUMETNET – MeteoAlarm", "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
     ["LibreWXR", "LibreWXR, CC BY 4.0", "https://librewxr.net/"],
     ["OpenFreeMap", "OpenFreeMap", "https://openfreemap.org/"],
     ["OpenFreeMap", "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
@@ -197,7 +198,7 @@ describe("sources and attributions", () => {
     ).toBeTruthy();
     expect(within(itemByName("Tailte Éireann")).getByText(/should be used for reference purposes only/)).toBeTruthy();
     expect(within(itemByName("LibreWXR")).getByText(/EUMETNET OPERA and NOAA MRMS/)).toBeTruthy();
-    expect(within(itemByName("EUMETNET – MeteoAlarm")).getByText("Warning region boundaries, simplified from the original")).toBeTruthy();
+    expect(within(itemByName("EUMETNET – MeteoAlarm")).getByText("Warning region boundaries")).toBeTruthy();
     expect(app.apiCalls).toHaveLength(callsBefore);
 
     await app.user.click(screen.getByRole("button", { name: "Back" }));

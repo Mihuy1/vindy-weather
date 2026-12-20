@@ -4,7 +4,7 @@ import { parseBrightSkyForecast } from "./dwd/parse.ts";
 import { parseFmiForecast } from "./fmi/parse.ts";
 import { parseFmiRadar } from "./fmi/radar-parse.ts";
 import { parseFmiWarnings } from "./fmi/warnings-parse.ts";
-import { regionPolygons } from "./meteoalarm/region-polygons.ts";
+import { DEFAULT_METEOALARM_MAPPINGS, resolveMeteoalarmRegionCode } from "./meteoalarm/region-lookup.ts";
 import { METEOALARM_COUNTRIES } from "./meteoalarm/countries.ts";
 import { parseMeteoalarmWarnings } from "./meteoalarm/warnings-parse.ts";
 import { parseMetieForecast } from "./metie/parse.ts";
@@ -88,8 +88,19 @@ describe("warnings parsers", () => {
 
   test("MeteoAlarm", async ({ bench }) => {
     const now = new Date("2026-12-16T14:12:46Z");
-    await bench("France Atom feed, with warningsAt for Montpellier", () => {
-      warningsAt(parseMeteoalarmWarnings(franceFeed, { now, regionPolygons }).warnings, { lat: 43.61, lon: 3.88 }, now);
+    const montpellierRegions = new Set(["FR020"]);
+    await bench("France Atom feed, filtered for Montpellier with region lookup excluded", () => {
+      warningsAt(
+        parseMeteoalarmWarnings(franceFeed, {
+          now,
+          aliases: DEFAULT_METEOALARM_MAPPINGS.aliases,
+          regionCode: (geocodes) => resolveMeteoalarmRegionCode(geocodes, DEFAULT_METEOALARM_MAPPINGS),
+        }).warnings,
+        { lat: 43.61, lon: 3.88 },
+        now,
+        "en",
+        montpellierRegions,
+      );
     }).run();
     await bench("Israel Atom feed, with warningsAt for Tel Aviv", () => {
       warningsAt(parseMeteoalarmWarnings(israelFeed, { now, ...israel }).warnings, { lat: 32.0853, lon: 34.7818 }, now);

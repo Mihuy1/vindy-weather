@@ -2,9 +2,9 @@
 
 The contract for the files that tell the backend which regions contain a place, following [ADR 0020](adr/0020-preserve-warning-area-boundaries.md). Terms follow [GLOSSARY.md](../GLOSSARY.md).
 
-> Met Éireann uses the [pinned Irish counties](../packages/core/src/boundaries/manifest.json) on both deployments.
+> Met Éireann (`ie-counties`) and MeteoAlarm region-code feeds (`meteoalarm-regions`) both use [pinned source-precision boundary tiles](../packages/core/src/boundaries/manifest.json) on both deployments.
 >
-> MeteoAlarm's area resolution is delivered on bundled polygons ([#144](https://github.com/Mihuy1/vindy-weather/issues/144)): resolution groups entries by warning and area and uses the entries current at fetch time. Marine codes exclude the whole group. Supplied polygons take precedence, followed by recognized explicit `EMMA_ID` codes and then aliases. A current land area that still cannot be resolved fails the feed. Moving it onto tiles is planned ([#147](https://github.com/Mihuy1/vindy-weather/issues/147)).
+> MeteoAlarm's area resolution groups entries by warning and area and uses the entries current at fetch time. Marine codes exclude the whole group (`XX8nn`, except `AT801`–`AT804`). Supplied polygons take precedence, followed by recognized explicit `EMMA_ID` codes and then aliases. A current land area that still cannot be resolved fails the feed. Polygon-only MeteoAlarm countries (`EE`, `GB`, `LU`, `CH`, `LI`, `SI`, `LV`, `UA`, `AD`, `IS`, `IL`) have no boundary dataset attached and never read tiles.
 
 ## Parts
 
@@ -62,7 +62,7 @@ A usable index is kept in memory for the life of the app. A failed read is never
 
 A feed adapter with region codes sets `boundaries` to its dataset and puts `regionCodes` on its warnings instead of `polygons`. The [warnings route](architecture.md#warnings-route) then:
 
-1. Gets the national feed from the shared cache. The key includes `WARNINGS_CACHE_VERSION`, the boundary format and the dataset's id and version. This separates region-code entries and updated polygon representations from older cached feeds. Bump `WARNINGS_CACHE_VERSION` (or the dataset version) when the cached warning shape changes or parsing rules change which warnings are kept.
+1. Gets the national feed from the shared cache. The key includes `WARNINGS_CACHE_VERSION`, the boundary format, the dataset's id and version, and (where present) a digest of the adapter's code and alias mappings. This separates region-code entries, updated polygon representations and alias changes from older cached feeds. Bump `WARNINGS_CACHE_VERSION` (or the dataset version) when the cached warning shape changes or parsing rules change which warnings are kept.
 2. Drops ended and replaced warnings. If none of the rest has region codes, it reads no boundary files.
 3. Looks up the place's regions, reading at most one tile.
 4. Keeps a warning when a supplied polygon or one of its region codes contains the place, then removes duplicates. Codes and geometry never reach the response.
@@ -101,6 +101,21 @@ gh release create boundaries-ie-counties_1 \
   --repo Mihuy1/vindy-weather --latest=false --title "Boundaries: ie-counties 1" \
   --notes-file release-notes.md
 ```
+
+### MeteoAlarm regions
+
+Region-code MeteoAlarm adapters read the `meteoalarm-regions` version from the manifest. Polygon-only countries (`EE`, `GB`, `LU`, `CH`, `LI`, `SI`, `LV`, `UA`, `AD`, `IS`, `IL`) have no `boundaries` dataset and never read tiles.
+
+`packages/core/scripts/generate-meteoalarm.ts` packs local reviewed copies of all five source files (`MeteoAlarm_Geocodes_2026_11_13.json`, `MeteoAlarm_Geocodes-Aliases_2026_11_13.csv`, and OpenStreetMap outlines for Monaco → `FR029`, San Marino → `IT008` and Vatican City → `IT012`), pins all five URLs, retrieval dates and SHA-256 digests in the manifest, and writes only the 1,388 land region codes and 588 aliases into `packages/core/src/meteoalarm/region-codes.ts` (no geometry in the bundle). The shared feed cache key includes the manifest dataset version and a deterministic CRC-32 digest of the code and alias tables (`mappingsVersion`), while staying shared across neighbouring countries on the same feed (`FR`/`MC`, `IT`/`SM`/`VA`, and `CH`/`LI` on the polygon-only Swiss feed).
+
+Before packing, the generator runs an exact-arithmetic self-intersection and ring-topology check (conservative floating-point filter falling back to exact scaled `BigInt` orientation) across every component. It verifies every invalid component against the reviewed list of 19 self-intersecting components in 17 regions (pinned by code, component index and coordinate SHA-256) and stops generation if any new or modified invalid shape appears. Known self-intersections are preserved unchanged and evaluated with even-odd containment.
+
+```sh
+pnpm --filter @vindy/core generate:meteoalarm --source-dir /path/to/meteoalarm-source --retrieved 2026-12-20 --version 1
+node packages/core/scripts/compare-meteoalarm.ts /path/to/meteoalarm-source
+```
+
+The standalone comparison verifies all five source SHA-256 digests and the archive SHA-256 against the manifest, checks `METEOALARM_REGION_CODES` and `METEOALARM_ALIASES`, and compares the runtime tile lookup against an independent vertical-ray containment oracle using exact scaled decimal `BigInt` cross products (required because MeteoAlarm coordinates have up to 16 decimal places). Exact-edge queries and strict interior/exterior queries are tracked separately, reporting missed and extra memberships independently and failing on either.
 
 ## Packaging
 
@@ -172,8 +187,20 @@ These run in Cloudflare's local runtime, not on Cloudflare. CPU time, memory and
 
 ## Measurements
 
-Measured on 2026-12-20 with Node 26 on a laptop, using all 26 counties from the [Tailte Éireann source](sources.md) and no rounding beyond the six decimals requested from it. They don't predict Cloudflare CPU time.
+Measured on 2026-12-20 with Node 26 on a laptop. They don't predict Cloudflare CPU time.
+
+### Irish counties (`ie-counties` version 1)
+
+Using all 26 counties from the [Tailte Éireann source](sources.md) and no rounding beyond the six decimals requested from it:
 
 - 73 tiles and one index, 16.4 MB uncompressed. The largest tile is 470,176 bytes.
 - A lookup in the largest tile took 1.15 ms (median) and 1.27 ms (95th percentile), including its checksum, with the file already in memory.
 - The standalone version 1 comparison found zero missed and zero extra memberships across 1,570,655 queries. It checked 75,551 grid points, 124,597 vertices, 124,597 midpoints and 1,245,910 offsets. Six zero-length edges retain their repeated vertices and have no normal to sample.
+
+### MeteoAlarm regions (`meteoalarm-regions` version 1)
+
+Using all 1,388 land regions across 24 countries (2,624 components, 83 holes, 19 reviewed self-intersecting components in 17 regions) plus the OpenStreetMap outlines for Monaco, San Marino and Vatican City, and 588 aliases:
+
+- 1,973 tiles (65,617,261 bytes) and one index (37,134 bytes), 67,150,848 bytes uncompressed tar archive. The largest tile is `110_51.bin` at 825,320 bytes.
+- A lookup in the largest tile took 1.96 ms (median) and 3.94 ms (95th percentile), including its checksum, with the file already in memory.
+- The standalone version 1 comparison found zero missed and zero extra memberships across 5,942,457 queries (4,746,240 strict interior/exterior queries and 1,196,217 exact-edge queries): 230,800 grid points, 10,440 tile-seam points, 916,638 vertices, 916,634 midpoints, 3,534,068 edge-normal offsets, 83 hole interior points, 2,624 component interior points and 331,170 dense samples around all 19 self-intersecting components. Four zero-length edges (`CZ04211` and `CZ06216`) retain their repeated vertices and have no normal to sample.

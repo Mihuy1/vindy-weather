@@ -119,7 +119,14 @@ export {
 export { METIE_WARNINGS_URL, metieRegionWarnings, metieWarnings } from "./metie/warnings.ts";
 export { METEOALARM_COUNTRIES, METEOALARM_WRAPPER, meteoalarmWarningsSource } from "./meteoalarm/countries.ts";
 export type { MeteoalarmCountry } from "./meteoalarm/countries.ts";
-export { METEOALARM_WARNINGS, meteoalarmFeedUrl } from "./meteoalarm/warnings.ts";
+export { DEFAULT_METEOALARM_MAPPINGS } from "./meteoalarm/region-lookup.ts";
+export type { MeteoalarmRegionMappings } from "./meteoalarm/region-lookup.ts";
+export {
+  METEOALARM_REGIONS_DATASET,
+  METEOALARM_WARNINGS,
+  meteoalarmFeedUrl,
+  meteoalarmRegionWarnings,
+} from "./meteoalarm/warnings.ts";
 export { ALL_SOURCES, SOURCE_NAMES, coveringSources, defaultSource, hasNationalSource } from "./sources.ts";
 export { nationalSource, radarSource, warningsSource } from "./policy.ts";
 export { RADAR_MAX_AGE, RADAR_SOURCE_NAMES } from "./radar.ts";
