@@ -2062,7 +2062,9 @@ h1 {
 .chart-readout {
   position: absolute;
   top: 44px;
-  width: 216px;
+  min-width: 216px;
+  width: max-content;
+  max-width: 260px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
