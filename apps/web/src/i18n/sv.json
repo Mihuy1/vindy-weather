@@ -73,8 +73,30 @@
     "low": "Lägst {{value}}",
     "high": "Högst {{value}}",
     "intervalHourly": "Varje timme",
-    "intervalEveryHours": "Var {{hours}}:e timme",
-    "intervalsRegion": "Prognosintervall för {{day}}"
+    "intervalEveryHours": "Var {{hours}}:e timme"
+  },
+  "daySheet": {
+    "chooseDay": "Välj dag",
+    "close": "Stäng dagsprognosen",
+    "todayTitle": "Idag · {{date}}",
+    "chartLabel": "Prognosdiagram för {{day}}",
+    "precipUnitHeader": "Nederbörd ({{unit}})",
+    "windUnitHeader": "Vind ({{unit}})",
+    "unitPerHours": "{{unit}} / {{hours}} h",
+    "dry": "Uppehåll",
+    "readoutPrecip": "Nederbörd {{amount}}",
+    "readoutPrecipWithChance": "Nederbörd {{amount}} ({{chance}})",
+    "readoutWind": "vind {{speed}}",
+    "highlights": {
+      "title": "Höjdpunkter för dagen",
+      "precipitation": "Nederbörd",
+      "peakHourly": "Högst {{value}}/h",
+      "peakInterval": "Högst {{value}}/{{hours}} h",
+      "wind": "Vind",
+      "gusts": "Byvind {{value}}",
+      "feelsLike": "Känns som",
+      "humidity": "Luftfuktighet"
+    }
   },
   "radar": {
     "title": "Nederbördsradar",

@@ -73,8 +73,30 @@
     "low": "Low {{value}}",
     "high": "High {{value}}",
     "intervalHourly": "Hourly",
-    "intervalEveryHours": "Every {{hours}} hours",
-    "intervalsRegion": "{{day}} forecast intervals"
+    "intervalEveryHours": "Every {{hours}} hours"
+  },
+  "daySheet": {
+    "chooseDay": "Choose day",
+    "close": "Close day forecast",
+    "todayTitle": "Today · {{date}}",
+    "chartLabel": "{{day}} forecast chart",
+    "precipUnitHeader": "Precip ({{unit}})",
+    "windUnitHeader": "Wind ({{unit}})",
+    "unitPerHours": "{{unit}} / {{hours}}h",
+    "dry": "Dry",
+    "readoutPrecip": "{{amount}} precipitation",
+    "readoutPrecipWithChance": "{{amount}} precipitation ({{chance}})",
+    "readoutWind": "wind {{speed}}",
+    "highlights": {
+      "title": "Day highlights",
+      "precipitation": "Precipitation",
+      "peakHourly": "Peak {{value}}/h",
+      "peakInterval": "Peak {{value}}/{{hours}}h",
+      "wind": "Wind",
+      "gusts": "Gusts {{value}}",
+      "feelsLike": "Feels like",
+      "humidity": "Humidity"
+    }
   },
   "radar": {
     "title": "Rain radar",

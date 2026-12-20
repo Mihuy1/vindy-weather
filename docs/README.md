@@ -14,6 +14,7 @@ Source of truth for what we're building and why.
 | [mockups/app.html](mockups/app.html) | Screen mock-ups for the web app: layout and behaviour, not final visuals (icons are stand-ins) | Draft, 2026-11-24 |
 | [mockups/warnings.html](mockups/warnings.html) | Warnings on the place page, the warning sheet and the places list | Draft, 2026-11-26 |
 | [mockups/forecast-summary.html](mockups/forecast-summary.html) | The forecast summary under current conditions, with how each sentence is built | Draft, 2026-12-16 |
+| [mockups/day-sheet.html](mockups/day-sheet.html) | The day sheet on phones and larger screens: calendar day switcher, summary, chart and day highlights | Agreed, 2026-12-20 |
 
 ## Decisions
 

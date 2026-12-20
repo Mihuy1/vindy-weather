@@ -75,6 +75,10 @@ function pullToRefresh(onRefresh: () => Promise<unknown>) {
     }
 
     function start(event: TouchEvent) {
+      if (event.target instanceof Element && event.target.closest("dialog[open]")) {
+        gesture = null;
+        return;
+      }
       const touch = event.touches[0];
       gesture =
         event.touches.length === 1 && touch && element.scrollTop <= 0 && !isBusy(element)

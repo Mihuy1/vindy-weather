@@ -17,7 +17,8 @@ Vindy Weather's own text comes in English, Finnish, Swedish and Norwegian Bokmå
 - **Aggregator** is translated as "several models" (*Useita malleja*, *Flera modeller*, *Flere modeller*), not as a word for "aggregator" or "several sources", because an aggregator blends weather models and "source" means something else in the app.
 - **Cloud levels:** the app has five, and the official scales differ. Finnish follows FMI's symbols, Swedish SMHI's (*Mycket moln* for mostly cloudy, *Mulet* for overcast), and Norwegian Yr's four levels plus *Overskyet* for overcast (*Skyet* for mostly cloudy).
 - **Swedish forecast intervals:** *Var {{hours}}:e timme*. The value is only ever 3, 6 or 12, which all take *:e*.
-- **Mid-sentence "today":** `daily.todayInLabel` gives the form used inside sentence-style labels such as `daily.intervalsRegion` (*tänään*, *idag*, *i dag*; *Today* in English, where it starts the label).
+- **Mid-sentence "today":** `daily.todayInLabel` gives the form used inside sentence-style labels such as `daySheet.chartLabel` (*tänään*, *idag*, *i dag*; *Today* in English, where it starts the label).
+- **Dry (no precipitation):** *Poutaa* (FMI), *Uppehåll* (SMHI), *Opphold* (Yr / MET Norway) for the day sheet's zero-precipitation readout when both accumulation and precipitation chance are known zero.
 - **Finland-Swedish:** one Swedish file for Sweden and Finland, in Sweden-Swedish, as SMHI writes it. FMI's Swedish site (*Meteorologiska institutet*) agrees on nearly every weather term.
 - **MeteoAlarm's name** is never inflected either: Finnish links to the full warning *MeteoAlarm-sivustolla* ("on the MeteoAlarm site") instead of *MeteoAlarmissa*.
 - **Nynorsk** is not yet translated. A browser set to `nn` gets Bokmål.
@@ -72,6 +73,7 @@ Not yet checked by a native speaker: Swedish and Norwegian (including radar labe
 | Feels like | Feels like | Tuntuu kuin | Känns som | Føles som |
 | Gusts | Gusts | Puuskat | Byvind | Vindkast |
 | Precipitation | Precipitation | Sade | Nederbörd | Nedbør |
+| Dry (no precipitation) | Dry | Poutaa | Uppehåll | Opphold |
 | Precipitation chance | Chance | Todennäköisyys | Sannolikhet | Nedbørsjanse |
 | Humidity | Humidity | Ilmankosteus | Luftfuktighet | Luftfuktighet |
 | Pressure | Pressure | Ilmanpaine | Lufttryck | Lufttrykk |

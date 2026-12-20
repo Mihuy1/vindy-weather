@@ -73,13 +73,18 @@ export interface Formatter {
   windDirectionShort(degrees: number): string;
   precipitation(input: PrecipitationInput): FormattedPrecipitation | null;
   precipitationAmount(mm: number): string;
+  precipitationTotal(mm: number): string;
   precipitationUnit(): string;
   pressure(hpa: number): string;
   percent(value: number): string;
+  percentRange(min: number, max: number): string;
   hour(isoTime: string, timeZone: string): string;
   time(isoTime: string, timeZone: string): string;
   clockHour(isoTime: string, timeZone: string): string;
   day(isoDateOrTime: string, timeZone: string): string;
+  dayWeekday(isoDate: string): string;
+  dayNumber(isoDate: string): string;
+  dayHeading(isoDate: string): string;
   weekday(isoTime: string, timeZone: string): string;
   timeZoneName(timeZone: string): string;
   ago(fetchedAt: string, now: Date): string | undefined;
@@ -260,6 +265,18 @@ export function formatPrecipitationAmount(mm: number, unitSystem: UnitSystem, lo
   }).format(value);
 }
 
+export function formatPrecipitationTotal(mm: number, unitSystem: UnitSystem, locale: string): string {
+  const decimals = precipitationDecimals(unitSystem);
+  const value = roundTo(convertPrecipitation(mm, unitSystem), decimals);
+  const shownDecimals = value === 0 ? 0 : decimals;
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: precipitationUnit(unitSystem),
+    minimumFractionDigits: shownDecimals,
+    maximumFractionDigits: shownDecimals,
+  }).format(value);
+}
+
 export function formatPrecipitationValue(mm: number, unitSystem: UnitSystem, locale: string): string {
   const decimals = precipitationDecimals(unitSystem);
   const value = roundTo(convertPrecipitation(mm, unitSystem), decimals);
@@ -272,6 +289,25 @@ export function formatPrecipitationValue(mm: number, unitSystem: UnitSystem, loc
 export function formatPercent(percent: number, locale: string): string {
   const value = roundTo(percent, 0);
   return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(value / 100);
+}
+
+export function formatPercentRange(min: number, max: number, locale: string): string {
+  const low = roundTo(min, 0);
+  const high = roundTo(max, 0);
+  if (low === high) return formatPercent(high, locale);
+  const lowText = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(low);
+  const highText = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(high);
+  const rangeText = `${lowText}\u2013${highText}`;
+  const parts = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).formatToParts(high / 100);
+  let replaced = false;
+  return parts
+    .map((part) => {
+      if (!NUMBER_PARTS.has(part.type)) return part.value;
+      if (replaced) return "";
+      replaced = true;
+      return rangeText;
+    })
+    .join("");
 }
 
 export const MIN_SHOWN_PRECIPITATION_CHANCE = 10;
@@ -438,10 +474,13 @@ export function formatTime(isoTime: string, timeZone: string, locale: string): s
   return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone }).format(new Date(isoTime));
 }
 
-export function formatClockHour(isoTime: string, timeZone: string, locale: string): string {
+export function usesTwelveHourClock(locale: string): boolean {
   const { hourCycle } = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions();
-  const twelveHour = hourCycle === "h11" || hourCycle === "h12";
-  return twelveHour ? formatHour(isoTime, timeZone, locale) : formatTime(isoTime, timeZone, locale);
+  return hourCycle === "h11" || hourCycle === "h12";
+}
+
+export function formatClockHour(isoTime: string, timeZone: string, locale: string): string {
+  return usesTwelveHourClock(locale) ? formatHour(isoTime, timeZone, locale) : formatTime(isoTime, timeZone, locale);
 }
 
 export function formatDay(isoDateOrTime: string, timeZone: string, locale: string): string {
@@ -452,6 +491,25 @@ export function formatDay(isoDateOrTime: string, timeZone: string, locale: strin
   }
   return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", timeZone }).format(
     new Date(isoDateOrTime),
+  );
+}
+
+export function formatDayWeekday(isoDate: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(
+    new Date(`${isoDate}T12:00:00Z`),
+  );
+}
+
+export function formatDayNumber(isoDate: string, locale: string): string {
+  const parts = new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: "UTC" }).formatToParts(
+    new Date(`${isoDate}T12:00:00Z`),
+  );
+  return parts.find((part) => part.type === "day")?.value ?? isoDate.slice(8, 10);
+}
+
+export function formatDayHeading(isoDate: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
+    new Date(`${isoDate}T12:00:00Z`),
   );
 }
 
@@ -531,13 +589,18 @@ export function createFormatter({
     windDirectionShort: (degrees) => formatWindDirectionShort(degrees, windShortDirections),
     precipitation: (input) => formatPrecipitation(input, unitSystem, locale, spokenRange),
     precipitationAmount: (mm) => formatPrecipitationAmount(mm, unitSystem, locale),
+    precipitationTotal: (mm) => formatPrecipitationTotal(mm, unitSystem, locale),
     precipitationUnit: () => formatPrecipitationUnit(unitSystem, locale),
     pressure: (hpa) => formatPressure(hpa, unitSystem, locale, pressureLabels),
     percent: (value) => formatPercent(value, locale),
+    percentRange: (min, max) => formatPercentRange(min, max, locale),
     hour: (isoTime, timeZone) => formatHour(isoTime, timeZone, locale),
     time: (isoTime, timeZone) => formatTime(isoTime, timeZone, locale),
     clockHour: (isoTime, timeZone) => formatClockHour(isoTime, timeZone, locale),
     day: (isoDateOrTime, timeZone) => formatDay(isoDateOrTime, timeZone, locale),
+    dayWeekday: (isoDate) => formatDayWeekday(isoDate, locale),
+    dayNumber: (isoDate) => formatDayNumber(isoDate, locale),
+    dayHeading: (isoDate) => formatDayHeading(isoDate, locale),
     weekday: (isoTime, timeZone) => formatWeekday(isoTime, timeZone, locale),
     timeZoneName: (timeZone) => formatTimeZoneName(timeZone),
     ago: (fetchedAt, now) => formatAgo(fetchedAt, now, locale),

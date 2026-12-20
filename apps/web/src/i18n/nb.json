@@ -73,8 +73,30 @@
     "low": "Lavest {{value}}",
     "high": "Høyest {{value}}",
     "intervalHourly": "Hver time",
-    "intervalEveryHours": "Hver {{hours}}. time",
-    "intervalsRegion": "Varselintervaller for {{day}}"
+    "intervalEveryHours": "Hver {{hours}}. time"
+  },
+  "daySheet": {
+    "chooseDay": "Velg dag",
+    "close": "Lukk dagsvarselet",
+    "todayTitle": "I dag · {{date}}",
+    "chartLabel": "Varselgraf for {{day}}",
+    "precipUnitHeader": "Nedbør ({{unit}})",
+    "windUnitHeader": "Vind ({{unit}})",
+    "unitPerHours": "{{unit}} / {{hours}} t",
+    "dry": "Opphold",
+    "readoutPrecip": "Nedbør {{amount}}",
+    "readoutPrecipWithChance": "Nedbør {{amount}} ({{chance}})",
+    "readoutWind": "vind {{speed}}",
+    "highlights": {
+      "title": "Høydepunkter for dagen",
+      "precipitation": "Nedbør",
+      "peakHourly": "Maks {{value}}/t",
+      "peakInterval": "Maks {{value}}/{{hours}} t",
+      "wind": "Vind",
+      "gusts": "Vindkast {{value}}",
+      "feelsLike": "Føles som",
+      "humidity": "Luftfuktighet"
+    }
   },
   "radar": {
     "title": "Nedbørsradar",

@@ -308,9 +308,9 @@ function clause(item: SummaryClause, description: SummaryDescription, context: S
   }
 }
 
-export const renderEnglish: SummaryRenderer = (description, context) => {
+export const renderEnglish: SummaryRenderer = (description, context, options) => {
   const sentences = description.clauses.map((item) => `${capitalise(clause(item, description, context))}.`);
-  if (description.temperature) {
+  if (description.temperature && !options?.omitTemperature) {
     const temp = description.temperature;
     if (temp.kind === "range") {
       sentences.push(`High ${context.degrees(temp.highCelsius)}, low ${context.degrees(temp.lowCelsius)}.`);
