@@ -673,6 +673,39 @@ export function DayIntervalsChart({
 
   return (
     <div className="day-chart-card">
+      <div className="day-chart-readout">
+        <span className="day-chart-readout-left">
+          <span className="day-chart-readout-time">{rangeTag}</span>
+          <ConditionIcon
+            condition={selInterval.condition}
+            isDaylight={selInterval.isDaylight}
+            size={19}
+            decorative
+          />
+          {largerScreen && (
+            <>
+              <span className="day-chart-readout-cond">{condLabel}</span>
+              <span className="day-chart-readout-sep" aria-hidden="true">
+                ·
+              </span>
+            </>
+          )}
+          {selTempText && <span className="day-chart-readout-temp">{selTempText}</span>}
+        </span>
+        {selPrecipReadout && (
+          <span className={selPrecipReadout.className}>{selPrecipReadout.text}</span>
+        )}
+        {(selInterval.windSpeed !== undefined || selInterval.windDirection !== undefined) && (
+          <span className="day-chart-readout-wind">
+            {selInterval.windDirection !== undefined && (
+              <WindArrow degrees={selInterval.windDirection} size={11} />
+            )}
+            {selInterval.windSpeed !== undefined && (
+              <span>{format.windSpeed(selInterval.windSpeed)}</span>
+            )}
+          </span>
+        )}
+      </div>
       <div className="day-chart-head">
         <span className="day-chart-title">{chartTitle}</span>
         {chartAside && <span className="day-chart-aside">{chartAside}</span>}
@@ -896,40 +929,6 @@ export function DayIntervalsChart({
           top={g.iconTop}
           size={g.iconSize}
         />
-      </div>
-
-      <div className="day-chart-readout">
-        <span className="day-chart-readout-left">
-          <span className="day-chart-readout-time">{rangeTag}</span>
-          <ConditionIcon
-            condition={selInterval.condition}
-            isDaylight={selInterval.isDaylight}
-            size={19}
-            decorative
-          />
-          {largerScreen && (
-            <>
-              <span className="day-chart-readout-cond">{condLabel}</span>
-              <span className="day-chart-readout-sep" aria-hidden="true">
-                ·
-              </span>
-            </>
-          )}
-          {selTempText && <span className="day-chart-readout-temp">{selTempText}</span>}
-        </span>
-        {selPrecipReadout && (
-          <span className={selPrecipReadout.className}>{selPrecipReadout.text}</span>
-        )}
-        {(selInterval.windSpeed !== undefined || selInterval.windDirection !== undefined) && (
-          <span className="day-chart-readout-wind">
-            {selInterval.windDirection !== undefined && (
-              <WindArrow degrees={selInterval.windDirection} size={11} />
-            )}
-            {selInterval.windSpeed !== undefined && (
-              <span>{format.windSpeed(selInterval.windSpeed)}</span>
-            )}
-          </span>
-        )}
       </div>
     </div>
   );

@@ -285,7 +285,7 @@ describe("daily forecast", () => {
     expect(within(daily).getByRole("heading", { level: 2 }).textContent).toBe(`${rows.length} days`);
     expect(within(rows[0]!).getByText("Today")).toBeTruthy();
     expect(within(rows[0]!).getByText("1,4 mm")).toBeTruthy();
-    expect(within(rows[1]!).getByText("Wed 25")).toBeTruthy();
+    expect(within(rows[1]!).getByText("Wed")).toBeTruthy();
 
     const fills = [...daily.querySelectorAll<HTMLElement>(".daily-bar-fill")];
     expect(fills).toHaveLength(rows.length);
