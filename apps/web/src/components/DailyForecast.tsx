@@ -8,6 +8,7 @@ import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFormatter } from "../AppContext.tsx";
 import { localDateKey } from "../format.ts";
+import { useLargerScreen } from "../viewport.ts";
 import { ConditionIcon } from "./ConditionIcon.tsx";
 import { DaySheet } from "./DaySheet.tsx";
 
@@ -54,6 +55,7 @@ function groupIntervalsByDate(
 export function DailyForecast({ daily, intervals, timeZone, now }: DailyForecastProps) {
   const { t } = useTranslation();
   const format = useFormatter();
+  const largerScreen = useLargerScreen();
   const headingId = useId();
   const openerRef = useRef<HTMLElement | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -86,7 +88,7 @@ export function DailyForecast({ daily, intervals, timeZone, now }: DailyForecast
         {days.map((day, index) => {
           const precip = precipitations[index];
           const isToday = day.date === todayDate;
-          const dayLabel = isToday ? t("daily.today") : format.day(day.date, timeZone);
+          const shortDayLabel = largerScreen ? format.day(day.date, timeZone) : format.dayWeekday(day.date);
           const hasRange =
             day.temperatureMin !== undefined &&
             day.temperatureMax !== undefined &&
@@ -97,7 +99,16 @@ export function DailyForecast({ daily, intervals, timeZone, now }: DailyForecast
 
           const summary = (
             <>
-              <span className={isToday ? "daily-day daily-today" : "daily-day"}>{dayLabel}</span>
+              <span className={isToday ? "daily-day daily-today" : "daily-day"}>
+                {isToday ? (
+                  t("daily.today")
+                ) : (
+                  <>
+                    <span aria-hidden="true">{shortDayLabel}</span>
+                    <span className="visually-hidden">{format.dayHeading(day.date)}</span>
+                  </>
+                )}
+              </span>
               <ConditionIcon condition={day.condition} isDaylight={true} size={32} />
               {hasPrecipitation && (
                 <span

@@ -539,7 +539,7 @@ describe("day sheet", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(todayBtn);
 
-    const wedBtn = dayButton(daily, /^Wed 25/);
+    const wedBtn = dayButton(daily, /^Wed, 25/);
     await app.user.click(wedBtn);
     dialog = screen.getByRole("dialog");
     fireEvent.click(dialog);
@@ -782,7 +782,7 @@ describe("day sheet", () => {
       },
     });
 
-    await app.user.click(dayButton(daily, /^25 Wed/));
+    await app.user.click(dayButton(daily, /^Wed, \w+ 25/));
     const panel = within(screen.getByRole("dialog")).getByRole("tabpanel");
     const labels = [...panel.querySelectorAll(".day-chart-mm")].map((node) => ({
       text: node.textContent,

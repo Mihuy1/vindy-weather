@@ -10,6 +10,7 @@ export default [
       "**/dist/**",
       "**/dist-worker/**",
       "**/.claude/**",
+      ".github/modernize/**",
       "packages/core/fixtures/**",
     ],
   },

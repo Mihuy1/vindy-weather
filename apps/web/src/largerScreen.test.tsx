@@ -185,6 +185,18 @@ describe("place tabs", () => {
     expect(selectedTab()).toBe(tabs()[0]);
   });
 
+  it("shows a saved place's region next to its heading but not the current location's", async () => {
+    const app = await openPlaces([CURRENT_LOCATION, SPRINGFIELD], {
+      geolocation: { coordinates: HELSINKI.coordinates },
+    });
+    await placeHeading("Helsinki");
+    expect(within(screen.getByRole("tabpanel")).queryByText("Uusimaa")).toBeNull();
+
+    await app.user.click(within(tabList()).getByRole("tab", { name: /^Springfield/ }));
+    await placeHeading("Springfield");
+    expect(within(screen.getByRole("tabpanel")).getByText("Missouri")).toBeTruthy();
+  });
+
   it("switches place on click and with the arrow keys, and opens on the place viewed last", async () => {
     const app = await openPlaces([HELSINKI, SPRINGFIELD, HELSINKIBREEN]);
     expect(await placeHeading("Helsinki")).toBeTruthy();

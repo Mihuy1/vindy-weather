@@ -319,10 +319,13 @@ export function PlacePage({
       </div>
       <div className="pull-track">
         <header>
-          <h1 id={`place-${place.id}`}>
-            {place.isCurrentLocation && <LocationArrow className="place-name-loc" />}
-            {placeName}
-          </h1>
+          <div className="place-title">
+            <h1 id={`place-${place.id}`}>
+              {place.isCurrentLocation && <LocationArrow className="place-name-loc" />}
+              {placeName}
+            </h1>
+            {!place.isCurrentLocation && place.region && <span className="place-name-region">{place.region}</span>}
+          </div>
           {locationOff ? locationOffNotice : forecastHeader}
         </header>
         {!locationOff && forecastBody}
