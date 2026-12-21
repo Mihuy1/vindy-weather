@@ -273,7 +273,7 @@ describe("daily forecast", () => {
 
   it("shows daily precipitation totals and formatted dates for an FMI forecast", async () => {
     const wetFixture = withFmiHour(FIXTURES.fmi, "2026-11-24T10:00:00Z", { Precipitation1h: 1.4, PoP: 80 });
-    const { daily } = await openPlace(HELSINKI, {
+    const { app, daily } = await openPlace(HELSINKI, {
       language: "en-FI",
       timeZone: "Europe/Helsinki",
       responses: { fmi: wetFixture },
@@ -291,6 +291,10 @@ describe("daily forecast", () => {
     expect(fills).toHaveLength(rows.length);
     expect(fills.some((fill) => fill.style.left === "0%")).toBe(true);
     expect(fills.some((fill) => fill.style.right === "0%")).toBe(true);
+
+    app.resizeTo(1024);
+    const largerDaily = await screen.findByRole("region", { name: /^\d+ days?$/ });
+    expect(await within(within(largerDaily).getAllByRole("listitem")[1]!).findByText("Wed 25")).toBeTruthy();
   });
 
   it("steps each daily amount by its amount level", async () => {
