@@ -286,10 +286,10 @@ function severalSkies(
   const parts = [first.during ? `${SKY_NAMES[first.sky]} ${dayPart(DURING, DURING_DAY, first.during, isDay)}` : SKY_NAMES[first.sky]];
   for (const [i, sky] of later.entries()) {
     const isLast = i === later.length - 1;
-    const then = sky.repeatsDayPart || (isLast && !more) ? "then " : "";
+    const then = isLast ? !more : sky.repeatsDayPart;
     const again = used.has(sky.sky) ? " again" : "";
     const time = sky.repeatsDayPart ? "" : ` ${laterSkyTime(sky, isDay, context)}`;
-    parts.push(`${then}${SKY_NAMES[sky.sky]}${again}${time}`);
+    parts.push(`${then ? "then " : ""}${SKY_NAMES[sky.sky]}${again}${time}`);
     used.add(sky.sky);
   }
   if (more) parts.push("changing again later");

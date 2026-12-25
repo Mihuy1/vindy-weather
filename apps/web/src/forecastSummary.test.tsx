@@ -131,6 +131,11 @@ const CLOUDS_IN_THE_NIGHT = fmiHours("2026-11-24T17:00:00Z", 4, (hour) =>
   hour >= 7 && hour < 10 ? undefined : { SmartSymbol: CLEAR_NIGHT },
 );
 
+const CHANGING_THROUGH_THE_EVENING = fmiHours("2026-11-24T06:00:00Z", 4, (hour) => {
+  if (hour >= 3 && hour < 8) return { SmartSymbol: CLEAR_DAY };
+  return hour >= 13 && hour < 16 ? { SmartSymbol: CLEAR_NIGHT } : undefined;
+});
+
 const CHANGING_TODAY_AND_TOMORROW = fmiHours("2026-11-24T06:00:00Z", 4, (hour) => {
   if ((hour >= 3 && hour < 7) || (hour >= 26 && hour < 30)) return { SmartSymbol: CLEAR_DAY };
   return (hour >= 13 && hour < 16) || hour >= 35 ? { SmartSymbol: CLEAR_NIGHT } : undefined;
@@ -330,7 +335,12 @@ describe("forecast summary", () => {
       CLOUDS_IN_THE_NIGHT,
       "Clear this evening, cloudy overnight, then clear again. Low 4\u00b0.",
     ],
-  ])("words the skies from %s with again for a returning one and then for the last", async (now, fmi, expected) => {
+    [
+      "2026-11-24T06:00:00Z",
+      CHANGING_THROUGH_THE_EVENING,
+      "Cloudy this morning, sunny from around 11 AM, cloudy again this evening, clear, changing again later. High 4\u00b0.",
+    ],
+  ])("words the skies from %s with again for a returning one, and then for the last unless more follow", async (now, fmi, expected) => {
     await openPlace(HELSINKI, { now, responses: { fmi } });
 
     expect(summaryText()).toBe(expected);
