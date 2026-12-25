@@ -237,7 +237,7 @@ export function SelectedHourPill({ x, y, text }: { x: number; y: number; text: s
       className="day-chart-sel-hour-group"
       style={{ transform: `translate(${x.toFixed(1)}px, ${y}px)` }}
     >
-      <rect className="day-chart-sel-hour-bg" x={-width / 2} y={-11.5} width={width} height={15} rx={5} />
+      <rect className="day-chart-sel-hour-bg" x={-width / 2} y={-12} width={width} height={16} rx={5} />
       <text className="day-chart-sel-hour-txt" x={0} y={0} textAnchor="middle">
         {text}
       </text>
