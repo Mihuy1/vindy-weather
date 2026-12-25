@@ -16,7 +16,10 @@ export const SUMMARY_ON_AND_OFF_GAPS = 2;
 export const SUMMARY_MORNING_FROM = 6;
 export const SUMMARY_AFTERNOON_FROM = 12;
 export const SUMMARY_EVENING_FROM = 18;
-export const SUMMARY_HIGH_UNTIL = 18;
+export const SUMMARY_HIGH_FROM = 3;
+export const SUMMARY_LOW_FROM = 17;
+export const SUMMARY_HIGH_HOURS_UNTIL = 18;
+export const SUMMARY_LOW_HOURS_UNTIL = 6;
 export const SUMMARY_SKY_MIN_HOURS = 3;
 export const SUMMARY_WINDY_FROM = 10.8;
 export const SUMMARY_STRONG_WINDS_FROM = 17.2;
@@ -253,13 +256,30 @@ function dayPartOf(hour: number): SummaryDayPart {
 }
 
 function timeOf(changeMs: number, during: Hour, ctx: Context): SummaryTime {
-  if (!ctx.fullDay && changeMs - ctx.nowMs <= SUMMARY_CLOCK_TIME_HOURS * HOUR_MS) {
-    return { kind: "clock", time: new Date(roundToLocalHour(changeMs, ctx.timeZone)).toISOString() };
-  }
+  if (hasClockTime(changeMs, ctx)) return clockTimeOf(changeMs, ctx);
   return dayPartTimeOf(during, ctx.today, ctx.fullDay);
 }
 
-function dayPartTimeOf(hour: Hour, today: LocalTime, fullDay: boolean): SummaryDayPartTime {
+function hasClockTime(ms: number, ctx: Context): boolean {
+  return !ctx.fullDay && ms - ctx.nowMs <= SUMMARY_CLOCK_TIME_HOURS * HOUR_MS;
+}
+
+function clockTimeOf(ms: number, ctx: Context): SummaryTime {
+  return { kind: "clock", time: new Date(roundToLocalHour(ms, ctx.timeZone)).toISOString() };
+}
+
+function sameDayPart(a: SummaryDayPartTime, b: SummaryDayPartTime): boolean {
+  return a.part === b.part && a.tomorrow === b.tomorrow;
+}
+
+function clockTimeSharesDayPart(change: Hour, end: Hour, ctx: Context): boolean {
+  if (!hasClockTime(change.ms, ctx)) return false;
+  const endPart = dayPartTimeOf(end, ctx.today, ctx.fullDay);
+  const rounded = local(roundToLocalHour(change.ms, ctx.timeZone), ctx.timeZone);
+  return [change, rounded].some((time) => sameDayPart(dayPartTimeOf(time, ctx.today, ctx.fullDay), endPart));
+}
+
+function dayPartTimeOf(hour: LocalTime, today: LocalTime, fullDay: boolean): SummaryDayPartTime {
   const part = dayPartOf(hour.hour);
   if (fullDay) return { kind: "day-part", part, tomorrow: false };
   const nightUnderWay = dayPartOf(today.hour) === "overnight";
@@ -328,17 +348,17 @@ function skyClause(ctx: Context): SummarySteadySky | SummarySkyChange {
   };
   const during = mostlyDuring(first.hours, ctx.today, ctx.fullDay);
   const { from } = clause;
-  const sameAsFrom = from.kind === "day-part" && during?.part === from.part && during.tomorrow === from.tomorrow;
+  const sameAsFrom = from.kind === "day-part" && during !== undefined && sameDayPart(during, from);
   if (during && !sameAsFrom) clause.during = during;
   return clause;
 }
 
-function followingSky(after: readonly Hour[], ctx: Context): SummaryFollowingSky | undefined {
+function followingSky(after: readonly Hour[], wetUntil: Hour, ctx: Context): SummaryFollowingSky | undefined {
   const run = skyRuns(after)[0];
   if (!run || run.hours.length < SUMMARY_SKY_MIN_HOURS) return undefined;
   const following: SummaryFollowingSky = { sky: skyName(run) };
   const during = mostlyDuring(run.hours, ctx.today, ctx.fullDay);
-  if (during) following.during = during;
+  if (during && !sameDayPart(during, dayPartTimeOf(wetUntil, ctx.today, ctx.fullDay))) following.during = during;
   return following;
 }
 
@@ -351,11 +371,11 @@ function leadingSky(before: readonly Hour[], wetFrom: Hour, ctx: Context): Summa
   for (const hour of run.hours) {
     const time = dayPartTimeOf(hour, ctx.today, ctx.fullDay);
     const last = parts.at(-1);
-    if (last?.part !== time.part || last.tomorrow !== time.tomorrow) parts.push(time);
+    if (!last || !sameDayPart(last, time)) parts.push(time);
   }
   const wetPart = dayPartTimeOf(wetFrom, ctx.today, ctx.fullDay);
   const last = parts.at(-1);
-  if (parts.length > 1 && last?.part === wetPart.part && last.tomorrow === wetPart.tomorrow) parts.pop();
+  if (parts.length > 1 && last && sameDayPart(last, wetPart)) parts.pop();
   const [during, through] = parts;
   if (during && parts.length <= 2) leading.during = during;
   if (through && parts.length === 2) leading.through = through;
@@ -456,12 +476,22 @@ function startOf(hour: Hour, ctx: Context): SummaryTime | undefined {
   return hour.ms > ctx.nowMs ? timeOf(hour.ms, hour, ctx) : undefined;
 }
 
-function endOf(hour: Hour, ctx: Context): SummaryTime | undefined {
+function endOf(hour: Hour, changes: readonly Hour[], ctx: Context): SummaryTime | undefined {
   if (ctx.fullDay) return timeOf(hour.ms, hour, ctx);
-  return hour === ctx.hours.at(-1) ? undefined : timeOf(hour.ms + HOUR_MS, hour, ctx);
+  if (hour === ctx.hours.at(-1)) return undefined;
+  const endMs = hour.ms + HOUR_MS;
+  const upcoming = changes.filter((change) => change.ms > ctx.nowMs);
+  if (upcoming.some((change) => clockTimeSharesDayPart(change, hour, ctx))) return clockTimeOf(endMs, ctx);
+  return timeOf(endMs, hour, ctx);
 }
 
-function timed<T extends { start?: SummaryTime; end?: SummaryTime }>(target: T, from: Hour, to: Hour, ctx: Context): T {
+function timed<T extends { start?: SummaryTime; end?: SummaryTime }>(
+  target: T,
+  from: Hour,
+  to: Hour,
+  ctx: Context,
+  turn?: Hour,
+): T {
   if (ctx.fullDay) {
     if (from === ctx.hours[0] && to === ctx.hours.at(-1)) return target;
     target.start = timeOf(from.ms, from, ctx);
@@ -469,7 +499,7 @@ function timed<T extends { start?: SummaryTime; end?: SummaryTime }>(target: T, 
     return target;
   }
   const start = startOf(from, ctx);
-  const end = endOf(to, ctx);
+  const end = endOf(to, turn ? [from, turn] : [from], ctx);
   if (start) target.start = start;
   if (end) target.end = end;
   return target;
@@ -506,7 +536,7 @@ function precipitationClause(stretch: Stretch, again: Stretch | undefined, ctx: 
   if (again) {
     const from = again.hours[0]!;
     const spell: SummaryPrecipitationSpell = { start: timeOf(from.ms, from, ctx) };
-    const end = endOf(again.hours.at(-1)!, ctx);
+    const end = endOf(again.hours.at(-1)!, [from], ctx);
     if (end) spell.end = end;
     if (again.gaps >= SUMMARY_ON_AND_OFF_GAPS) spell.onAndOff = true;
     clause.again = spell;
@@ -526,6 +556,7 @@ function precipitationChangeClause(first: Stretch, second: Stretch, ctx: Context
     first.hours[0]!,
     second.hours.at(-1)!,
     ctx,
+    turn,
   );
 }
 
@@ -601,8 +632,9 @@ function precipitationClauses(wet: readonly Stretch[], room: number, ctx: Contex
   const last = clauses.at(-1);
   const lastStretch = wet.at(-1)!;
   if (last?.kind === "precipitation" && !last.again && !last.thunder && kept.at(-1)!.stretches.includes(lastStretch)) {
-    const after = ctx.hours.slice(ctx.hours.indexOf(lastStretch.hours.at(-1)!) + 1);
-    const then = followingSky(after, ctx);
+    const wetUntil = lastStretch.hours.at(-1)!;
+    const after = ctx.hours.slice(ctx.hours.indexOf(wetUntil) + 1);
+    const then = followingSky(after, wetUntil, ctx);
     if (then && then.sky !== last.before?.sky) last.then = then;
     if (last.then?.sky === "fog") foggy.push(...foggyRuns(skyRuns(after).slice(0, 1)));
   }
@@ -625,10 +657,10 @@ function weatherClauses(ctx: Context): SummaryClause[] {
 }
 
 function temperatureOf(hours: readonly Hour[], now: { date: string; hour: number }): SummaryTemperature | undefined {
-  const daytime = now.hour >= SUMMARY_MORNING_FROM && now.hour < SUMMARY_HIGH_UNTIL;
+  const daytime = now.hour >= SUMMARY_HIGH_FROM && now.hour < SUMMARY_LOW_FROM;
   const inPeriod = daytime
-    ? hours.filter((h) => h.date === now.date && h.hour < SUMMARY_HIGH_UNTIL)
-    : hours.filter((h) => beforeMorning(h, now));
+    ? hours.filter((h) => h.date === now.date && h.hour < SUMMARY_HIGH_HOURS_UNTIL)
+    : hours.filter((h) => beforeLowEnds(h, now));
   const temperatures = inPeriod.flatMap((h) => (h.point.temperature === undefined ? [] : [h.point.temperature]));
   if (temperatures.length === 0) return undefined;
   return daytime
@@ -636,9 +668,9 @@ function temperatureOf(hours: readonly Hour[], now: { date: string; hour: number
     : { kind: "low", celsius: Math.min(...temperatures) };
 }
 
-function beforeMorning(h: Hour, now: { date: string; hour: number }): boolean {
-  const morningDate = now.hour < SUMMARY_MORNING_FROM ? now.date : nextDate(now.date);
-  return h.date < morningDate || (h.date === morningDate && h.hour < SUMMARY_MORNING_FROM);
+function beforeLowEnds(h: Hour, now: { date: string; hour: number }): boolean {
+  const endDate = now.hour < SUMMARY_LOW_HOURS_UNTIL ? now.date : nextDate(now.date);
+  return h.date < endDate || (h.date === endDate && h.hour < SUMMARY_LOW_HOURS_UNTIL);
 }
 
 function nextDate(date: string): string {

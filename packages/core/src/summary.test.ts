@@ -64,7 +64,7 @@ describe("describeForecast", () => {
     expect(describeForecast(forecast, at("08:00"), HELSINKI)?.clauses[0]).toMatchObject({ chance });
   });
 
-  it("gives a clock time up to 6 hours ahead and a day part after that", () => {
+  it("gives a clock time up to 6 hours ahead and a day part after that, unless an end shares the day part of a clock time", () => {
     const sixHours = describeForecast(helsinki(between(14, 16, "rain")), at("08:00"), HELSINKI);
     const sevenHours = describeForecast(helsinki(between(15, 17, "rain")), at("08:00"), HELSINKI);
     expect(sixHours?.clauses[0]).toMatchObject({ start: { kind: "clock", time: "2026-01-14T12:00:00.000Z" } });
@@ -72,6 +72,20 @@ describe("describeForecast", () => {
       start: { kind: "day-part", part: "afternoon", tomorrow: false },
       end: { kind: "day-part", part: "afternoon", tomorrow: false },
     });
+
+    const until = (time: string) => ({ end: { kind: "clock", time } });
+    const change = helsinki((i) => (i >= 10 && i < 13 ? "rain" : i >= 13 && i < 17 ? "snow" : "overcast"));
+    const thunder = helsinki((i) => (i === 13 || i === 15 ? "thundershowers" : i >= 10 && i < 20 ? "rain" : "overcast"));
+    const fog = helsinki(between(13, 15, "fog"));
+
+    expect(describeForecast(change, at("08:00"), HELSINKI)?.clauses[0]).toMatchObject(until("2026-01-14T15:00:00.000Z"));
+    expect(describeForecast(thunder, at("08:00"), HELSINKI)?.clauses[0]).toMatchObject({
+      end: { kind: "day-part", part: "evening" },
+      thunder: until("2026-01-14T14:00:00.000Z"),
+    });
+    expect(describeForecast(fog, at("08:00"), HELSINKI)?.clauses).toContainEqual(
+      expect.objectContaining({ kind: "fog", ...until("2026-01-14T13:00:00.000Z") }),
+    );
   });
 
   it("calls the hours after midnight overnight and the next morning tomorrow", () => {
@@ -95,6 +109,12 @@ describe("describeForecast", () => {
     expect(describeForecast(kolkata, new Date("2026-01-14T00:50:00Z"), "Asia/Kolkata")?.clauses[0]).toMatchObject({
       start: { kind: "clock", time: "2026-01-14T03:30:00.000Z" },
       end: { kind: "clock", time: "2026-01-14T05:30:00.000Z" },
+    });
+
+    const halfPast = hours("2026-01-14T02:00:00Z", 24, (i) => ({ condition: i >= 4 && i < 9 ? "rain" : "overcast" }));
+    expect(describeForecast(halfPast, new Date("2026-01-14T02:00:00Z"), "Asia/Kolkata")?.clauses[0]).toMatchObject({
+      start: { kind: "clock", time: "2026-01-14T06:30:00.000Z" },
+      end: { kind: "clock", time: "2026-01-14T11:30:00.000Z" },
     });
   });
 
@@ -138,13 +158,14 @@ describe("describeForecast", () => {
     });
   });
 
-  it("gives today's high until 18:00 and tonight's low from 18:00", () => {
-    const forecast = helsinki(() => "overcast", (i) => ({ temperature: i === 17 ? 5 : i === 18 ? -9 : i === 30 || i === 31 ? -12 : 0 }));
-    const withoutSix = forecast.filter((_, i) => i !== 30);
-    expect(describeForecast(forecast, at("17:59"), HELSINKI)?.temperature).toEqual({ kind: "high", celsius: 5 });
-    expect(describeForecast(forecast, at("18:00"), HELSINKI)?.temperature).toEqual({ kind: "low", celsius: -9 });
-    expect(describeForecast(withoutSix, at("18:00"), HELSINKI)?.temperature).toEqual({ kind: "low", celsius: -9 });
-    expect(describeForecast(forecast, at("05:00"), HELSINKI)?.temperature).toEqual({ kind: "low", celsius: 0 });
+  it("gives the day's high before 18:00 from 03:00 to 17:00 and the night's low before 06:00 from 17:00 to 03:00", () => {
+    const temperatures = new Map([[5, 1], [6, -3], [17, 7], [18, 9], [29, -9], [30, -12]]);
+    const forecast = helsinki(() => "overcast", (i) => ({ temperature: temperatures.get(i) ?? 4 }));
+    const temperatureAt = (time: string) => describeForecast(forecast, at(time), HELSINKI)?.temperature;
+    expect(temperatureAt("02:59")).toEqual({ kind: "low", celsius: 1 });
+    expect(temperatureAt("03:00")).toEqual({ kind: "high", celsius: 7 });
+    expect(temperatureAt("16:59")).toEqual({ kind: "high", celsius: 7 });
+    expect(temperatureAt("17:00")).toEqual({ kind: "low", celsius: -9 });
   });
 
   it("describes the remaining hours from 6 hours left, nothing under 6, and caps rolling windows at 24 points", () => {
@@ -371,7 +392,7 @@ describe("describeForecast: showery and mixed precipitation", () => {
         end: { kind: "clock", time: "2026-01-14T08:00:00.000Z" },
         again: {
           start: { kind: "clock", time: "2026-01-14T11:00:00.000Z" },
-          end: { kind: "day-part", part: "afternoon", tomorrow: false },
+          end: { kind: "clock", time: "2026-01-14T13:00:00.000Z" },
         },
       },
     ]);
@@ -387,7 +408,7 @@ describe("describeForecast: showery and mixed precipitation", () => {
         condition: "heavy-rain",
         chance: "plain",
         start: { kind: "clock", time: "2026-01-14T11:00:00.000Z" },
-        end: { kind: "day-part", part: "afternoon", tomorrow: false },
+        end: { kind: "clock", time: "2026-01-14T14:00:00.000Z" },
         then: { sky: "cloudy" },
       },
     ]);
@@ -434,7 +455,7 @@ describe("describeForecast: showery and mixed precipitation", () => {
         chance: "plain",
         start: { kind: "day-part", part: "morning", tomorrow: true },
         end: { kind: "day-part", part: "morning", tomorrow: true },
-        then: { sky: "cloudy", during: { kind: "day-part", part: "morning", tomorrow: true } },
+        then: { sky: "cloudy" },
       },
     ]);
   });
@@ -453,7 +474,7 @@ describe("describeForecast: showery and mixed precipitation", () => {
           condition: "sleet",
           chance: "plain",
           start: { kind: "clock", time: "2026-01-14T11:00:00.000Z" },
-          end: { kind: "day-part", part: "afternoon", tomorrow: false },
+          end: { kind: "clock", time: "2026-01-14T13:00:00.000Z" },
         },
       ],
       temperature: { kind: "high", celsius: 4 },
