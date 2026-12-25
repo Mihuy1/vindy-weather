@@ -192,42 +192,88 @@ describe("describeForecast", () => {
 describe("describeForecast sky, fog and wind", () => {
   const winterDaylight = (i: number) => ({ isDaylight: i % 24 >= 9 && i % 24 < 16 });
 
-  it("reports a sky change between groups with a clock time or a day part", () => {
+  it("tells up to four skies in order, each with a clock time or a day part, and says when more follow", () => {
     const soon = describeForecast(helsinki((i) => (i < 12 ? "overcast" : "clear")), at("08:00"), HELSINKI);
     const later = describeForecast(helsinki((i) => (i < 15 ? "mostly-cloudy" : "partly-cloudy")), at("08:00"), HELSINKI);
     expect(soon?.clauses).toEqual([
       {
         kind: "sky-change",
-        sky: "cloudy",
-        during: { kind: "day-part", part: "morning", tomorrow: false },
-        then: "clear",
-        from: { kind: "clock", time: "2026-01-14T10:00:00.000Z" },
+        skies: [
+          { sky: "cloudy", during: { kind: "day-part", part: "morning", tomorrow: false } },
+          { sky: "clear", from: { kind: "clock", time: "2026-01-14T10:00:00.000Z" } },
+        ],
       },
     ]);
     expect(later?.clauses).toEqual([
       {
         kind: "sky-change",
-        sky: "cloudy",
-        during: { kind: "day-part", part: "morning", tomorrow: false },
-        then: "partly-cloudy",
-        from: { kind: "day-part", part: "afternoon", tomorrow: false },
+        skies: [
+          { sky: "cloudy", during: { kind: "day-part", part: "morning", tomorrow: false } },
+          { sky: "partly-cloudy", from: { kind: "day-part", part: "afternoon", tomorrow: false } },
+        ],
       },
     ]);
+
+    const changing = (last: Condition) =>
+      helsinki(
+        (i) => (i < 11 ? "overcast" : i < 15 ? "clear" : i < 21 ? "overcast" : i < 26 ? "clear" : last),
+        winterDaylight,
+      );
+    const four = {
+      kind: "sky-change",
+      skies: [
+        { sky: "cloudy", during: { kind: "day-part", part: "morning", tomorrow: false } },
+        {
+          sky: "sunny",
+          from: { kind: "clock", time: "2026-01-14T09:00:00.000Z" },
+          during: { kind: "day-part", part: "afternoon", tomorrow: false },
+        },
+        {
+          sky: "cloudy",
+          from: { kind: "day-part", part: "afternoon", tomorrow: false },
+          during: { kind: "day-part", part: "afternoon", tomorrow: false },
+        },
+        { sky: "clear", from: { kind: "day-part", part: "evening", tomorrow: false } },
+      ],
+    };
+
+    expect(describeForecast(changing("clear"), at("08:00"), HELSINKI)?.clauses).toEqual([four]);
+    expect(describeForecast(changing("overcast"), at("08:00"), HELSINKI)?.clauses).toEqual([{ ...four, more: true }]);
   });
 
-  it("ignores changes within a sky group", () => {
+  it("gives a later sky a clock time up to 6 hours ahead, and marks a day part that repeats the time of the sky before", () => {
+    const thirdSkyFrom = (hour: number) =>
+      helsinki((i) => (i < 13 ? "clear" : i < hour ? "overcast" : i < 21 ? "partly-cloudy" : "clear"));
+    const thirdSky = (hour: number) => {
+      const clause = describeForecast(thirdSkyFrom(hour), at("10:00"), HELSINKI)?.clauses[0];
+      return clause?.kind === "sky-change" ? clause.skies[2] : undefined;
+    };
+    const overnight = helsinki((i) => (i >= 26 && i < 29 ? "overcast" : "clear"));
+    const afternoon = helsinki((i) => (i < 12 ? "overcast" : i < 15 ? "clear" : i < 18 ? "fog" : "overcast"));
+
+    expect(thirdSky(16)).toMatchObject({ from: { kind: "clock", time: "2026-01-14T14:00:00.000Z" } });
+    expect(thirdSky(17)).toMatchObject({ from: { kind: "day-part", part: "afternoon" } });
+    expect(describeForecast(overnight, at("19:30"), HELSINKI)?.clauses[0]).toMatchObject({
+      skies: [{ sky: "clear" }, { sky: "cloudy" }, { sky: "clear", repeatsDayPart: true }],
+    });
+    expect(describeForecast(afternoon, at("08:00"), HELSINKI)?.clauses[0]).toMatchObject({
+      skies: [{ sky: "cloudy" }, { from: { kind: "clock" } }, { sky: "fog", repeatsDayPart: true }, { sky: "cloudy" }],
+    });
+  });
+
+  it("counts a sky group lasting 3 hours but not one lasting 2 or a change within it, giving the most common when none lasts 3", () => {
     const forecast = helsinki((i) => (i < 14 ? "clear" : i < 20 ? "mostly-clear" : "clear"));
     const cloudy = helsinki((i) => (i % 6 < 3 ? "overcast" : "mostly-cloudy"));
     expect(describeForecast(forecast, at("08:00"), HELSINKI)?.clauses).toEqual([{ kind: "steady-sky", sky: "clear" }]);
     expect(describeForecast(cloudy, at("08:00"), HELSINKI)?.clauses).toEqual([{ kind: "steady-sky", sky: "cloudy" }]);
-  });
-
-  it("reports a sky lasting 3 hours but not one lasting 2, giving the most common sky when none lasts 3", () => {
     const twoHours = helsinki((i) => (i >= 12 && i < 14 ? "clear" : "overcast"));
     const threeHours = helsinki((i) => (i >= 12 && i < 15 ? "clear" : "overcast"));
     const flickering = helsinki((i) => (i === 8 ? "fog" : i % 2 === 1 ? "clear" : "overcast"));
     expect(describeForecast(twoHours, at("08:00"), HELSINKI)?.clauses).toEqual([{ kind: "steady-sky", sky: "cloudy" }]);
-    expect(describeForecast(threeHours, at("08:00"), HELSINKI)?.clauses[0]).toMatchObject({ kind: "sky-change", then: "clear" });
+    expect(describeForecast(threeHours, at("08:00"), HELSINKI)?.clauses[0]).toMatchObject({
+      kind: "sky-change",
+      skies: [{ sky: "cloudy" }, { sky: "clear" }, { sky: "cloudy" }],
+    });
     expect(describeForecast(flickering, at("08:00"), HELSINKI)?.clauses).toEqual([
       { kind: "steady-sky", sky: "clear" },
       { kind: "fog", end: { kind: "clock", time: "2026-01-14T07:00:00.000Z" } },
@@ -278,11 +324,11 @@ describe("describeForecast sky, fog and wind", () => {
     const clearNight = helsinki((i) => (i < 16 ? "overcast" : "mostly-clear"), winterDaylight);
     expect(describeForecast(clearDay, at("09:00"), HELSINKI)?.clauses[0]).toEqual({
       kind: "sky-change",
-      sky: "sunny",
-      then: "cloudy",
-      from: { kind: "day-part", part: "afternoon", tomorrow: false },
+      skies: [{ sky: "sunny" }, { sky: "cloudy", from: { kind: "day-part", part: "afternoon", tomorrow: false } }],
     });
-    expect(describeForecast(clearNight, at("09:00"), HELSINKI)?.clauses[0]).toMatchObject({ sky: "cloudy", then: "clear" });
+    expect(describeForecast(clearNight, at("09:00"), HELSINKI)?.clauses[0]).toMatchObject({
+      skies: [{ sky: "cloudy" }, { sky: "clear" }],
+    });
   });
 
   it("always mentions fog, even when precipitation fills the sentences or the fog is too short to change the sky", () => {
@@ -301,7 +347,7 @@ describe("describeForecast sky, fog and wind", () => {
     ]);
   });
 
-  it("keeps fog spells apart, giving the first and when it comes again", () => {
+  it("keeps fog spells apart and gives only those the sky leaves out, as again when the sky already named fog", () => {
     const morningAndEvening = helsinki((i) => (i === 8 || i === 20 ? "fog" : "overcast"));
     expect(describeForecast(morningAndEvening, at("08:00"), HELSINKI)?.clauses).toEqual([
       { kind: "steady-sky", sky: "cloudy" },
@@ -314,9 +360,7 @@ describe("describeForecast sky, fog and wind", () => {
         },
       },
     ]);
-  });
 
-  it("gives only the fog spells the sky leaves out, as again when the sky already named fog", () => {
     const foggyBeforeRain = helsinki((i) => (i < 12 ? "fog" : i < 15 ? "rain" : i === 25 ? "fog" : "overcast"));
     const foggyLater = helsinki((i) => (i === 9 || i >= 18 ? "fog" : "overcast"));
     expect(describeForecast(foggyBeforeRain, at("08:00"), HELSINKI)?.clauses[1]).toEqual({
@@ -326,13 +370,36 @@ describe("describeForecast sky, fog and wind", () => {
       afterFoggySky: true,
     });
     expect(describeForecast(foggyLater, at("08:00"), HELSINKI)?.clauses).toEqual([
-      expect.objectContaining({ kind: "sky-change", sky: "cloudy", then: "fog" }),
+      expect.objectContaining({ kind: "sky-change", skies: [expect.anything(), expect.objectContaining({ sky: "fog" })] }),
       {
         kind: "fog",
         start: { kind: "clock", time: "2026-01-14T07:00:00.000Z" },
         end: { kind: "clock", time: "2026-01-14T08:00:00.000Z" },
       },
     ]);
+  });
+
+  it("leaves out fog told as a third or fourth sky, giving the spells on either side of it separately", () => {
+    const thirdSky = helsinki((i) => (i < 12 ? "overcast" : i < 16 ? "clear" : i < 20 ? "fog" : "overcast"));
+    const fourthSky = helsinki((i) => (i < 11 ? "overcast" : i < 14 ? "clear" : i < 18 ? "overcast" : "fog"));
+    const aroundThirdSky = helsinki((i) =>
+      i < 11 || i === 15 || (i >= 19 && i < 22) || i === 26 ? "fog" : "overcast",
+    );
+    const kinds = (forecast: HourlyPoint[]) =>
+      describeForecast(forecast, at("08:00"), HELSINKI)?.clauses.map((clause) => clause.kind);
+
+    expect(kinds(thirdSky)).toEqual(["sky-change"]);
+    expect(kinds(fourthSky)).toEqual(["sky-change"]);
+    expect(describeForecast(aroundThirdSky, at("08:00"), HELSINKI)?.clauses[1]).toEqual({
+      kind: "fog",
+      start: { kind: "day-part", part: "afternoon", tomorrow: false },
+      end: { kind: "day-part", part: "afternoon", tomorrow: false },
+      again: {
+        start: { kind: "day-part", part: "overnight", tomorrow: false },
+        end: { kind: "day-part", part: "overnight", tomorrow: false },
+      },
+      afterFoggySky: true,
+    });
   });
 
   it.each([

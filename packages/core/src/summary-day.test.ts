@@ -108,6 +108,14 @@ describe("describeDayForecast", () => {
       (i) => ({ isDaylight: i >= 9 && i < 16 }),
     );
 
+    const fourSkies = helsinkiDay(
+      "2026-11-25",
+      24,
+      2,
+      (i) => (i < 10 || (i >= 14 && i < 19) ? "overcast" : "clear"),
+      (i) => ({ isDaylight: i >= 9 && i < 16 }),
+    );
+
     expect(describeDayForecast(rainToSnow, "2026-11-25", HELSINKI)?.clauses).toEqual([
       {
         kind: "precipitation-change",
@@ -119,10 +127,29 @@ describe("describeDayForecast", () => {
     expect(describeDayForecast(skyShift, "2026-11-25", HELSINKI)?.clauses).toEqual([
       {
         kind: "sky-change",
-        sky: "cloudy",
-        during: { kind: "day-part", part: "overnight", tomorrow: false },
-        then: "clear",
-        from: { kind: "day-part", part: "morning", tomorrow: false },
+        skies: [
+          { sky: "cloudy", during: { kind: "day-part", part: "overnight", tomorrow: false } },
+          { sky: "clear", from: { kind: "day-part", part: "morning", tomorrow: false } },
+        ],
+      },
+    ]);
+    expect(describeDayForecast(fourSkies, "2026-11-25", HELSINKI)?.clauses).toEqual([
+      {
+        kind: "sky-change",
+        skies: [
+          { sky: "cloudy", during: { kind: "day-part", part: "overnight", tomorrow: false } },
+          {
+            sky: "sunny",
+            from: { kind: "day-part", part: "morning", tomorrow: false },
+            during: { kind: "day-part", part: "morning", tomorrow: false },
+          },
+          {
+            sky: "cloudy",
+            from: { kind: "day-part", part: "afternoon", tomorrow: false },
+            during: { kind: "day-part", part: "afternoon", tomorrow: false },
+          },
+          { sky: "clear", from: { kind: "day-part", part: "evening", tomorrow: false } },
+        ],
       },
     ]);
   });

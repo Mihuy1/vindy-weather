@@ -21,6 +21,7 @@ export const SUMMARY_LOW_FROM = 17;
 export const SUMMARY_HIGH_HOURS_UNTIL = 18;
 export const SUMMARY_LOW_HOURS_UNTIL = 6;
 export const SUMMARY_SKY_MIN_HOURS = 3;
+export const SUMMARY_MAX_SKIES = 4;
 export const SUMMARY_WINDY_FROM = 10.8;
 export const SUMMARY_STRONG_WINDS_FROM = 17.2;
 
@@ -97,12 +98,22 @@ export interface SummarySteadySky {
   sky: SummarySky;
 }
 
-export interface SummarySkyChange {
-  kind: "sky-change";
+export interface SummaryFirstSky {
   sky: SummarySky;
   during?: SummaryDayPartTime;
-  then: SummarySky;
+}
+
+export interface SummaryLaterSky {
+  sky: SummarySky;
   from: SummaryTime;
+  during?: SummaryDayPartTime;
+  repeatsDayPart?: true;
+}
+
+export interface SummarySkyChange {
+  kind: "sky-change";
+  skies: [SummaryFirstSky, SummaryLaterSky, ...SummaryLaterSky[]];
+  more?: true;
 }
 
 export interface SummaryFogSpell {
@@ -338,19 +349,41 @@ function skyName(run: SkyRun): SummarySky {
 }
 
 function skyClause(ctx: Context): SummarySteadySky | SummarySkyChange {
-  const [first, second] = skyRuns(ctx.hours) as [SkyRun, SkyRun | undefined];
-  if (!second) return { kind: "steady-sky", sky: skyName(first) };
-  const clause: SummarySkyChange = {
-    kind: "sky-change",
-    sky: skyName(first),
-    then: skyName(second),
-    from: timeOf(second.hours[0]!.ms, second.hours[0]!, ctx),
-  };
+  const runs = skyRuns(ctx.hours);
+  const [first, second, ...others] = runs.slice(0, SUMMARY_MAX_SKIES) as [SkyRun, ...SkyRun[]];
+  const opening: SummaryFirstSky = { sky: skyName(first) };
+  if (!second) return { kind: "steady-sky", ...opening };
   const during = mostlyDuring(first.hours, ctx.today, ctx.fullDay);
-  const { from } = clause;
-  const sameAsFrom = from.kind === "day-part" && during !== undefined && sameDayPart(during, from);
-  if (during && !sameAsFrom) clause.during = during;
+  if (others.length === 0) {
+    const later = laterSky(second, true, ctx);
+    const repeated = during && later.from.kind === "day-part" && sameDayPart(during, later.from);
+    if (during && !repeated) opening.during = during;
+    return { kind: "sky-change", skies: [opening, later] };
+  }
+  if (during) opening.during = during;
+  const later = [second, ...others].map((run, i) => laterSky(run, i === others.length, ctx));
+  let given = during;
+  for (const sky of later) {
+    const part = givenDayPart(sky, ctx);
+    if (sky.from.kind === "day-part" && given && sameDayPart(given, part)) sky.repeatsDayPart = true;
+    given = part;
+  }
+  const clause: SummarySkyChange = { kind: "sky-change", skies: [opening, later[0]!, ...later.slice(1)] };
+  if (runs.length > SUMMARY_MAX_SKIES) clause.more = true;
   return clause;
+}
+
+function laterSky(run: SkyRun, isLast: boolean, ctx: Context): SummaryLaterSky {
+  const start = run.hours[0]!;
+  const later: SummaryLaterSky = { sky: skyName(run), from: timeOf(start.ms, start, ctx) };
+  const during = isLast ? undefined : mostlyDuring(run.hours, ctx.today, ctx.fullDay);
+  if (during) later.during = during;
+  return later;
+}
+
+function givenDayPart({ from, during }: SummaryLaterSky, ctx: Context): SummaryDayPartTime {
+  if (from.kind === "day-part") return during ?? from;
+  return dayPartTimeOf(local(Date.parse(from.time), ctx.timeZone), ctx.today, ctx.fullDay);
 }
 
 function followingSky(after: readonly Hour[], wetUntil: Hour, ctx: Context): SummaryFollowingSky | undefined {
@@ -400,7 +433,15 @@ function fogClause(spells: readonly Hour[][], told: readonly Hour[], ctx: Contex
   if (!first) return undefined;
   const spell = (from: Hour, to: Hour) => timed<SummaryFogSpell>({}, from, to, ctx);
   const last = untold.at(-1)!.at(-1)!;
-  if (first !== spells[0]) return { kind: "fog", ...spell(first[0]!, last), afterFoggySky: true };
+  if (first !== spells[0]) {
+    const rest = spells.slice(spells.indexOf(first));
+    const nextTold = rest.findIndex((candidate) => !untold.includes(candidate));
+    const beforeTold = nextTold === -1 ? rest : rest.slice(0, nextTold);
+    const afterTold = untold.slice(untold.indexOf(first) + beforeTold.length);
+    const clause: SummaryFog = { kind: "fog", ...spell(first[0]!, beforeTold.at(-1)!.at(-1)!), afterFoggySky: true };
+    if (afterTold.length > 0) clause.again = spell(afterTold[0]![0]!, last);
+    return clause;
+  }
   const clause: SummaryFog = { kind: "fog", ...spell(first[0]!, first.at(-1)!) };
   const second = untold[1];
   if (second) clause.again = spell(second[0]!, last);
@@ -646,7 +687,7 @@ function weatherClauses(ctx: Context): SummaryClause[] {
   const spells = fogSpells(ctx.hours);
   if (wet.length === 0) {
     const sky = skyClause(ctx);
-    const fog = fogClause(spells, foggyRuns(skyRuns(ctx.hours).slice(0, 2)), ctx);
+    const fog = fogClause(spells, foggyRuns(skyRuns(ctx.hours).slice(0, SUMMARY_MAX_SKIES)), ctx);
     return fog ? [sky, fog] : [sky];
   }
   const full = precipitationClauses(wet, SUMMARY_MAX_CLAUSES, ctx);

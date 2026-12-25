@@ -595,7 +595,7 @@ describe("day sheet", () => {
     const switcher = within(dialog).getByRole("tablist", { name: "Choose day" });
 
     const summaries: [RegExp, string][] = [
-      [/^Wed.*25/, "Partly cloudy, then clear from the afternoon."],
+      [/^Wed.*25/, "Partly cloudy, clear in the afternoon, then cloudy in the evening."],
       [/^Thu.*26/, "Partly cloudy, then clear overnight."],
       [/^Fri.*27/, "Clear, then cloudy from the evening."],
     ];

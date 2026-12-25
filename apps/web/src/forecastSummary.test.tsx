@@ -122,6 +122,20 @@ const TOMORROW_MORNING_SKY_CHANGE = fmiHours("2026-11-24T08:00:00Z", 2, (hour) =
   return undefined;
 });
 
+const CLOUDY_WITH_A_SUNNY_SPELL = fmiHours("2026-11-24T06:00:00Z", 4, (hour) => {
+  if (hour >= 3 && hour < 7) return { SmartSymbol: CLEAR_DAY };
+  return hour >= 13 ? { SmartSymbol: CLEAR_NIGHT } : undefined;
+});
+
+const CLOUDS_IN_THE_NIGHT = fmiHours("2026-11-24T17:00:00Z", 4, (hour) =>
+  hour >= 7 && hour < 10 ? undefined : { SmartSymbol: CLEAR_NIGHT },
+);
+
+const CHANGING_TODAY_AND_TOMORROW = fmiHours("2026-11-24T06:00:00Z", 4, (hour) => {
+  if ((hour >= 3 && hour < 7) || (hour >= 26 && hour < 30)) return { SmartSymbol: CLEAR_DAY };
+  return (hour >= 13 && hour < 16) || hour >= 35 ? { SmartSymbol: CLEAR_NIGHT } : undefined;
+});
+
 const RAIN_ONLY_ON_25TH_HOUR = fmiHours("2026-11-24T10:00:00Z", 4, (hour) =>
   hour === 24 ? { SmartSymbol: RAIN, Precipitation1h: 2.0, PoP: 90 } : undefined,
 );
@@ -303,6 +317,34 @@ describe("forecast summary", () => {
 
     await app.user.click(screen.getByRole("button", { name: "Tomorrow \u2192" }));
     expect(summaryText("tomorrow")).toBe("Cloudy overnight, sunny from the morning. High 6\u00b0, low -1\u00b0.");
+  });
+
+  it.each([
+    [
+      "2026-11-24T06:00:00Z",
+      CLOUDY_WITH_A_SUNNY_SPELL,
+      "Cloudy this morning, sunny from around 11 AM, cloudy again this afternoon, then clear from this evening. High 4\u00b0.",
+    ],
+    [
+      "2026-11-24T17:30:00Z",
+      CLOUDS_IN_THE_NIGHT,
+      "Clear this evening, cloudy overnight, then clear again. Low 4\u00b0.",
+    ],
+  ])("words the skies from %s with again for a returning one and then for the last", async (now, fmi, expected) => {
+    await openPlace(HELSINKI, { now, responses: { fmi } });
+
+    expect(summaryText()).toBe(expected);
+  });
+
+  it("says the sky changes again later after a fourth sky, and ends Tomorrow's four skies in the evening", async () => {
+    await openPlace(HELSINKI, { now: "2026-11-24T06:00:00Z", responses: { fmi: CHANGING_TODAY_AND_TOMORROW } });
+
+    expect(summaryText()).toBe(
+      "Cloudy this morning, sunny from around 11 AM, cloudy again this afternoon, clear from this evening, changing again later. High 4\u00b0.",
+    );
+    expect(summaryText("tomorrow")).toBe(
+      "Cloudy overnight, sunny in the morning, cloudy again in the afternoon, then clear in the evening. High 4\u00b0, low 4\u00b0.",
+    );
   });
 });
 
@@ -618,6 +660,6 @@ describe("Next 24 hours / Tomorrow forecast summary card", () => {
     expect(items).toHaveLength(24);
     expect(items[0]!.querySelector("time")?.dateTime).toBe("2026-11-25T14:00:00.000Z");
     expect(items[23]!.querySelector("time")?.dateTime).toBe("2026-11-26T13:00:00.000Z");
-    expect(summaryText()).toBe("Clear this evening, partly cloudy from around 21.00. High -1\u00b0.");
+    expect(summaryText()).toBe("Clear this evening, partly cloudy from around 21.00, cloudy overnight, then sunny from tomorrow morning. High -1\u00b0.");
   });
 });
