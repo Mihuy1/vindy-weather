@@ -159,13 +159,16 @@ describe("describeForecast", () => {
   });
 
   it("gives the day's high before 18:00 from 03:00 to 17:00 and the night's low before 06:00 from 17:00 to 03:00", () => {
-    const temperatures = new Map([[5, 1], [6, -3], [17, 7], [18, 9], [29, -9], [30, -12]]);
+    const temperatures = new Map([[5, 1], [6, -3], [17, 7], [18, 9], [29, -9], [30, -12], [31, -12]]);
     const forecast = helsinki(() => "overcast", (i) => ({ temperature: temperatures.get(i) ?? 4 }));
     const temperatureAt = (time: string) => describeForecast(forecast, at(time), HELSINKI)?.temperature;
     expect(temperatureAt("02:59")).toEqual({ kind: "low", celsius: 1 });
     expect(temperatureAt("03:00")).toEqual({ kind: "high", celsius: 7 });
     expect(temperatureAt("16:59")).toEqual({ kind: "high", celsius: 7 });
     expect(temperatureAt("17:00")).toEqual({ kind: "low", celsius: -9 });
+
+    const withoutSix = forecast.filter((_, i) => i !== 30);
+    expect(describeForecast(withoutSix, at("17:00"), HELSINKI)?.temperature).toEqual({ kind: "low", celsius: -9 });
   });
 
   it("describes the remaining hours from 6 hours left, nothing under 6, and caps rolling windows at 24 points", () => {

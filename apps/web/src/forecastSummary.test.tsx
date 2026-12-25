@@ -137,8 +137,9 @@ const CHANGING_THROUGH_THE_EVENING = fmiHours("2026-11-24T06:00:00Z", 4, (hour) 
 });
 
 const CHANGING_TODAY_AND_TOMORROW = fmiHours("2026-11-24T06:00:00Z", 4, (hour) => {
-  if ((hour >= 3 && hour < 7) || (hour >= 26 && hour < 30)) return { SmartSymbol: CLEAR_DAY };
-  return (hour >= 13 && hour < 16) || hour >= 35 ? { SmartSymbol: CLEAR_NIGHT } : undefined;
+  if ((hour >= 4 && hour < 7) || (hour >= 26 && hour < 30)) return { SmartSymbol: CLEAR_DAY };
+  if (hour >= 7 && hour < 10) return { SmartSymbol: FOG };
+  return hour >= 35 ? { SmartSymbol: CLEAR_NIGHT } : undefined;
 });
 
 const RAIN_ONLY_ON_25TH_HOUR = fmiHours("2026-11-24T10:00:00Z", 4, (hour) =>
@@ -346,11 +347,11 @@ describe("forecast summary", () => {
     expect(summaryText()).toBe(expected);
   });
 
-  it("says the sky changes again later after a fourth sky, and ends Tomorrow's four skies in the evening", async () => {
+  it("says then for a sky in between that shares the day part before it, and ends Tomorrow's four skies in the evening", async () => {
     await openPlace(HELSINKI, { now: "2026-11-24T06:00:00Z", responses: { fmi: CHANGING_TODAY_AND_TOMORROW } });
 
     expect(summaryText()).toBe(
-      "Cloudy this morning, sunny from around 11 AM, cloudy again this afternoon, clear from this evening, changing again later. High 4\u00b0.",
+      "Cloudy this morning, sunny from around 12 PM, then foggy, then cloudy again from this evening. High 4\u00b0.",
     );
     expect(summaryText("tomorrow")).toBe(
       "Cloudy overnight, sunny in the morning, cloudy again in the afternoon, then clear in the evening. High 4\u00b0, low 4\u00b0.",
