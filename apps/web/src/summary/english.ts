@@ -5,8 +5,10 @@ import type {
   SummaryDayPart,
   SummaryDayPartTime,
   SummaryDescription,
+  SummaryFirstSky,
   SummaryFog,
   SummaryFollowingSky,
+  SummaryLaterSky,
   SummaryLeadingSky,
   SummaryPrecipitation,
   SummaryPrecipitationChange,
@@ -267,9 +269,49 @@ function followingSky(then: SummaryFollowingSky, isDay: boolean): string {
 
 function skyChange(clause: SummarySkyChange, description: SummaryDescription, context: SummaryRenderContext): string {
   const isDay = description.span === "day";
-  const sky = SKY_NAMES[clause.sky];
-  const then = SKY_NAMES[clause.then];
-  const { from, during } = clause;
+  const [first, second, ...others] = clause.skies;
+  return others.length === 0
+    ? twoSkies(first, second, isDay, context)
+    : severalSkies(first, [second, ...others], clause.more === true, isDay, context);
+}
+
+function severalSkies(
+  first: SummaryFirstSky,
+  later: readonly SummaryLaterSky[],
+  more: boolean,
+  isDay: boolean,
+  context: SummaryRenderContext,
+): string {
+  const used = new Set([first.sky]);
+  const parts = [first.during ? `${SKY_NAMES[first.sky]} ${dayPart(DURING, DURING_DAY, first.during, isDay)}` : SKY_NAMES[first.sky]];
+  for (const [i, sky] of later.entries()) {
+    const isLast = i === later.length - 1;
+    const then = sky.repeatsDayPart || (isLast && !more);
+    const again = used.has(sky.sky) ? " again" : "";
+    const time = sky.repeatsDayPart ? "" : ` ${laterSkyTime(sky, isDay, context)}`;
+    parts.push(`${then ? "then " : ""}${SKY_NAMES[sky.sky]}${again}${time}`);
+    used.add(sky.sky);
+  }
+  if (more) parts.push("changing again later");
+  return parts.join(", ");
+}
+
+function laterSkyTime({ from, during }: SummaryLaterSky, isDay: boolean, context: SummaryRenderContext): string {
+  if (from.kind === "clock") return `from ${clock(from, context)}`;
+  if (during) return dayPart(DURING, DURING_DAY, during, isDay);
+  return isDay && from.part === "evening" ? DURING_DAY.evening : dayPart(FROM, FROM_DAY, from, isDay);
+}
+
+function twoSkies(
+  first: SummaryFirstSky,
+  second: SummaryLaterSky,
+  isDay: boolean,
+  context: SummaryRenderContext,
+): string {
+  const sky = SKY_NAMES[first.sky];
+  const then = SKY_NAMES[second.sky];
+  const { during } = first;
+  const { from } = second;
   if (from.kind === "clock") {
     const clock = `around ${context.clockHour(from.time)}`;
     return during
