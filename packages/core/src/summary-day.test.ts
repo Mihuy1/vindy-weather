@@ -51,9 +51,10 @@ describe("describeDayForecast", () => {
     expect(describeDayForecast(noTemp, "2026-12-21", HELSINKI)?.temperature).toBeUndefined();
   });
 
-  it("gives precipitation day parts and no clock times, ending the last hour in the evening and leaving out the times of rain all day", () => {
+  it("gives precipitation day parts and no clock times, ending the last hour in the evening and leaving out the times of rain all day and the day part of a sky that follows in the same one", () => {
     const allDayRain = helsinkiDay("2026-11-25", 24, 2, () => "rain");
     const eveningRain = helsinkiDay("2026-11-25", 24, 2, (i) => (i >= 18 ? "rain" : "overcast"));
+    const rainIntoEvening = helsinkiDay("2026-11-25", 24, 2, (i) => (i < 20 ? "rain" : "overcast"));
     const twoSpells = helsinkiDay("2026-11-25", 24, 2, (i) =>
       (i >= 6 && i < 9) || i >= 18 ? "rain" : "overcast",
     );
@@ -69,6 +70,16 @@ describe("describeDayForecast", () => {
         before: { sky: "cloudy" },
         start: { kind: "day-part", part: "evening", tomorrow: false },
         end: { kind: "day-part", part: "evening", tomorrow: false },
+      },
+    ]);
+    expect(describeDayForecast(rainIntoEvening, "2026-11-25", HELSINKI)?.clauses).toEqual([
+      {
+        kind: "precipitation",
+        condition: "rain",
+        chance: "plain",
+        start: { kind: "day-part", part: "overnight", tomorrow: false },
+        end: { kind: "day-part", part: "evening", tomorrow: false },
+        then: { sky: "cloudy" },
       },
     ]);
     expect(describeDayForecast(twoSpells, "2026-11-25", HELSINKI)?.clauses).toEqual([

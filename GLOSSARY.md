@@ -141,6 +141,14 @@ _Avoid_: daily symbol, day icon, summary condition
 A short text describing the next 24 hours or a single day of a place's forecast, written by Vindy Weather from the place source's own numbers by one fixed rule, the same for every source.
 _Avoid_: narrative, outlook, description, AI summary
 
+**Sky**:
+One stretch of similar cloud cover, haze, fog, dust or smoke in a forecast summary, such as "sunny" or "cloudy". A summary counts the sky at its start as the first one.
+_Avoid_: sky run, sky condition
+
+**Sky change**:
+The move from one sky to the next in a forecast summary. Four skies have three sky changes between them.
+_Avoid_: weather change
+
 **Unit system**:
 Metric or imperial. It decides the units for temperature, precipitation and pressure, and the default wind speed unit.
 _Avoid_: units setting, measurement system

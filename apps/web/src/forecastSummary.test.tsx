@@ -88,7 +88,7 @@ const FOG_THIS_MORNING_AND_EVENING = fmiHours("2026-11-24T05:00:00Z", 4, (hour) 
 );
 
 const RAIN_TODAY_AND_LATE_TONIGHT = fmiHours("2026-11-25T01:00:00Z", 4, (hour) => {
-  if (hour === 2) return { Temperature: 2 };
+  if (hour === 2) return { Temperature: 7 };
   if (hour >= 4 && hour <= 16) return { SmartSymbol: RAIN, Precipitation1h: 1.2, PoP: 80 };
   if (hour === 21 || hour === 22) return { SmartSymbol: RAIN, Precipitation1h: 0.4, PoP: 40 };
   return undefined;
@@ -202,7 +202,7 @@ describe("forecast summary", () => {
     });
 
     expect(summaryText()).toBe(
-      "Cloudy overnight, rain from around 7 AM into the evening. Chance of rain late tonight. Low 2\u00b0.",
+      "Cloudy overnight, rain from around 7 AM into the evening. Chance of rain late tonight. High 7\u00b0.",
     );
   });
 
