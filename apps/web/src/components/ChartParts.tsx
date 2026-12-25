@@ -102,21 +102,27 @@ export interface FreezingLineProps {
   xLeft: number;
   xRight: number;
   y: number;
+  labelInside?: boolean;
 }
 
-export function FreezingLine({ maskId, xLeft, xRight, y }: FreezingLineProps) {
+export function FreezingLine({ maskId, xLeft, xRight, y, labelInside = false }: FreezingLineProps) {
   const format = useFormatter();
   return (
     <>
       <line
         className="day-chart-zero-line"
-        x1={xLeft - 6}
+        x1={labelInside ? xLeft - 2 : xLeft - 6}
         y1={y}
         x2={xRight + 2}
         y2={y}
         mask={`url(#${maskId})`}
       />
-      <text x={xLeft - 9} y={y + 3.5} textAnchor="end" className="day-chart-zero-label day-chart-halo">
+      <text
+        x={labelInside ? xLeft + 2 : xLeft - 9}
+        y={labelInside ? y - 3 : y + 3.5}
+        textAnchor={labelInside ? "start" : "end"}
+        className="day-chart-zero-label day-chart-halo"
+      >
         {format.degrees(0)}
       </text>
     </>
@@ -209,6 +215,14 @@ export function SelectedTemperatureLabel({ x, labelY, text }: SelectedTemperatur
 
 function hourPillWidth(text: string): number {
   return Math.max(26, estimateHourLabelWidth(text) + PILL_PADDING_PX);
+}
+
+export function clampHourPillX(x: number, text: string, stageWidth: number, margin = 4): number {
+  const half = hourPillWidth(text) / 2;
+  const minX = half + margin;
+  const maxX = stageWidth - half - margin;
+  if (minX > maxX) return stageWidth / 2;
+  return Math.max(minX, Math.min(maxX, x));
 }
 
 export function collidesWithHourPill(label: { x: number; text: string }, pill: { x: number; text: string }): boolean {

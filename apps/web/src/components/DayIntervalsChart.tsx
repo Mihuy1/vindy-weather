@@ -23,6 +23,7 @@ import {
   SelectedTemperatureLabel,
   TickDots,
   TickTemperatureLabels,
+  clampHourPillX,
   collidesWithHourPill,
   type SelectedTemperature,
 } from "./ChartParts.tsx";
@@ -117,9 +118,10 @@ interface IntervalColumn {
 
 const HOUR_MS = 3_600_000;
 const DEFAULT_DESKTOP_WIDTH = 540;
-const DEFAULT_PHONE_WIDTH = 334;
+const DEFAULT_PHONE_WIDTH = 390;
 const MIN_OBSERVED_WIDTH = 240;
 const HOUR_LABEL_GAP_PX = 7;
+const HOUR_LABEL_EDGE_PX = 4;
 const MIXED_COLUMN_GAP_PX = 26;
 
 function chartMetrics(
@@ -151,7 +153,7 @@ function chartMetrics(
   return {
     w: width,
     h: 180,
-    padX: 22,
+    padX: 16,
     hourY: 13,
     iconTop: isPhone3h ? 21 : 20,
     iconSize: isPhone3h ? 18 : 20,
@@ -592,6 +594,7 @@ export function DayIntervalsChart({
   const selPrecipReadout = intervalPrecipReadout(selInterval, isMixedLengths, format, t);
   const rangeTag = intervalTimeLabel(selInterval, timeZone, format);
   const selPillText = geometry.hourTexts[sel]!;
+  const selPillX = clampHourPillX(selX, selPillText, g.w, HOUR_LABEL_EDGE_PX);
   const shownColumns = geometry.shownIndices.map((idx) => geometry.columns[idx]!);
   const condLabel = t(`conditions.${selInterval.condition}`);
   const ariaValueText = [
@@ -795,7 +798,13 @@ export function DayIntervalsChart({
           )}
 
           {geometry.crossesZero && (
-            <FreezingLine maskId={zeroMaskId} xLeft={xLeft} xRight={xRight} y={geometry.zeroY} />
+            <FreezingLine
+              maskId={zeroMaskId}
+              xLeft={xLeft}
+              xRight={xRight}
+              y={geometry.zeroY}
+              labelInside={!largerScreen}
+            />
           )}
 
           <line
@@ -889,7 +898,11 @@ export function DayIntervalsChart({
           {selTemperature && <SelectedTemperatureLabel {...selTemperature} />}
 
           {geometry.hourLabels.map((label) => {
-            const faded = !selIsMulti && collidesWithHourPill(label, { x: selX, text: selPillText });
+            const halfWidth = estimateHourLabelWidth(label.text) / 2;
+            const minX = halfWidth + HOUR_LABEL_EDGE_PX;
+            const maxX = g.w - halfWidth - HOUR_LABEL_EDGE_PX;
+            const clampedX = minX <= maxX ? Math.max(minX, Math.min(maxX, label.x)) : g.w / 2;
+            const faded = !selIsMulti && collidesWithHourPill({ x: clampedX, text: label.text }, { x: selPillX, text: selPillText });
             const isEdge = selIsMulti && (label.ms === selStartMs || label.ms === selEndMs);
             const cls = faded
               ? "day-chart-hour is-faded"
@@ -900,7 +913,7 @@ export function DayIntervalsChart({
               <text
                 key={`hour-${label.key}`}
                 data-hour-tick={label.hour}
-                x={label.x}
+                x={clampedX}
                 y={g.hourY}
                 textAnchor="middle"
                 className={cls}
@@ -910,7 +923,7 @@ export function DayIntervalsChart({
             );
           })}
 
-          {!selIsMulti && <SelectedHourPill x={selX} y={g.hourY} text={selPillText} />}
+          {!selIsMulti && <SelectedHourPill x={selPillX} y={g.hourY} text={selPillText} />}
 
           {shownColumns.map((item) => (
             <ChartWind

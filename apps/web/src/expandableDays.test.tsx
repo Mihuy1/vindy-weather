@@ -272,6 +272,9 @@ describe("day sheet", () => {
     const phoneReadout = phonePanel.querySelector<HTMLElement>(".day-chart-readout")!;
     expect(within(phoneReadout).queryByText("Partly cloudy")).toBeNull();
     expect(within(phoneReadout).getByText("6.00")).toBeTruthy();
+    const phoneZeroLabel = phonePanel.querySelector(".day-chart-zero-label")!;
+    expect(phoneZeroLabel.getAttribute("text-anchor")).toBe("start");
+    expect(Number(phoneZeroLabel.getAttribute("x"))).toBeGreaterThanOrEqual(16);
   });
 
   it("spaces hours evenly on a phone in the locale's clock and keeps the icon and wind columns unchanged while the selected hour moves", async () => {
@@ -293,6 +296,17 @@ describe("day sheet", () => {
     const initialColumns = columns();
     expect(initialColumns).toHaveLength(15);
 
+    const chartWidth = () =>
+      Number(panel().querySelector<SVGSVGElement>("svg.day-chart-svg")!.getAttribute("viewBox")!.split(" ")[2]);
+    const pillBounds = () => {
+      const group = panel().querySelector<SVGGElement>(".day-chart-sel-hour-group")!;
+      const bg = group.querySelector<SVGRectElement>(".day-chart-sel-hour-bg")!;
+      const tx = Number(/translate\(([-\d.]+)px/.exec(group.style.transform)![1]);
+      const left = tx + Number(bg.getAttribute("x"));
+      const right = left + Number(bg.getAttribute("width"));
+      return { left, right };
+    };
+
     within(panel()).getByRole("slider").focus();
     for (const time of ["11:00", "12:00", "1:00"]) {
       await app.user.keyboard("{ArrowRight}");
@@ -300,8 +314,17 @@ describe("day sheet", () => {
       expect(columns()).toEqual(initialColumns);
     }
 
+    await app.user.keyboard("{Home}");
+    expect(pillBounds().left).toBeGreaterThanOrEqual(0);
+    await app.user.keyboard("{End}");
+    expect(pillBounds().right).toBeLessThanOrEqual(chartWidth());
+
     await app.user.click(within(dialog).getByRole("tab", { name: /Wed.*25/ }));
     expect(hourLabels()).toEqual(["12 AM", "4 AM", "8 AM", "12 PM", "4 PM", "8 PM", "12 AM"]);
+
+    const ticks = [...panel().querySelectorAll("[data-hour-tick]")];
+    expect(Number(ticks[0]!.getAttribute("x"))).toBeGreaterThan(16);
+    expect(Number(ticks.at(-1)!.getAttribute("x"))).toBeLessThan(chartWidth() - 16);
   });
 
   it("renders interactive charts for 1h, mixed and 6h days and shows both intervals of a 12h-only day without a chart", async () => {
@@ -455,9 +478,9 @@ describe("day sheet", () => {
     vi.spyOn(stage, "getBoundingClientRect").mockReturnValue({
       left: 0,
       top: 0,
-      right: 334,
+      right: 390,
       bottom: 216,
-      width: 334,
+      width: 390,
       height: 216,
       x: 0,
       y: 0,
@@ -478,8 +501,8 @@ describe("day sheet", () => {
     fireEvent.pointerUp(window, { pointerId: 2, pointerType: "touch", clientX: 280, clientY: 102 });
     expect(Number(slider.getAttribute("aria-valuenow"))).toBeGreaterThan(10);
 
-    fireEvent.pointerDown(stage, { pointerId: 3, pointerType: "mouse", button: 0, clientX: 30, clientY: 100 });
-    fireEvent.pointerUp(window, { pointerId: 3, pointerType: "mouse", clientX: 30, clientY: 100 });
+    fireEvent.pointerDown(stage, { pointerId: 3, pointerType: "mouse", button: 0, clientX: 20, clientY: 100 });
+    fireEvent.pointerUp(window, { pointerId: 3, pointerType: "mouse", clientX: 20, clientY: 100 });
     expect(slider.getAttribute("aria-valuenow")).toBe("0");
   });
 

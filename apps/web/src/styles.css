@@ -2684,6 +2684,18 @@ h1 {
   padding: 8px 12px;
 }
 
+.day-sheet[data-layout="sheet"] .day-chart-card {
+  margin-inline: -14px;
+  border-inline: 0;
+  border-radius: 0;
+  padding: 8px 0;
+}
+
+.day-sheet[data-layout="sheet"] .day-chart-readout,
+.day-sheet[data-layout="sheet"] .day-chart-head {
+  margin-inline: 12px;
+}
+
 .day-compact {
   flex: 1;
   display: flex;
